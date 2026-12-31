@@ -19,6 +19,8 @@ Pictures: `screenshots/detail-pass/`, before above and after below, same camera,
 | Hill rims, rock on slopes | Blurred | The pattern of cliffs, twice as fine |
 | Animals ([picture](screenshots/detail-pass/animals.jpg)) | Tubes on sticks | Chest, belly and rump, legs with a joint, muzzles, cattle with patches. The least of these gains |
 
+Going out to the [strategic view](screenshots/detail-pass/out-to-strategic-view.gif), which pass 1 had not filmed: woods and mountains stay as they are while names, borders and territory change over.
+
 <!-- numbers -->
 
 ## What still looks weak, worst first
