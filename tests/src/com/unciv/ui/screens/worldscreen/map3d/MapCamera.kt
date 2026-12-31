@@ -28,7 +28,11 @@ import kotlin.system.exitProcess
  *      reveal                        (the whole map, without fog: for saved games)
  *      memory 0 -1 1.0               (what the meshes take there)
  *      shot out.png 0 -1 1.0         (file, column, row, zoom)
+ *      tap out.png 2 0               (taps that tile as well, without moving the view: a destination for the chosen unit, or the next one in a city)
+ *      roll out.gif 6 600 200 500 300 460
+ *                                    (as film, but of the view as it is, with what is chosen)
  *      shot out.png 0 -1 1.0 marked  (with the outline of that tile)
+ *      select out.png 0 -1 1.0       (as if that tile had been tapped: the unit or city there is chosen, with its ranges and targets)
  *      turns 3 2 4                   (left for what is being built there, 0: finished)
  *      pillage 3 2                   (now, so that it still burns)
  *      work 3 2                      (the unit there finishes what it builds; then the time of the frames)
@@ -87,6 +91,37 @@ object MapCamera {
                 "shot" -> {
                     goTo(words[2].toInt(), words[3].toInt(), words[4].toFloat(), "marked" in words)
                     ProcessBuilder("import", "-window", "root", words[1]).inheritIO().start().waitFor()
+                }
+                "select" -> {
+                    goTo(words[2].toInt(), words[3].toInt(), words[4].toFloat())
+                    onGlThread {
+                        val holder = world().mapHolder
+                        val tile: Tile = world().gameInfo.tileMap.values.first { it.getColumn() == words[2].toInt() && it.getRow() == words[3].toInt() }
+                        holder.setCenterPosition(tile.position, immediately = true, selectUnit = true)
+                        world().shouldUpdate = true
+                    }
+                    // Past the blinking and the ring closing in
+                    for (i in 0 until 40) { onGlThread { Gdx.graphics.requestRendering() }; Thread.sleep(80) }
+                    ProcessBuilder("import", "-window", "root", words[1]).inheritIO().start().waitFor()
+                }
+                "tap" -> {
+                    onGlThread {
+                        val tile: Tile = world().gameInfo.tileMap.values.first { it.getColumn() == words[2].toInt() && it.getRow() == words[3].toInt() }
+                        val holder = world().mapHolder
+                        val tileView = holder.tileGroups.values.first { it.tileView.position() == tile.position }.tileView
+                        holder.javaClass.methods.first { it.name.startsWith("onTileClicked") && it.parameterCount == 3 }.invoke(holder, tileView, false, null)
+                    }
+                    for (i in 0 until 40) { onGlThread { Gdx.graphics.requestRendering() }; Thread.sleep(80) }
+                    ProcessBuilder("import", "-window", "root", words[1]).inheritIO().start().waitFor()
+                }
+                "roll" -> {
+                    val raw = File(recordOrder.path + ".raw")
+                    val order = File(recordOrder.path + ".new").apply { writeText("${words[2].toInt() * 25} 2 ${words.subList(3, 7).joinToString(" ")} $raw") }
+                    order.renameTo(recordOrder)
+                    while (recordOrder.exists()) { Gdx.graphics.requestRendering(); Thread.sleep(40) }
+                    ProcessBuilder("ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgba", "-s", "${words[5]}x${words[6]}", "-r", "12.5", "-i", raw.path, "-vf",
+                        "vflip,format=rgb24,scale=${words[7]}:-2:flags=lanczos,split[a][b];[a]palettegen=stats_mode=full:max_colors=200[p];[b][p]paletteuse=dither=none:diff_mode=rectangle", words[1]).inheritIO().start().waitFor()
+                    raw.delete()
                 }
                 "ambient" -> onGlThread { UncivGame.Current.settings.map3dAmbientFps = words[1].toInt() }
                 "turns" -> onGlThread {

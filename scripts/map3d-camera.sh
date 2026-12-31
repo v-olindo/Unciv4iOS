@@ -33,7 +33,7 @@ python3 - "$ROOT/android/assets/GameSettings.json" $W $H <<'P'
 import json, os, sys
 path = sys.argv[1]
 s = json.load(open(path)) if os.path.exists(path) else {}
-s.update(windowState={"width": int(sys.argv[2]), "height": int(sys.argv[3])}, screenSize="Small", language="English", map3d=True, map3dAmbientFps=0, showTutorials=False)
+s.update(windowState={"width": int(sys.argv[2]), "height": int(sys.argv[3])}, screenSize="Small", language="English", map3d=True, map3dAmbientFps=0, showTutorials=False, rewardMoments="Off")
 json.dump(s, open(path, "w"))
 P
 Xvfb "$D" -screen 0 "${W}x${H}x24" >/dev/null 2>&1 & XVFB=$!
