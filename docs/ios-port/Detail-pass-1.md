@@ -26,26 +26,26 @@ The default is *Balanced*. It has textures of the ground, baked soft shadows, to
 
 ## What it costs
 
-`scripts/benchmark.sh landscape all`, before (aa82cccb) and after (1a6025df). Draw calls, shader switches and texture bindings changed by 1% at most in the scenes compared so far.
+`scripts/benchmark.sh landscape all`, before (aa82cccb) and after (1a6025df). Draw calls, shader switches and texture bindings changed by 1% at most.
 
 <!-- bench -->
 | Scene | Triangles, thousands: Economy | Balanced | Full |
 |---|---|---|---|
-| `early` | 184 → 142 (-23%) | 372 → 285 (-24%) | ? |
-| `late-open` | 784 → 770 (-2%) | 941 → 893 (-5%) | ? |
-| `late-far` | 724 → 663 (-8%) | 797 → 725 (-9%) | ? |
-| `late-middle` | 930 → 906 (-3%) | 1183 → 1086 (-8%) | ? |
-| `late-near` | 726 → 696 (-4%) | 932 → 900 (-3%) | ? |
-| `late-zoom` | 794 → 758 (-5%) | 937 → 890 (-5%) | ? |
-| `turn-281` | 771 → 757 (-2%) | 929 → 881 (-5%) | ? |
-| `turn-282` | 815 → 801 (-2%) | ? | ? |
-| `strike` | 797 → 786 (-1%) | ? | ? |
-| `stress` | 407 → 278 (-32%) | ? | ? |
-
-`?`: still being measured when this was written.
+| `early` | 184 → 142 (-23%) | 372 → 285 (-24%) | 484 → 373 (-23%) |
+| `late-open` | 784 → 770 (-2%) | 941 → 893 (-5%) | 1404 → 1342 (-4%) |
+| `late-far` | 724 → 663 (-8%) | 797 → 725 (-9%) | 1394 → 1250 (-10%) |
+| `late-middle` | 930 → 906 (-3%) | 1183 → 1086 (-8%) | 1726 → 1600 (-7%) |
+| `late-near` | 726 → 696 (-4%) | 932 → 900 (-3%) | 1740 → 1673 (-4%) |
+| `late-zoom` | 794 → 758 (-5%) | 937 → 890 (-5%) | 1446 → 1385 (-4%) |
+| `turn-281` | 771 → 757 (-2%) | 929 → 881 (-5%) | 1381 → 1318 (-5%) |
+| `turn-282` | 815 → 801 (-2%) | 977 → 930 (-5%) | 1457 → 1394 (-4%) |
+| `strike` | 797 → 786 (-1%) | 993 → 950 (-4%) | 1486 → 1433 (-4%) |
+| `stress` | 407 → 278 (-32%) | 790 → 492 (-38%) | 1114 → 733 (-34%) |
 <!-- /bench -->
 
-Textures: 2.7 MB more in every quality (Balanced, late game: 22.0 to 24.6 MB).
+Most in any scene, before and after: textures 23.4 and 26.1 MB in Economy, 30.1 and 32.8 in Balanced (warning at 35), 54.1 and 56.8 in Full; draw calls 186, 186 and 312, the same as before; meshes 48 MB, the same.
+
+`scripts/preflight.sh` of 1a6025df: 1,768 unit tests, none failed but one in `LocalModTransferServerTest`, which depends on the machine; RoboVM check, both orientations in all qualities without a warning, and the check for leaks passed. The shader check failed for want of `glslangValidator`; once that was installed, all 64 shaders passed both compilers. Budgets were not changed.
 
 Meshes stay below their own limit of 48 MB. Where few chunks are in view they take more or less the same: a vertex of scenery has 24 bytes instead of 20, but there are fewer of them.
 
@@ -55,7 +55,7 @@ Meshes stay below their own limit of 48 MB. Where few chunks are in view they ta
 - triangles of still scenery that face away from the player, which are drawn only when the camera goes around something;
 - level land, most of what is on the screen, whose shader no longer works out beaches, river banks, cliffs and the snow line.
 
-**Not known:** time per frame on the phone. In software rendering, before the trees were changed, four views took 250.9 ms on average before and 249.8 after (two runs each, which differ by up to 10% among themselves). Pictures of trees have empty places that are discarded pixel by pixel, about half of each sheet, and a phone cannot skip what lies hidden behind them. The solid crowns did that too, over a smaller area. If the frame rate in a jungle close up is lower than elsewhere, look here first.
+**Not known:** time per frame on the phone. In software rendering five views took 255.6 ms on average before and 239.8 after (two runs each; single views differ by up to 15% between runs, so this only says that it is not slower there). Pictures of trees have empty places that are discarded pixel by pixel, about half of each sheet, and a phone cannot skip what lies hidden behind them. The solid crowns did that too, over a smaller area. If the frame rate in a jungle close up is lower than elsewhere, look here first.
 
 ## What still looks weak, worst first
 
