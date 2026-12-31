@@ -993,8 +993,9 @@ class WorldScreen(
     private fun placePlates() {
         if (!GUI.isTouchPlatform) return
         // Under the top bar a plate is off the map. Cards that come for a moment (attack, tile) may lie over
-        // plates, so that these do not change while one is open.
-        val screen = Rectangle(0f, 0f, stage.width, topBar.y)
+        // plates, so that these do not change while one is open. With no bar, the map goes on up and each pill is in the way like a button.
+        val isBarFloating = topBar.isFloating
+        val screen = Rectangle(0f, 0f, stage.width, if (isBarFloating) topBar.plateCeiling else topBar.y)
         val isFixed = mapHolder.map3d != null
         var isChanged = false
         // Where the selected aircraft may rebase to
@@ -1050,7 +1051,7 @@ class WorldScreen(
             if (isChanged) Gdx.graphics.requestRendering()
             return
         }
-        val buttons = getHudRects(except = topBar, withCards = false).toMutableList()
+        val buttons = getHudRects(except = if (isBarFloating) null else topBar, withCards = false).toMutableList()
         // It sticks out of the unit card, so the card's own bounds miss it
         bottomUnitTable.closeButton.let {
             if (bottomUnitTable.isVisible && it.isVisible) {

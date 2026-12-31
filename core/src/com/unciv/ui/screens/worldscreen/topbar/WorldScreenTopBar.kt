@@ -115,6 +115,12 @@ class WorldScreenTopBar(internal val worldScreen: WorldScreen) : Table() {
         setLayoutEnabled(true)
     }
 
+    /** No bar, the map goes on behind and between what is up here. Its height stays what the bar's would be. */
+    internal val isFloating get() = compact?.isFloating == true
+    /** While floating: how far up a city's plate may be, which is as far as nothing of the phone's own is in the way */
+    internal var plateCeiling = 0f
+        private set
+
     /** A mark on the menu button: there is something in the menu that waits */
     internal fun showTaskDot(isShown: Boolean) {
         compact?.showTaskDot(isShown)
@@ -127,6 +133,7 @@ class WorldScreenTopBar(internal val worldScreen: WorldScreen) : Table() {
 
     private fun updateCompact(compact: WorldScreenTopBarCompact, civInfo: Civilization, isHeld: Boolean) {
         val safeArea = worldScreen.safeAreaBoundsInWorld()
+        plateCeiling = safeArea.y + safeArea.height
         compact.update(
             civInfo,
             insetLeft = safeArea.x,

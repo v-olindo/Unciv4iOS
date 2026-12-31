@@ -84,7 +84,8 @@ Foreign units and cities cannot be selected (spectators aside), so the panel nev
 ## The other fixed chrome
 
 The owner looked at a mockup (`mockup-slim-chrome.jpg`), chose A, B and C ("I really like your ABC setup") and then asked
-to go ahead with the recommendation: A, B, D and E built, C as a setting, F as a mockup only. Everything is on touch
+to go ahead with the recommendation: A, B, D and E built, C as a setting, F as a mockup first. Having seen it, the owner
+asked for F as a switch too (off by default). Everything is on touch
 devices only, each with a switch under Options > Display that is on by default. Desktop is unchanged.
 
 All of A to E together, with the card: `headline-land.jpg`, `headline-port.jpg`. "Before" is every switch off.
@@ -143,29 +144,33 @@ Sizes are points. Each on its own, before and after, landscape and upright: `chr
 One thing still cuts off: at the largest font in German, "Luftraumsäuberung" (Air Sweep) ends in "..." on the action bar
 (`font150-land.jpg`).
 
-## F. No top bar (mockup only, not in the game)
+## F. Floating top bar (phones)
 
-Real renders over snow, desert, ocean, fog and home, with a temporary change that was not committed:
-`f-mockup-land-*.jpg`, `f-mockup-port.jpg`. The Dynamic Island is drawn in by hand at about its size, on either side in
-landscape, as the sim does not draw it. The snow is desert repainted as snow, as this map had none.
+Options > Display > **Floating top bar**. **Off by default.** The bar goes, and its entries sit on pills of their own, dark
+with the brass rim of the other buttons; the map shows between them.
 
-![snow](screenshots/selection-panel/f-mockup-land-snow.jpg)
+![switch off and on](screenshots/selection-panel/floating-land.jpg)
 
-![fog](screenshots/selection-panel/f-mockup-land-fog.jpg)
+- Left the menu (with E's dot) and the nation, in the middle the four yields, right the turn counter with the unit supply
+  warning, and Overview. Upright, and where the numbers are too long to fit between, the yields get a row below.
+- Tapping the turn counter opens the rest (year, era, faith, resources) on a further pill. Every entry does what it did
+  in the bar, and each pill is 45 pt high.
+- A tap or drag in a gap goes to the map. A tap on a pill never does.
+- City plates get out of the way: a plate under a pill shrinks to its name, then goes (`floating-plate.gif`). On the 2D
+  map the pills lie over the plates, as other buttons do.
+- The row is exactly as high as the bar was, so buttons, notifications and messages stay where they were.
 
-![upright](screenshots/selection-panel/f-mockup-port.jpg)
+Pictures: `floating-port.jpg`; snow, desert, ocean and fog in `floating-backgrounds-land.jpg` and `-port.jpg` (the snow is
+desert repainted, as the test map has none); the opened row, the 2D map and German at the largest font in
+`floating-states.jpg` and `floating-font150-port.jpg`.
 
-**Readability: good.** The pills are 85% opaque. Contrast of their text, computed for the worst case of pure white behind
-the pill: turn and Overview 9.2:1, gold 7.1, happiness 5.8, science 5.0, culture 4.0 (magenta; large figures, for which
-3:1 is the usual minimum). On dark ground it is 6.6:1 or better. Over snow and desert the pills stand out clearly; over
-fog and ocean their edges nearly vanish into the ground, but the text still reads.
+**Readability.** The pills are opaque, so it does not depend on what is under them. Contrast on the pill: turn and Overview
+10.2:1, gold 7.8, happiness 6.4, science 5.5, culture 4.4 (large magenta figures, for which 3:1 is the usual minimum).
+Over fog and deep ocean the pills' edges are faint, the text is not.
 
-**Gain: real in landscape, small upright.** Today's bar is 874×48 pt, about 42,000 pt². The pills cover about half of
-that, so some 20,000 pt² of map comes back. Upright, the two rows of pills are as tall as the bar and sit under the
-island, so the gain is mostly the gaps between them.
+**Gain.** In landscape the bar was 874×48 pt, about 42,000 pt². The pills cover about 25,000, so about 17,000 pt² of map
+comes back (the mockup, with smaller pills, suggested 20,000). Upright the two rows are as high as the bar, so the gain is
+the gaps between them.
 
-**What building it takes**, which the mockup skips: city plates, notifications and toasts are all placed below a solid
-bar, and would have to treat each pill as an obstacle; the taps between pills must reach the map; the row opened by the
-turn counter, the unit supply warning and the dot of E need places; and a plate can pass under a pill while panning.
-
-**Recommendation:** live with A to E first. Build F if the bar still feels heavy, in landscape first.
+One limit: labels the 3D map draws itself (building names, damage numbers) and its clouds still stop at the old bar's lower
+edge. That is renderer code, left alone here.

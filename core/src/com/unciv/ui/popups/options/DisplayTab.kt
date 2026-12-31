@@ -101,6 +101,7 @@ internal class DisplayTab(
                 addCheckbox("Lenses button in the top row", settings::lensesInTopRow) { reloadWorldAndOptions() }
         }
         if (GUI.isTouchPlatform && Display.isPhoneSized()) {
+            addCheckbox("Floating top bar", settings::floatingTopBar) { reloadWorldAndOptions() }
             addCheckbox("Tutorial tasks as a brief message", settings::tutorialTasksAsToast) { reloadWorldAndOptions() }
         }
         addCheckbox("Show minimap", settings::showMinimap, updateWorld = true)

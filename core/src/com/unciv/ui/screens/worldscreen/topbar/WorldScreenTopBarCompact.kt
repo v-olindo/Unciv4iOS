@@ -5,6 +5,7 @@ import com.badlogic.gdx.scenes.scene2d.Actor
 import com.badlogic.gdx.scenes.scene2d.Touchable
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.utils.Align
+import com.unciv.GUI
 import com.unciv.logic.civilization.Civilization
 import com.unciv.models.ruleset.tile.ResourceType
 import com.unciv.models.ruleset.unique.UniqueType
@@ -39,6 +40,8 @@ import kotlin.math.roundToInt
  * every entry at least [touchSize] high, plus an expandable row for everything else.
  *
  * On portrait screens the yields get a row of their own.
+ *
+ * With [isFloating] there is no bar: the same entries sit on pills of their own, and the map shows between them.
  */
 internal class WorldScreenTopBarCompact(private val worldScreen: WorldScreen) : Table(BaseScreen.skin) {
 
@@ -49,6 +52,11 @@ internal class WorldScreenTopBarCompact(private val worldScreen: WorldScreen) : 
         const val detailFontSize = 22
         const val iconSize = 32f
         const val entryPad = 8f
+        /** Floating: a pill, a little over 44pt. With the space above it the row is as high as the bar, so nothing below moves. */
+        const val pillHeight = 68f
+        const val pillTop = touchSize - pillHeight
+        const val pillGap = 8f
+        const val pillPad = 6f
         /** How small the figures get before they take a second row, upright */
         val yieldSizes = floatArrayOf(1f, 0.92f, 0.85f, 0.78f, 0.72f)
 
@@ -73,12 +81,19 @@ internal class WorldScreenTopBarCompact(private val worldScreen: WorldScreen) : 
         taskDot.isVisible = isShown
     }
 
+    val isFloating = GUI.isTouchPlatform && worldScreen.game.settings.floatingTopBar
+    /** At least this high and wide is every entry */
+    private val entrySize = if (isFloating) pillHeight else touchSize
+
     init {
-        background = BaseScreen.skinStrings.getUiBackground(
-            "WorldScreen/TopBar/StatsTable",
-            tintColor = BaseScreen.skinStrings.skinConfig.baseColor.darken(0.5f)
-        )
-        touchable = Touchable.enabled  // Don't let taps between entries fall through to the map
+        if (isFloating) touchable = Touchable.childrenOnly // Between the pills is the map
+        else {
+            background = BaseScreen.skinStrings.getUiBackground(
+                "WorldScreen/TopBar/StatsTable",
+                tintColor = BaseScreen.skinStrings.skinConfig.baseColor.darken(0.5f)
+            )
+            touchable = Touchable.enabled  // Don't let taps between entries fall through to the map
+        }
     }
 
     /** @param insetLeft, insetTop, insetRight Unsafe screen areas, in stage units */
@@ -86,8 +101,9 @@ internal class WorldScreenTopBarCompact(private val worldScreen: WorldScreen) : 
         clear()
         pad(insetTop, insetLeft, 0f, insetRight)
         val availableWidth = worldScreen.stage.width - insetLeft - insetRight
+        if (isFloating) return addPills(civInfo, isHeld, availableWidth)
         val yields = if (!worldScreen.isNarrowerThan4to3()) getYields(civInfo, isHeld).entries
-            else fitInOneRow(civInfo, isHeld, availableWidth)
+            else fitInOneRow(civInfo, isHeld, availableWidth).entries
 
         val mainRow = Table()
         mainRow.add(getMenuEntry())
@@ -106,6 +122,49 @@ internal class WorldScreenTopBarCompact(private val worldScreen: WorldScreen) : 
             add(flow(getDetails(civInfo), availableWidth)).width(availableWidth).padBottom(4f).row()
     }
 
+    //region Floating
+
+    private fun addPills(civInfo: Civilization, isHeld: Boolean, availableWidth: Float) {
+        val left = Table()
+        left.add(pill(getMenuEntry(), sidePad = 0f)).padRight(pillGap)
+        left.add(pill(getCivEntry(civInfo), sidePad = 0f))
+
+        val right = Table()
+        val turn = arrayListOf(getExpandEntry(civInfo))
+        if (civInfo.stats.getUnitSupplyDeficit() > 0) turn.add(getSupplyWarning())
+        right.add(pill(*turn.toTypedArray())).padRight(pillGap)
+        right.add(pill(getOverviewEntry()))
+
+        // Between the two groups if they fit there, also with the long numbers of a late game. Else below them.
+        val betweenRoom = availableWidth - left.prefWidth - right.prefWidth - 4 * pillGap - 2 * pillPad
+        val rowRoom = availableWidth - 2 * pillGap - 2 * pillPad
+        val isUpright = worldScreen.isNarrowerThan4to3()
+        val yields = fitInOneRow(civInfo, isHeld, if (isUpright) rowRoom else betweenRoom)
+        val isBetween = !isUpright && yields.width <= betweenRoom
+
+        val row = Table()
+        row.add(left).padLeft(pillGap)
+        row.add().growX()
+        if (isBetween) row.add(pill(*yields.entries.toTypedArray()))
+        row.add().growX()
+        row.add(right).padRight(pillGap)
+        add(row).width(availableWidth).padTop(pillTop).row()
+
+        if (!isBetween) add(pill(flow(yields.entries, rowRoom))).padTop(pillGap).row()
+        if (isExpanded) add(pill(flow(getDetails(civInfo), rowRoom))).padTop(pillGap).row()
+    }
+
+    /** A dark chip with a brass rim, like the buttons on the map. It takes the taps on it, the map none. */
+    private fun pill(vararg content: Actor, sidePad: Float = pillPad) = Table().apply {
+        val strings = BaseScreen.skinStrings
+        background = strings.getUiBackground("WorldScreen/Minimap/LensChip",
+            strings.roundedEdgeRectangleSmallShape, strings.skinConfig.baseColor.darken(0.5f))
+        pad(0f, sidePad, 0f, sidePad)
+        for (actor in content) add(actor).minHeight(pillHeight)
+        touchable = Touchable.enabled
+    }
+
+    //endregion
     //region Entries
 
     private fun entry(vararg content: Actor, scale: Float = 1f, action: (() -> Unit)? = null) = Table().apply {
@@ -120,7 +179,7 @@ internal class WorldScreenTopBarCompact(private val worldScreen: WorldScreen) : 
     }.sizedForTouch()
 
     private fun Table.sizedForTouch() = Table().also { wrapper ->
-        wrapper.add(this).grow().minSize(touchSize)
+        wrapper.add(this).grow().minSize(entrySize)
     }
 
     private fun value(text: String, color: Color = Color.WHITE, scale: Float = 1f) =
@@ -132,13 +191,13 @@ internal class WorldScreenTopBarCompact(private val worldScreen: WorldScreen) : 
     private class Yields(val entries: List<Actor>, val width: Float)
 
     /** Upright the four yields belong in one row, also late in a game when the numbers are long */
-    private fun fitInOneRow(civInfo: Civilization, isHeld: Boolean, width: Float): List<Actor> {
+    private fun fitInOneRow(civInfo: Civilization, isHeld: Boolean, width: Float): Yields {
         var yields = getYields(civInfo, isHeld, yieldSizes[0])
         for (scale in yieldSizes.drop(1)) {
             if (yields.width <= width) break
             yields = getYields(civInfo, isHeld, scale) // Nothing has counted yet, so building anew loses nothing
         }
-        return yields.entries
+        return yields
     }
 
     private fun rate(value: Float) =
@@ -165,7 +224,7 @@ internal class WorldScreenTopBarCompact(private val worldScreen: WorldScreen) : 
     private fun getMenuEntry(): Actor {
         val icon = ImageGetter.getImage("OtherIcons/MenuIcon")
         val result = entry(icon)
-        taskDot.setPosition(touchSize - 20f, touchSize - 24f)
+        taskDot.setPosition(entrySize - 20f, entrySize - 24f)
         result.addActor(taskDot)
         result.name = "unciv.menu" // for the UI tests on iOS
         result.onActivation(binding = KeyboardBinding.Menu) { WorldScreenMenuPopup(worldScreen) }
@@ -250,6 +309,11 @@ internal class WorldScreenTopBarCompact(private val worldScreen: WorldScreen) : 
     }
 
     private fun getOverviewEntry(): Actor {
+        // Floating, the pill is the button: a framed one inside it would be a frame in a frame
+        if (isFloating) return entry(detail("Overview".tr())).apply {
+            touchable = Touchable.enabled
+            onActivation(binding = KeyboardBinding.EmpireOverview) { worldScreen.openEmpireOverview() }
+        }
         val button = "Overview".toTextButton()
         button.onActivation(binding = KeyboardBinding.EmpireOverview) { worldScreen.openEmpireOverview() }
         val result = Table()
