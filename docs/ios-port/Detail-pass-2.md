@@ -49,7 +49,7 @@ Most in any scene, before and after: textures 23.4 and 26.1 MB in Economy, 30.1 
 
 `scripts/preflight.sh` of 78d454f, all qualities, after `clean`: READY, no warnings. 1,802 unit tests, none failed but one in `LocalModTransferServerTest`, which depends on the machine; RoboVM check; both orientations; no leaks; all 64 shaders.
 
-The higher mountains first raised the draw calls of `late-zoom` to 225 (warning at 203): chunks below the edge of the view were kept in case a peak reaches into it, with a margin as if the camera looked down at 45 degrees. It follows the real angle now (`Map3DCamera.peakReach`), and there are 198. That is still 16 more than before all of this; part of it is the new panels of other branches, which were not told apart.
+The higher mountains first raised the draw calls of `late-zoom` to 225 (warning at 203): chunks below the edge of the view were kept in case a peak reaches into it, with a margin as if the camera looked down at 45 degrees. It follows the real angle now (`Map3DCamera.peakReach`), and there are 198. That is still 16 more than before all of this (182). 6 of them were there in the run before the new mountains; the other 10 came with those or with the branches merged at the same time, and were not traced.
 
 **Not known:** time per frame on the phone.
 
