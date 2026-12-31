@@ -24,6 +24,11 @@ internal class NaturalWonders(private val site: Site, private val props: PropBui
         base = site.ground(0f, 0f)
         site.field.sample(site.tile, site.x, site.z, site.sample)
         ground = site.sample.run { Paint(r, g, b) }
+        // Those made by tools/landmarks3d are drawn by [Landmarks]. Only what grows on them is put here.
+        Landmark.of(name)?.let {
+            Landmarks.furnish(it, site, props, details)
+            return true
+        }
         when (name) {
             "Mount Fuji" -> fuji()
             "Mount Kilimanjaro" -> kilimanjaro()

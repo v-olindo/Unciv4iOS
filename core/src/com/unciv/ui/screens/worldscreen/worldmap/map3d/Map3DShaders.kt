@@ -54,6 +54,8 @@ class Map3DShaders(val isEconomical: Boolean, val hasShadowMap: Boolean) : Dispo
     val building = compile("building", BuildingShader.VERTEX, BuildingShader.FRAGMENT)
     /** While one kind of buildings takes the place of the other. By itself, as a shader that leaves out pixels is slower for all of them on a phone. Economy shows only one kind. */
     val buildingFading = if (isEconomical) null else compile("fading building", BuildingShader.VERTEX, "#define FADING\n" + BuildingShader.FRAGMENT)
+    /** Natural wonders, see [Landmarks] */
+    val landmark by lazy { compile("landmark", LandmarkShader.VERTEX, LandmarkShader.FRAGMENT) }
     val smoothing = compile("smoothing", SMOOTHING_VERTEX, SMOOTHING_FRAGMENT)
     val pavement = compile("pavement", "#define GROUND\n" + BuildingShader.VERTEX, "#define GROUND\n" + BuildingShader.FRAGMENT)
     // Seen from the sun, for the shadow map
@@ -66,6 +68,7 @@ class Map3DShaders(val isEconomical: Boolean, val hasShadowMap: Boolean) : Dispo
     fun compileAll(): Int {
         for (ground in TerrainField.Ground.entries) for (isFar in listOf(true, false)) terrain(ground, isFar)
         farTerrain
+        landmark
         return compiled.size
     }
 

@@ -71,6 +71,7 @@ These shapes are used all over Unciv and can be replaced to make a lot of UI ele
 | General/ | TextField | null | |
 | General/ | ToastPopup | null | |
 | General/ | Tooltip | roundedEdgeRectangle | |
+| General/ | Tooltip | strings.roundedEdgeRectangleSmall | |
 | General/ | TutorialCard | roundedEdgeRectangle | |
 | General/Button/ | Disabled | null | |
 | General/Button/ | Down | null | |
@@ -99,6 +100,7 @@ These shapes are used all over Unciv and can be replaced to make a lot of UI ele
 | LoadGameScreen/ | Header | roundedEdgeRectangleSmall | |
 | LoadGameScreen/ | SavesPanel | roundedEdgeRectangleSmall | |
 | MainMenuScreen/ | Background | null | |
+| MainMenuScreen/ | MenuButtonPrimary | strings.roundedEdgeRectangleSmall | |
 | MainMenuScreen/ | Version | roundedEdgeRectangle | |
 | MapEditor/MapEditorToolsDrawer/ | Handle | null | |
 | ModManagementScreen/ | Control | roundedEdgeRectangleSmall | |
@@ -208,14 +210,17 @@ These shapes are used all over Unciv and can be replaced to make a lot of UI ele
 | WorldScreen/CityButton/ | IconTableBorder | roundedEdgeRectangleMidBorder | |
 | WorldScreen/CityButton/ | InfluenceBar | null | |
 | WorldScreen/CityButton/ | RebaseMark | roundedEdgeRectangleSmall | |
+| WorldScreen/HudIcon/ | Mark | strings.roundedEdgeRectangleSmall | |
 | WorldScreen/Minimap/ | Background | null | |
 | WorldScreen/Minimap/ | Border | null | |
 | WorldScreen/Minimap/ | LensChip | roundedEdgeRectangleSmall | |
+| WorldScreen/Minimap/ | LensChip | strings.roundedEdgeRectangleSmall | |
 | WorldScreen/Minimap/ | LensChipActive | roundedEdgeRectangleSmall | |
 | WorldScreen/Minimap/ | LensLegend | roundedEdgeRectangleSmall | |
 | WorldScreen/Moment/ | Card | strings.roundedEdgeRectangle | |
 | WorldScreen/Moment/ | Footer | roundedEdgeRectangle | |
 | WorldScreen/Moment/ | Roll | strings.roundedEdgeRectangleSmall | |
+| WorldScreen/NextTurn/ | Button | null | |
 | WorldScreen/NextTurn/ | ProgressBar | null | |
 | WorldScreen/NextTurn/ | ProgressColor | FOREST | |
 | WorldScreen/TopBar/ | LeftAttachment | roundedEdgeRectangle | |

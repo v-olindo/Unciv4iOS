@@ -48,6 +48,7 @@ import kotlin.system.exitProcess
  *                                    (what follows +0.6 is sent off 0.6 seconds later)
  *                                    (0,1!1,1 is an order of the player's to the unit on the first tile: to go to the second one, or to attack whoever is there)
  *                                    (with JAVA_TOOL_OPTIONS=-Dunciv.recordStep=0.02 a second film, out-slow.gif, at half the speed)
+ *      moment out.png 0 -1           (the card that tells of finding the natural wonder there, with the camera where it comes to rest)
  *      lens 2.5 0 0.1                (from now on the middle of the picture, or a place that far across and up from there, that many times as large)
  *      marching 0 -1 1.0 -1,-1>0,-1  (prints what the frames cost and allocate while they go)
  *      taps 0 -1 1.0                 (touches the map all over, and every city's name, with real touch events, and prints whether the right tile is selected)
@@ -242,6 +243,16 @@ object MapCamera {
                     write(words[1], everySecond = step < 0.03f)
                     raw.delete()
                 }
+                "moment" -> {
+                    goTo(words[2].toInt(), words[3].toInt(), 1f)
+                    openMoment(words[2].toInt(), words[3].toInt())
+                    val until = System.nanoTime() + 11_000_000_000L
+                    while (System.nanoTime() < until) onGlThread { Gdx.graphics.requestRendering() }
+                    do { for (i in 0 until 12) onGlThread { Gdx.graphics.requestRendering() } } while ("(0 to build)" !in stats())
+                    println("TIME MOMENT ${words[1]}: ${stats()}, ${details()}")
+                    ProcessBuilder("import", "-window", "root", words[1]).inheritIO().start().waitFor()
+                    onGlThread { world().stage.actors.toList().forEach { (it as? Popup)?.close() } }
+                }
                 "lens" -> onGlThread {
                     com.unciv.utils.DebugUtils.MAP_LENS = words[1].toFloat()
                     com.unciv.utils.DebugUtils.MAP_LENS_X = words[2].toFloat()
@@ -355,6 +366,14 @@ object MapCamera {
         }
         println("TAPS on names of cities: $tapped right, ${wrong.size - wrongOnMap} wrong, $covered on the user interface")
         for (line in wrong) println("TAPS wrong: $line")
+    }
+
+    private fun openMoment(column: Int, row: Int) = onGlThread {
+        val tile = world().gameInfo.tileMap.values.first { it.getColumn() == column && it.getRow() == row }
+        val moment = com.unciv.ui.screens.worldscreen.moments.Moment(com.unciv.ui.screens.worldscreen.moments.MomentKind.NaturalWonderFound, tile.naturalWonder!!, location = tile.position)
+        val queue = com.unciv.ui.screens.worldscreen.moments.MomentQueue(listOf(moment))
+        Class.forName("com.unciv.ui.screens.worldscreen.moments.MomentPopup").declaredConstructors.first { it.parameterCount == 3 }.apply { isAccessible = true }
+            .newInstance(world(), world().gameInfo.currentPlayerCiv, queue)
     }
 
     private fun command(order: String) {

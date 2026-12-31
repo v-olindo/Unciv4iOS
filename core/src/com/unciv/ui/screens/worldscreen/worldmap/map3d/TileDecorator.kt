@@ -493,8 +493,8 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         val isBurnt = TerrainField.FALLOUT in features(view)
         ground.scorch = if (isBurnt) 1f else 0f
         if (isBurnt) ashes(field.isGroundZero(grid.indexOf(view)))
-        // Nothing grows wild between crops
-        if (improvement !in TILLED || !UncivGame.Current.settings.showPixelImprovements || features(view).any { it != Constants.hill && it != TerrainField.FLOOD_PLAINS }) flora.plant(view, hasClearing = improvement != null || resource != null || suburbSide != null || cityBeside(view) != null)
+        // Nothing grows wild between crops, and landmarks bring their own
+        if (view.naturalWonder?.let { Landmark.of(it) } == null && (improvement !in TILLED || !UncivGame.Current.settings.showPixelImprovements || features(view).any { it != Constants.hill && it != TerrainField.FLOOD_PLAINS })) flora.plant(view, hasClearing = improvement != null || resource != null || suburbSide != null || cityBeside(view) != null)
         if (isBurnt) {
             props.charring = 0.85f
             details.charring = 0.85f
