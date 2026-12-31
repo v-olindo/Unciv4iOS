@@ -184,8 +184,8 @@ class Map3DCamera {
         const val CLOSE_UP_PITCH = 34f
         const val OVERVIEW_PITCH = 64f
         const val FIELD_OF_VIEW = 32f
-        const val MAX_TERRAIN_HEIGHT = 2.2f
-        const val PICK_STEPS = 48
+        const val MAX_TERRAIN_HEIGHT = 2.7f
+        const val PICK_STEPS = 59
         /** Shorter side of the screen of an iPhone 16. Others have 375 to 440. */
         private const val POINTS_ACROSS = 393f
 
