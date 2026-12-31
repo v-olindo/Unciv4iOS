@@ -335,9 +335,9 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
      */
     fun work(views: List<TileView>, civView: CivView, strings: TileSetStrings, isFar: Boolean, mask: ShadowMask, chunk: Int): Iterator<ChunkScenery?> = iterator {
         ways.refresh()
-        props = PropBuilder(hasFarView = true)
+        props = PropBuilder(hasFarView = true, isStill = true)
         decals = DecalBuilder(field, grid)
-        details = PropBuilder(props.shadows)
+        details = PropBuilder(props.shadows, isStill = true)
         flora = Flora(site, props, details)
         buildings = BuildingBatch(props.shadows, hasDetails = !isSparing, isDistant = isFar)
         ground = GroundBatch(field, grid)

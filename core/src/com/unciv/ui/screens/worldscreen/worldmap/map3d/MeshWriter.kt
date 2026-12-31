@@ -6,7 +6,6 @@ import com.badlogic.gdx.graphics.VertexAttribute
 import com.badlogic.gdx.graphics.VertexAttributes.Usage
 import com.badlogic.gdx.utils.NumberUtils
 import com.unciv.utils.Log
-import kotlin.math.abs
 import kotlin.math.max
 
 /** Growable vertex and index arrays that turn into a [Mesh]: once, or again and again */
@@ -115,11 +114,19 @@ internal class MeshWriter(private val floatsPerVertex: Int) {
     var rearIndexCount = 0
         private set
 
+    /** Set to have [outerTriangle] sort. Not for what moves, as [refill] knows of only one kind. */
+    var sortsHidden = false
+
     /**
      *  A triangle of something closed, whose inside is at ([x], [y], [z]). If the player can never see it, it is kept apart, and is not there from afar.
      *  @param isNear,isFar In which of the views it is
      */
     fun outerTriangle(a: Int, b: Int, c: Int, x: Float, y: Float, z: Float, isNear: Boolean = true, isFar: Boolean = true) {
+        if (!sortsHidden) {
+            if (isNear) nearTriangle(a, b, c)
+            if (isFar) farTriangle(a, b, c)
+            return
+        }
         val v = vertices
         val p = a * floatsPerVertex
         val q = b * floatsPerVertex
@@ -134,11 +141,12 @@ internal class MeshWriter(private val floatsPerVertex: Int) {
             ny = -ny
             nz = -nz
         }
-        // The camera looks north and down, at 34 to 64 degrees in the middle of the view and up to 16 more or less at its edges, and 32 to either side
-        val side = abs(nx)
-        val isSeen = 0.50f * side + 0.31f * ny + 0.81f * nz > 0f || 0.31f * ny + 0.95f * nz > 0f ||
-            0.11f * side + 0.98f * ny + 0.18f * nz > 0f || 0.37f * side + 0.71f * ny + 0.60f * nz > 0f
-        if (isSeen) {
+        triangleFacing(a, b, c, nx, ny, nz, isNear, isFar)
+    }
+
+    /** The same for one of which it is known which way it looks */
+    fun triangleFacing(a: Int, b: Int, c: Int, nx: Float, ny: Float, nz: Float, isNear: Boolean = true, isFar: Boolean = true) {
+        if (!sortsHidden || Map3DCamera.canSee(nx, ny, nz)) {
             if (isNear) nearTriangle(a, b, c)
             if (isFar) farTriangle(a, b, c)
             return
