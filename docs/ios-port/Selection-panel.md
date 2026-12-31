@@ -79,25 +79,53 @@ Foreign units and cities cannot be selected (spectators aside), so the panel nev
   buttons in the details.
 - The "N skipping" count has no place any more. Overview > Units lists them.
 - With a keyboard (iPad), `,` and `.` cycle units only while something is selected.
-- At the largest font size, action bar labels and "Technologies" are cut off (`stress-font-military.jpg`). Those widgets
-  are unchanged by this work. The card itself grows.
+- The `land-*.jpg` and `port-*.jpg` pictures of the card predate the slim chrome below.
 
-## The other fixed chrome: proposals
+## The other fixed chrome
 
-Measured on the same landscape screen (874×402 pt). `mockup-slim-chrome.jpg` is a real render with temporary changes
-for A, B and C together; none of the three is in the code.
+The owner looked at a mockup (`mockup-slim-chrome.jpg`) of proposals A, B and C and chose them. They are built, on
+touch devices only, each with a switch under Options > Display that is on by default. Desktop is unchanged.
 
-![mockup](screenshots/selection-panel/mockup-slim-chrome.jpg)
+| | Switch | Was | Now |
+|---|---|---|---|
+| A | **Icon-only shortcut buttons** | Technologies, Policies, Diplomacy, Espionage, Undo, Tutorial: 64×51 with names | 45×45 icons |
+| B | **Small turn button** | 154×64 | 126×53 |
+| C | **Minimap opens from a button** (phones) | Always on the map | A "Map" chip beside "Lenses" |
 
-| | Element | Now | Proposal | Gain | Cost or risk |
-|---|---|---|---|---|---|
-| A | Technologies, Diplomacy, Espionage tiles | 63×48 each, labelled | Icons only, 45×45 | about 2,500 pt² | New players lose the words; the research tile also shows which tech and the turns left, which needs another place |
-| B | Turn button | 153×64 | 126×53 | about 3,100 pt² | "Unit needs orders" and long translations wrap to more lines |
-| C | Minimap | 93×74 | Off, or a chip that opens it | about 6,900 pt² | Already possible: Options > Display > Show minimap. Then there is no overview at a glance |
-| D | Lenses button | 62×50 | An icon chip in the top-left row | about 3,100 pt² | Moves a control the hand knows |
-| E | Tutorial banner and chip | banner about 420×60 | Show as a toast once, keep the tasks in the menu | the banner's whole area | New players may miss the tasks |
-| F | Top bar | 874×48 | Float the yields as pills over the map, no bar | about 20,000 pt² of bar becomes map | A bigger change: notch and Dynamic Island, contrast over bright terrain |
+Sizes are points. Before and after: `chrome-A-*`, `chrome-B-*`, `chrome-C-*` and `chrome-all-*`, landscape and upright.
 
-Suggested order: C (try the existing setting first), A with B, then F if the map still feels boxed in.
+### A. Shortcut buttons
+- **Research** (`research-button.jpg`): the tech's own icon, a ring for how far along it is, the turns left in the corner.
+  With nothing chosen the button is gold, like the turn button, with a "!".
+- Holding a button shows its name, and for research the tech and turns. A tap does what it did.
 
-The one low-risk win taken here besides the card: the unit badge above the turn button now says how many units wait.
+### B. Turn button
+- The text shrinks from 20 until every word is whole and everything fits (`turn-states-en.jpg`, and German and French
+  at the largest font, `-de150`, `-fr150`). A very long text takes the icon's place too.
+- The icon and text now keep the padding the frame art asks for.
+- **Waiting and working** are the dark turn button with the brass frame, in cream text. The game disables the button
+  then, and used to show the flat dark box of any disabled button.
+
+### C. Minimap
+- The chip opens the map above the turn button, larger than before (`minimap-open-close.gif`,
+  `minimap-open-port.jpg`). Tapping and dragging in it move the view and it stays open. A tap beside it closes it,
+  and that tap does nothing else. While closed it is not drawn.
+- **Show minimap** keeps its meaning: off, there is no map and no chip. To have the map always on, turn the new switch
+  off.
+
+### Margins that changed with this
+- Action bar: the icons sat on the frame where the label had two lines. Smaller icons, more padding, labels shrink
+  rather than cut off, and at the large font sizes the slots are wider. Upright, "Skip all" stands above the bar.
+- Lens chips are 80 units high, as the turn button, with their icons inside the frame (`lenses-open-land.jpg`).
+- The tutorial tile is an icon like its neighbours (`tutorial-tile.jpg`).
+
+One thing still cuts off: at the largest font in German, "Luftraumsäuberung" (Air Sweep) ends in "..." on the action bar
+(`font150-land.jpg`).
+
+## Still only proposals
+
+| | Element | Proposal | Cost or risk |
+|---|---|---|---|
+| D | Lenses button | An icon chip in the top-left row | Moves a control the hand knows |
+| E | Tutorial banner | Show as a toast once, keep the tasks in the menu | New players may miss the tasks |
+| F | Top bar (874×48) | Float the yields as pills over the map, no bar | A bigger change: notch and Dynamic Island, contrast over bright terrain |

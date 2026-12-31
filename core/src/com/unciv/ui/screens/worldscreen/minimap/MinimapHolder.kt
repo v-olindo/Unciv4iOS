@@ -26,6 +26,7 @@ import com.unciv.ui.images.ImageGetter
 import com.unciv.ui.screens.basescreen.BaseScreen
 import com.unciv.ui.screens.worldscreen.lens.LensBar
 import com.unciv.ui.screens.worldscreen.worldmap.WorldMapHolder
+import com.unciv.utils.Display
 
 class MinimapHolder(val mapHolder: WorldMapHolder) : OneActorActs() {
     private companion object {
@@ -55,6 +56,29 @@ class MinimapHolder(val mapHolder: WorldMapHolder) : OneActorActs() {
     /** The chips fade in and answer the finger */
     override val animated: Actor get() = lensBar
 
+    /** On a phone the minimap may stay off the map until its chip, beside "Lenses", is tapped */
+    val isBehindButton = GUI.isTouchPlatform && Display.isPhoneSized() &&
+        worldScreen.game.settings.run { minimapBehindButton && showMinimap }
+    private var overlay: MinimapOverlay? = null
+    val isOpen get() = overlay != null
+    private var shownCiv: Civilization? = null
+
+    fun open() {
+        val civ = shownCiv ?: return
+        if (!isBehindButton || isOpen || !::minimapStack.isInitialized) return
+        minimap.update(civ)
+        isMapBlank = false
+        val safeArea = worldScreen.safeAreaBoundsInWorld()
+        overlay = MinimapOverlay(worldScreen.stage, minimapStack, safeArea.x + safeArea.width - 4f,
+            safeArea.y + TurnCluster.buttonTop + 6f, ::close)
+        mapHolder.onViewportChanged()
+    }
+
+    fun close() {
+        overlay?.remove()
+        overlay = null
+    }
+
     /** Whether the holder goes above the turn button, see [LensBar.isRaised] */
     fun isLensBarRaised() = lensBar.isRaised()
 
@@ -73,11 +97,13 @@ class MinimapHolder(val mapHolder: WorldMapHolder) : OneActorActs() {
     }
 
     private fun rebuild(civInfo: Civilization?) {
+        close()
         this.clear()
         if (::minimap.isInitialized) minimap.dispose()
         minimap = Minimap(mapHolder, minimapSize, civInfo)
         val fitting = largestFitting()
-        if (minimapSize > fitting) {
+        // Opened on top of the map it can be as large as there is room for
+        if (minimapSize > fitting || isBehindButton && minimapSize < fitting) {
             minimap.dispose()
             minimap = Minimap(mapHolder, fitting, civInfo)
         }
@@ -87,11 +113,15 @@ class MinimapHolder(val mapHolder: WorldMapHolder) : OneActorActs() {
         val stack = Stack()
         stack.add(wrappedMinimap)
         // A small glyph on touch, it shouldn't cover a small map
-        val handleSize = if (GUI.isTouchPlatform) 12f else 20f
-        stack.addInTable(getCornerHandleIcon()).size(handleSize).pad(if (GUI.isTouchPlatform) 3f else 8f).top().left()
-        val alignment = if (worldScreen.game.settings.androidCutout) Align.topRight else Align.bottomRight
-        stack.addInTable(getMaximizeToggleButton(civInfo, alignment)).size(40f).align(alignment) // more click area
+        if (!isBehindButton) {
+            val handleSize = if (GUI.isTouchPlatform) 12f else 20f
+            stack.addInTable(getCornerHandleIcon()).size(handleSize).pad(if (GUI.isTouchPlatform) 3f else 8f).top().left()
+            val alignment = if (worldScreen.game.settings.androidCutout) Align.topRight else Align.bottomRight
+            stack.addInTable(getMaximizeToggleButton(civInfo, alignment)).size(40f).align(alignment) // more click area
+        }
         minimapCell = add(stack).bottom()
+        // The cell stays for when it steps aside, the map waits for [open]
+        if (isBehindButton) minimapCell.setActor<Stack>(null)
 
         pack()
         if (stage != null) {
@@ -101,7 +131,7 @@ class MinimapHolder(val mapHolder: WorldMapHolder) : OneActorActs() {
         }
 
         minimapStack = stack
-        addListener(ResizeDragListener(civInfo))
+        if (!isBehindButton) addListener(ResizeDragListener(civInfo))
     }
 
     /** Call when the screen it belongs to is gone for good */
@@ -156,6 +186,8 @@ class MinimapHolder(val mapHolder: WorldMapHolder) : OneActorActs() {
     private fun roomForMinimap(): Vector2 {
         val safeArea = worldScreen.safeAreaBoundsInWorld()
         if (!GUI.isTouchPlatform) return Vector2(safeArea.width, safeArea.height)
+        if (isBehindButton) return if (safeArea.height > safeArea.width) Vector2(safeArea.width - 16f, safeArea.height * 0.45f)
+            else Vector2(safeArea.width * 0.5f, safeArea.height * 0.65f)
         val isUpright = safeArea.height > safeArea.width
         val beside = if (isUpright) lensRoom else lensRoom + TurnCluster.width + unitPanelRoom
         return Vector2(safeArea.width - beside, safeArea.height * if (isUpright) 0.4f else 0.6f)
@@ -206,16 +238,21 @@ class MinimapHolder(val mapHolder: WorldMapHolder) : OneActorActs() {
         // On touch the lens chips are here too, and are wanted without the map
         isVisible = showMinimap || GUI.isTouchPlatform
         if (isVisible) {
-            if (showMinimap && (isMapStale || isMapBlank)) {
-                minimap.update(civInfo)
-                isMapBlank = false
-            }
+            shownCiv = civInfo
+            if (showMinimap && (!isBehindButton || isOpen)) {
+                if (isMapStale || isMapBlank) {
+                    minimap.update(civInfo)
+                    isMapBlank = false
+                }
+            } else if (isMapStale) isMapBlank = true // Drawn when it is opened
+            if (!showMinimap) close()
             // An enlarged minimap steps aside for the lens chips rather than let them cover the unit panel
-            val stepAside = !showMinimap ||
+            val stepAside = !showMinimap || isBehindButton ||
                 GUI.isTouchPlatform && lensBar.isExpanded && !lensBar.fitsBeside(minimapStack.prefWidth)
             val wasAside = minimapCell.actor == null
             if (stepAside != wasAside) minimapCell.setActor<Stack>(if (stepAside) null else minimapStack)
-            if (lensBar.update(otherWidth = if (stepAside) 0f else minimapStack.prefWidth) || stepAside != wasAside) pack()
+            val openMinimap = if (isBehindButton && showMinimap) ::open else null
+            if (lensBar.update(if (stepAside) 0f else minimapStack.prefWidth, openMinimap) || stepAside != wasAside) pack()
         }
     }
 

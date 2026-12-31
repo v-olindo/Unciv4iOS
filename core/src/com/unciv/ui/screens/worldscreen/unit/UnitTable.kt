@@ -176,8 +176,8 @@ class UnitTable(val worldScreen: WorldScreen) : Table() {
         }
     }
 
-    /** The height the rows above are placed by: with the card it does not depend on what is selected */
-    internal val reservedHeight get() = if (card != null) SelectionCard.rowHeight else maxOf(height, prefHeight)
+    /** The height the rows above are placed by. The card has one height whatever is selected, except that large text makes it taller. */
+    internal val reservedHeight get() = if (card != null) maxOf(SelectionCard.rowHeight, height) else maxOf(height, prefHeight)
 
 
     /** Sending no unit clears the selected units entirely */

@@ -6,6 +6,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.Image
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton
 import com.badlogic.gdx.utils.Align
+import com.unciv.UncivGame
 import com.unciv.models.translations.tr
 import com.unciv.ui.components.extensions.toLabel
 import com.unciv.ui.components.extensions.toTextButton
@@ -22,14 +23,15 @@ import com.unciv.ui.screens.worldscreen.WorldScreen
  */
 class TurnCluster(private val worldScreen: WorldScreen) : Table() {
     companion object {
-        /** Fixed, so that the button and whatever sits beside it don't move when the text changes */
-        const val width = 230f
+        private val isCompact get() = UncivGame.Current.settings.compactTurnButton
+        /** Fixed, so that the button and whatever sits beside it don't move when the text changes. Small: 126x53pt on a phone. */
+        val width get() = if (isCompact) 188f else 230f
         private const val badgeSize = 72f // 44pt
         private const val badgesPerRow = 3
-        private const val buttonHeight = 96f
+        val buttonHeight get() = if (isCompact) 80f else 96f
         private const val margin = 4f
         /** How far up from the safe area's bottom the turn button reaches */
-        const val buttonTop = margin + buttonHeight
+        val buttonTop get() = margin + buttonHeight
         /** Between "Skip all" and the turn button, so that a tap meant for one does not land on the other: 14pt */
         private const val shortcutGap = 24f
     }
@@ -48,6 +50,8 @@ class TurnCluster(private val worldScreen: WorldScreen) : Table() {
         val badgeLift = if (!isPortrait) 0f
             else (worldScreen.getReservedBottomLeftTop() - (safeArea.y + margin + buttonHeight)).coerceAtLeast(0f)
         val badges = button.badges
+        // Upright, whatever stands above the button has to be above the action bar too, which may be wide enough to reach it
+        val shortcut = getShortcut()
         if (badges.isNotEmpty()) {
             val badgeTable = Table()
             for (row in badges.chunked(badgesPerRow).asReversed()) {
@@ -55,9 +59,9 @@ class TurnCluster(private val worldScreen: WorldScreen) : Table() {
                 for (action in row) rowTable.add(getBadge(action)).padLeft(4f)
                 badgeTable.add(rowTable).right().padBottom(4f).row()
             }
-            add(badgeTable).right().padBottom(badgeLift).row()
+            add(badgeTable).right().padBottom(if (shortcut == null) badgeLift else 0f).row()
         }
-        getShortcut()?.let { add(it).right().height(badgeSize).padBottom(shortcutGap + if (badges.isEmpty()) badgeLift else 0f).row() }
+        shortcut?.let { add(it).right().height(badgeSize).padBottom(maxOf(shortcutGap, badgeLift)).row() }
         add(button).width(Companion.width).height(buttonHeight)
         pack()
         setPosition(safeArea.x + safeArea.width - getWidth() - margin, safeArea.y + margin)

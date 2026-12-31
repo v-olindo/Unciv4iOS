@@ -7,6 +7,7 @@ import com.badlogic.gdx.scenes.scene2d.Touchable
 import com.badlogic.gdx.scenes.scene2d.ui.Button
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.utils.Align
+import com.unciv.UncivGame
 import com.unciv.logic.map.mapunit.MapUnit
 import com.unciv.models.UnitAction
 import com.unciv.models.UnitActionType
@@ -38,14 +39,15 @@ class UnitActionBar(private val worldScreen: WorldScreen) : Table() {
     companion object {
         /** What the bar takes above the unit panel */
         const val rowHeight = 82f
-        /** A bit more than 44pt */
-        private const val slotWidth = 76f
+        /** A bit more than 44pt, and wider at the large font sizes so that long words stay readable */
+        private val slotWidth get() = 76f * UncivGame.Current.settings.fontSizeMultiplier.coerceIn(1f, 1.35f)
         private const val slotHeight = 80f
         private const val slotPad = 1f
-        private const val iconSize = 32f
+        private const val iconSize = 28f
         private const val fontSize = 13
+        private val labelWidth get() = slotWidth - 12f
         /** Two lines */
-        private const val labelHeight = 40f
+        private const val labelHeight = 34f
         private const val sheetColumns = 3
     }
 
@@ -93,29 +95,39 @@ class UnitActionBar(private val worldScreen: WorldScreen) : Table() {
 
     private fun getButton(icon: Actor, text: String, isPrimary: Boolean): Button {
         val button = Button(BaseScreen.skin)
+        // Icon and label clear of the frame
+        button.pad(8f, 4f, 5f, 4f)
         if (isPrimary) {
             ThemeStyles.setBackground(button, "MainMenuScreen/MenuButtonPrimary")
             ThemeStyles.removeHover(button)
         }
         val textColor = if (isPrimary) BaseScreen.skinStrings.getNamedColor("text-on-brass", Color.WHITE)
             else Color.WHITE
-        // Action portraits are groups that don't follow their cell's size, so scale them
+        // Action portraits are groups that don't follow a new size, so scale them. The cell holds a box of the size
+        // they are drawn at: with their own size in it they would push each other against the frame.
         val naturalSize = icon.width.takeIf { it > 0f } ?: iconSize
         (icon as? Group)?.isTransform = true
+        icon.setSize(naturalSize, naturalSize)
         icon.setOrigin(naturalSize / 2, naturalSize / 2)
         icon.setScale(iconSize / naturalSize)
-        button.add(icon).size(naturalSize).pad((iconSize - naturalSize).coerceAtLeast(0f) / 2).row()
+        icon.setPosition((iconSize - naturalSize) / 2, (iconSize - naturalSize) / 2)
+        val box = Group()
+        box.addActor(icon)
+        button.add(box).size(iconSize).row()
         val label = text.toLabel(textColor, fontSize, Align.center, hideIcons = true)
         if (isPrimary) label.color = textColor
-        label.wrapByWords(slotWidth - 8f) // "Manufactory" gets smaller rather than broken in two
+        // "Manufactory" gets smaller rather than broken in two, and so do long words at a large font size
+        label.wrapByWords(labelWidth, smallestSize = 8)
         // A title of more than two lines, from a mod or a long translation, has to stay inside the button
-        label.width = slotWidth - 8f
+        label.width = labelWidth
         label.validate()
-        if (label.prefHeight > labelHeight) {
-            label.setFontScale(label.fontScaleX * 0.8f)
-            label.setEllipsis(true)
+        repeat(4) {
+            if (label.prefHeight <= labelHeight) return@repeat
+            label.setFontScale(label.fontScaleX * 0.9f)
+            label.invalidate()
         }
-        button.add(label).width(slotWidth - 8f).maxHeight(labelHeight).padTop(2f)
+        if (label.prefHeight > labelHeight) label.setEllipsis(true)
+        button.add(label).width(labelWidth).maxHeight(labelHeight).padTop(2f)
         return button
     }
 

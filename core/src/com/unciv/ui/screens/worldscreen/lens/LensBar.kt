@@ -29,10 +29,13 @@ import com.unciv.ui.screens.worldscreen.WorldScreen
 class LensBar(private val worldScreen: WorldScreen) : Table() {
     private companion object {
         /** About 44pt on an iPhone at the default screen size setting */
-        const val chipHeight = 76f
+        const val chipHeight = 80f
         const val chipWidth = 96f
+        const val mapChipWidth = 72f
         const val chipPad = 3f
-        const val iconSize = 30f
+        const val iconSize = 24f
+        /** Between the frame and what is in it */
+        const val chipInset = 9f
         const val fontSize = 14
         /** Part of the screen width the expanded bar and minimap may use, the rest belongs to the unit panel */
         const val maxScreenFraction = 0.74f
@@ -78,7 +81,7 @@ class LensBar(private val worldScreen: WorldScreen) : Table() {
 
     /** @param otherWidth Space taken by whatever is on the same row (the minimap)
      *  @return true if the size may have changed */
-    fun update(otherWidth: Float): Boolean {
+    fun update(otherWidth: Float, openMinimap: (() -> Unit)? = null): Boolean {
         val available = getAvailableWidth(otherWidth)
         val maxColumns = (available / (chipWidth + 2 * chipPad)).toInt().coerceAtLeast(2)
         val chipCount = controller.choices().size + 1 // the "Close" chip
@@ -89,7 +92,7 @@ class LensBar(private val worldScreen: WorldScreen) : Table() {
             controller.isSettlerSelected -> MapLens.Settler
             else -> null
         }
-        val state = listOf(isExpanded, columns, quickLens, controller.active, controller.choices(), controller.overlay.legend)
+        val state = listOf(isExpanded, columns, quickLens, controller.active, controller.choices(), controller.overlay.legend, openMinimap != null)
         if (state == shownState) return false
         shownState = state
 
@@ -111,6 +114,8 @@ class LensBar(private val worldScreen: WorldScreen) : Table() {
                 isExpanded = true
                 worldScreen.panelsChanged()
             }).size(chipWidth, chipHeight)
+            if (openMinimap != null)
+                chipTable.add(getChip("Map", "OtherIcons/Terrains", false, mapChipWidth, openMinimap)).size(mapChipWidth, chipHeight)
         }
         add(chipTable).right()
         pack()
@@ -125,7 +130,7 @@ class LensBar(private val worldScreen: WorldScreen) : Table() {
         if (Display.isPhoneSized()) collapse()
     }
 
-    private fun getChip(label: String, iconName: String, isActive: Boolean, action: () -> Unit): Table {
+    private fun getChip(label: String, iconName: String, isActive: Boolean, width: Float = chipWidth, action: () -> Unit): Table {
         val chip = Table()
         val baseColor = BaseScreen.skinStrings.skinConfig.baseColor
         // Two calls with literal paths, or UiElementDocsWriter does not list them
@@ -140,8 +145,18 @@ class LensBar(private val worldScreen: WorldScreen) : Table() {
         if (!iconName.startsWith("StatIcons/")) icon.color = color
         chip.add(icon).size(iconSize).row()
         val text = label.toLabel(color, fontSize, Align.center, hideIcons = true)
-        text.wrapByWords(chipWidth - 6f)
-        chip.add(text).width(chipWidth - 6f).padTop(2f)
+        text.wrapByWords(width - 18f, smallestSize = 9)
+        // Two lines and the icon have to stay inside the frame, also with a large font
+        val textRoom = chipHeight - 2 * chipInset - iconSize - 1f
+        text.width = width - 18f
+        text.validate()
+        repeat(4) {
+            if (text.prefHeight <= textRoom) return@repeat
+            text.setFontScale(text.fontScaleX * 0.9f)
+            text.invalidate()
+        }
+        chip.pad(chipInset, 0f, chipInset, 0f)
+        chip.add(text).width(width - 18f).maxHeight(textRoom).padTop(1f)
         chip.touchable = Touchable.enabled
         chip.onClick(action)
         return chip

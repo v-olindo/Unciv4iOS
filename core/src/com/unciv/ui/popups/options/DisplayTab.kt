@@ -93,9 +93,14 @@ internal class DisplayTab(
         addHeader("UI")
 
         addNotificationScrollSelect()
-        if (GUI.isTouchPlatform)
+        if (GUI.isTouchPlatform) {
             addCheckbox("Compact selection panel", settings::compactSelectionPanel) { reloadWorldAndOptions() }
+            addCheckbox("Icon-only shortcut buttons", settings::compactShortcutButtons) { reloadWorldAndOptions() }
+            addCheckbox("Small turn button", settings::compactTurnButton) { reloadWorldAndOptions() }
+        }
         addCheckbox("Show minimap", settings::showMinimap, updateWorld = true)
+        if (GUI.isTouchPlatform && Display.isPhoneSized())
+            addCheckbox("Minimap opens from a button", settings::minimapBehindButton) { reloadWorldAndOptions() }
         addCheckbox("Show tutorials", settings.showTutorials, updateWorld = true, newRow = false) { settings.showTutorials = it }
         addResetTutorials()
         addCheckbox("Show long-press indicators", settings.showLongPressIndicators.toBoolean()) {
