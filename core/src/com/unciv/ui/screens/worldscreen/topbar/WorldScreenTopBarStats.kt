@@ -15,6 +15,7 @@ import com.unciv.ui.components.fonts.Fonts
 import com.unciv.ui.components.input.onClick
 import com.unciv.ui.components.widgets.ScalingTableWrapper
 import com.unciv.ui.images.ImageGetter
+import com.unciv.ui.images.StatArt
 import com.unciv.ui.screens.basescreen.BaseScreen
 import com.unciv.ui.screens.overviewscreen.EmpireOverviewCategories
 import com.unciv.ui.screens.overviewscreen.EmpireOverviewScreen
@@ -28,13 +29,13 @@ private var seen: Seen? = null
 
 internal class WorldScreenTopBarStats(topbar: WorldScreenTopBar) : ScalingTableWrapper() {
 
-    private val goldLabel = "0".toLabel(colorFromRGB(225, 217, 71)) // #ed1947
+    private val goldLabel = "0".toLabel(goldColor)
     private val goldPerTurnLabel = "+0"
-        .toLabel(colorFromRGB(225, 217, 71), 14)
+        .toLabel(goldColor, 14)
 
-    private val scienceLabel = "0".toLabel(colorFromRGB(78, 140, 151)) // #4e8c97
+    private val scienceLabel = "0".toLabel(colorFromRGB(134, 200, 255))
     private val happinessLabel = "0".toLabel()
-    private val cultureLabel = "0".toLabel(colorFromRGB(210, 94, 210)) // #d25ed2
+    private val cultureLabel = "0".toLabel(colorFromRGB(214, 164, 255))
 
     private val faithLabel = "0".toLabel(colorFromRGB(168, 196, 241)) // #a8c4f1
     private val faithPerTurnLabel = "+0"
@@ -45,18 +46,17 @@ internal class WorldScreenTopBarStats(topbar: WorldScreenTopBar) : ScalingTableW
     // These are all to improve performance IE reduce update time (was 150 ms on my phone, which is a lot!)
     private val malcontentColor = colorFromRGB(239,83,80) // Color.valueOf("ef5350")
     private val happinessColor = colorFromRGB(92, 194, 77) // Color.valueOf("8cc24d")
-    private val malcontentImage = ImageGetter.getStatIcon("Malcontent")
-    private val happinessImage = ImageGetter.getStatIcon("Happiness")
 
     private val worldScreen = topbar.worldScreen
 
 
     companion object {
-        const val defaultImageSize = 20f
+        private val goldColor = colorFromRGB(248, 214, 104)
+        const val defaultImageSize = 24f
         const val defaultHorizontalPad = 3f
-        const val defaultTopPad = 8f
+        const val defaultTopPad = 6f
         const val defaultBottomPad = 3f
-        const val defaultImageBottomPad = 6f
+        const val defaultImageBottomPad = 4f
         const val padRightBetweenStats = 20f
     }
 
@@ -134,6 +134,7 @@ internal class WorldScreenTopBarStats(topbar: WorldScreenTopBar) : ScalingTableW
 
         goldLabel.setText(civInfo.gold.tr())
         goldPerTurnLabel.setText(rateLabel(nextTurnStats.gold))
+        goldPerTurnLabel.setFontColor(if (nextTurnStats.gold.roundToInt() < 0) malcontentColor else goldColor)
 
         scienceLabel.setText(rateLabel(nextTurnStats.science))
 
@@ -147,12 +148,15 @@ internal class WorldScreenTopBarStats(topbar: WorldScreenTopBar) : ScalingTableW
 
         if (before?.isUnhappy ?: (civInfo.getHappiness() < 0)) {
             happinessLabel.setFontColor(malcontentColor)
-            happinessContainer.clearChildren()
-            happinessContainer.addActor(malcontentImage)
         } else {
             happinessLabel.setFontColor(happinessColor)
+        }
+
+        val mood = StatArt.happinessIcon(if (before == null) civInfo.getHappiness() else if (before.isUnhappy) -1 else 1, civInfo.goldenAges.isGoldenAge())
+        if (happinessContainer.name != mood) {
+            happinessContainer.name = mood
             happinessContainer.clearChildren()
-            happinessContainer.addActor(happinessImage)
+            happinessContainer.addActor(ImageGetter.getStatIcon(mood, defaultImageSize))
         }
 
         cultureLabel.setText(getCultureText(civInfo, nextTurnStats))

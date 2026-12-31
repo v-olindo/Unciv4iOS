@@ -13,6 +13,7 @@ import com.unciv.ui.components.extensions.darken
 import com.unciv.ui.components.extensions.toLabel
 import com.unciv.ui.components.widgets.ExpanderTab
 import com.unciv.ui.images.ImageGetter
+import com.unciv.ui.images.StatArt
 import com.unciv.ui.screens.basescreen.BaseScreen
 
 // This is a static factory to avoid making ExpanderTab open. UnitSupplyTable object used purely as namespace.
@@ -27,8 +28,7 @@ internal object UnitSupplyTable {
         val deficit = stats.getUnitSupplyDeficit()
         val icon = if (deficit <= 0) null else NonTransformGroup().apply {
             setSize(36f, 36f)
-            val image = ImageGetter.getImage("OtherIcons/ExclamationMark")
-            image.color = Color.FIREBRICK
+            val image = StatArt.warning()
             image.setSize(36f, 36f)
             image.center(this)
             image.setOrigin(Align.center)

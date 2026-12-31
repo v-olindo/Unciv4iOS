@@ -316,3 +316,7 @@ To list them again: `git diff 311f658 -- android/assets/jsons/translations/templ
 - `Small turn button`
 - `Minimap opens from a button`
 - `Map`
+
+## Stat icons
+
+- `Classic yield icons`

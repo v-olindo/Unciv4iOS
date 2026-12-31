@@ -142,7 +142,7 @@ class NativeBitmapFontData(
     }
 
     private fun getPixmapForTextureName(regionName: String) =
-        Fonts.extractPixmapFromTextureRegion(ImageGetter.getDrawable(regionName).region)
+        Fonts.extractPixmapFromTextureRegion(ImageGetter.getTextRegion(regionName))
 
     private fun getPixmapFromChar(ch: Char): Pixmap {
         val textureName = Fonts.allSymbols[ch]

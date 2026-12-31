@@ -17,7 +17,7 @@ import kotlin.math.roundToInt
 class StatMemory {
     companion object {
         const val COUNT_SECONDS = 0.7f
-        private const val PULSE_SCALE = 1.45f
+        private const val PULSE_SCALE = 1.25f
 
         /** A game that has been loaded or newly started is another one, whatever its id: its numbers
          *  are simply there. Online every turn arrives as a new file, and counting goes on. */
@@ -61,9 +61,12 @@ class StatMemory {
         }
         label.setText(format(from))
         label.addAction(object : TemporalAction(COUNT_SECONDS, Interpolation.pow2Out) {
+            private var last = from
             override fun update(percent: Float) {
                 // Remembered as we go: the bar may be rebuilt before we're done
                 val current = if (percent >= 1f) value else (from + (value - from) * percent).roundToInt()
+                if (current == last) return
+                last = current
                 shown[stat] = current
                 label.setText(format(current))
             }

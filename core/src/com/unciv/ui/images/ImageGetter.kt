@@ -84,6 +84,7 @@ object ImageGetter {
 
         // Load base
         loadModAtlases("", Gdx.files.internal(""))
+        StatArt.install(textureRegionDrawables)
 
         // These are from the mods
         val visualMods = UncivGame.Current.settings.visualMods + ruleset.mods
@@ -252,6 +253,12 @@ object ImageGetter {
         if (tintColor == null)
             return drawable
         return drawable.tint(tintColor)
+    }
+
+    /** The picture for use as a character in text */
+    fun getTextRegion(fileName: String): TextureRegion {
+        val drawable = getDrawable(fileName)
+        return (drawable as? StatArt.SizedDrawable)?.inText ?: drawable.region
     }
 
     fun imageExists(fileName: String) = textureRegionDrawables.containsKey(fileName)

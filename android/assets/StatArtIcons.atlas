@@ -1,0 +1,622 @@
+
+StatArtIcons.png
+size: 2048, 512
+format: RGBA8888
+filter: MipMapLinearLinear, Linear
+repeat: none
+StatArt/Acquire
+  rotate: false
+  xy: 4, 364
+  size: 144, 144
+  orig: 144, 144
+  offset: 0, 0
+  index: -1
+StatArt/Acquire 44
+  rotate: false
+  xy: 2000, 464
+  size: 44, 44
+  orig: 44, 44
+  offset: 0, 0
+  index: -1
+StatArt/Acquire 72
+  rotate: false
+  xy: 1720, 236
+  size: 72, 72
+  orig: 72, 72
+  offset: 0, 0
+  index: -1
+StatArt/CityConnection
+  rotate: false
+  xy: 4, 212
+  size: 144, 144
+  orig: 144, 144
+  offset: 0, 0
+  index: -1
+StatArt/CityConnection 44
+  rotate: false
+  xy: 2000, 412
+  size: 44, 44
+  orig: 44, 44
+  offset: 0, 0
+  index: -1
+StatArt/CityConnection 72
+  rotate: false
+  xy: 1820, 336
+  size: 72, 72
+  orig: 72, 72
+  offset: 0, 0
+  index: -1
+StatArt/Content
+  rotate: false
+  xy: 156, 364
+  size: 144, 144
+  orig: 144, 144
+  offset: 0, 0
+  index: -1
+StatArt/Content 44
+  rotate: false
+  xy: 1228, 4
+  size: 44, 44
+  orig: 44, 44
+  offset: 0, 0
+  index: -1
+StatArt/Content 72
+  rotate: false
+  xy: 1920, 436
+  size: 72, 72
+  orig: 72, 72
+  offset: 0, 0
+  index: -1
+StatArt/Culture
+  rotate: false
+  xy: 4, 60
+  size: 144, 144
+  orig: 144, 144
+  offset: 0, 0
+  index: -1
+StatArt/Culture 44
+  rotate: false
+  xy: 1280, 4
+  size: 44, 44
+  orig: 44, 44
+  offset: 0, 0
+  index: -1
+StatArt/Culture 72
+  rotate: false
+  xy: 1068, 32
+  size: 72, 72
+  orig: 72, 72
+  offset: 0, 0
+  index: -1
+StatArt/Faith
+  rotate: false
+  xy: 156, 212
+  size: 144, 144
+  orig: 144, 144
+  offset: 0, 0
+  index: -1
+StatArt/Faith 44
+  rotate: false
+  xy: 1332, 4
+  size: 44, 44
+  orig: 44, 44
+  offset: 0, 0
+  index: -1
+StatArt/Faith 72
+  rotate: false
+  xy: 1168, 132
+  size: 72, 72
+  orig: 72, 72
+  offset: 0, 0
+  index: -1
+StatArt/Food
+  rotate: false
+  xy: 308, 364
+  size: 144, 144
+  orig: 144, 144
+  offset: 0, 0
+  index: -1
+StatArt/Food 44
+  rotate: false
+  xy: 1384, 4
+  size: 44, 44
+  orig: 44, 44
+  offset: 0, 0
+  index: -1
+StatArt/Food 72
+  rotate: false
+  xy: 1248, 136
+  size: 72, 72
+  orig: 72, 72
+  offset: 0, 0
+  index: -1
+StatArt/Gold
+  rotate: false
+  xy: 156, 60
+  size: 144, 144
+  orig: 144, 144
+  offset: 0, 0
+  index: -1
+StatArt/Gold 44
+  rotate: false
+  xy: 4, 8
+  size: 44, 44
+  orig: 44, 44
+  offset: 0, 0
+  index: -1
+StatArt/Gold 72
+  rotate: false
+  xy: 1328, 136
+  size: 72, 72
+  orig: 72, 72
+  offset: 0, 0
+  index: -1
+StatArt/GoldenAge
+  rotate: false
+  xy: 308, 212
+  size: 144, 144
+  orig: 144, 144
+  offset: 0, 0
+  index: -1
+StatArt/GoldenAge 44
+  rotate: false
+  xy: 1408, 84
+  size: 44, 44
+  orig: 44, 44
+  offset: 0, 0
+  index: -1
+StatArt/GoldenAge 72
+  rotate: false
+  xy: 1408, 136
+  size: 72, 72
+  orig: 72, 72
+  offset: 0, 0
+  index: -1
+StatArt/Happiness
+  rotate: false
+  xy: 460, 364
+  size: 144, 144
+  orig: 144, 144
+  offset: 0, 0
+  index: -1
+StatArt/Happiness 44
+  rotate: false
+  xy: 56, 8
+  size: 44, 44
+  orig: 44, 44
+  offset: 0, 0
+  index: -1
+StatArt/Happiness 72
+  rotate: false
+  xy: 1488, 136
+  size: 72, 72
+  orig: 72, 72
+  offset: 0, 0
+  index: -1
+StatArt/InterceptRange
+  rotate: false
+  xy: 308, 60
+  size: 144, 144
+  orig: 144, 144
+  offset: 0, 0
+  index: -1
+StatArt/InterceptRange 44
+  rotate: false
+  xy: 1460, 84
+  size: 44, 44
+  orig: 44, 44
+  offset: 0, 0
+  index: -1
+StatArt/InterceptRange 72
+  rotate: false
+  xy: 1568, 136
+  size: 72, 72
+  orig: 72, 72
+  offset: 0, 0
+  index: -1
+StatArt/Malcontent
+  rotate: false
+  xy: 460, 212
+  size: 144, 144
+  orig: 144, 144
+  offset: 0, 0
+  index: -1
+StatArt/Malcontent 44
+  rotate: false
+  xy: 108, 8
+  size: 44, 44
+  orig: 44, 44
+  offset: 0, 0
+  index: -1
+StatArt/Malcontent 72
+  rotate: false
+  xy: 1648, 136
+  size: 72, 72
+  orig: 72, 72
+  offset: 0, 0
+  index: -1
+StatArt/Movement
+  rotate: false
+  xy: 612, 364
+  size: 144, 144
+  orig: 144, 144
+  offset: 0, 0
+  index: -1
+StatArt/Movement 44
+  rotate: false
+  xy: 1512, 84
+  size: 44, 44
+  orig: 44, 44
+  offset: 0, 0
+  index: -1
+StatArt/Movement 72
+  rotate: false
+  xy: 1728, 156
+  size: 72, 72
+  orig: 72, 72
+  offset: 0, 0
+  index: -1
+StatArt/Population
+  rotate: false
+  xy: 460, 60
+  size: 144, 144
+  orig: 144, 144
+  offset: 0, 0
+  index: -1
+StatArt/Population 44
+  rotate: false
+  xy: 160, 8
+  size: 44, 44
+  orig: 44, 44
+  offset: 0, 0
+  index: -1
+StatArt/Population 72
+  rotate: false
+  xy: 1800, 236
+  size: 72, 72
+  orig: 72, 72
+  offset: 0, 0
+  index: -1
+StatArt/Production
+  rotate: false
+  xy: 612, 212
+  size: 144, 144
+  orig: 144, 144
+  offset: 0, 0
+  index: -1
+StatArt/Production 44
+  rotate: false
+  xy: 1564, 84
+  size: 44, 44
+  orig: 44, 44
+  offset: 0, 0
+  index: -1
+StatArt/Production 72
+  rotate: false
+  xy: 1808, 156
+  size: 72, 72
+  orig: 72, 72
+  offset: 0, 0
+  index: -1
+StatArt/Range
+  rotate: false
+  xy: 764, 364
+  size: 144, 144
+  orig: 144, 144
+  offset: 0, 0
+  index: -1
+StatArt/Range 44
+  rotate: false
+  xy: 212, 8
+  size: 44, 44
+  orig: 44, 44
+  offset: 0, 0
+  index: -1
+StatArt/Range 72
+  rotate: false
+  xy: 1900, 336
+  size: 72, 72
+  orig: 72, 72
+  offset: 0, 0
+  index: -1
+StatArt/RangedStrength
+  rotate: false
+  xy: 612, 60
+  size: 144, 144
+  orig: 144, 144
+  offset: 0, 0
+  index: -1
+StatArt/RangedStrength 44
+  rotate: false
+  xy: 1616, 84
+  size: 44, 44
+  orig: 44, 44
+  offset: 0, 0
+  index: -1
+StatArt/RangedStrength 72
+  rotate: false
+  xy: 1880, 256
+  size: 72, 72
+  orig: 72, 72
+  offset: 0, 0
+  index: -1
+StatArt/ReligiousStrength
+  rotate: false
+  xy: 764, 212
+  size: 144, 144
+  orig: 144, 144
+  offset: 0, 0
+  index: -1
+StatArt/ReligiousStrength 44
+  rotate: false
+  xy: 264, 8
+  size: 44, 44
+  orig: 44, 44
+  offset: 0, 0
+  index: -1
+StatArt/ReligiousStrength 72
+  rotate: false
+  xy: 1888, 176
+  size: 72, 72
+  orig: 72, 72
+  offset: 0, 0
+  index: -1
+StatArt/Resistance
+  rotate: false
+  xy: 916, 364
+  size: 144, 144
+  orig: 144, 144
+  offset: 0, 0
+  index: -1
+StatArt/Resistance 44
+  rotate: false
+  xy: 1668, 84
+  size: 44, 44
+  orig: 44, 44
+  offset: 0, 0
+  index: -1
+StatArt/Resistance 72
+  rotate: false
+  xy: 1148, 32
+  size: 72, 72
+  orig: 72, 72
+  offset: 0, 0
+  index: -1
+StatArt/Science
+  rotate: false
+  xy: 764, 60
+  size: 144, 144
+  orig: 144, 144
+  offset: 0, 0
+  index: -1
+StatArt/Science 44
+  rotate: false
+  xy: 316, 8
+  size: 44, 44
+  orig: 44, 44
+  offset: 0, 0
+  index: -1
+StatArt/Science 72
+  rotate: false
+  xy: 1728, 76
+  size: 72, 72
+  orig: 72, 72
+  offset: 0, 0
+  index: -1
+StatArt/Specialist
+  rotate: false
+  xy: 916, 212
+  size: 144, 144
+  orig: 144, 144
+  offset: 0, 0
+  index: -1
+StatArt/Specialist 44
+  rotate: false
+  xy: 368, 8
+  size: 44, 44
+  orig: 44, 44
+  offset: 0, 0
+  index: -1
+StatArt/Specialist 72
+  rotate: false
+  xy: 1808, 76
+  size: 72, 72
+  orig: 72, 72
+  offset: 0, 0
+  index: -1
+StatArt/Strength
+  rotate: false
+  xy: 1068, 364
+  size: 144, 144
+  orig: 144, 144
+  offset: 0, 0
+  index: -1
+StatArt/Strength 44
+  rotate: false
+  xy: 420, 8
+  size: 44, 44
+  orig: 44, 44
+  offset: 0, 0
+  index: -1
+StatArt/Strength 72
+  rotate: false
+  xy: 1888, 96
+  size: 72, 72
+  orig: 72, 72
+  offset: 0, 0
+  index: -1
+StatArt/VeryUnhappy
+  rotate: false
+  xy: 916, 60
+  size: 144, 144
+  orig: 144, 144
+  offset: 0, 0
+  index: -1
+StatArt/VeryUnhappy 44
+  rotate: false
+  xy: 472, 8
+  size: 44, 44
+  orig: 44, 44
+  offset: 0, 0
+  index: -1
+StatArt/VeryUnhappy 72
+  rotate: false
+  xy: 1248, 56
+  size: 72, 72
+  orig: 72, 72
+  offset: 0, 0
+  index: -1
+StatArt/Warning
+  rotate: false
+  xy: 1068, 212
+  size: 144, 144
+  orig: 144, 144
+  offset: 0, 0
+  index: -1
+StatArt/Warning 44
+  rotate: false
+  xy: 524, 8
+  size: 44, 44
+  orig: 44, 44
+  offset: 0, 0
+  index: -1
+StatArt/Warning 72
+  rotate: false
+  xy: 1328, 56
+  size: 72, 72
+  orig: 72, 72
+  offset: 0, 0
+  index: -1
+TextArt/Automate
+  rotate: false
+  xy: 1220, 416
+  size: 92, 92
+  orig: 92, 92
+  offset: 0, 0
+  index: -1
+TextArt/Culture
+  rotate: false
+  xy: 1068, 112
+  size: 92, 92
+  orig: 92, 92
+  offset: 0, 0
+  index: -1
+TextArt/Death
+  rotate: false
+  xy: 1220, 316
+  size: 92, 92
+  orig: 92, 92
+  offset: 0, 0
+  index: -1
+TextArt/Faith
+  rotate: false
+  xy: 1320, 416
+  size: 92, 92
+  orig: 92, 92
+  offset: 0, 0
+  index: -1
+TextArt/Food
+  rotate: false
+  xy: 1220, 216
+  size: 92, 92
+  orig: 92, 92
+  offset: 0, 0
+  index: -1
+TextArt/Gold
+  rotate: false
+  xy: 1320, 316
+  size: 92, 92
+  orig: 92, 92
+  offset: 0, 0
+  index: -1
+TextArt/Great Artist
+  rotate: false
+  xy: 1420, 416
+  size: 92, 92
+  orig: 92, 92
+  offset: 0, 0
+  index: -1
+TextArt/Great Engineer
+  rotate: false
+  xy: 1320, 216
+  size: 92, 92
+  orig: 92, 92
+  offset: 0, 0
+  index: -1
+TextArt/Great General
+  rotate: false
+  xy: 1420, 316
+  size: 92, 92
+  orig: 92, 92
+  offset: 0, 0
+  index: -1
+TextArt/Great Merchant
+  rotate: false
+  xy: 1520, 416
+  size: 92, 92
+  orig: 92, 92
+  offset: 0, 0
+  index: -1
+TextArt/Great Scientist
+  rotate: false
+  xy: 1420, 216
+  size: 92, 92
+  orig: 92, 92
+  offset: 0, 0
+  index: -1
+TextArt/Happiness
+  rotate: false
+  xy: 1520, 316
+  size: 92, 92
+  orig: 92, 92
+  offset: 0, 0
+  index: -1
+TextArt/Movement
+  rotate: false
+  xy: 1620, 416
+  size: 92, 92
+  orig: 92, 92
+  offset: 0, 0
+  index: -1
+TextArt/Production
+  rotate: false
+  xy: 1520, 216
+  size: 92, 92
+  orig: 92, 92
+  offset: 0, 0
+  index: -1
+TextArt/Range
+  rotate: false
+  xy: 1620, 316
+  size: 92, 92
+  orig: 92, 92
+  offset: 0, 0
+  index: -1
+TextArt/RangedStrength
+  rotate: false
+  xy: 1720, 416
+  size: 92, 92
+  orig: 92, 92
+  offset: 0, 0
+  index: -1
+TextArt/Science
+  rotate: false
+  xy: 1620, 216
+  size: 92, 92
+  orig: 92, 92
+  offset: 0, 0
+  index: -1
+TextArt/Strength
+  rotate: false
+  xy: 1720, 316
+  size: 92, 92
+  orig: 92, 92
+  offset: 0, 0
+  index: -1
+TextArt/Turn
+  rotate: false
+  xy: 1820, 416
+  size: 92, 92
+  orig: 92, 92
+  offset: 0, 0
+  index: -1

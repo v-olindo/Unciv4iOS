@@ -2,7 +2,10 @@ package com.unciv.ui.screens.worldscreen.topbar
 
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.scenes.scene2d.Actor
+import com.badlogic.gdx.scenes.scene2d.Group
 import com.badlogic.gdx.scenes.scene2d.Touchable
+import com.badlogic.gdx.scenes.scene2d.ui.Image
+import com.badlogic.gdx.scenes.scene2d.ui.Label
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.utils.Align
 import com.unciv.logic.civilization.Civilization
@@ -23,6 +26,7 @@ import com.unciv.ui.components.input.onActivation
 import com.unciv.ui.components.input.onClick
 import com.unciv.ui.components.input.onRightClick
 import com.unciv.ui.images.ImageGetter
+import com.unciv.ui.images.StatArt
 import com.unciv.ui.screens.basescreen.BaseScreen
 import com.unciv.ui.theme.ThemeStyles
 import com.unciv.ui.screens.overviewscreen.EmpireOverviewCategories
@@ -48,14 +52,17 @@ internal class WorldScreenTopBarCompact(private val worldScreen: WorldScreen) : 
         const val valueFontSize = 30
         const val detailFontSize = 22
         const val iconSize = 32f
+        /** The modelled icons have no disc around them, so that they need more room for the same weight. 72 pixels on a phone, for which they are drawn. */
+        val yieldIconSize get() = if (StatArt.isOn) 36f else iconSize
         const val entryPad = 8f
         /** How small the figures get before they take a second row, upright */
         val yieldSizes = floatArrayOf(1f, 0.92f, 0.85f, 0.78f, 0.72f)
 
-        val goldColor = colorFromRGB(225, 217, 71)
-        val scienceColor = colorFromRGB(120, 190, 205)
-        val cultureColor = colorFromRGB(225, 120, 225)
-        val faithColor = colorFromRGB(168, 196, 241)
+        // Of the same hue as the icons beside them
+        val goldColor = colorFromRGB(248, 214, 104)
+        val scienceColor = colorFromRGB(134, 200, 255)
+        val cultureColor = colorFromRGB(214, 164, 255)
+        val faithColor = colorFromRGB(206, 222, 250)
         val happinessColor get() = ThemeStyles.goodColor(colorFromRGB(92, 194, 77))
         val malcontentColor get() = ThemeStyles.badColor(colorFromRGB(239, 83, 80))
 
@@ -63,6 +70,9 @@ internal class WorldScreenTopBarCompact(private val worldScreen: WorldScreen) : 
         var isExpanded = false
 
         val statMemory = StatMemory()
+
+        /** Name of the actors that are sized as such */
+        const val YIELD_ICON = "yieldIcon"
     }
 
     init {
@@ -104,7 +114,7 @@ internal class WorldScreenTopBarCompact(private val worldScreen: WorldScreen) : 
         defaults().pad(0f, 2f, 0f, 2f)
         pad(0f, entryPad * scale, 0f, entryPad * scale)
         for (actor in content) {
-            if (actor is com.badlogic.gdx.scenes.scene2d.ui.Image) add(actor).size(iconSize * scale)
+            if (actor is Image) add(actor).size((if (actor.name == YIELD_ICON) yieldIconSize else iconSize) * scale)
             else add(actor)
         }
         touchable = Touchable.enabled
@@ -120,7 +130,31 @@ internal class WorldScreenTopBarCompact(private val worldScreen: WorldScreen) : 
     private fun detail(text: String, color: Color = Color.WHITE, scale: Float = 1f) =
         text.toLabel(color, (detailFontSize * scale).roundToInt())
 
-    /** @param width What the entries need once the numbers have counted up */
+    /** Puts smaller figures on the line that the large ones stand on, which is 0.42 of the difference in size higher up than their lower edges (measured on the screen) */
+    private fun baselineShift(scale: Float) =
+        (Fonts.legible((valueFontSize * scale).roundToInt()) - Fonts.legible((detailFontSize * scale).roundToInt())) * 0.42f
+
+    /**
+     *  Holds a number that changes many times in a second, in a place that stays as it is. A label tells all tables around it to be laid out
+     *  anew at every change; as this group does not take part in layouts, it stops there.
+     */
+    private class SteadyNumber(private val label: Label) : Group() {
+        init {
+            isTransform = false
+            setSize(label.prefWidth, label.prefHeight)
+            label.setSize(width, height)
+            addActor(label)
+        }
+
+        fun makeRoomFor(text: String) {
+            val now = label.text.toString()
+            label.setText(text)
+            width = maxOf(width, label.prefWidth)
+            label.width = width
+            label.setText(now)
+        }
+    }
+
     private class Yields(val entries: List<Actor>, val width: Float)
 
     /** Upright the four yields belong in one row, also late in a game when the numbers are long */
@@ -184,27 +218,27 @@ internal class WorldScreenTopBarCompact(private val worldScreen: WorldScreen) : 
         statMemory.startGame(StatMemory.keyOf(civInfo))
         fun toShow(name: String, amount: Int) = if (isHeld) statMemory.seen(name) ?: amount else amount
         val happiness = toShow("Happiness", civInfo.getHappiness())
-        val happinessIcon = if (happiness < 0) "Malcontent" else "Happiness"
+        val happinessIcon = StatArt.happinessIcon(happiness, civInfo.goldenAges.isGoldenAge())
         val goldRate = toShow("GoldRate", nextTurn.gold.roundToInt())
         if (!isHeld) statMemory.remember("GoldRate", goldRate)
-        var stillToGrow = 0f
         fun stat(name: String, iconName: String, amount: Int, color: Color, format: (Int) -> String,
                  vararg more: Actor, action: () -> Unit): Actor {
             val icon = ImageGetter.getStatIcon(iconName)
+            icon.name = YIELD_ICON
             val label = value(format(toShow(name, amount)), color, scale)
-            if (!isHeld) statMemory.show(name, amount, label, icon, format)
-            // A count starts from the old number: room for the new one is asked for at once
-            val counting = label.text.toString()
-            val width = label.prefWidth
+            val number = SteadyNumber(label)
             if (!isHeld) {
-                label.setText(format(amount))
-                stillToGrow += (label.prefWidth - width).coerceAtLeast(0f)
-                label.setText(counting)
+                // A count starts from the old number: the room for the wider of both is taken at once
+                number.makeRoomFor(format(amount))
+                statMemory.show(name, amount, label, icon, format)
             }
-            return entry(icon, label, *more, scale = scale, action = action)
+            val content = Table()
+            content.add(number)
+            for (actor in more) content.add(actor).padLeft(4f * scale).bottom().padBottom(baselineShift(scale))
+            return entry(icon, content, scale = scale, action = action)
         }
         val entries = listOf(
-            stat("Gold", "Gold", civInfo.gold, goldColor, { it.tr() }, detail(rate(goldRate.toFloat()), goldColor, scale),
+            stat("Gold", "Gold", civInfo.gold, goldColor, { it.tr() }, detail(rate(goldRate.toFloat()), if (goldRate < 0) malcontentColor else goldColor.cpy().apply { a = 0.82f }, scale),
                 action = openOverview(EmpireOverviewCategories.Stats)),
             stat("Science", "Science", nextTurn.science.roundToInt(), scienceColor, { rate(it.toFloat()) }) {
                 worldScreen.game.pushScreen { TechTreeScreen.create(worldScreen.selectedCiv) }
@@ -214,7 +248,7 @@ internal class WorldScreenTopBarCompact(private val worldScreen: WorldScreen) : 
             stat("Culture", "Culture", nextTurn.culture.roundToInt(), cultureColor, { rate(it.toFloat()) },
                 action = ::openPolicies),
         )
-        return Yields(entries, stillToGrow + entries.sumOf { (it as Table).prefWidth.toDouble() }.toFloat())
+        return Yields(entries, entries.sumOf { (it as Table).prefWidth.toDouble() }.toFloat())
     }
 
     private fun getExpandEntry(civInfo: Civilization): Actor {
@@ -235,7 +269,7 @@ internal class WorldScreenTopBarCompact(private val worldScreen: WorldScreen) : 
     }
 
     private fun getSupplyWarning(): Actor {
-        val image = ImageGetter.getImage("OtherIcons/ExclamationMark").apply { color = Color.FIREBRICK }
+        val image = StatArt.warning()
         return entry(image, action = openOverview(EmpireOverviewCategories.Units))
     }
 
@@ -275,7 +309,7 @@ internal class WorldScreenTopBarCompact(private val worldScreen: WorldScreen) : 
             if (goldenAges.isGoldenAge()) "{GOLDEN AGE}(${goldenAges.turnsLeftForCurrentGoldenAge})".tr()
             else "${goldenAges.storedHappiness.tr()}/${goldenAges.happinessRequiredForNextGoldenAge().tr()}"
         result += entry(
-            ImageGetter.getStatIcon("Happiness"), detail(goldenAgeText, happinessColor),
+            ImageGetter.getStatIcon(if (ImageGetter.imageExists("StatIcons/GoldenAge")) "GoldenAge" else "Happiness"), detail(goldenAgeText, happinessColor),
             action = openOverview(EmpireOverviewCategories.Resources)
         )
 

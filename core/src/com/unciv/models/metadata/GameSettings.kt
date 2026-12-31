@@ -74,6 +74,8 @@ class GameSettings {
     var showZoomButtons = false
     /** Use the upstream tech and policy pickers instead of those described in docs/ios-port/Tech-tree.md */
     var classicPickerScreens = false
+    /** The flat icons of upstream for gold, science and the like, instead of those described in docs/ios-port/Stat-icons.md */
+    var classicStatIcons = false
     /** How to celebrate milestones, see docs/ios-port/Reward-moments.md */
     var rewardMoments = MomentSetting.Full
     /** Vibration on phones, for moments and the turn button */
