@@ -96,7 +96,10 @@ void main() {
     vec3 color = finished(lit(laid, normal, groundSunlitAt(v_world, normal), openSkyAt(v_world), 0.0, u_toEye), v_fog);
     gl_FragColor = vec4(paintedAt(color, v_world.xz), v_color.a);
 #else
-    gl_FragColor = vec4(finished(lit(surface.rgb * v_color.rgb, normal, sunlitAt(v_world, normal), v_color.a, surface.a, u_toEye), v_fog), 1.0);
+    // Tiles, plaster and paint in the open are never pure colours, and corners keep more of the dark than ray casting says
+    vec3 worn = surface.rgb * v_color.rgb;
+    worn = mix(vec3(dot(worn, vec3(0.32, 0.58, 0.10))) * vec3(1.04, 1.00, 0.94), worn, 0.76);
+    gl_FragColor = vec4(finished(lit(worn, normal, sunlitAt(v_world, normal), v_color.a * (0.35 + 0.65 * v_color.a), surface.a, u_toEye), v_fog), 1.0);
 #endif
 }
 """

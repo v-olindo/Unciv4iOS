@@ -413,15 +413,15 @@ void main() {
 #ifdef HAS_CLIFFS
     // The same rock seen from the side it leans to the most, or stripes would run along slopes that lie askew
     float askew = smoothstep(-0.12, 0.12, abs(v_shape.x) - abs(v_shape.y));
-    float cliff = mix(texture2D(u_ground, vec2(at.x, v_world.w * 0.42)).a, texture2D(u_ground, vec2(at.y + 0.37, v_world.w * 0.42)).a, askew);
+    float cliff = mix(texture2D(u_ground, vec2(at.x * 2.0, v_world.w * 0.84)).a, texture2D(u_ground, vec2(at.y * 2.0 + 0.37, v_world.w * 0.84)).a, askew);
 #else
     // Nothing is steep here
     float cliff = height.a;
 #endif
 #ifdef HAS_LEDGES
     // A step higher up, for the light on ledges
-    float above = v_world.w * 0.42 + STEP * 2.0;
-    float ledge = cliff - mix(texture2D(u_ground, vec2(at.x, above)).a, texture2D(u_ground, vec2(at.y + 0.37, above)).a, askew);
+    float above = v_world.w * 0.84 + STEP * 2.0;
+    float ledge = cliff - mix(texture2D(u_ground, vec2(at.x * 2.0, above)).a, texture2D(u_ground, vec2(at.y * 2.0 + 0.37, above)).a, askew);
 #endif
 #endif
 #ifdef HAS_WATER
@@ -496,7 +496,9 @@ void main() {
     float bare = smoothstep(0.50, 0.95, broad.g * 0.45 + broad.a * 0.55) * 0.42 + mask * 0.48 * smoothstep(0.42, 0.36, v_color.g) + smoothstep(0.84, 0.60, normal.y) * 0.62 + broken.x * 0.10;
     green = mix(green, earth, smoothstep(0.35, 0.65, bare + (height.g - height.r) * 0.55));
     vec3 dune = land * (0.72 + 0.42 * height.b);
-    vec3 stone = mix(vec3(0.50, 0.47, 0.43), land, 0.45) * (0.42 + 0.95 * height.a);
+    // Where a slope is neither steep nor level, its pattern is that of the cliffs: the one from above is drawn out there
+    float broken_ = mix(height.a, cliff, smoothstep(0.97, 0.86, normal.y));
+    vec3 stone = mix(vec3(0.50, 0.47, 0.43), land, 0.45) * (0.34 + 1.12 * broken_);
     // Snow: drifts with blue hollows, hard ripples made by the wind, and stones that stick out
     float drift_ = height.b * 0.55 + broad.a * 0.75 - 0.30;
     vec3 white = land * mix(vec3(0.80, 0.88, 1.02), vec3(1.10, 1.09, 1.07), smoothstep(0.10, 0.75, drift_));
@@ -510,9 +512,9 @@ void main() {
 #else
     // Cliffs: blocks in layers, bent and broken
     float strata = sin(v_world.w * 31.0 + broad.a * 6.0 + cliff * 2.4) * 0.5 + sin(v_world.w * 77.0 + broad.r * 5.0) * 0.25;
-    vec3 wall = mix(vec3(0.62, 0.575, 0.52), land, 0.25) * (0.50 + 0.94 * cliff + 0.10 * strata);
+    vec3 wall = mix(vec3(0.60, 0.55, 0.49), land, 0.30) * (0.38 + 1.00 * cliff + 0.10 * strata);
     land = green * material.x + dune * material.y + stone * material.z + white * material.w;
-    float isWall = smoothstep(0.35, 0.65, steep + (cliff - 0.5) * 0.9 * smoothstep(0.0, 0.25, steep)) * (1.0 - material.w * 0.6);
+    float isWall = smoothstep(0.42, 0.58, steep + (cliff - 0.5) * 0.9 * smoothstep(0.0, 0.25, steep)) * (1.0 - material.w * 0.6);
     land = mix(land, wall, isWall);
 #endif
     vec4 share = vec4(material.x * (1.0 - bare * 0.5), material.x * bare * 0.5, material.y + material.w * 1.3, material.z + isWall * 0.6);
@@ -791,8 +793,9 @@ uniform vec3 u_tilesOrigin;
 varying vec3 v_color;
 varying vec2 v_fog;
 varying vec2 v_grain;
-varying vec3 v_is;           // how much more of a pattern stone and leaves have; of a picture of a tree its snow, and 1
+varying vec3 v_is;           // how much more of a pattern stone and leaves have; of a picture whether it has fruit, its snow, and 1
 varying vec3 v_light;        // with a shadow map that of the sky only
+varying vec3 v_fruit;
 #ifdef SHADOW_MAP
 varying vec3 v_sun;
 varying vec3 v_world;
@@ -810,10 +813,16 @@ void main() {
     v_is = vec3(kind == 1.0 || kind == 2.0 ? 1.13 : 0.0, 0.0, 0.0);
     vec3 normal;
     vec3 world;
+    v_fruit = vec3(0.0);
     if (kind == 3.0) {
         vec3 place = inPicture(a_normal.xyz);
         v_grain = place.xy;
         v_is = vec3(0.0, place.z * 1.5, 1.0);
+        // The last two have flowers and fruit in one of four colours instead of snow, see PropBuilder
+        if (mod(floor(a_normal.z * 255.0 + 0.5), 32.0) > 29.5) {
+            v_is.xy = vec2(1.0, 0.0);
+            v_fruit = place.z < 0.17 ? vec3(0.95, 0.93, 0.88) : place.z < 0.5 ? vec3(0.92, 0.72, 0.20) : place.z < 0.84 ? vec3(0.80, 0.22, 0.14) : vec3(0.34, 0.15, 0.42);
+        }
         // The sheet looks at the player, but stands for something round, and has its light and shade in it
         normal = vec3(-0.300, 0.800, 0.520);
         // Nor does it shade itself: the shadow of others falls on its sunny side
@@ -851,6 +860,7 @@ varying vec2 v_fog;
 varying vec2 v_grain;
 varying vec3 v_is;
 varying vec3 v_light;
+varying vec3 v_fruit;
 #ifdef SHADOW_MAP
 varying vec3 v_sun;
 varying vec3 v_world;
@@ -863,7 +873,8 @@ void main() {
     if (v_is.z > 0.5) {
         // Bark, leaves, and snow on those that look up. Leaves in the light let some of it through, so they are yellower than those in the shade.
         color = mix(vec3(0.42, 0.33, 0.25), v_color * mix(vec3(0.90, 0.97, 1.00), vec3(1.10, 1.00, 0.80), look.r), smoothstep(0.10, 0.34, look.b));
-        color = mix(color, vec3(0.80, 0.84, 0.90), v_is.y * smoothstep(0.52, 0.80, look.b)) * (0.13 + 2.12 * look.r);
+        color = mix(color, vec3(0.80, 0.84, 0.90), v_is.y * smoothstep(0.52, 0.80, look.b));
+        color = mix(color, v_fruit, v_is.x * smoothstep(0.08, 0.16, look.b) * smoothstep(0.36, 0.28, look.b)) * (0.13 + 2.12 * look.r);
     } else {
         // Weathering: without it, scenery looks like plastic
         color = v_color * (1.0 + (look.a - 0.41) * (0.42 + v_is.x));

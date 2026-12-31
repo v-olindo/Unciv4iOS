@@ -425,9 +425,9 @@ internal class PropBuilder(val shadows: ShadowCasters = ShadowCasters(), private
      *  and the sun never moves, so it can hardly be told from the real thing. All corners are given by the place of its foot and how far they are from there
      *  along the sheet; the shader spreads it out, and turns it when a camera goes around something, or for the sun when it casts its shadow.
      *  @param size Of the world in the picture's measure, where most trees are about 1 high
-     *  @param snow How much lies on what looks up to the sky, 0 to 1
+     *  @param extra 0 to 3. How much snow lies on what looks up to the sky, or which of [FRUIT_COLOURS] its fruit or flowers have.
      */
-    private fun picture(index: Int, x: Float, y: Float, z: Float, size: Float, paint: Paint, snow: Float = 0f) {
+    private fun picture(index: Int, x: Float, y: Float, z: Float, size: Float, paint: Paint, extra: Int = 0) {
         val corners = TreePictures.CORNERS[index]
         val triangles = TreePictures.TRIANGLES[index]
         reserve(corners.size / 2)
@@ -445,8 +445,7 @@ internal class PropBuilder(val shadows: ShadowCasters = ShadowCasters(), private
         val nearer = max(0f, bottom - footY) * pixel * LEAN_UP * 1.1f
         // It sinks as a whole
         val height = if (partingFrom.isNaN()) 0f else ((footY - top) * pixel / MAX_PLANT_HEIGHT).coerceIn(1 / 255f, 1f)
-        // Which picture, and how much snow in four steps
-        val which = (index + 32 * (snow.coerceIn(0f, 1f) * 3f + 0.5f).toInt()) / 255f
+        val which = (index + 32 * extra) / 255f
         val sway = paint.sway.coerceIn(0f, 1f) * 63f / (bottom - top)
         val red = mix(paint.r, 0.10f, charring)
         val green = mix(paint.g, 0.09f, charring)
@@ -487,7 +486,7 @@ internal class PropBuilder(val shadows: ShadowCasters = ShadowCasters(), private
     /** @param snow How much of it is white, from the top */
     fun conifer(x: Float, y: Float, z: Float, size: Float, paint: Paint, turn: Float, snow: Float = 0f) {
         cast(x, z, size * 0.24f, size * 0.75f)
-        picture(CONIFERS + variant(turn, 4), x, y, z, size * 0.95f, paint, snow)
+        picture(CONIFERS + variant(turn, 4), x, y, z, size * 0.95f, paint, extra = (snow.coerceIn(0f, 1f) * 3f + 0.5f).toInt())
     }
 
     /** @param trunk Height of the bare trunk as a fraction of the size. Those with a high one are giants. */
@@ -496,7 +495,7 @@ internal class PropBuilder(val shadows: ShadowCasters = ShadowCasters(), private
         // Shape and size vary by themselves, so few look alike
         val scale = size * (0.88f + random.nextFloat() * 0.26f)
         if (trunk > 0.3f) picture(GIANTS + variant(turn, 2), x, y, z, scale * 1.05f, paint)
-        else variant(turn, 11).let { picture(if (it < 6) it else MORE_BROADLEAVES + it - 6, x, y, z, scale, paint) }
+        else variant(turn, 7).let { picture(if (it < 6) it else MORE_BROADLEAVES + it - 6, x, y, z, scale, paint) }
     }
 
     /** Slender and tall */
@@ -517,31 +516,23 @@ internal class PropBuilder(val shadows: ShadowCasters = ShadowCasters(), private
         picture(ACACIAS + variant(turn, 2), x, y, z, size * (0.98f + random.nextFloat() * 0.18f), paint)
     }
 
-    /** A few blades leaning apart, perhaps with a flower among them */
+    /** A clump of grass, or one with flowers in it */
     fun tuft(x: Float, y: Float, z: Float, height: Float, paint: Paint, flower: Paint?, random: Random) {
-        reserve(4 * 3 + 4)
-        val dark = paint.shade(0.62f)
-        for (i in 0 until 4) {
-            val angle = i * 1.57f + random.nextFloat()
-            val dx = cos(angle)
-            val dz = sin(angle)
-            val tall = height * (0.65f + random.nextFloat() * 0.5f)
-            // Lit like the ground they stand on, or they would look like thorns
-            val first = vertex(x - dz * height * 0.10f, y - 0.004f, z + dx * height * 0.10f, dx * 0.2f, 0.96f, dz * 0.2f, dark)
-            vertex(x + dz * height * 0.10f, y - 0.004f, z - dx * height * 0.10f, dx * 0.2f, 0.96f, dz * 0.2f, dark)
-            vertex(x + dx * tall * 0.45f, y + tall, z + dz * tall * 0.45f, dx * 0.2f, 0.96f, dz * 0.2f, paint, paint.sway)
-            writer.triangle(first, first + 1, first + 2)
-        }
-        if (flower == null) return
-        val size = height * 0.20f
-        val top = y + height * 1.05f
-        val first = vertex(x - size, top, z, 0f, 1f, 0f, flower, 0.6f)
-        vertex(x, top + size * 0.3f, z - size, 0f, 1f, 0f, flower, 0.6f)
-        vertex(x + size, top, z, 0f, 1f, 0f, flower, 0.6f)
-        vertex(x, top - size * 0.3f, z + size, 0f, 1f, 0f, flower, 0.6f)
-        writer.triangle(first, first + 1, first + 2)
-        writer.triangle(first, first + 2, first + 3)
+        if (flower != null) picture(FLOWERS, x, y, z, height * 1.15f, paint, extra = nearestFruit(flower))
+        else picture(GRASSES + random.nextInt(2), x, y, z, height * (1.5f + 0.6f * random.nextFloat()), paint)
     }
+
+    /** Reeds, higher than grass */
+    fun reeds(x: Float, y: Float, z: Float, height: Float, paint: Paint) = picture(GRASSES + 1, x, y, z, height * 1.25f, paint)
+
+    /** A bush with small fruit, flowers or bolls all over it */
+    fun fruitBush(x: Float, y: Float, z: Float, size: Float, paint: Paint, fruit: Paint) = picture(FRUIT_BUSH, x, y, z, size * 3.2f, paint, extra = nearestFruit(fruit))
+
+    /** The shader knows four colours */
+    private fun nearestFruit(paint: Paint) = FRUIT_COLOURS.indices.minByOrNull { i ->
+        val it = FRUIT_COLOURS[i]
+        abs(it.r - paint.r) + abs(it.g - paint.g) + abs(it.b - paint.b)
+    }!!
 
     /** One stem facing the viewer, bending over towards its tip: grass, corn, canes and their leaves. Lit like the ground, or it would look like a thorn.
      *  @param leanX,leanZ How far the tip is from above the foot
@@ -575,17 +566,6 @@ internal class PropBuilder(val shadows: ShadowCasters = ShadowCasters(), private
     fun umbrellaPine(x: Float, y: Float, z: Float, size: Float, paint: Paint, turn: Float, random: Random) {
         cast(x + ShadowCasters.DIRECTION_X * size * 0.35f, z + ShadowCasters.DIRECTION_Z * size * 0.35f, size * 0.36f, size * 0.35f)
         picture(UMBRELLAS + variant(turn, 2), x, y, z, size * (0.86f + random.nextFloat() * 0.16f), paint)
-    }
-
-    /** Fruit, a flower or a boll: small enough that only the side of the player matters. A little longer than wide, lit from the upper left. */
-    fun berry(x: Float, y: Float, z: Float, size: Float, paint: Paint) {
-        reserve(4)
-        val first = vertex(x - size, y + size * 0.3f, z, -0.7f, 0.6f, 0.3f, paint, light = 1.15f)
-        vertex(x, y + size * 1.5f, z - size * 0.4f, 0f, 0.95f, 0.2f, paint, light = 1.15f)
-        vertex(x + size, y + size * 0.3f, z, 0.7f, 0.2f, 0.6f, paint, light = 0.8f)
-        vertex(x, y - size * 1.2f, z + size * 0.5f, 0f, -0.2f, 0.95f, paint, light = 0.6f)
-        writer.triangle(first, first + 1, first + 2)
-        writer.triangle(first, first + 2, first + 3)
     }
 
     fun bush(x: Float, y: Float, z: Float, size: Float, paint: Paint, random: Random) {
@@ -893,6 +873,11 @@ internal class PropBuilder(val shadows: ShadowCasters = ShadowCasters(), private
         private const val UMBRELLAS = 22
         private const val BUSHES = 24
         private const val MORE_BROADLEAVES = 27
+        private const val GRASSES = 28
+        private const val FLOWERS = 30
+        private const val FRUIT_BUSH = 31
+        /** Also in the shader, in this order */
+        private val FRUIT_COLOURS = arrayOf(Paint(0.95f, 0.93f, 0.88f), Paint(0.92f, 0.72f, 0.20f), Paint(0.80f, 0.22f, 0.14f), Paint(0.34f, 0.15f, 0.42f))
         /** The way up and back on the sheet of a picture, 60 degrees above level: seen from any height at which the player looks down, it is hardly shortened */
         const val LEAN_UP = 0.866f
         const val LEAN_BACK = 0.5f

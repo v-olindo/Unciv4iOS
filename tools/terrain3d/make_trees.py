@@ -4,17 +4,18 @@
     pip install bpy numpy Pillow opencv-python-headless shapely mapbox_earcut
     python3 tools/terrain3d/make_trees.py [folder for a preview]      takes some minutes
 
-Given an --outlines, only the outlines are made anew, from the picture that is there.
+With --only 28,31 other pictures than these stay as they are. With --outlines, only the outlines are made anew, from the picture that is there.
 
 android/assets/Terrain3D/Trees.png, 8 x 4 pictures of 128 x 128, see CELLS (PropBuilder.kt counts on the order), and TreePictures.kt with their sizes:
     red    light on it, for a surface of middling brightness
     green  how much of the place is covered
-    blue   0 wood, 0.4 to 1 leaves: the higher, the more they look up to the sky (snow lies there)
+    blue   0 wood, 0.2 fruit and flowers (only in the last two pictures), 0.4 to 1 leaves: the higher, the more they look up to the sky (snow lies there)
     alpha  stone, a pattern that repeats after half the width and the whole height, for rocks. Has nothing to do with the trees.
 The map tints them, so each stands for trees of many kinds.
 """
 import math
 import os
+import re
 import sys
 import tempfile
 import cv2
@@ -58,7 +59,7 @@ def stone():
 
 
 class Builder:
-    """Collects faces with a colour each: r brightness of the material, g 1 for leaves"""
+    """Collects faces with a colour each: r brightness of the material, g 1 for leaves, 2 for fruit and flowers"""
     def __init__(self):
         self.points, self.faces, self.colors = [], [], []
 
@@ -280,11 +281,78 @@ def bush(kind):
     return tree
 
 
+def grass(kind):
+    """A clump of blades, bending outwards; the second kind with ears"""
+    tree = Builder()
+    for i in range((150, 120)[kind]):
+        turn, away = rng.uniform(0, 6.28), 0.30 * math.sqrt(rng.random())
+        foot = Vector((math.cos(turn) * away, math.sin(turn) * away * 0.8, 0))
+        tall = rng.uniform(0.34, 0.80) * (1.1 - away)
+        lean = Vector((math.cos(turn), math.sin(turn), 0)) * rng.uniform(0.05, 0.35) + ball() * 0.10
+        side = Vector((1, rng.uniform(-0.6, 0.6), 0)).normalized() * rng.uniform(0.012, 0.022)
+        shade = rng.uniform(0.55, 0.92)
+        last, half = foot, side
+        for k in range(1, 5):
+            t = k / 4
+            at = foot + Vector((lean.x * t * t, lean.y * t * t, tall * t * (1 - 0.18 * t)))
+            now = side * (1 - t) ** 0.6 if k < 4 else side * 0.05
+            tree.face([last - half, last + half, at + now, at - now], shade * (0.55 + 0.5 * t), 1)
+            last, half = at, now
+        if kind == 1 and rng.random() < 0.45:
+            for k in range(7):
+                tree.leaf(last + Vector((0, 0, 0.016 * k - 0.03)), ball() * 0.6 + Vector((0, 0, 1)), (1, 0, 0), 0.045, 0.018, 1.1)
+    return tree
+
+
+def bead(tree, at, size, shade):
+    """Round enough for what is two pixels wide"""
+    at = Vector(at)
+    ring = [Vector((math.cos(a) * size, math.sin(a) * size, 0)) for a in np.arange(6) * math.pi / 3]
+    for i in range(6):
+        a, b = at + ring[i], at + ring[(i + 1) % 6]
+        tree.face([a, b, at + Vector((0, 0, size))], shade, 2)
+        tree.face([b, a, at - Vector((0, 0, size))], shade * 0.8, 2)
+
+
+def flowers(kind):
+    """Low leaves with blossoms on stalks above them"""
+    tree = Builder()
+    for _ in range(9):
+        a, q = rng.uniform(0, 6.28), 0.26 * math.sqrt(rng.random())
+        bunch(tree, (math.cos(a) * q, math.sin(a) * q * 0.8, 0.10), 0.12, 45, 0.085, flat=0.6)
+    for i in range(26):
+        a, q = i * 2.4, 0.36 * math.sqrt((i + 0.5) / 26)
+        at = Vector((math.cos(a) * q, math.sin(a) * q * 0.85, rng.uniform(0.24, 0.42)))
+        tree.limb((at.x * 0.8, at.y * 0.8, 0.05), at, 0.006, 0.005, 3, 0.7)
+        for k in range(6):
+            d = Vector((math.cos(k * 1.047), math.sin(k * 1.047), 0.35))
+            tree.leaf(at, d, (0, 0, 1), 0.062, 0.050, rng.uniform(0.80, 1.05))
+            for n in (1, 2): tree.colors[-n] = (tree.colors[-n][0], 2)
+    return tree
+
+
+def fruiting(kind):
+    """A bush full of small fruit in bunches, most of it where the player sees it"""
+    tree = Builder()
+    for i in range(12):
+        d = ball()
+        centre = Vector((d.x * 0.26, d.y * 0.22, 0.20 + abs(d.z) * 0.26))
+        tree.limb((0, 0, 0), centre, 0.014, 0.005, 4)
+        bunch(tree, centre, 0.135, 80, 0.064)
+        for _ in range(3):
+            e = Vector((rng.uniform(-0.8, 0.8), -1, rng.uniform(-0.1, 0.9))).normalized()
+            at = centre + e * 0.185
+            for k in range(13):
+                q = ball()
+                bead(tree, at + Vector((q.x * 0.030, q.y * 0.030, -abs(q.z) * 0.075)), 0.0215, rng.uniform(0.75, 1.1))
+    return tree
+
+
 # What is in each of the 32 pictures, row by row, and how wide a square of the world each shows
 CELLS = [(broadleaf, k) for k in range(6)] + [(giant, 0), (giant, 1)] + \
         [(conifer, k) for k in range(4)] + [(poplar, 0), (poplar, 1), (lone, 0), (lone, 1)] + \
         [(palm, k) for k in range(4)] + [(acacia, 0), (acacia, 1), (umbrella, 0), (umbrella, 1)] + \
-        [(bush, 0), (bush, 1), (bush, 2)] + [(broadleaf, k) for k in range(6, 11)]
+        [(bush, 0), (bush, 1), (bush, 2)] + [(broadleaf, 6)] + [(grass, 0), (grass, 1), (flowers, 0), (fruiting, 0)]
 
 
 def material(name, graph):
@@ -320,7 +388,9 @@ def mask_graph(nodes, links, out):
     links.new(up.outputs[0], add.inputs[0])
     both = nodes.new("ShaderNodeMath"); both.operation = "MULTIPLY"
     links.new(add.outputs[0], both.inputs[0]); links.new(parts.outputs[1], both.inputs[1])
-    glow = nodes.new("ShaderNodeEmission"); links.new(both.outputs[0], glow.inputs["Color"])
+    fruit = nodes.new("ShaderNodeMath"); fruit.operation = "MULTIPLY_ADD"; fruit.inputs[1].default_value = 0.2
+    links.new(parts.outputs[2], fruit.inputs[0]); links.new(both.outputs[0], fruit.inputs[2])
+    glow = nodes.new("ShaderNodeEmission"); links.new(fruit.outputs[0], glow.inputs["Color"])
     links.new(glow.outputs[0], out.inputs[0])
 
 
@@ -375,7 +445,7 @@ def photograph(scene, tree, folder):
     look = mesh.color_attributes.new("look", "FLOAT_COLOR", "CORNER")
     values = []
     for face, (shade, leaf) in zip(tree.faces, tree.colors):
-        values.extend((shade, leaf, 0, 1) * len(face))
+        values.extend((shade, float(leaf == 1), float(leaf == 2), 1) * len(face))
     look.data.foreach_set("color", values)
     thing = bpy.data.objects.new("tree", mesh)
     scene.collection.objects.link(thing)
@@ -392,7 +462,7 @@ def photograph(scene, tree, folder):
     return pictures
 
 
-def outline(cover):
+def outline(cover, most):
     """
     The tightest way found to cut a tree out of its picture with few corners: what lies outside of it no GPU has to look at.
     @return corners in pixels, and triangles
@@ -406,13 +476,13 @@ def outline(cover):
     y, x = np.mgrid[0:CELL, 0:CELL]
     total = cover[cover > 0.42].size
     best = None
-    for grown in np.arange(0.0, 7.1, 0.5):
-        for bend in np.arange(1.0, 14.1, 0.5):
+    for grown in np.arange(0.0, 12.1, 0.5):
+        for bend in np.arange(1.0, 20.1, 0.5):
             shape = whole.buffer(grown, join_style=2).simplify(bend)
             if isinstance(shape, MultiPolygon) or shape.is_empty:
                 continue
             corners = np.clip(np.round(np.array(shape.exterior.coords)[:-1]), 0, CELL).astype(int)
-            if not 5 <= len(corners) <= MOST_CORNERS or not Polygon(corners).is_valid:
+            if not 4 <= len(corners) <= most or not Polygon(corners).is_valid:
                 continue
             mask = np.zeros((CELL * 4, CELL * 4), np.uint8)
             cv2.fillPoly(mask, [corners * 4], 1)
@@ -446,12 +516,18 @@ def filled(values, cover):
     return np.where(known, result, values.mean())
 
 
+def known_sizes():
+    text = open(CODE).read()
+    values = [float(v) for v in re.findall(r"(-?[0-9.]+)f\b", text[text.index("floatArrayOf("):])]
+    return [tuple(values[k * 3:k * 3 + 3]) for k in range(len(CELLS))]
+
+
 def write_code(sizes, cover):
     rows, corners, triangles = [], [], []
     inQuads = inOutlines = seen = 0
     for i, (build, kind) in enumerate(CELLS):
         part = cover[i // 8 * CELL:(i // 8 + 1) * CELL, i % 8 * CELL:(i % 8 + 1) * CELL]
-        points, faces, lost = outline(part)
+        points, faces, lost = outline(part, MOST_CORNERS if build not in (grass, flowers) else 6)
         area = Polygon(points).area
         ys, xs = np.where(part > 0.42)
         inQuads += (xs.max() - xs.min() + 1) * (ys.max() - ys.min() + 1)
@@ -488,11 +564,7 @@ internal object TreePictures {
 
 if __name__ == "__main__":
     if "--outlines" in sys.argv:
-        import re
-        text = open(CODE).read()
-        values = [float(v) for v in re.findall(r"(-?[0-9.]+)f\b", text[text.index("floatArrayOf("):])]
-        stride = int(re.search(r"STRIDE = (\d+)", text).group(1))
-        sizes = [tuple(values[k * stride:k * stride + 3]) for k in range(len(CELLS))]
+        sizes = known_sizes()
         write_code(sizes, np.asarray(Image.open(os.path.join(OUT, "Trees.png")))[..., 1] / 255.0)
         sys.exit()
     make_textures.rng = np.random.default_rng(11)
@@ -501,8 +573,18 @@ if __name__ == "__main__":
     LIT, MASK = material("lit", lit_graph), material("mask", mask_graph)
     atlas = np.zeros((4 * CELL, 8 * CELL, 4))
     atlas[..., 3] = np.tile(stone(), (1, 2))
+    only = None
+    if "--only" in sys.argv:
+        only = {int(it) for it in sys.argv.pop(sys.argv.index("--only") + 1).split(",")}
+        sys.argv.remove("--only")
+        atlas = np.asarray(Image.open(os.path.join(OUT, "Trees.png"))) / 255.0
+        atlas[..., 0] *= 1.1
+        known = known_sizes()
     with tempfile.TemporaryDirectory() as folder:
         for i, (build, kind) in enumerate(CELLS):
+            if only is not None and i not in only:
+                sizes.append(known[i])
+                continue
             rng = np.random.default_rng(100 + i)
             tree = build(kind)
             size, footX, footY = frame(tree, camera, toEye, up)
