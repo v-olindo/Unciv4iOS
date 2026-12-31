@@ -1888,6 +1888,8 @@ class WorldScreen(
         }
     }
 
+    override fun coversWindow() = mapHolder.map3d?.coversWindow == true
+
     override fun render(delta: Float) {
         //  This is so that updates happen in the MAIN THREAD, where there is a GL Context,
         //    otherwise images will not load properly!

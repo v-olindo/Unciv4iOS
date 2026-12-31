@@ -1015,7 +1015,7 @@ internal class Map3DScene private constructor(
             for (chunk in visibleChunks) if (chunk.scenery?.areSimpleGone == true) chunk.lacks()
             for (i in visibleChunks.indices) visibleChunks[i].let { farMeshes.add(it.block, it.scenery, visibleOffsets[i], it.scenery == null || (it.isSceneryStale || it.scenery!!.areSimpleGone) && !isBuildingPaused && !it.isHeld) }
             // While nothing moves this may take as long as building does. A few of them a frame would take a slow device many frames.
-            val budget = BuildBudget.of((Gdx.graphics.deltaTime * 1e9f).toLong(), stats.buildNanos, isSettling || isStill, isStill) - stats.buildNanos
+            val budget = BuildBudget.of((Gdx.graphics.deltaTime * 1e9f).toLong(), stats.buildNanos, isSettling, isStill, isFilling = isStill) - stats.buildNanos
             if (farMeshes.update(System.nanoTime() + max(BuildBudget.USUAL, budget))) isUnfinished = true
         }
         // Also where nothing had to be built, once for each view
@@ -1387,7 +1387,7 @@ internal class Map3DScene private constructor(
         isFilling = visibleChunks.any { isMissing(it, isFarAway) }
         val flight = flight
         // The first picture does not have to wait for anything else
-        if (!isFirstPicture) works.work(BuildBudget.of((Gdx.graphics.deltaTime * 1e9f).toLong(), stats.buildNanos, isSettling || isAwaited || isFilling && isStill, isStill, isFlying = flight != null)) {
+        if (!isFirstPicture) works.work(BuildBudget.of((Gdx.graphics.deltaTime * 1e9f).toLong(), stats.buildNanos, isSettling || isAwaited, isStill, isFlying = flight != null, isFilling = isFilling && isStill)) {
             // On the way to somewhere else, what can be seen there comes first: what lies on the way is out of sight again in no time
             if (flight != null) nextAt(flight, isFarAway)?.let { return@work jobFor(it, isFarAway) }
             (visibleChunks.indices.filter { isAnythingWanted(visibleChunks[it], isFarAway) }.minByOrNull { distance(it) }?.let { visibleChunks[it] } ?: nextAhead(camera, isFarAway).takeUnless { isBuildingPaused })

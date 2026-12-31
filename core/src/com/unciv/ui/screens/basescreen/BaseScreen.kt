@@ -127,15 +127,20 @@ abstract class BaseScreen(private val useFullScreenLayout: Boolean = false) : Sc
 
     override fun show() {}
 
+    /** Whether the stage paints every pixel of the window, so that neither clearing it nor a backdrop makes a difference */
+    protected open fun coversWindow() = false
+
     override fun render(delta: Float) {
         if (recreateAfterPopup && activePopup == null && this is RecreateOnResize) {
             recreateAfterPopup = false
             game.replaceCurrentScreen { recreate() }
             return
         }
-        Gdx.gl.glClearColor(clearColor.r, clearColor.g, clearColor.b, clearColor.a)
-        Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT)
-        ThemeBackdrop.draw()
+        if (!coversWindow()) {
+            Gdx.gl.glClearColor(clearColor.r, clearColor.g, clearColor.b, clearColor.a)
+            Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT)
+            ThemeBackdrop.draw()
+        }
 
         if (fpsLabel != null && fpsLabelContainer != null) {
             fpsLabelContainer.isVisible = DebugUtils.SHOW_FPS

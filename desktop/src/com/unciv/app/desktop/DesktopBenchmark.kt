@@ -39,6 +39,9 @@ internal class DesktopBenchmark(arguments: Array<String>) : BenchmarkProbe() {
         return mapOf("allocatedMB" to threads.totalThreadAllocatedBytes / 1048576)
     }
 
+    private val threads = java.lang.management.ManagementFactory.getThreadMXBean() as? com.sun.management.ThreadMXBean
+    override fun allocatedBytes() = threads?.getThreadAllocatedBytes(Thread.currentThread().id)
+
     override fun folder(): FileHandle = System.getProperty("unciv.benchmarkFolder")?.let { FileHandle(File(it)) } ?: super.folder()
 }
 

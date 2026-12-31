@@ -26,7 +26,6 @@ import com.badlogic.gdx.scenes.scene2d.Actor
 import com.badlogic.gdx.scenes.scene2d.Group
 import com.badlogic.gdx.scenes.scene2d.Touchable
 import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable
-import com.badlogic.gdx.utils.Timer
 import com.unciv.Constants
 import com.unciv.UncivGame
 import com.unciv.models.metadata.GameSettings
@@ -58,6 +57,7 @@ import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.UnitModel
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.UnitModels
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.CityLife
 import com.unciv.utils.DebugUtils
+import com.unciv.utils.GpuHints
 import com.unciv.utils.Log
 import com.unciv.models.ruleset.nation.Nation
 import com.unciv.view.CivView
@@ -287,10 +287,6 @@ internal class Map3DView(
     private var isCameraMoving = false
     private var lastWorldCopy = 0
 
-    private val ambientFrame = object : Timer.Task() {
-        override fun run() = Gdx.graphics.requestRendering()
-    }
-
     private val tmp2 = Vector2()
     private val tmp3 = Vector3()
     private val world = Matrix4()
@@ -399,7 +395,6 @@ internal class Map3DView(
     /** The flat map takes over, so that the game can go on whatever goes wrong here */
     private fun fail(ex: Throwable) {
         rememberFailure("The 3D map has failed, falling back to 2D", ex)
-        ambientFrame.cancel()
         mapHolder.replaceFailed3DMap(this)
     }
 
@@ -1974,6 +1969,7 @@ internal class Map3DView(
             Gdx.gl.glDisable(GL20.GL_DEPTH_TEST)
             Gdx.gl.glDisable(GL20.GL_CULL_FACE)
             Gdx.gl.glDepthMask(true)
+            Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT) // the screen has left that to the map
             Gdx.gl.glActiveTexture(GL20.GL_TEXTURE0)
             batch.enableBlending()
             batch.begin()
@@ -2028,7 +2024,7 @@ internal class Map3DView(
         val isEnding = isFestivalInSight && festivity.isEnding(time)
         if (isEnding || wasEnding) areSpritesStale = true
         wasEnding = isEnding
-        // Ambient frames are up to a tenth of a second apart, and that is no jump
+        // Where drawing is slow, ambient frames are up to a tenth of a second apart, and that is no jump
         if (isAnimating) time += delta else if (isAmbient) time += min(Gdx.graphics.deltaTime, 0.12f) else if (isEnding) time += delta
         if (isAmbient && (isSmokeInSight || isWorkInSight)) areSpritesStale = true
         updateTileColors()
@@ -2051,8 +2047,8 @@ internal class Map3DView(
         if (isNew) areSpritesStale = true
         isBuilt = !isUnfinished
 
-        if (isNew || isAnimating || isEnding) Gdx.graphics.requestRendering()
-        else if (isAmbient && !ambientFrame.isScheduled) Timer.schedule(ambientFrame, 1f / ambientFps())
+        // What moves by itself does so at the rate of the display, too: ten pictures a second look broken beside a map that glides
+        if (isNew || isAnimating || isEnding || isAmbient) Gdx.graphics.requestRendering()
         if (DebugUtils.SHOW_FPS) logStats(start)
         report.addFrame(isBusy = isAnimating || isCameraMoving, isBuilding = isUnfinished, System.nanoTime() - start, settings.map3dQuality, scene.stats)
     }
@@ -2125,7 +2121,11 @@ internal class Map3DView(
         lastPicture = small
         if (!isKept) small.begin()
         if (!isKept) try {
+            // All of it will be painted over. But a GPU that works tile by tile would first read the last picture back from memory, tile by tile.
+            Gdx.gl.glClearColor(0f, 0f, 0f, 1f)
+            Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT)
             scene.draw(camera, 0f, 0f, small.width.toFloat(), small.height.toFloat(), time, isCoarse, { drawModels(it, isShadow = false) }, isBare = scene.isOpening, zoom = mapHolder.scaleX)
+            GpuHints.current.dropDepth()
             if (DebugUtils.BREAK_3D_MAP_WHILE_RUNNING) throw OutOfMemoryError("broken on purpose")
         } finally {
             small.end() // Or all that follows would be drawn into it
@@ -2137,6 +2137,8 @@ internal class Map3DView(
     /** Leaves the batch begun */
     private fun showPicture(batch: Batch, picture: FrameBuffer) {
         val stageViewport = mapHolder.stage.viewport
+        // As above: nothing of what is on the screen will be left
+        if (coversWindow) Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT)
         if (settings.map3dQuality != GameSettings.Map3DQuality.Economy) {
             val area = findScreenArea()
             HdpiUtils.glViewport(area.x.toInt(), area.y.toInt(), area.width.toInt(), area.height.toInt())
@@ -2199,9 +2201,6 @@ internal class Map3DView(
         measuredFrames = 0
         measuredNanos = 0
     }
-
-    /** Slower once the player has been looking on for a while: enough for people shifting their weight */
-    private fun ambientFps() = settings.map3dAmbientFpsNow.coerceIn(1, MAX_AMBIENT_FPS)
 
     /** Waves, trees and waiting units stand still when nobody is looking, to save the battery */
     private fun isAmbientActive() = settings.map3dAmbientFpsNow > 0
@@ -2550,6 +2549,13 @@ internal class Map3DView(
 
     private val screenArea = Rectangle()
     /** The part of the window covered by the map */
+    /** Whether nothing will be seen of what is behind the map. Then nobody has to draw that. */
+    val coversWindow: Boolean get() {
+        if (!hasBeenUpdated || scene.isDisposed || !mapHolder.isVisible || mapHolder.width < 1f || mapHolder.height < 1f) return false
+        val area = findScreenArea()
+        return area.x <= 0f && area.y <= 0f && area.x + area.width >= Gdx.graphics.width && area.y + area.height >= Gdx.graphics.height
+    }
+
     private fun findScreenArea(): Rectangle {
         val viewport = mapHolder.stage.viewport
         tmp2.set(mapHolder.x, mapHolder.y)
@@ -4372,7 +4378,6 @@ internal class Map3DView(
     }
 
     fun dispose() {
-        ambientFrame.cancel()
     }
 
     companion object {
@@ -4506,8 +4511,6 @@ internal class Map3DView(
         const val MIN_ZOOM = 0.25f
         /** How far out large maps can be seen whatever the setting says, see [WorldMapHolder.reloadMaxZoom] */
         const val STRATEGIC_ZOOM = 1 / 3f
-        /** Waves and leaves are slow, so few frames will do, and each costs as much power as one with something going on */
-        private const val MAX_AMBIENT_FPS = 10
         /** Then the player is reading, thinking or away */
         private const val AMBIENT_TIMEOUT_NANOS = 20_000_000_000L
         private val NEAREST_FIRST = Comparator<Figure> { a, b -> a.distance.compareTo(b.distance) }

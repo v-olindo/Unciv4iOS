@@ -2,22 +2,28 @@ package com.unciv.ui.screens.worldscreen.worldmap.map3d
 
 /** How long building may take in one frame, in nanoseconds */
 object BuildBudget {
-    const val USUAL = 8_000_000L
+    /** Of the 8.3 ms between two frames at 120 a second. Longer, and each frame in which something is built comes too late. */
+    const val USUAL = 2_000_000L
+    const val USUAL_FLYING = 4_000_000L
     const val MOST = 10_000_000L
     /** While the map is being filled for the first time, that matters more than smooth movement */
     const val SETTLING = 40_000_000L
     const val MOST_SETTLING = 600_000_000L
+    /** While something in view is missing and the map rests, which it does often enough in the middle of a gesture. Waves and units go on moving meanwhile. */
+    const val FILLING = 12_000_000L
 
     /**
      *  As much time as drawing takes while the map fills, or a slow device would take ages. Later on a little more where drawing is slow, but never much:
      *  the time since the last frame may have been a long rest, or the turn of the others.
      *  Nobody minds a few long frames while the map fills and nothing moves ([isStill]), and it is over sooner: the less often it is drawn meanwhile, the better.
+     *  @param isFilling Something in view is missing. A quick device takes some two thirds of its time for it, a slow one as much as for settling.
      *  @param isFlying The view is on its way to somewhere else by itself. No finger is on it, so it need not be quite as smooth.
      *  @param sinceLastFrame What building took of it is [lastBuild]
      */
-    fun of(sinceLastFrame: Long, lastBuild: Long, isSettling: Boolean, isStill: Boolean = false, isFlying: Boolean = false): Long {
+    fun of(sinceLastFrame: Long, lastBuild: Long, isSettling: Boolean, isStill: Boolean = false, isFlying: Boolean = false, isFilling: Boolean = false): Long {
         val drawing = sinceLastFrame - lastBuild
-        if (isFlying) return (drawing / 2).coerceIn(USUAL, SETTLING)
+        if (isFlying) return (drawing / 2).coerceIn(USUAL_FLYING, SETTLING)
+        if (isFilling && !isSettling) return (drawing.coerceAtMost(MOST_SETTLING) * 2).coerceIn(FILLING, MOST_SETTLING)
         return if (isSettling) (drawing.coerceIn(SETTLING, MOST_SETTLING) * (if (isStill) 2 else 1)).coerceAtMost(MOST_SETTLING) else (drawing / 4).coerceIn(USUAL, MOST)
     }
 }

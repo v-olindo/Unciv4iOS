@@ -8,6 +8,7 @@ import com.unciv.logic.multiplayer.storage.MultiplayerV1Transport
 import com.unciv.utils.MultiplayerBackgroundTask
 import com.unciv.utils.PlatformCapabilities
 import com.unciv.utils.Display
+import com.unciv.utils.FramePacing
 import org.robovm.apple.foundation.NSBundle
 import java.util.Locale
 
@@ -59,6 +60,7 @@ class IOSGame @JvmOverloads constructor(
     override fun showVoluntarySupport() = runtimeFeatures.showVoluntarySupport()
 
     override fun create() {
+        IOSGpuHints.install()
         removeObsoletePocMusic()
         super.create()
         cloudSaveService = runtimeFeatures.createCloudSaveSync(files).also {
@@ -78,7 +80,11 @@ class IOSGame @JvmOverloads constructor(
     override fun render() {
         (Display.platform as IOSDisplay).updateVisibleArea((screen as? com.unciv.ui.screens.basescreen.BaseScreen)?.stage)
         super.render()
+        // Low Power Mode has the system slow the display down by itself
+        if (pacing.wantsNext(Gdx.input.isTouched)) Gdx.graphics.requestRendering()
     }
+
+    private val pacing = FramePacing()
 
     override fun dispose() {
         files.cloudSaveSync = CloudSaveSync.None
