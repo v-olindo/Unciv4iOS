@@ -2918,8 +2918,8 @@ internal class Map3DView(
         foam(0f, 0f, length * 1.14f, beam * 1.75f, 0f, 0.30f)
         val wake = figure.wake
         if (wake == 0f) return
-        // Churned up by the screws, and what the bow throws aside
-        foam(-length * 0.92f, 0f, length * 1.15f, beam * 1.15f, 0f, 0.60f * wake)
+        // Churned up by the screws, see [Wash] for what stays behind, and what the bow throws aside
+        foam(-length * 0.52f, 0f, length * 0.45f, beam * 1.05f, 0f, 0.55f * wake)
         val spread = MathUtils.atan2(beam * 0.62f, length) * MathUtils.radiansToDegrees
         for (side in -1..1 step 2) {
             foam(length * 0.02f, side * beam * 0.40f, length * 1.25f, beam * 0.50f, -side * spread, 0.75f * wake)
@@ -3158,6 +3158,7 @@ internal class Map3DView(
             while (scene.traces.size > MAX_TRACES) scene.traces.removeFirst()
         }
         if (isEconomy || !camera.isVisible(figure.x, figure.z, 0.5f)) return
+        if (isWater) leaveWash(march, figure, model, fromX, fromZ, alongX, alongZ, length)
         val motion = figure.motion
         if (motion != null && figure.bearing?.let { it.isOnFoot || it.isRidden } == true) return raiseFootfalls(march, figure, motion, alongX, alongZ)
         if (figure.bearing == Bearing.Crew) leaveRuts(march, figure, model, fromX, fromZ, alongX, alongZ, length)
@@ -3202,6 +3203,26 @@ internal class Map3DView(
         }
     }
 
+    /** Behind the stern, and the two waves that spread from it */
+    private fun leaveWash(march: March, figure: Figure, model: UnitModel, fromX: Float, fromZ: Float, alongX: Float, alongZ: Float, length: Float) {
+        model.outline(tmp2).scl(unitScale * figure.size)
+        val beam = tmp2.y
+        val sternX = MathUtils.sinDeg(figure.facing) * tmp2.x * 0.44f
+        val sternZ = MathUtils.cosDeg(figure.facing) * tmp2.x * 0.44f
+        var at = march.untilTrack
+        while (at < length) {
+            val x = fromX + alongX * at - sternX
+            val z = fromZ + alongZ * at - sternZ
+            if (hits.size < MAX_PUFFS) {
+                hits.add(Wash(x, z, alongX, alongZ, WASH_LENGTH * 2.4f, beam * 0.62f, 0.50f))
+                val side = if (march.puffs % 2 == 0) 1f else -1f
+                hits.add(Wash(x + alongZ * side * beam * 0.55f, z - alongX * side * beam * 0.55f, alongX, alongZ, WASH_LENGTH * 4f, beam * 0.26f, 0.38f))
+            }
+            at += WASH_LENGTH
+        }
+        march.untilTrack = at - length
+    }
+
     /** Two of them, of a gun or an engine, where the ground is soft */
     private fun leaveRuts(march: March, figure: Figure, model: UnitModel, fromX: Float, fromZ: Float, alongX: Float, alongZ: Float, length: Float) {
         val half = model.outline(tmp2).y * 0.36f * unitScale
@@ -3229,7 +3250,7 @@ internal class Map3DView(
             if (bowX * alongX + bowZ * alongZ < 0.85f) return
             val x = atX + bowX * half * 0.90f + bowZ * side * 0.05f
             val z = atZ + bowZ * half * 0.90f - bowX * side * 0.05f
-            hits.add(Puff(x, figure.y + 0.01f, z, 0.20f * unitScale, Puff.SPRAY, 0.45f, 0.24f, bowZ * side * 0.45f, -bowX * side * 0.45f))
+            hits.add(Puff(x, figure.y + 0.01f, z, 0.15f * unitScale, Puff.SPRAY, 0.26f, 0.30f, bowZ * side * 0.55f + bowX * 0.9f, -bowX * side * 0.55f + bowZ * 0.9f))
             return
         }
         val slot = number % figure.formation.size
@@ -4774,6 +4795,7 @@ internal class Map3DView(
         private const val FOUNDING_SECONDS = 2.2f
         private const val TRACK_LENGTH = 0.17f
         private const val RUT_LENGTH = 0.09f
+        private const val WASH_LENGTH = 0.13f
         private const val MAX_TRACES = 160
         private const val MAX_PUFFS = 90
         private const val PATH_STEP = 0.24f

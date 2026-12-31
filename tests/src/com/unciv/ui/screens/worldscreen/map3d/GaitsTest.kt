@@ -21,7 +21,7 @@ import kotlin.math.max
 @RunWith(GdxTestRunner::class)
 class GaitsTest {
     private class Walker(name: String) {
-        private val instance = ModelInstance(Model(PackedModel.load(Gdx.files.internal("Models3D/Units/$name.${PackedModel.EXTENSION}"))))
+        val instance = ModelInstance(Model(PackedModel.load(Gdx.files.internal("Models3D/Units/$name.${PackedModel.EXTENSION}"))))
         val gaits = Gaits(instance.nodes.first { it.id == "figure" }.parts.first(), instance.animations)
         val bones = FloatArray(gaits.skeleton.count * 16)
         val step = Step()
@@ -159,6 +159,40 @@ class GaitsTest {
         }
         System.getenv("GAITS_REPORT")?.let { java.io.File("$it-models.txt").writeText(byBearing.toString()) }
         assertEquals(730, byBearing.values.sum())
+    }
+
+    /** Dozens of units move at once, and RoboVM is slow to clean up. Next to it, for the report, what reading a clip takes. */
+    @Test
+    fun posingMakesNoObjects() {
+        val threads = java.lang.management.ManagementFactory.getThreadMXBean() as com.sun.management.ThreadMXBean
+        val me = Thread.currentThread().id
+        val report = StringBuilder()
+        for ((name, bearing) in listOf("Warrior" to Bearing.Warband, "Musketman" to Bearing.Drilled, "Horseman" to Bearing.Rider, "Cannon" to Bearing.Crew, "Tank" to Bearing.Tracked, "Trireme" to Bearing.Ship, "Fighter" to Bearing.Aircraft)) {
+            val walker = Walker(name)
+            val controller = com.badlogic.gdx.graphics.g3d.utils.AnimationController(walker.instance)
+            val part = walker.instance.nodes.first { it.id == "figure" }.parts.first()
+            controller.setAnimation("walk", -1)
+            fun gait(i: Int) = walker.pose(bearing, 3f, 0.1f, i * 0.013f)
+            fun clip(i: Int) {
+                controller.current.time = (i * 0.013f) % 0.7f
+                controller.update(0f)
+                for (k in part.bones.indices) System.arraycopy(part.bones[k].`val`, 0, walker.bones, k * 16, 16)
+            }
+            // Not a Kotlin lambda: that would make an object of each number
+            fun measure(action: java.util.function.IntConsumer): Pair<Long, Long> {
+                for (i in 0 until 20000) action.accept(i)
+                val before = threads.getThreadAllocatedBytes(me)
+                val start = System.nanoTime()
+                for (i in 0 until 20000) action.accept(i)
+                val nanos = (System.nanoTime() - start) / 20000
+                return nanos to (threads.getThreadAllocatedBytes(me) - before) / 20000
+            }
+            val (clipNanos, clipBytes) = measure { clip(it) }
+            val (gaitNanos, gaitBytes) = measure { gait(it) }
+            report.append("$name: clip $clipNanos ns, $clipBytes bytes; gait $gaitNanos ns, $gaitBytes bytes\n")
+            assertEquals("$name allocates while it moves", 0L, gaitBytes)
+        }
+        System.getenv("GAITS_REPORT")?.let { java.io.File("$it-cost.txt").writeText(report.toString()) }
     }
 
     private companion object { const val STEPS = 120 }

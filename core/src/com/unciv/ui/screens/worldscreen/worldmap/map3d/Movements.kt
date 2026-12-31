@@ -1,6 +1,7 @@
 package com.unciv.ui.screens.worldscreen.worldmap.map3d
 
 import com.badlogic.gdx.graphics.Color
+import com.badlogic.gdx.graphics.g2d.TextureRegion
 import com.badlogic.gdx.math.MathUtils
 import com.badlogic.gdx.math.Vector2
 import com.badlogic.gdx.utils.IntMap
@@ -44,6 +45,28 @@ internal class March(
     var steps = IntArray(0)
 
     val isOver: Boolean get() = route?.let { time >= delay + it.seconds + trail } ?: (progress >= tiles.size - 1)
+}
+
+/** Churned water that a ship leaves behind: it stays where it is, spreads and is gone */
+internal class Wash(private val x: Float, private val z: Float, private val alongX: Float, private val alongZ: Float, private val long: Float, private val wide: Float, private val strength: Float) : Effect {
+    private var time = 0f
+
+    override fun advance(delta: Float): Boolean {
+        time += delta
+        return time < SECONDS
+    }
+
+    override fun draw(sprites: BillboardBatch, ground: BillboardBatch, dot: TextureRegion, puff: TextureRegion, isEconomical: Boolean, far: Float) {
+        val t = time / SECONDS
+        // As the whole trail fades evenly it needs no more than this at its fresh end
+        val alpha = strength * smoothStep(0f, 0.08f, t) * (1 - t) * (1 - t)
+        ground.addFlat(dot, x, 0.014f, z, long * (1f + 0.25f * t), wide * (0.85f + 1.5f * t), color.set(0.88f, 0.96f, 1f, alpha), alongX, alongZ)
+    }
+
+    companion object {
+        const val SECONDS = 1.5f
+        private val color = Color()
+    }
 }
 
 /**

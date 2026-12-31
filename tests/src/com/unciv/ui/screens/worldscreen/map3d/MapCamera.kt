@@ -283,7 +283,7 @@ object MapCamera {
         val unit = from.militaryUnit ?: from.civilianUnit!!
         val holder = world().mapHolder
         val view = world().selectedGameView.getForeignMapUnitView(unit).tryGetMapUnitView()!!
-        holder.javaClass.methods.first { it.name.startsWith("onTileRightClicked") }.invoke(holder, view, holder.tileGroups.values.first { it.tileView.position() == to.position }.tileView)
+        holder.javaClass.declaredMethods.first { it.name.startsWith("onTileRightClicked") }.apply { isAccessible = true }.invoke(holder, view, holder.tileGroups.values.first { it.tileView.position() == to.position }.tileView)
         Gdx.graphics.requestRendering()
     }
 
