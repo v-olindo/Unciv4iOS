@@ -2,7 +2,7 @@
 
 The owner, after playing on the phone: "Wonders don't look great and need a lot more in depth modeling and web searches to use as references for modeling."
 
-Made by `tools/landmarks3d` (see its README), drawn by `Landmarks.kt` with `LandmarkShader.kt`. Pictures: `screenshots/wonders/`, taken in the simulator on Linux in Balanced, 1748 x 804 (iPhone 16 Pro at 2 pixels a point). **None of it has been seen on a phone.**
+Made by `tools/landmarks3d` (see its README), drawn by `Landmarks.kt` with `LandmarkShader.kt`. Pictures: `screenshots/wonders/` ([the usual view, enlarged four times](screenshots/wonders/usual-view-enlarged.jpg)), taken in the simulator on Linux in Balanced, 1748 x 804 (iPhone 16 Pro at 2 pixels a point). **None of it has been seen on a phone.**
 
 ## Which there are
 
@@ -66,6 +66,8 @@ Begun, not modelled yet. "Seen" means in photographs on Commons.
 | Uluru | 25,999 / 5,200 / 899 | 204 | 110 KB / 463 KB | 269 KB | 0 |
 | Grand Mesa | 25,997 / 5,179 / 899 | 689 | 107 KB / 460 KB | 284 KB | 0 |
 
+- Measured with both in view, everything drawn, old models against new (Balanced, landscape): usual view 159,113 to 169,340 triangles and 40 to 42 draw calls; at zoom 2.2 216,525 to 226,752 and 36 to 38. All meshes on the GPU: 14,175 to 14,478 KB, plants included; each close level adds what the table says while it is there.
+- **The benchmark's two games have neither of these two**, so its budgets say nothing about them yet. They have Krakatoa, Old Faithful, Mount Kailash, Barringer Crater, Fountain of Youth and Sri Pada.
 - One draw call for each wonder in view; those not in view cost nothing. Plants are the usual pictures of trees, 5 to 11 triangles each, in the mesh of their neighbourhood.
 - The close level is read on a thread of its own when the camera comes near, and freed 600 frames after it was last needed.
 - "Always" is the most: each of the two simpler levels is made when it is first seen.
@@ -79,5 +81,5 @@ Begun, not modelled yet. "Seen" means in photographs on Commons.
 ## Strong and weak
 
 - **Uluru.** Strong: outline, coves and furrows; its edge on the sand. Weak: the red of its plain ends with its tile, as the neighbours are ordinary desert or plains, and a pine of a neighbour's may stand in front. The honeycomb patches are hardly seen.
-- **Grand Mesa.** Strong: the layers, the wooded top with its lakes. Weak: at the usual distance the lakes are little more than dents among the trees, from about twice as near they show; the shale at its foot is a little soft; one sees a hill-sized table, not a mountain 60 km long.
+- **Grand Mesa.** Strong: the layers, the wooded top with its lakes. Weak: at the usual distance the lakes are only specks of blue; the shale at its foot is a little soft; one sees a hill-sized table, not a mountain 60 km long.
 - **Around them:** ordinary hills next to them have a few large, smooth facets of grey rock, and now look coarser than the wonder. That is the graphics session's.

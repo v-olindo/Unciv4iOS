@@ -242,9 +242,9 @@ internal class Landmarks(private val grid: HexGrid3D, private val field: Terrain
 
     companion object {
         private const val FLOATS_PER_VERTEX = 6
-        /** From how many points per world unit on each level is used. The usual view has 24, the discovery of a wonder 160. */
+        /** From how many points per world unit on each level is used. The usual view (zoom 1) lies between 11 and 20, one twice as near between 20 and 45, the card that tells of a wonder above 45. */
         private const val CLOSE_POINTS = 45f
-        private const val USUAL_POINTS = 20f
+        private const val USUAL_POINTS = 11f
         private const val KEPT_FRAMES = 600
         private const val LAND = 25
         private const val LAND_REACH = 1.14f
