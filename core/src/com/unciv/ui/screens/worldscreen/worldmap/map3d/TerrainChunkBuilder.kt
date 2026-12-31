@@ -70,10 +70,7 @@ internal class TerrainChunkBuilder(private val grid: HexGrid3D, private val fiel
         }
         mixedStart[hexagons.size] = writer.indexCount
         yield(null)
-        val mesh = writer.toMesh(
-            MeshWriter.position(), MeshWriter.bytes("a_shape"), MeshWriter.bytes("a_color"), MeshWriter.bytes("a_material"),
-            VertexAttribute(Usage.Generic, 2, GL20.GL_UNSIGNED_SHORT, false, "a_tile")
-        )!!
+        val mesh = writer.toMesh(*attributes())!!
         writer.release()
         yield(Result(mesh, hexagons, mixedStart))
     }
@@ -224,6 +221,11 @@ internal class TerrainChunkBuilder(private val grid: HexGrid3D, private val fiel
     private fun pointIndex(a: Int, b: Int) = pointIndices[(b + detail) * (2 * detail + 1) + a + detail]
 
     companion object {
+        fun attributes() = arrayOf(
+            MeshWriter.position(), MeshWriter.bytes("a_shape"), MeshWriter.bytes("a_color"), MeshWriter.bytes("a_material"),
+            VertexAttribute(Usage.Generic, 2, GL20.GL_UNSIGNED_SHORT, false, "a_tile")
+        )
+
         private const val FLOATS_PER_VERTEX = 7
         /** The hexagon's corners on the lattice, one after the other */
         private val CORNER_A = intArrayOf(1, 0, -1, -1, 0, 1)

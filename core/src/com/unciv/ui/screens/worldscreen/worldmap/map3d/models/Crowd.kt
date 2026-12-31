@@ -554,9 +554,7 @@ class Crowd : Disposable {
             if (mesh == null || mesh.maxVertices < part.vertexCount || mesh.maxIndices < part.indexCount) {
                 mesh?.dispose()
                 mesh = Mesh(false, max(64, part.vertexCount * 5 / 4).coerceAtMost(MAX_VERTICES), max(128, part.indexCount * 5 / 4),
-                    MeshWriter.position(), VertexAttribute(Usage.Normal, 4, GL20.GL_BYTE, true, ShaderProgram.NORMAL_ATTRIBUTE),
-                    MeshWriter.bytes("a_color"), MeshWriter.bytes("a_looks"),
-                    VertexAttribute(Usage.TextureCoordinates, 2, GL20.GL_SHORT, true, ShaderProgram.TEXCOORD_ATTRIBUTE + 0))
+                    *attributes())
                 part.mesh = mesh
                 part.handedOver = -1
                 part.areIndicesChanged = true
@@ -587,6 +585,12 @@ class Crowd : Disposable {
     }
 
     companion object {
+        fun attributes() = arrayOf(
+            MeshWriter.position(), VertexAttribute(Usage.Normal, 4, GL20.GL_BYTE, true, ShaderProgram.NORMAL_ATTRIBUTE),
+            MeshWriter.bytes("a_color"), MeshWriter.bytes("a_looks"),
+            VertexAttribute(Usage.TextureCoordinates, 2, GL20.GL_SHORT, true, ShaderProgram.TEXCOORD_ATTRIBUTE + 0)
+        )
+
         private const val STRIDE = 7
         private const val MATERIALS = 7
         private const val MAX_BONES = 24

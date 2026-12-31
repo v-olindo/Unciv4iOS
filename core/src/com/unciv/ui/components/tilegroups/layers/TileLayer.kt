@@ -38,6 +38,17 @@ abstract class TileLayer(val tileGroup: TileGroup, val size: Float) {
         _ownedActors?.forEach(action)
     }
 
+    /** Moves the tile's place in the map and all that belongs to it. Called for each layer of each tile in view in every frame of the 3D map, so without any garbage. */
+    internal fun moveTo(x: Float, y: Float) {
+        val dx = x - tileX
+        val dy = y - tileY
+        tileX = x
+        tileY = y
+        if (dx == 0f && dy == 0f) return
+        val actors = _ownedActors ?: return
+        for (i in actors.indices) actors[i].moveBy(dx, dy)
+    }
+
     protected fun addOwnedActor(actor: Actor) {
         ownedActors.add(actor)
         // If the layer is already registered in a TileMapLayer, forward there.

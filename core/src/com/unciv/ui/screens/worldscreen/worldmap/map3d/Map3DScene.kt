@@ -28,6 +28,7 @@ import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Tints
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Traffic
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.WayKind
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Ways
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.BuildingBatch
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.Crowd
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.UnitModels
 import com.unciv.utils.Log
@@ -162,7 +163,8 @@ internal class Map3DScene private constructor(
     private val earthworks = Earthworks(grid)
     private val traffic = Traffic(grid)
     val hasShadowMap get() = shadowMap != null
-    private val visibleHerds = ArrayList<Pair<Herd, Float>>()
+    private val visibleHerds = ArrayList<Herd>()
+    private val herdOffsets = com.badlogic.gdx.utils.FloatArray()
 
     // Before all that depends on it
     private var quality = UncivGame.Current.settings.map3dQuality
@@ -214,10 +216,10 @@ internal class Map3DScene private constructor(
     val unitTiles = HashMap<Int, Int>()
 
     /** Which way each unit faces, by unit id, in degrees */
-    val headings = HashMap<Int, Float>()
+    val headings = com.badlogic.gdx.utils.IntFloatMap()
     /** Where each unit looks at the moment, and how much white water is behind each ship */
-    val facings = HashMap<Int, Float>()
-    val wakes = HashMap<Int, Float>()
+    val facings = com.badlogic.gdx.utils.IntFloatMap()
+    val wakes = com.badlogic.gdx.utils.IntFloatMap()
     /** How often each unit in view had been promoted when last seen, and which tiles had a city */
     val promotions = HashMap<Int, Int>()
     val cityTiles = HashSet<Int>()
@@ -319,6 +321,7 @@ internal class Map3DScene private constructor(
         }
         ways.refresh()
         earthworks.update(ways, field, ::markStaleAround)
+        fauna.forgetGround()
         updateTraffic()
     }
 
@@ -427,11 +430,22 @@ internal class Map3DScene private constructor(
     /** Height of the visible ground at a tile's centre. Unexplored land is flat. */
     fun groundHeight(tile: Int, sample: TerrainField.Sample) = if (fog.isExplored(tile)) field.groundHeight(tile, sample) else 0f
 
-    private fun updateFauna(time: Float, isCoarse: Boolean) {
+    private fun updateFauna(camera: Map3DCamera, time: Float, isCoarse: Boolean) {
         visibleHerds.clear()
+        herdOffsets.clear()
+        // Then the mesh stays while the map moves, and holds more than can be seen
+        val isStanding = isCoarse || shaders.isEconomical
         // A few points each from there
-        if (!isFarAway) for (i in visibleChunks.indices) visibleChunks[i].scenery?.herds?.mapTo(visibleHerds) { it to visibleOffsets[i] }
-        fauna.update(visibleHerds, time, isCalm = isCoarse || shaders.isEconomical, softSpot, fog)
+        if (!isFarAway) for (i in visibleChunks.indices) visibleChunks[i].scenery?.herds?.let { herds ->
+            for (k in herds.indices) {
+                // A chunk is eight tiles wide, and much of one at the edge is out of view. Each animal is made anew in every frame.
+                val herd = herds[k]
+                if (!isStanding && !camera.isVisible(grid.x[herd.tile] + visibleOffsets[i], grid.z[herd.tile], 1.6f)) continue
+                visibleHerds.add(herd)
+                herdOffsets.add(visibleOffsets[i])
+            }
+        }
+        fauna.update(visibleHerds, herdOffsets, time, isCalm = isCoarse || shaders.isEconomical, softSpot, fog)
     }
 
     /** The city whose wonder is looked at from close by, or -1. Its flags for a festival make way then. */
@@ -598,6 +612,7 @@ internal class Map3DScene private constructor(
     private var hasNewLook = false
     private fun finish(chunk: Chunk) {
         hasNewLook = true
+        fauna.forgetGround()
         chunk.bytes = (chunk.ground?.bytes ?: 0L) + (chunk.scenery?.bytes ?: 0L)
         makeRoom()
     }
@@ -872,7 +887,7 @@ internal class Map3DScene private constructor(
         }
 
         stats.part = Part.Animals
-        updateFauna(time, isCoarse)
+        updateFauna(camera, time, isCoarse)
         fauna.mesh?.let {
             props.set("u_offsetX", 0f)
             props.set("u_shadowShift", 0f)
@@ -964,10 +979,51 @@ internal class Map3DScene private constructor(
         if (!isBare) stats.drawCalls += sprites.draw(images)
         fires?.let { stats.drawCalls += it.draw(images) }
 
+        if (warm !== shaders) warmUp()
+
         // Leave things as Scene2D expects them
         gl.glDepthMask(true)
         gl.glDisable(GL20.GL_DEPTH_TEST)
         gl.glActiveTexture(GL20.GL_TEXTURE0)
+    }
+
+    /** Which shaders are ready to be drawn with at once */
+    private var warm: Map3DShaders? = null
+
+    /**
+     *  Has every shader compiled and drawn with once, a triangle without any size, while there is still the loading picture. Else the first look from nearby, the
+     *  first bomber or the first crowd would each stop the game: the compiler takes tens of milliseconds, and Metal only makes its own version when something is drawn,
+     *  one for each kind of vertices and of blending.
+     */
+    private fun warmUp() {
+        warm = shaders
+        val start = System.nanoTime()
+        val gl = Gdx.gl
+        fun touch(shader: ShaderProgram, attributes: Array<com.badlogic.gdx.graphics.VertexAttribute>, isBlended: Boolean) {
+            val mesh = Mesh(true, 3, 3, *attributes)
+            try {
+                mesh.setVertices(FloatArray(3 * mesh.vertexSize / 4))
+                mesh.setIndices(shortArrayOf(0, 1, 2))
+                if (isBlended) gl.glEnable(GL20.GL_BLEND) else gl.glDisable(GL20.GL_BLEND)
+                shader.bind()
+                mesh.render(shader, GL20.GL_TRIANGLES)
+            } finally {
+                mesh.dispose()
+            }
+        }
+        shaders.compileAll()
+        for (kind in TerrainField.Ground.entries) for (isFar in booleanArrayOf(false, true)) touch(shaders.terrain(kind, isFar), TerrainChunkBuilder.attributes(), isBlended = false)
+        touch(shaders.farTerrain, TerrainChunkBuilder.attributes(), isBlended = false)
+        shaders.buildingFading?.let { touch(it, BuildingBatch.attributes(), isBlended = false) }
+        touch(shaders.building, BuildingBatch.attributes(), isBlended = false)
+        touch(shaders.pavement, BuildingBatch.attributes(), isBlended = true)
+        touch(shaders.range, RangeRings.attributes(), isBlended = true)
+        for (isBlended in booleanArrayOf(false, true)) {
+            touch(shaders.model, com.unciv.ui.screens.worldscreen.worldmap.map3d.models.PackedModel.attributes(), isBlended)
+            touch(shaders.crowd, Crowd.attributes(), isBlended)
+        }
+        gl.glDisable(GL20.GL_BLEND)
+        Gdx.app.log("3D map", "All shaders made ready in ${(System.nanoTime() - start) / 1_000_000} ms")
     }
 
     /**
@@ -1104,6 +1160,7 @@ internal class Map3DScene private constructor(
     fun finishGround(): Boolean {
         if (isOpening || !isRough) return false
         field.groundworks = earthworks
+        fauna.forgetGround()
         for (chunk in chunks) {
             if (chunk.ground != null) chunk.isGroundStale = true
             if (chunk.scenery != null) chunk.isSceneryStale = true
@@ -1476,13 +1533,16 @@ internal class Map3DScene private constructor(
      *  Only where nothing has been built yet something will be, for a player who looks around meanwhile. */
     var isBuildingPaused = false
 
+    /** Not a function type of Kotlin, which would make an object of each number */
+    fun interface TileAction { fun at(tile: Int) }
+
     /** All tiles of the chunks that may be in view, and some around them */
-    fun forEachTileNear(camera: Map3DCamera, action: (Int) -> Unit) {
+    fun forEachTileNear(camera: Map3DCamera, action: TileAction) {
         for (i in chunks.indices) {
             val chunk = chunks[i]
             var isNear = camera.isVisible(chunk.centerX, chunk.centerZ, chunk.halfWidth + 1f, chunk.halfDepth + 1f)
             if (grid.wrapWidth > 0f) for (copy in -1..1 step 2) isNear = isNear || camera.isVisible(chunk.centerX + copy * grid.wrapWidth, chunk.centerZ, chunk.halfWidth + 1f, chunk.halfDepth + 1f)
-            if (isNear) for (tile in chunk.tiles) action(tile)
+            if (isNear) for (tile in chunk.tiles) action.at(tile)
         }
     }
 

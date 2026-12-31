@@ -65,6 +65,7 @@ class Map3DShaders(val isEconomical: Boolean, val hasShadowMap: Boolean) : Dispo
     override fun dispose() {
         for (shader in compiled) shader.dispose()
         compiled.clear()
+        MapMesh.shadersChanged()
     }
 
     /** They can use everything in [SCENE], and in fragment shaders [LIGHT] and [VIGNETTE] */
