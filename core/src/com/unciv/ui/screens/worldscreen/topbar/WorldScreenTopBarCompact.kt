@@ -229,7 +229,7 @@ internal class WorldScreenTopBarCompact(private val worldScreen: WorldScreen) : 
         result.touchable = Touchable.enabled
         result.onClick {
             isExpanded = !isExpanded
-            worldScreen.shouldUpdate = true
+            worldScreen.panelsChanged()
         }
         return result.sizedForTouch()
     }

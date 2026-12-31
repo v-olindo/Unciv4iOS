@@ -57,8 +57,10 @@ import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.Individual
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.UnitModel
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.UnitModels
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.CityLife
+import com.unciv.ui.screens.benchmark.BenchmarkRun
 import com.unciv.ui.screens.benchmark.FrameMeter
 import com.unciv.utils.DebugUtils
+import com.unciv.utils.FramePacing
 import com.unciv.utils.GpuHints
 import com.unciv.utils.Log
 import com.unciv.models.ruleset.nation.Nation
@@ -396,6 +398,29 @@ internal class Map3DView(
             failOrRetry(ex)
         }
     }
+
+    /** Whether the scene is as it was in the last [update], so that [updateSelection] will do */
+    val canUpdateSelection get() = hasBeenUpdated && !isUpdateDue && !scene.isDisposed && !worldScreen.autoPlay.autoPlayTurnInProgress
+
+    /** Instead of [update], when nothing but the marks on the tiles and the flags of units has changed */
+    fun updateSelection() {
+        try {
+            isReachStale = true
+            areColorsDue = true
+            // The panels wait for a bomb that is on its way, and so does the map, see updateScene
+            if (blast?.hasGoneOff == false) return
+            showLens(lastViews)
+            // A signpost shows more while its tile is selected
+            val marked = mapHolder.selectedTile
+            if (marked != markedTile && (marked?.resource != null || markedTile?.resource != null) || worldScreen.lensController.active != markedLens) updateMarkers(lastViews)
+            areSpritesStale = true
+            lastActivityNanos = System.nanoTime()
+        } catch (ex: Throwable) {
+            failOrRetry(ex)
+        }
+    }
+
+    private var lastViews = emptyList<TileView>()
     private var hasBeenUpdated = false
     private var isUpdateDue = false
     private var retries = 0
@@ -424,6 +449,7 @@ internal class Map3DView(
         if (blast?.hasGoneOff == false) return
         this.civView = civView
         val views = tileGroups.map { it.tileView }
+        lastViews = views
         val attacks = takeAttacks(civView.getCiv())
         arriving = attacks
         val strikes = worldScreen.gameInfo.attackLog.takeStrikes(civView.getCiv())
@@ -445,30 +471,41 @@ internal class Map3DView(
         followMoves()
         noticeEvents()
 
-        val lensOverlay = worldScreen.lensController.overlay
+        showLens(views)
         for ((tile, view) in views.withIndex()) {
-            val lensTile = lensOverlay[view.position()]
-            scene.paint.setTint(tile, lensTile?.fill)
-            // That there will be no city on a mountain goes without saying
-            scene.paint.setOutline(tile, lensTile?.outline, lensTile?.isHatched == true && !scene.field.isMountain(tile))
-            scene.paint.setInGrid(tile, mapHolder.lensLayer.isInGrid(tile))
-            scene.paint.setInRange(tile, mapHolder.lensLayer.isInRange(tile))
-            tileGroups[tile].layerMisc.hideTerrainOverlayImage()
             // It still belongs to whoever is about to lose it
             if (tile !in razed) takeOwner(tile, view)
             else tileGroups[tile].layerCityButton.heldCity?.let { nameFromAfar(tile, it) }
         }
         areRealmsStale = true
-        val lens = worldScreen.lensController.active
         updateMarkers(views)
+        val lens = worldScreen.lensController.active
         scene.yields.update(views, civView, if (lens == MapLens.Yields) MapYields.Style.Large else if (settings.showTileYields) MapYields.Style.Small else MapYields.Style.Hidden)
         areSpritesStale = true
         lastActivityNanos = System.nanoTime()
     }
 
+    /** The lens, and the grid and the reach of the selected unit */
+    private fun showLens(views: List<TileView>) {
+        val lensOverlay = worldScreen.lensController.overlay
+        for (tile in views.indices) {
+            val lensTile = if (lensOverlay.tiles.isEmpty()) null else lensOverlay[views[tile].position()]
+            scene.paint.setTint(tile, lensTile?.fill)
+            // That there will be no city on a mountain goes without saying
+            scene.paint.setOutline(tile, lensTile?.outline, lensTile?.isHatched == true && !scene.field.isMountain(tile))
+            scene.paint.setInGrid(tile, mapHolder.lensLayer.isInGrid(tile))
+            scene.paint.setInRange(tile, mapHolder.lensLayer.isInRange(tile))
+            tileGroups[tile].let { if (it.isMarked) it.layerMisc.hideTerrainOverlayImage() }
+        }
+    }
+
+    private var markedTile: TileView? = null
+    private var markedLens = MapLens.None
     private fun updateMarkers(views: List<TileView>) {
         lookFromScroll(seenFrom)
         val lens = worldScreen.lensController.active
+        markedTile = mapHolder.selectedTile
+        markedLens = lens
         scene.markers.update(views, civView, mapHolder.selectedTile?.let { grid.indexOf(it) } ?: -1, settings.showResourcesAndImprovements && lens != MapLens.Yields, lens == MapLens.Resources, ::isNearView)
     }
 
@@ -2097,6 +2134,7 @@ internal class Map3DView(
 
         // What moves by itself does so at the rate of the display, too: ten pictures a second look broken beside a map that glides
         if (isNew || isAnimating || isEnding || isAmbient) Gdx.graphics.requestRendering()
+        FramePacing.isAtRest = isAmbient && !(isNew || isAnimating || isEnding || isCameraMoving) && BenchmarkRun.current == null
         if (DebugUtils.SHOW_FPS) logStats(start)
         FrameMeter.current?.let { if (scene.stats.buildNanos > 4_000_000L) it.doing += " built ${scene.stats.buildNanos / 1_000_000} ms" }
         report.addFrame(isBusy = isAnimating || isCameraMoving, isBuilding = isUnfinished, System.nanoTime() - start, settings.map3dQuality, scene.stats)
@@ -2659,7 +2697,7 @@ internal class Map3DView(
 
     private fun colorTile(i: Int, ringedBefore: Int) {
         val group = tileGroups[i]
-        val color = group.layerOverlay.highlightColor ?: group.layerMisc.terrainOverlayColor
+        val color = if (group.isMarked) group.layerOverlay.highlightColor ?: group.layerMisc.terrainOverlayColor else null
         if (color == null) scene.paint.setHighlight(i, null)
         // Most of it is drawn as a thin rim, so it can be stronger than the 2D map's filled shapes
         // All of it is only for the chosen tile, which looks different
@@ -3046,8 +3084,9 @@ internal class Map3DView(
         // Nothing should cover those who fight
         val isFightRunning = fight?.outcome != null
         if (!areUnitsHidden) for (i in overlays.indices) {
+            // One question for each tile of the world, so the rest only for those who have something
+            if (!tileGroups[i].isMarked) continue
             val overlay = overlays[i]
-            // Two questions for each tile of the world, so the rest only for those who have something
             if (!overlay.hasCrosshair && overlay.lensMarkerImage == null) continue
             val group = tileGroups[i]
             val hasCrosshair = overlay.hasCrosshair && !isFightRunning
@@ -4669,6 +4708,9 @@ internal class Map3DView(
             hasFailed = false
             guard.tryAgain()
         }
+
+        /** Something else is known to have ended the last session, and is switched off now. To be called at the start: the player may not open a game this time. */
+        fun excuseLastEnd() { guard.judge(isEconomy = false, isExplained = true) }
 
         /** How the session before ended decides whether to begin at all. @return whether to go on */
         private fun mayStart(): Boolean {

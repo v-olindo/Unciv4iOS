@@ -164,22 +164,17 @@ internal class Outlines : Disposable {
      */
     fun draw(shader: ShaderProgram, counter: Counter): Int {
         if (isEmpty) return 0
-        // Not a [MapMesh]: that is for what is filled once. Every filling throws away its vertex arrays, and this is filled with the sprites,
-        // in every frame while something moves, where making them anew would cost more calls than they save.
         if (isChanged) mesh = writer.refill(mesh) { attributes() }
         isChanged = false
         val shown = mesh!!
-        // Bound once for both, which saves some twenty calls
-        shown.bind(shader)
         shader.set("u_alpha", 1f)
-        shown.render(shader, GL20.GL_TRIANGLES, 0, writer.indexCount, false)
+        shown.render(shader, GL20.GL_TRIANGLES, 0, writer.indexCount)
         counter.count(writer.indexCount / 3, writer.vertexCount)
         com.badlogic.gdx.Gdx.gl.glDepthFunc(GL20.GL_GREATER)
         shader.set("u_alpha", HIDDEN)
-        shown.render(shader, GL20.GL_TRIANGLES, 0, writer.indexCount, false)
+        shown.render(shader, GL20.GL_TRIANGLES, 0, writer.indexCount)
         counter.count(writer.indexCount / 3, writer.vertexCount)
         com.badlogic.gdx.Gdx.gl.glDepthFunc(GL20.GL_LEQUAL)
-        shown.unbind(shader)
         return 2
     }
 

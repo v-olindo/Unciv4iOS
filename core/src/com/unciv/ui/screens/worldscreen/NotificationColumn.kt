@@ -62,14 +62,14 @@ class NotificationColumn(private val worldScreen: WorldScreen) : Table() {
 
     fun alreadyToasted(texts: List<String>) {
         toasted.addAll(texts)
-        if (announcing.removeAll { it.text in toasted }) worldScreen.shouldUpdate = true
+        if (announcing.removeAll { it.text in toasted }) worldScreen.panelsChanged()
     }
 
     /** A bubble the player opened doesn't outlive a visit to another screen */
     fun closeOpened() {
         if (opened == null) return
         opened = null
-        worldScreen.shouldUpdate = true
+        worldScreen.panelsChanged()
     }
     internal val iconButtons = HashSet<Actor>()
     private val announcedAt = IdentityHashMap<Notification, Long>()
@@ -174,7 +174,7 @@ class NotificationColumn(private val worldScreen: WorldScreen) : Table() {
     }
 
     private fun collapse(notification: Notification) {
-        if (announcing.remove(notification)) worldScreen.shouldUpdate = true
+        if (announcing.remove(notification)) worldScreen.panelsChanged()
     }
 
     private fun isExpanded(notification: Notification) =
@@ -185,7 +185,7 @@ class NotificationColumn(private val worldScreen: WorldScreen) : Table() {
         if (opened == null && announcing.isEmpty()) return
         opened = null
         announcing.clear()
-        worldScreen.shouldUpdate = true
+        worldScreen.panelsChanged()
     }
 
     private fun rebuild(notifications: List<Notification>, rows: Int) {
@@ -255,14 +255,14 @@ class NotificationColumn(private val worldScreen: WorldScreen) : Table() {
                     announcing.remove(notification)
                     if (opened === notification) opened = null
                 } else opened = notification
-                worldScreen.shouldUpdate = true
+                worldScreen.panelsChanged()
             }
             override fun touchUp(event: InputEvent?, x: Float, y: Float, pointer: Int, button: Int) {
                 if (kotlin.math.abs(dragged) < swipeDistance) return
                 keys[notification]?.let { memory.dismissed.add(it) }
                 if (reopened === notification) reopened = null
                 collapse(notification)
-                worldScreen.shouldUpdate = true
+                worldScreen.panelsChanged()
             }
         })
         return button

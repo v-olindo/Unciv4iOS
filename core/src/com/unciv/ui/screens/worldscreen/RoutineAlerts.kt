@@ -209,7 +209,7 @@ class AlertToast private constructor(private val messages: List<String>) : Table
             toast.place(worldScreen)
             stage.addActor(toast)
             toast.moveJustBelow(worldScreen.battleTable) // Cards and their buttons stay on top
-            worldScreen.shouldUpdate = true // notification texts make room
+            worldScreen.panelsChanged() // notification texts make room
         }
     }
 
@@ -285,7 +285,7 @@ class AlertToast private constructor(private val messages: List<String>) : Table
 
     private fun close() {
         remove()
-        GUI.getWorldScreenIfActive()?.shouldUpdate = true // what made room for it comes back
+        GUI.getWorldScreenIfActive()?.panelsChanged() // what made room for it comes back
         Gdx.graphics.requestRendering() // or that waits for the next touch
     }
 

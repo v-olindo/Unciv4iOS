@@ -202,7 +202,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         if (isRoad(view) || view.isCityCenter()) {
             // Whether two tiles are joined depends on others around them
             anyView = view
-            ways.refresh()
+            // Not refreshed here, as Map3DScene.update does it once for all tiles
             val index = grid.indexOf(view)
             val links = ways.links(index)
             add(links)
@@ -334,7 +334,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
      *  @param mask For the shadows of this chunk's scenery, entered before it is itself darkened by them; [chunk] is its number there
      */
     fun work(views: List<TileView>, civView: CivView, strings: TileSetStrings, isFar: Boolean, mask: ShadowMask, chunk: Int): Iterator<ChunkScenery?> = iterator {
-        ways.refresh()
+        tracks.forgetHeights()
         props = PropBuilder(hasFarView = true)
         decals = DecalBuilder(field, grid)
         details = PropBuilder(props.shadows)
@@ -353,6 +353,12 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         // Sprites are transparent, so they have to be drawn from back to front
         for (view in views.sortedBy { grid.z[grid.indexOf(it)] })
             if (view.isExplored() || view.isForceVisible()) {
+                // For each of them the neighbours' land has to be searched for a way
+                anyView = view
+                if (!view.isCityCenter()) for (tile in tracks.unexplored(grid.indexOf(view))) {
+                    tracks.explore(tile)
+                    yield(null)
+                }
                 decorate(view, civView, strings)
                 yield(null)
             }

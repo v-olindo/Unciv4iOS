@@ -80,6 +80,9 @@ open class TileGroup(
         if (!isLandDrawnElsewhere) layerTerrain.update(null)
     }
 
+    /** Whether something may be shown here that depends on what is selected: a colour, an outline, a crosshair. For those who take all of that away. */
+    internal var isMarked = false
+
     fun isViewable(viewingCiv: CivView) = tileView.isForceVisible()
             || viewingCiv.canSeeTile(tileView)
             || viewingCiv.isSpectator()
@@ -122,6 +125,7 @@ open class TileGroup(
             if (tileView.getVisibleNeighbors().none()) {
                 // No explored neighbors - hide all layers
                 setAllLayersVisible(false)
+                layerOverlay.reset() // or it would come back with what somebody else knew
             } else {
                 // Has explored neighbors - reveal layers partially
                 setAllLayersVisible(true) // visible, but...

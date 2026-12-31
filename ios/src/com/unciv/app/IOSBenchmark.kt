@@ -4,6 +4,7 @@ import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.backends.iosrobovm.custom.HWMachine
 import com.badlogic.gdx.files.FileHandle
 import com.unciv.ui.screens.benchmark.BenchmarkProbe
+import com.unciv.utils.GpuHints
 import org.robovm.apple.foundation.NSBundle
 import org.robovm.apple.foundation.NSProcessInfo
 import org.robovm.apple.uikit.UIDevice
@@ -35,7 +36,9 @@ class IOSBenchmark : BenchmarkProbe() {
         note("scale") { UIScreen.getMainScreen().scale }
         note("nativeScale") { UIScreen.getMainScreen().nativeScale }
         note("refreshRate") { UIScreen.getMainScreen().maximumFramesPerSecond }
-        note("framesPerSecondLimit") { IOSLauncher.FRAMES_PER_SECOND }
+        note("framesPerSecondLimit") { if (IOSLauncher.isScreenNew) IOSLauncher.FRAMES_PER_SECOND else IOSLauncher.SAFE_FRAMES_PER_SECOND }
+        note("offSinceCrash") { IOSNovelties.guard.allOff().joinToString().ifEmpty { "nothing" } }
+        note("vertexArrays") { GpuHints.current.hasVertexArrays }
         ask { UIDevice.getCurrentDevice().isBatteryMonitoringEnabled = true }
         return facts
     }

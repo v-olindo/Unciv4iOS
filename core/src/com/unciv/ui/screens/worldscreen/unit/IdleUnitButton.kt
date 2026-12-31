@@ -81,7 +81,7 @@ class IdleUnitButton (
 
             tileMapHolder.setCenterPosition(unitToSelect.getTile().position())
             unitTable.selectUnit(unitToSelect)
-            unitTable.worldScreen.shouldUpdate = true
+            unitTable.worldScreen.selectionChanged()
         }
     }
 }

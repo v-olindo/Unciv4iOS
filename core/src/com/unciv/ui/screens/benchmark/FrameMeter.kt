@@ -42,13 +42,18 @@ class FrameMeter {
     /** What the game is doing in this frame besides drawing. The last to tell is what is written down if it takes long. */
     var doing = ""
 
+    /** Every second frame is left out on purpose, see [FramePacing.rate][com.unciv.utils.FramePacing.rate]. These are counted, but say nothing about how fast it could be. */
+    var isResting = false
+    private var restCount = 0
+
     /** @param now In nanoseconds, when a frame begins
      *  @param collections How often Java has collected garbage so far
      *  @return how long the last one was on the screen in milliseconds, 0 if nobody wanted another right after it */
     fun begin(now: Long, collections: Int = 0): Float {
         if (begun == 0L) begun = now
         var interval = 0f
-        if (lastEnd != 0L && now - lastEnd < REST_MILLIS * 1_000_000L) {
+        if (isResting) restCount++
+        else if (lastEnd != 0L && now - lastEnd < REST_MILLIS * 1_000_000L) {
             interval = (now - lastStart) / 1e6f
             recent[recentCount++ % recent.size] = interval
             intervals[bucketOf(interval)]++
@@ -106,6 +111,7 @@ class FrameMeter {
         var sum = 0f
         for (i in 0 until shown) sum += sorted[i]
         val slow = sorted[((shown * 0.99f).toInt()).coerceAtMost(shown - 1)]
+        if (isResting) return "at rest: ${com.unciv.utils.FramePacing.RESTING} fps\nCPU ${tenths(lastProcessor)} ms"
         val gpu = if (gpuLooks == 0) "" else "  GPU +${tenths(gpuMillis / gpuLooks)}"
         return "${(1000 * shown / sum).roundToInt()} fps  1% low ${(1000 / slow).roundToInt()}  worst ${tenths(sorted[shown - 1])} ms\nCPU ${tenths(lastProcessor)} ms$gpu"
     }
@@ -115,6 +121,7 @@ class FrameMeter {
         appendLine("Frames of a normal game, in milliseconds. Only while something moved.")
         for ((name, value) in facts) appendLine("$name: $value")
         appendLine("frames: $count in ${tenths(movingNanos / 1e9f)} s, ${if (movingNanos == 0L) 0 else (count * 1e9 / movingNanos).roundToInt()} a second on average")
+        appendLine("not counted: $restCount at half the rate, while only waves and the like moved")
         for ((name, buckets) in listOf("from frame to frame" to intervals, "processor" to processor))
             appendLine("$name: " + listOf(0.5f, 0.9f, 0.95f, 0.99f, 0.999f).joinToString { "p${tenths(it * 100)} ${percentile(buckets, it)}" })
         appendLine("worst: ${tenths(worst)}")
