@@ -38,6 +38,7 @@ import kotlin.system.exitProcess
  *                                    (seconds, the part of the window to keep as x y width height, width of the GIF, column, row, zoom; needs ffmpeg and "ambient". One more number: out to that zoom and back meanwhile)
  *      march out.gif 4 600 200 500 300 460 0 -1 3.0 -1,-1>0,-1>1,-1 2,0>3,0
  *                                    (like film, at 25 frames a second, while whoever is on the first tile of each path goes along it: the military unit, or else the civilian or the aircraft)
+ *                                    (0,1!1,1 is an order of the player's to the unit on the first tile: to go to the second one, or to attack whoever is there)
  *      marching 0 -1 1.0 -1,-1>0,-1  (prints what the frames cost and allocate while they go)
  *      taps 0 -1 1.0                 (touches the map all over, and every city's name, with real touch events, and prints whether the right tile is selected)
  *      ambient 15                    (frames per second for what moves by itself; 0 at the start)
@@ -277,15 +278,26 @@ object MapCamera {
         for (line in wrong) println("TAPS wrong: $line")
     }
 
+    private fun command(order: String) {
+        val (from, to) = order.split('!').map { place -> place.split(',').map { it.toInt() }.let { (column, row) -> world().gameInfo.tileMap.values.first { it.getColumn() == column && it.getRow() == row } } }
+        val unit = from.militaryUnit ?: from.civilianUnit!!
+        val holder = world().mapHolder
+        val view = world().selectedGameView.getForeignMapUnitView(unit).tryGetMapUnitView()!!
+        holder.javaClass.methods.first { it.name.startsWith("onTileRightClicked") }.invoke(holder, view, holder.tileGroups.values.first { it.tileView.position() == to.position }.tileView)
+        Gdx.graphics.requestRendering()
+    }
+
     /** Puts a unit of the game at the end of a path, as an order of the player's would, and has the map show how it gets there */
     private fun sendAlong(path: String) {
+        if ('!' in path) return command(path)
         val tiles = path.split('>').map { place -> place.split(',').map { it.toInt() }.let { (column, row) -> world().gameInfo.tileMap.values.first { it.getColumn() == column && it.getRow() == row } } }
         val unit = tiles.first().run { militaryUnit ?: civilianUnit ?: airUnits.first() }
         val views = tiles.map { tile -> world().mapHolder.tileGroups.values.first { it.tileView.position() == tile.position }.tileView }
         unit.removeFromTile()
         unit.putInTile(tiles.last())
         // No reach of the chosen unit in the picture
-        world().bottomUnitTable.let { table -> table.javaClass.methods.first { it.name.startsWith("selectUnit") && it.parameterCount == 2 }.invoke(table, null, false) }
+        val table = world().javaClass.methods.first { it.name.startsWith("getBottomUnitTable") }.invoke(world())
+        table.javaClass.methods.first { it.name.startsWith("selectUnit") && it.parameterCount == 2 }.invoke(table, null, false)
         val method = view().javaClass.methods.first { it.name.startsWith("animateMovement") }
         method.invoke(view(), world().selectedGameView.getForeignMapUnitView(unit), views.first(), views.drop(1))
         world().shouldUpdate = true
