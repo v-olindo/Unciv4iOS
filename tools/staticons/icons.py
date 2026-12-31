@@ -8,10 +8,13 @@ from kit import *
 ICONS = {}
 
 
-def icon(name, fit=1.0, outline=1.0):
-    """@param fit size among the others, for shapes that look larger or smaller than they are"""
+def icon(name, fit=1.0, outline=1.0, kind="stat"):
+    """
+    @param fit size among the others, for shapes that look larger or smaller than they are
+    @param kind where it is seen, which decides on its sizes, see KINDS in build.py
+    """
     def register(draw):
-        ICONS[name] = dict(draw=draw, fit=fit, outline=outline)
+        ICONS[name] = dict(draw=draw, fit=fit, outline=outline, kind=kind)
         return draw
     return register
 
@@ -36,15 +39,29 @@ def star_relief(r, material, y=0.0):
 def gold_coins(small):
     deep = mat("#ffbf2e", 0.9, 0.30, glow=0.06)
     bright = mat("#ffd047", 0.9, 0.26, glow=0.10)
+    if small:
+        # Three thick coins with a dark gap between them, and one that shows its face: a wide rim, a deep field and a bold star
+        dark = mat("#7a4a08", 0.3, 0.6)
+        with at(-0.34, 0.30, -0.56, rx=26):
+            for i in range(3):
+                with at([0, .05, -.03][i], 0, i * 0.335):
+                    lathe([(0, 0), (0.58, 0), (0.62, 0.05), (0.62, 0.22), (0.58, 0.27), (0, 0.27)], deep)
+                    if i < 2:
+                        lathe([(0, 0.26), (0.55, 0.26), (0.55, 0.34), (0, 0.34)], dark)
+        with at(0.34, -0.55, -0.22, rx=2, ry=-10, rz=12):
+            with at(rx=90):
+                lathe([(0, 0), (0.66, 0), (0.72, 0.05), (0.72, 0.16), (0.68, 0.21), (0.57, 0.21), (0.53, 0.10), (0, 0.10)], bright)
+                lathe([(0, 0.05), (0.54, 0.05), (0.54, 0.105), (0, 0.105)], mat("#e08e12", 0.7, 0.4))
+            star_relief(0.50, mat("#ffe07a", 0.6, 0.3, glow=0.25), -0.11)
+        return
     with at(-0.30, 0.30, -0.62, rx=24, ry=0):
-        for i in range(4 if small else 6):
-            t = 0.23 if small else 0.155
-            with at([0, .04, -.03, .05, -.02, .02][i], 0, i * (t + 0.004), rz=i * 23):
-                coin(0.56, t, 22 if small else 44, deep)
+        for i in range(6):
+            with at([0, .04, -.03, .05, -.02, .02][i], 0, i * 0.159, rz=i * 23):
+                coin(0.56, 0.155, 44, deep)
     with at(0.34, -0.55, -0.28, rx=2, ry=-10, rz=16):
         with at(rx=90):
-            coin(0.64, 0.17, 26 if small else 52, bright)
-        star_relief(0.47 if small else 0.44, bright, -0.12)
+            coin(0.64, 0.17, 52, bright)
+        star_relief(0.44, bright, -0.12)
 
 
 # Science: a flask of brass and glass
@@ -112,11 +129,18 @@ def mirror(part):
 def mask(skin, eye, mouth, brow, small, hollow=None, cheeks=0.05):
     """@param brow how much higher the inner end of the brows is, sorrow lifts it"""
     eyes = outline(eye)[0]
+    if small:
+        # Larger eyes and a face without folds, which would only be grey smears
+        cx, cz = (sum(p[k] for p in eyes) / len(eyes) for k in (0, 1))
+        eyes = [(cx + (x - cx) * 1.22 + 0.01, cz + (z - cz) * 1.5 + 0.02) for x, z in eyes]
+        cheeks = 0
     holes = [eyes, mirror(eyes)] + outline(mouth)
     face = total(bump(0, 0.02, 0.085, 0.26, 0.17), bump(0, -0.10, 0.13, 0.07, 0.07),
                  *(bump(s * 0.34, 0.43, 0.24, 0.06, 0.09, turn=-s * brow) for s in (1, -1)),
                  *(bump(s * 0.42, -0.14, 0.17, 0.14, cheeks) for s in (1, -1)))
-    puff(outline(FACE) + holes, skin, 0.30, 0.55, relief=face, grid=0.022, back=0.07)
+    if small:
+        face = total(bump(0, 0.02, 0.10, 0.22, 0.10), *(bump(s * 0.36, 0.46, 0.26, 0.07, 0.06, turn=-s * brow) for s in (1, -1)))
+    puff(outline(FACE) + holes, skin, 0.22 if small else 0.30, 0.40 if small else 0.55, relief=face, grid=0.022, back=0.07)
     puff(outline(FACE.replace("0.84", "0.80")), hollow or ink(), 0.02, 0.2, y=0.06)
 
 
@@ -131,7 +155,7 @@ def wreath(material, small, y=-0.20, r=0.80, z=0.0, berries=None):
         for i in range(n):
             a = radians(16 + i * (78 / (n - 1)))
             x, up = side * r * sin(a) * 0.95, z + r * cos(a) * 0.98
-            l = 0.40 if small else 0.30
+            l = 0.42 if small else 0.30
             leaf(material, x - side * 0.02, up - 0.04, side * (degrees_of(a) - 58), l, l * 0.52, y)
             if not small:
                 leaf(material, x - side * 0.02, up - 0.04, side * (degrees_of(a) - 105), l * .8, l * 0.42, y - 0.03)
@@ -143,7 +167,7 @@ def degrees_of(a):
 
 @icon("Happiness")
 def happiness(small):
-    mask(mat("#ffdc50", 0.35, 0.32, 0.6, glow=0.08, dark="#ffb224"), GLAD, SMILE, -6, small)
+    mask(mat("#ffe05a", 0.10 if small else 0.35, 0.36, 0.5, glow=0.12, dark="#ffb224"), GLAD, SMILE, -6, small)
     wreath(mat("#5fc24a", 0, 0.4, 0.5, dark="#2c8a3a"), small)
 
 

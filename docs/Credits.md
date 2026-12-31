@@ -937,7 +937,7 @@ With some exceptions, most sounds are from FreeSound.org. The sounds are either 
 
 ## Era emblems
 
-All images in `Images.StatArtIcons` and the `Art Yield` images in `Images.MapMarkers` are original, modelled and rendered by the scripts in `tools/staticons`.
+All images in `Images.StatArtIcons`, `Images.SignArtIcons` and the `Art Yield` images in `Images.MapMarkers` are original, modelled and rendered by the scripts in `tools/staticons`.
 
 The emblems in `EraIcons` are original work for this port, drawn by `tools/theme/build_era_emblems.js`.
 

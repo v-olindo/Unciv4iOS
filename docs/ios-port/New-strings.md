@@ -324,4 +324,4 @@ To list them again: `git diff 311f658 -- android/assets/jsons/translations/templ
 
 ## Stat icons
 
-- `Classic yield icons`
+- `Classic icons`

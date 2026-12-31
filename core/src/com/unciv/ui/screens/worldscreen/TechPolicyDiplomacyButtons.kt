@@ -21,6 +21,7 @@ import com.unciv.ui.components.input.KeyboardBinding
 import com.unciv.ui.components.input.onActivation
 import com.unciv.ui.components.input.onLongPress
 import com.unciv.ui.images.ImageGetter
+import com.unciv.ui.images.StatArt
 import com.unciv.ui.screens.basescreen.BaseScreen
 import com.unciv.ui.screens.diplomacyscreen.DiplomacyScreen
 import com.unciv.ui.screens.overviewscreen.EspionageOverviewScreen
@@ -148,7 +149,7 @@ class TechPolicyDiplomacyButtons(val worldScreen: WorldScreen) : Table(BaseScree
             return
         }
         button.style = Button.ButtonStyle() // the chip brings its own background
-        val icon = ImageGetter.getImage(iconName).apply { setSize(30f, 30f) }
+        val icon = (StatArt.painted(iconName) ?: ImageGetter.getImage(iconName)).apply { setSize(30f, 30f) }
         val chip = if (isIconsOnly) HudIcon(icon) else getChip(icon, label)
         button.add(chip).pad(0f).padRight(6f)
     }
@@ -284,9 +285,10 @@ class TechPolicyDiplomacyButtons(val worldScreen: WorldScreen) : Table(BaseScree
     }
 
     private fun getLensButton(label: String, iconName: String, isActive: Boolean): Table {
-        val icon = ImageGetter.getImage(iconName).apply { setSize(30f, 30f) }
+        val painted = StatArt.painted(iconName)
+        val icon = (painted ?: ImageGetter.getImage(iconName)).apply { setSize(30f, 30f) }
         // Stat icons bring their own colors
-        if (!iconName.startsWith("StatIcons/") && isActive && isIconsOnly) icon.color = ImageGetter.CHARCOAL
+        if (painted == null && !iconName.startsWith("StatIcons/") && isActive && isIconsOnly) icon.color = ImageGetter.CHARCOAL
         val button = if (isIconsOnly) HudIcon(icon, isActive = isActive) else getChip(icon, label)
         return Table().apply { add(button).padRight(6f) }
     }

@@ -17,6 +17,7 @@ import com.unciv.ui.components.fonts.Fonts
 import com.unciv.ui.components.extensions.surroundWithCircle
 import com.unciv.ui.components.input.onClick
 import com.unciv.ui.images.ImageGetter
+import com.unciv.ui.images.StatArt
 import com.unciv.ui.popups.AskNumberPopup
 import com.unciv.ui.screens.basescreen.BaseScreen
 import com.unciv.ui.screens.diplomacyscreen.StableOfferOrder
@@ -335,7 +336,7 @@ class TradeDesk(private val scene: DiplomacyScene, private val other: Civilizati
         }
 
         fun getOfferIcon(offer: TradeOffer, style: PanelStyle): Actor? {
-            fun image(name: String) = ImageGetter.getImage(name).apply { color = style.accent }
+            fun image(name: String) = StatArt.paintedOr(name, style.accent)
             return when (offer.type) {
                 TradeOfferType.Embassy -> image("OtherIcons/Star")
                 TradeOfferType.Gold, TradeOfferType.Gold_Per_Turn -> ImageGetter.getStatIcon("Gold")

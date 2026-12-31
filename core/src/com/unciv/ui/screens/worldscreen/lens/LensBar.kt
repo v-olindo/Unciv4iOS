@@ -16,6 +16,7 @@ import com.unciv.ui.components.extensions.toLabel
 import com.unciv.ui.components.extensions.wrapByWords
 import com.unciv.ui.components.input.onClick
 import com.unciv.ui.images.ImageGetter
+import com.unciv.ui.images.StatArt
 import com.unciv.ui.screens.basescreen.BaseScreen
 import com.unciv.ui.screens.worldscreen.WorldScreen
 
@@ -152,10 +153,11 @@ class LensBar(private val worldScreen: WorldScreen) : Table() {
             if (isActive) skinStrings.getUiBackground("WorldScreen/Minimap/LensChipActive", skinStrings.roundedEdgeRectangleSmallShape, Color.WHITE)
             else skinStrings.getUiBackground("WorldScreen/Minimap/LensChip", skinStrings.roundedEdgeRectangleSmallShape, baseColor.darken(0.5f))
         val color = if (isActive) ImageGetter.CHARCOAL else Color.WHITE
-        val icon = ImageGetter.getImage(iconName)
+        val painted = StatArt.painted(iconName)
+        val icon = painted ?: ImageGetter.getImage(iconName)
         icon.setSize(iconSize)
         // Stat icons bring their own colors
-        if (!iconName.startsWith("StatIcons/")) icon.color = color
+        if (painted == null && !iconName.startsWith("StatIcons/")) icon.color = color
         chip.add(icon).size(iconSize).row()
         val text = label.toLabel(color, fontSize, Align.center, hideIcons = true)
         text.wrapByWords(width - 18f, smallestSize = 9)

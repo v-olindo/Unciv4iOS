@@ -37,6 +37,7 @@ import com.unciv.ui.components.input.onActivation
 import com.unciv.ui.components.input.onClick
 import com.unciv.ui.components.input.onDoubleClick
 import com.unciv.ui.images.ImageGetter
+import com.unciv.ui.images.StatArt
 import com.unciv.ui.screens.cityscreen.CityScreen
 import kotlin.math.roundToInt
 
@@ -149,7 +150,7 @@ class ImprovementPickerScreen(
     }
 
     private fun Table.addImprovementRow(improvement: TileImprovement, problemReport: ProblemReport) {
-        val image = ImageGetter.getImprovementPortrait(improvement.name, 30f)
+        val image = ImageGetter.getImprovementPortrait(improvement.name, if (StatArt.isOn) 40f else 30f)
 
         // allow multiple key mappings to technologically supersede each other
         var shortcutKey = improvement.shortcutKey

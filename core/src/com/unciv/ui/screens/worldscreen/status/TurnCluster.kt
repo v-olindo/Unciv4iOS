@@ -14,6 +14,7 @@ import com.unciv.ui.popups.ConfirmPopup
 import com.unciv.ui.components.extensions.surroundWithCircle
 import com.unciv.ui.components.input.onClick
 import com.unciv.ui.images.ImageGetter
+import com.unciv.ui.images.StatArt
 import com.unciv.ui.screens.basescreen.BaseScreen
 import com.unciv.ui.screens.worldscreen.WorldScreen
 
@@ -97,6 +98,7 @@ class TurnCluster(private val worldScreen: WorldScreen) : Table() {
     /** The action's icon in its own color, for use on a dark circle */
     fun getIcon(action: NextTurnAction, size: Float): Image {
         val name = action.icon?.takeIf { ImageGetter.imageExists(it) } ?: "OtherIcons/ArrowRight"
+        StatArt.painted(name)?.let { return it.apply { setSize(size, size) } }
         return ImageGetter.getImage(name).apply {
             color = action.color
             setSize(size, size)
@@ -105,7 +107,7 @@ class TurnCluster(private val worldScreen: WorldScreen) : Table() {
 
     /** The disc behind the icon of [action] */
     fun getDiscColor(action: NextTurnAction): Color =
-        if (action.hasDarkIcon) BaseScreen.skinStrings.getNamedColor("brass-200", Color.WHITE)
+        if (action.hasDarkIcon && StatArt.painted(action.icon) == null) BaseScreen.skinStrings.getNamedColor("brass-200", Color.WHITE)
         else BaseScreen.skinStrings.getNamedColor("teal-600", Color.DARK_GRAY)
 
     private fun getBadge(action: NextTurnAction): Table {

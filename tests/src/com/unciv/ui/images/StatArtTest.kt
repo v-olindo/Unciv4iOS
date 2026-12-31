@@ -37,4 +37,24 @@ class StatArtTest {
         val markers = names(File(images, "Images.MapMarkers/MapMarkers"))
         for (marker in markers) if (marker.startsWith("Yield ")) assertTrue(marker, "Art $marker" in markers)
     }
+
+    @Test
+    fun signsStandForIconsThatExistAndAreDrawn() {
+        val drawn = (names(File(images, "Images.SignArtIcons/SignArt")) + names(File(art, "StatArt")) + names(File(art, "TextArt")))
+        val folders = listOf(File(images, "Images.Icons"), File(images, "Images.ConstructionIcons"))
+        for ((path, name) in StatArt.signs) {
+            assertTrue("$name for $path", name in drawn)
+            assertTrue(path, folders.any { File(it, "$path.png").exists() })
+        }
+    }
+
+    /** Remains of those that got another name would only take up room */
+    @Test
+    fun allSignsAreUsed() {
+        val improvements = names(File(images, "Images.Icons/ImprovementIcons"))
+        for (name in names(File(images, "Images.SignArtIcons/SignArt"))) {
+            val sign = name.removeSuffix(" 72").removeSuffix(" 44")
+            assertTrue(sign, sign in StatArt.signs.values || sign in improvements)
+        }
+    }
 }

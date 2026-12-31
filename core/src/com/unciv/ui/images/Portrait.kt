@@ -11,6 +11,7 @@ import com.unciv.models.ruleset.Ruleset
 import com.unciv.models.ruleset.unit.Promotion
 import com.unciv.models.stats.Stats
 import com.unciv.models.translations.tr
+import com.unciv.ui.components.NonTransformGroup
 import com.unciv.ui.components.extensions.center
 import com.unciv.ui.components.extensions.centerX
 import com.unciv.ui.components.extensions.colorFromRGB
@@ -102,6 +103,13 @@ open class Portrait(val type: Type, val imageName: String, val size: Float, val 
 
     /** Border / background */
     private fun getMainBackground() : Group {
+
+        // A thing with an outline of its own: no disc, and room for all of it
+        if (isPortrait && StatArt.isPainted(image.drawable)) {
+            val full = size + borderSize
+            image.setSize(full, full * image.drawable.minHeight / image.drawable.minWidth)
+            return NonTransformGroup().apply { setSize(full, full) }
+        }
 
         if (isPortrait && ImageGetter.imageExists("${type.directory}Portraits/Background")) {
             val backgroundImage = ImageGetter.getImage("${type.directory}Portraits/Background")

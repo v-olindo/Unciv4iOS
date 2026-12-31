@@ -5,6 +5,7 @@ import com.badlogic.gdx.scenes.scene2d.Actor
 import com.badlogic.gdx.scenes.scene2d.Group
 import com.badlogic.gdx.scenes.scene2d.Touchable
 import com.badlogic.gdx.scenes.scene2d.ui.Button
+import com.badlogic.gdx.scenes.scene2d.ui.Image
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.utils.Align
 import com.unciv.UncivGame
@@ -22,6 +23,8 @@ import com.unciv.ui.components.input.keyShortcuts
 import com.unciv.ui.components.input.onActivation
 import com.unciv.ui.images.IconTextButton
 import com.unciv.ui.images.ImageGetter
+import com.unciv.ui.images.Portrait
+import com.unciv.ui.images.StatArt
 import com.unciv.ui.popups.AnimatedMenuPopup.Companion.addContextMenu
 import com.unciv.ui.popups.Popup
 import com.unciv.ui.popups.UnitUpgradeMenu
@@ -44,6 +47,8 @@ class UnitActionBar(private val worldScreen: WorldScreen) : Table() {
         private const val slotHeight = 80f
         private const val slotPad = 1f
         private const val iconSize = 28f
+        /** The modelled ones have no disc around them. They reach a little out of their place, which nothing else is near. */
+        private const val paintedIconSize = 34f
         private const val fontSize = 13
         private val labelWidth get() = slotWidth - 12f
         /** Two lines */
@@ -109,7 +114,8 @@ class UnitActionBar(private val worldScreen: WorldScreen) : Table() {
         (icon as? Group)?.isTransform = true
         icon.setSize(naturalSize, naturalSize)
         icon.setOrigin(naturalSize / 2, naturalSize / 2)
-        icon.setScale(iconSize / naturalSize)
+        val isPainted = StatArt.isPainted(((icon as? Portrait)?.image ?: icon as? Image)?.drawable)
+        icon.setScale((if (isPainted) paintedIconSize else iconSize) / naturalSize)
         icon.setPosition((iconSize - naturalSize) / 2, (iconSize - naturalSize) / 2)
         val box = Group()
         box.addActor(icon)
@@ -164,7 +170,7 @@ class UnitActionBar(private val worldScreen: WorldScreen) : Table() {
     }
 
     private fun getMoreButton(unit: MapUnit, slots: ActionSlots): Button {
-        val button = getButton(ImageGetter.getImage("OtherIcons/ArrowRight"), "More", false)
+        val button = getButton(StatArt.painted("UnitActionIcons/ShowMore") ?: ImageGetter.getImage("OtherIcons/ArrowRight"), "More", false)
         if (slots.more.isEmpty() && slots.destructive.isEmpty()) dim(button, "No other actions")
         else button.onActivation { openSheet(unit, slots) }
         return button
