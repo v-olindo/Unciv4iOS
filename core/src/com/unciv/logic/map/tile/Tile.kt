@@ -53,6 +53,10 @@ class Tile : IsPartOfGameInfoSerialization {
     /** Should be immutable - never be altered in-place, instead replaced */
     private var exploredBy = HashSet<String>(0)
 
+    /** One of [exploredBy], whoever was asked about last: maps ask about all of their tiles, many times over */
+    @Transient @Cache
+    private var lastKnownExplorer: String? = null
+
     var naturalWonder: String? = null
     var resource: String? = null
         private set
@@ -322,7 +326,11 @@ class Tile : IsPartOfGameInfoSerialization {
     fun isExplored(player: Civilization): Boolean {
         if (DebugUtils.VISIBLE_MAP || player.isSpectator())
             return true
-        return exploredBy.contains(player.civID)
+        val civID = player.civID
+        if (lastKnownExplorer === civID) return true
+        if (!exploredBy.contains(civID)) return false
+        lastKnownExplorer = civID
+        return true
     }
 
     @Readonly fun isCityCenter(): Boolean = isCityCenterInternal
@@ -1213,6 +1221,7 @@ class Tile : IsPartOfGameInfoSerialization {
                 player.exploredRegion.checkTilePosition(position, explorerPosition)
         } else {
             exploredBy = exploredBy.withoutItem(player.civID)
+            lastKnownExplorer = null
         }
     }
 

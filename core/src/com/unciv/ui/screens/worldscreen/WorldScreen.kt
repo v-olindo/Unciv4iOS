@@ -104,6 +104,8 @@ import com.unciv.ui.screens.worldscreen.unit.UnitTable
 import com.unciv.ui.screens.worldscreen.unit.actions.UnitActionsTable
 import com.unciv.ui.screens.worldscreen.worldmap.isRebaseCity
 import com.unciv.ui.screens.worldscreen.worldmap.WorldMapHolder
+import com.unciv.ui.screens.worldscreen.worldmap.WorldMapTileUpdater.canUpdateSelection
+import com.unciv.ui.screens.worldscreen.worldmap.WorldMapTileUpdater.updateSelection
 import com.unciv.ui.screens.worldscreen.worldmap.WorldMapTileUpdater.updateTiles
 import com.unciv.utils.Concurrency
 import com.unciv.utils.Display
@@ -150,6 +152,22 @@ class WorldScreen(
 
     /** When set, causes the screen to update in the next [render][render] event */
     var shouldUpdate = false
+
+    /** Set by [selectionChanged]. An update asked for with [shouldUpdate] includes it. */
+    private var isSelectionUpdateDue = false
+
+    /**
+     *  Instead of setting [shouldUpdate], for whoever has changed nothing but what is selected or marked: a unit, a city, a tile.
+     *  Then the land, the cities, the units of others, the fog and the minimap stay as they are. On a big map they take most of the
+     *  time of an update, and a tap on a unit has to answer at once.
+     */
+    fun selectionChanged() {
+        isSelectionUpdateDue = true
+        Gdx.graphics.requestRendering()
+    }
+
+    /** Likewise when only something on the panels around the map has been opened or closed */
+    fun panelsChanged() = selectionChanged()
 
     /** Indicates it's the player's ([viewingCiv]) turn */
     var isPlayersTurn = viewingCiv.isCurrentPlayer()
@@ -615,7 +633,9 @@ class WorldScreen(
     // This is private so that we will set the shouldUpdate to true instead.
     // That way, not only do we save a lot of unnecessary updates, we also ensure that all updates are called from the main GL thread
     // and we don't get any silly concurrency problems!
-    private fun update() {
+    private fun update(isSelectionOnly: Boolean = false) {
+        // Which is only known once the selected unit is, as that may turn a lens on
+        var isLight = isSelectionOnly
 
         if (uiEnabled) {
             val safeArea = safeAreaBoundsInWorld()
@@ -630,7 +650,9 @@ class WorldScreen(
             bottomUnitTable.update()
 
             lensController.update()
-            minimapWrapper.update(getGameViewConsideringForOfWar().civView.getCiv())
+            isLight = isLight && mapHolder.canUpdateSelection(getGameViewConsideringForOfWar().civView)
+            // Where it is done again below, that is soon enough for the picture
+            minimapWrapper.update(getGameViewConsideringForOfWar().civView.getCiv(), isMapStale = !isLight && !isTouch)
             positionMinimap()
             bottomTileInfoTable.civView = getGameViewConsideringForOfWar().civView
             bottomTileInfoTable.updateTileTable(mapHolder.selectedTile)
@@ -642,8 +664,9 @@ class WorldScreen(
             positionTileInfo()
         }
 
-        mapHolder.resetArrows()
-        if (UncivGame.Current.settings.showUnitMovements) {
+        isLight = isLight && uiEnabled
+        if (!isLight) mapHolder.resetArrows()
+        if (!isLight && UncivGame.Current.settings.showUnitMovements) {
             mapHolder.updateMovementOverlay(
                 getGameViewConsideringForOfWar(),
                 selectedGameView.civView.getUnits().asSequence(),
@@ -656,7 +679,8 @@ class WorldScreen(
         // it doesn't update the explored tiles of the civ... need to think about that harder
         // it causes a bug when we move a unit to an unexplored tile (for instance a cavalry unit which can move far)
 
-        mapHolder.updateTiles(getGameViewConsideringForOfWar().civView)
+        if (isLight) mapHolder.updateSelection(getGameViewConsideringForOfWar().civView)
+        else mapHolder.updateTiles(getGameViewConsideringForOfWar().civView)
 
         // What a fight or a bomb has cost is not told before it has been shown
         val isCostUnseen = mapHolder.map3d?.isCostUnseen == true
@@ -673,7 +697,7 @@ class WorldScreen(
             if (isTouch) unitActionBar.update(unit) else unitActionsTable.update(unit)
             if (isTouch) {
                 // The lens chips fit themselves beside the action bar, which may just have appeared
-                minimapWrapper.update(getGameViewConsideringForOfWar().civView.getCiv())
+                minimapWrapper.update(getGameViewConsideringForOfWar().civView.getCiv(), isMapStale = !isLight)
                 positionMinimap()
             }
         }
@@ -1294,6 +1318,8 @@ class WorldScreen(
     }
 
     fun setSelectedCiv(civ: Civilization) {
+        // Views only pass on what the game says, so the same one goes on being right. Another would mean another view for every tile, with every update.
+        if (civ === selectedCiv) return
         selectedCiv = civ
         selectedGameView = GameView(gameInfo, civ, viewingCiv.isSpectator())
     }
@@ -1672,7 +1698,7 @@ class WorldScreen(
         mapHolder.clearMovementOffer()
         mapHolder.setCenterPosition(unitView.getUnit().currentTile.position, immediately = false, selectUnit = false)
         bottomUnitTable.selectUnit(unitView)
-        shouldUpdate = true
+        selectionChanged()
     }
 
     /** Back from another screen */
@@ -1751,7 +1777,7 @@ class WorldScreen(
 
     private fun returnWhenQuiet(delta: Float) {
         if (!UncivGame.Current.returnView.isPending) return
-        val isQuiet = !shouldUpdate && isPlayersTurn && !hasOpenPopups() && !isAlertWaiting && !isStillShowing()
+        val isQuiet = !shouldUpdate && !isSelectionUpdateDue && isPlayersTurn && !hasOpenPopups() && !isAlertWaiting && !isStillShowing()
             && mapHolder.map3d?.hasUnseenReplay != true
         quietSeconds = if (isQuiet) quietSeconds + delta else 0f
         if (quietSeconds >= RETURN_AFTER_SECONDS) returnToView()
@@ -1819,7 +1845,7 @@ class WorldScreen(
             mapHolder.selectedTile = null
             bottomUnitTable.selectUnit()
         }
-        shouldUpdate = true
+        selectionChanged()
     }
     
     @Readonly
@@ -1930,13 +1956,15 @@ class WorldScreen(
         //  This is so that updates happen in the MAIN THREAD, where there is a GL Context,
         //    otherwise images will not load properly!
         // The panels do not tell what a bomb has done before it is there; going off asks for this update again
-        if (shouldUpdate && resizeDeferTimer == null && mapHolder.map3d?.isBombInFlight != true) {
+        if ((shouldUpdate || isSelectionUpdateDue) && resizeDeferTimer == null && mapHolder.map3d?.isBombInFlight != true) {
+            val isSelectionOnly = !shouldUpdate
             shouldUpdate = false
+            isSelectionUpdateDue = false
 
             // Since updating the worldscreen can take a long time, *especially* the first time, we disable input processing to avoid ANRs
             Gdx.input.inputProcessor = null
-            FrameMeter.note("world screen updated")
-            update()
+            FrameMeter.note(if (isSelectionOnly) "selection updated" else "world screen updated")
+            update(isSelectionOnly)
             showTutorialsOnNextTurn()
             if (Gdx.input.inputProcessor == null) // Update may have replaced the worldscreen with a GreatPersonPickerScreen etc, so the input would already be set
                 Gdx.input.inputProcessor = stage
@@ -2007,14 +2035,14 @@ class WorldScreen(
         // Deselect Unit
         if (bottomUnitTable.selectedUnit != null) {
             bottomUnitTable.selectUnit()
-            shouldUpdate = true
+            selectionChanged()
             return
         }
 
         // Deselect city
         if (bottomUnitTable.selectedCity != null) {
             bottomUnitTable.selectUnit()
-            shouldUpdate = true
+            selectionChanged()
             return
         }
 

@@ -67,6 +67,7 @@ class MinimapHolder(val mapHolder: WorldMapHolder) : OneActorActs() {
         lastCutoutSetting = cutoutSetting
         minimapSize = newMinimapSize
         rebuild(civ)
+        isMapBlank = true
         // The new minimap's view frame is not placed until it hears about the viewport
         mapHolder.onViewportChanged()
     }
@@ -196,13 +197,19 @@ class MinimapHolder(val mapHolder: WorldMapHolder) : OneActorActs() {
         return externalMinimapWrapper
     }
 
-    fun update(civInfo: Civilization) {
+    private var isMapBlank = true
+
+    /** @param isMapStale Whether the map in it has to be drawn again, which takes a while on big maps, or only the rest may have changed */
+    fun update(civInfo: Civilization, isMapStale: Boolean = true) {
         rebuildIfSizeChanged(civInfo)
         val showMinimap = UncivGame.Current.settings.showMinimap
         // On touch the lens chips are here too, and are wanted without the map
         isVisible = showMinimap || GUI.isTouchPlatform
         if (isVisible) {
-            if (showMinimap) minimap.update(civInfo)
+            if (showMinimap && (isMapStale || isMapBlank)) {
+                minimap.update(civInfo)
+                isMapBlank = false
+            }
             // An enlarged minimap steps aside for the lens chips rather than let them cover the unit panel
             val stepAside = !showMinimap ||
                 GUI.isTouchPlatform && lensBar.isExpanded && !lensBar.fitsBeside(minimapStack.prefWidth)

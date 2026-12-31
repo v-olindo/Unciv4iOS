@@ -24,6 +24,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.Image
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.utils.Align
 import com.unciv.GUI
+import com.unciv.models.ruleset.INonPerpetualConstruction
 import com.unciv.ui.components.extensions.center
 import com.unciv.ui.components.input.onClick
 import com.unciv.ui.components.input.onRightClick
@@ -80,9 +81,85 @@ class CityButton(val foreignCityView: ForeignCityView, private val tileGroup: Ti
 
     @Readonly private fun belongsToViewingCiv() = foreignCityView.isOwnedByViewer()
 
+    private var lastContent: List<Any?>? = null
+
+    /**
+     *  All that [update] and the tables it makes go by. Whatever is added there has to be here too, or it is not seen until something else changes.
+     *  Every city's button is updated with everything the player does, and making one anew costs many times as much as finding out that nothing is new.
+     *  @return `null` if it has to be made anew in any case
+     */
+    private fun read(isCityViewable: Boolean): List<Any?>? {
+        val city = foreignCityView
+        val viewer = city.getViewingCiv()
+        val isOwn = city.isOwnedByViewer()
+        // Which is told every time, until the player has seen it
+        if (isOwn && city.isBlockaded()) return null
+        val held = tileGroup.layerCityButton
+        val content = ArrayList<Any?>(48)
+        with(content) {
+            add(isCityViewable)
+            add(isShiftedDown)
+            add(staysInPlace)
+            add(isOwn)
+            add(city.owningCiv().civName)
+            add(city.isAtWarWith(viewer))
+            add(city.isAtWarWith(GUI.getSelectedPlayer()))
+            add(city.name)
+            add(city.isCapital())
+            add(city.getMajorityReligion()?.getIconName())
+            add(held.heldStrength ?: city.getDefendingStrength())
+            add(held.heldPopulation ?: city.getPopulationCount())
+            add(held.heldHealth ?: city.getHealth())
+            add(city.getMaxHealth())
+            add(isOwn && !city.isCapital() && city.isConnectedToCapital())
+            add(city.isInResistance())
+            add(city.isPuppet())
+            add(city.isBeingRazed())
+            add(isOwn && city.isWeLoveTheKingDayActive())
+            if (city.isCityState() && city.civKnows(viewer)) city.getDiplomacyManagerWith(viewer)!!.let {
+                add(it.getInfluence())
+                add(it.relationshipLevel())
+            }
+            if (isCityViewable) {
+                add(tileGroup.tileView.getVisibleUnits().count { it.isAirUnit() })
+                // Those that get a mark beside the button
+                add(tileGroup.tileView.civilianUnit != null)
+                for (neighbor in tileGroup.tileView.getVisibleNeighbors()) {
+                    add(neighbor.militaryUnit != null)
+                    add(neighbor.civilianUnit != null)
+                }
+            }
+        }
+        val detailed = city.tryGetCityView()
+        content.add(detailed != null)
+        if (detailed != null) with(content) {
+            add(detailed.isGrowing())
+            add(detailed.isStarving())
+            add(detailed.getFoodStored())
+            add(detailed.foodForNextTurn())
+            add(detailed.getFoodToNextPopulation())
+            add(if (detailed.isGrowing()) detailed.getNumTurnsToNewPopulation() else if (detailed.isStarving()) detailed.getNumTurnsToStarvation() else null)
+            val constructions = detailed.constructions
+            val construction = constructions.getCurrentConstruction()
+            add(constructions.currentConstructionName())
+            add(construction.name)
+            if (construction is INonPerpetualConstruction) {
+                add(constructions.turnsToConstruction(construction.name))
+                add(constructions.getWorkDone(construction.name))
+                add(detailed.getConstructionProductionCost(construction))
+                add(detailed.getCurrentCityStats().production)
+            }
+        }
+        return content
+    }
+
     fun update(isCityViewable: Boolean) {
         val selectedPlayer = foreignCityView.getViewingCiv()
         isViewable = isCityViewable
+
+        val content = read(isCityViewable)
+        if (content != null && content == lastContent) return noteSelection()
+        lastContent = content
 
         clear()
         setButtonActions()
@@ -159,7 +236,7 @@ class CityButton(val foreignCityView: ForeignCityView, private val tileGroup: Ti
             else row.onClick {
                 popup.close()
                 worldScreen.bottomUnitTable.selectUnit(own)
-                worldScreen.shouldUpdate = true
+                worldScreen.selectionChanged()
             }
             popup.add(row).growX().minWidth(360f).minHeight(72f).pad(0f, 2f, 4f, 2f)
             if (index % columns == columns - 1) popup.row()
@@ -298,6 +375,12 @@ class CityButton(val foreignCityView: ForeignCityView, private val tileGroup: Ti
         }
         onRightClick(action = ::enterCityOrInfoPopup)
 
+        noteSelection()
+    }
+
+    /** To be called when another unit or city may have been selected */
+    internal fun noteSelection() {
+        val unitTable = GUI.getUnitTable()
         // when deselected, move city button to its original position
         if (unitTable.selectedCity != foreignCityView && unitTable.selectedUnit?.getTile() != foreignCityView.getCenterTile() && unitTable.selectedSpy == null)
             moveButtonUp()

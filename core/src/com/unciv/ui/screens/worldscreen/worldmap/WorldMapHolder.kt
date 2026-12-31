@@ -4,6 +4,8 @@ import com.badlogic.gdx.math.Rectangle
 import com.unciv.ui.popups.Popup
 import com.unciv.ui.screens.cityscreen.CityScreen
 import com.unciv.GUI
+import com.unciv.logic.lens.MapLens
+import com.unciv.view.CivView
 import com.unciv.view.ForeignMapUnitView
 import com.unciv.utils.Display
 import com.unciv.ui.components.tilegroups.citybutton.AirUnitTable
@@ -184,6 +186,15 @@ class WorldMapHolder(
         }
     }
 
+    /** What [WorldMapTileUpdater] has last shown: who for, with which lens, and where a unit's flag is drawn as selected */
+    internal var markedFor: CivView? = null
+    internal var markedWithLens = MapLens.None
+    internal var wasSpySelected = false
+    internal val tilesWithSelectedFlag = HashSet<TileView>()
+    /** Those with a city's name, and with the icon of whoever works there, as of the last full update */
+    internal val groupsWithNames = ArrayList<WorldTileGroup>()
+    internal val groupsWithIcons = ArrayList<WorldTileGroup>()
+
     private val MOST_BUBBLES = 4
 
     private var clickListener: UncivActorGestureListener? = null
@@ -363,7 +374,7 @@ class WorldMapHolder(
             }
         }
         worldScreen.onTileTapped(tileView)
-        worldScreen.shouldUpdate = true
+        worldScreen.selectionChanged()
     }
 
     private fun onTileRightClicked(unitView: MapUnitView, tileView: TileView) {
@@ -640,7 +651,7 @@ class WorldMapHolder(
                 if (unitsWhoCanMoveThere.isEmpty()) { // give the regular tile overlays with no unit movement
                     unitMovementPaths.clear()
                     addTileOverlays(tileView)
-                    worldScreen.shouldUpdate = true
+                    worldScreen.selectionChanged()
                     return@launchOnGLThread
                 }
 
@@ -653,12 +664,13 @@ class WorldMapHolder(
                         unitView.tryHeadTowards(tileView)
                     }
                     worldScreen.bottomUnitTable.selectUnit(selectedUnitView) // keep moved unit selected
+                    worldScreen.shouldUpdate = true
                 } else {
                     // add "move to" button if there is a path to tileInfo
                     val moveHereButtonDto = MoveHereOverlayButtonData(unitsWhoCanMoveThere, tileView)
                     addTileOverlays(tileView, moveHereButtonDto)
+                    worldScreen.selectionChanged()
                 }
-                worldScreen.shouldUpdate = true
             }
         }
     }
@@ -743,7 +755,7 @@ class WorldMapHolder(
             val clickableCircle = ClickableCircle(68f)
             clickableCircle.onClickSuppressive {
                 worldScreen.bottomUnitTable.selectUnit(unitView, Gdx.input.isShiftKeyPressed())
-                worldScreen.shouldUpdate = true
+                worldScreen.selectionChanged()
                 removeUnitActionOverlay()
             }
             unitIconGroup.addActor(clickableCircle)
@@ -794,7 +806,8 @@ class WorldMapHolder(
 
     /** Clear all arrows to be drawn on the next update. */
     fun resetArrows() {
-        map3d?.resetArrows()
+        // Which has them all to itself, see addArrow
+        map3d?.let { return it.resetArrows() }
         for (tile in tileGroups.asSequence())
             tile.value.layerMisc.resetArrows()
     }
@@ -872,7 +885,7 @@ class WorldMapHolder(
                 Actions.delay(.3f)
         ))
         addAction(blinkAction) // Don't set it on the group because it's an actionless group
-        worldScreen.shouldUpdate = true
+        worldScreen.selectionChanged()
     }
 
     fun setCenterPosition(vector: HexCoord, immediately: Boolean = false, selectUnit: Boolean = true, forceSelectUnit: MapUnit? = null,
@@ -890,7 +903,7 @@ class WorldMapHolder(
 
         blink(tileGroup)
 
-        worldScreen.shouldUpdate = true
+        worldScreen.selectionChanged()
         return true
     }
 

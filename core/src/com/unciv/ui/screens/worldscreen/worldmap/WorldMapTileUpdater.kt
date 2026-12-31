@@ -4,6 +4,8 @@ import com.badlogic.gdx.graphics.Color
 import com.unciv.UncivGame
 import com.unciv.logic.battle.TargetHelper
 import com.unciv.logic.city.City
+import com.unciv.logic.lens.LensOverlay
+import com.unciv.logic.lens.MapLens
 import com.unciv.ui.components.extensions.colorFromRGB
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.RangeRings
 import com.unciv.view.AttackableTileView
@@ -23,9 +25,55 @@ object WorldMapTileUpdater {
             tileGroup.activeLens = lensOverlay.lens
             tileGroup.update(civView)
         }
+        tilesWithSelectedFlag.clear()
+        groupsWithNames.clear()
+        tileGroups.values.filterTo(groupsWithNames) { it.layerCityButton.hasButton() }
+        groupsWithIcons.clear()
+        tileGroups.values.filterTo(groupsWithIcons) { it.layerMisc.hasWorkedIcon }
+        markedFor = civView
+        markedWithLens = lensOverlay.lens
+        wasSpySelected = worldScreen.bottomUnitTable.selectedSpy != null
 
         if (map3d == null) veilLayer?.update(civView) // the 3D map has its own fog
 
+        markTiles(lensOverlay, civView)
+
+        map3d?.update(civView)
+            ?: worldScreen.gameInfo.attackLog.run { take(civView.getCiv()); takeStrikes(civView.getCiv()) } // only news at the start of a turn
+
+        zoom(scaleX) // zoom to current scale, to set the size of the city buttons after "next turn"
+    }
+
+    /** Whether [updateSelection] will do. The 2D map and spies dim what else is on the tiles, and the yields lens shows other icons there. */
+    fun WorldMapHolder.canUpdateSelection(civView: CivView): Boolean {
+        val lens = worldScreen.lensController.overlay.lens
+        return map3d?.canUpdateSelection == true && markedFor === civView
+            && !wasSpySelected && worldScreen.bottomUnitTable.selectedSpy == null
+            && (lens == markedWithLens || lens != MapLens.Yields && markedWithLens != MapLens.Yields)
+    }
+
+    /** Does what [updateTiles] does about the selected unit, city and tile, and nothing about the rest: only while [canUpdateSelection] */
+    fun WorldMapHolder.updateSelection(civView: CivView) {
+        val lensOverlay = worldScreen.lensController.overlay
+        for (tileGroup in tileGroups.values) {
+            tileGroup.activeLens = lensOverlay.lens
+            tileGroup.resetMarks()
+        }
+        for (tileGroup in groupsWithNames) tileGroup.layerCityButton.banner?.noteSelection()
+        for (tileGroup in groupsWithIcons) tileGroup.layerMisc.dimPopulation(false)
+        markedWithLens = lensOverlay.lens
+        // Selected flags are drawn differently, and selecting a unit may have changed what it is about to do
+        val unitTable = worldScreen.bottomUnitTable
+        for (unit in unitTable.selectedUnits) tilesWithSelectedFlag.add(unit.getTile())
+        for (tileView in tilesWithSelectedFlag) tileGroups[tileView]?.layerUnitFlag?.update(civView)
+        tilesWithSelectedFlag.clear()
+
+        markTiles(lensOverlay, civView)
+        map3d?.updateSelection()
+    }
+
+    /** All that depends on the lens and on what is selected */
+    private fun WorldMapHolder.markTiles(lensOverlay: LensOverlay, civView: CivView) {
         // Update the active lens
         lensLayer.update(lensOverlay, civView)
         map3d?.clearRanges()
@@ -64,11 +112,6 @@ object WorldMapTileUpdater {
         val inspectedTile = worldScreen.tileInspectionCard.tileView
         tileGroups[inspectedTile ?: selectedTile]?.layerOverlay
             ?.showHighlight(Color.WHITE, if (inspectedTile != null) 0.65f else 0.3f)
-
-        map3d?.update(civView)
-            ?: worldScreen.gameInfo.attackLog.run { take(civView.getCiv()); takeStrikes(civView.getCiv()) } // only news at the start of a turn
-
-        zoom(scaleX) // zoom to current scale, to set the size of the city buttons after "next turn"
     }
 
     private fun WorldMapHolder.updateTilesForSelectedUnit(unitView: MapUnitView) {
@@ -77,11 +120,12 @@ object WorldMapTileUpdater {
         // Update flags for units which have them
         if (!unitView.isAirUnit()) {
             tileGroup.layerUnitFlag.selectFlag(unitView)
+            tilesWithSelectedFlag.add(unitView.getTile())
         }
 
         // Fade out less relevant images if a military unit is selected
         if (unitView.isMilitary() && map3d != null)
-            for (group in tileGroups.values) group.layerMisc.dimPopulation(true) // It has no other such images
+            for (group in groupsWithIcons) group.layerMisc.dimPopulation(true) // It has no other such images
         else if (unitView.isMilitary()) {
             val unit = unitView.getUnit()
             for (group in tileGroups.values) {

@@ -133,7 +133,7 @@ class UnitTable(val worldScreen: WorldScreen) : Table() {
         closeButton = addRoundCloseButton(this) {
             worldScreen.mapHolder.clearMovementOffer()
             selectUnit()
-            worldScreen.shouldUpdate = true
+            worldScreen.selectionChanged()
         }
         closeButton.keyShortcuts.clear() // This is the only place we don't want the BACK keyshortcut getCloseButton assigns
 
@@ -197,7 +197,7 @@ class UnitTable(val worldScreen: WorldScreen) : Table() {
         presenter = cityPresenter
         return cityPresenter.selectCity(city).also {
             resetUnitTable()
-            worldScreen.shouldUpdate = true
+            worldScreen.selectionChanged()
         }
     }
 

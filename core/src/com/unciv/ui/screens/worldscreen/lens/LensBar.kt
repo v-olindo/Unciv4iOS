@@ -52,7 +52,7 @@ class LensBar(private val worldScreen: WorldScreen) : Table() {
     fun collapse() {
         if (!isExpanded) return
         isExpanded = false
-        worldScreen.shouldUpdate = true
+        worldScreen.panelsChanged()
     }
 
     private fun getAvailableWidth(otherWidth: Float): Float {
@@ -109,7 +109,7 @@ class LensBar(private val worldScreen: WorldScreen) : Table() {
             if (quickLens != null) chipTable.add(getLensChip(quickLens)).size(chipWidth, chipHeight)
             chipTable.add(getChip("Lenses", "OtherIcons/Search", false) {
                 isExpanded = true
-                worldScreen.shouldUpdate = true
+                worldScreen.panelsChanged()
             }).size(chipWidth, chipHeight)
         }
         add(chipTable).right()

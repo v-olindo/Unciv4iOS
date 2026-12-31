@@ -21,6 +21,15 @@ class WorldTileGroup(tileView: TileView, tileSetStrings: TileSetStrings, isLandD
         updateWorkedIcon(viewingCiv!!)
     }
 
+    /** Instead of [update], when nothing but the selection has changed: brings back how the tile looks with nothing selected, apart from the flags of its units, its city's name and who works there */
+    internal fun resetMarks() {
+        if (!isMarked) return
+        isMarked = false
+        layerMisc.removeHexOutline()
+        layerMisc.hideTerrainOverlay()
+        layerOverlay.resetMarks()
+    }
+
     private fun updateWorkedIcon(viewingCiv: CivView) {
 
         layerMisc.removeWorkedIcon()

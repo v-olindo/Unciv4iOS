@@ -10,6 +10,7 @@ import com.unciv.logic.map.MapVisualization
 import com.unciv.logic.map.mapunit.MapUnit
 import com.unciv.logic.map.tile.Tile
 import com.unciv.models.Spy
+import yairm210.purity.annotations.Cache
 import yairm210.purity.annotations.Readonly
 
 /** View of a [GameInfo] from the perspective of [viewer]. */
@@ -26,7 +27,13 @@ class GameView(gameInfo: GameInfo, override val viewer: Civilization, spectatorM
     @Readonly internal fun getFormerCityView(city: CityBefore): ForeignCityView = FormerCityView(city, viewer, spectatorMode, this)
     @Readonly fun getForeignMapUnitView(unit: MapUnit): ForeignMapUnitView = ForeignMapUnitView(unit, viewer, spectatorMode, this)
     @Readonly fun getMapUnitView(unit: MapUnit): MapUnitView = MapUnitView(unit, viewer, spectatorMode, this)
-    @Readonly fun getForeignCivView(civ: Civilization): ForeignCivView = ForeignCivView(civ, viewer, spectatorMode, this)
+    /** Asked for the owner of tile after tile, which is mostly the same as that of the one before */
+    @Cache private var lastForeignCivView: ForeignCivView? = null
+    @Readonly fun getForeignCivView(civ: Civilization): ForeignCivView {
+        val last = lastForeignCivView
+        if (last != null && last.isOf(civ)) return last
+        return ForeignCivView(civ, viewer, spectatorMode, this).also { lastForeignCivView = it }
+    }
     @Readonly fun getDiplomacyManagerView(diplomacyManager: DiplomacyManager): DiplomacyManagerView = DiplomacyManagerView(diplomacyManager, viewer, spectatorMode, this)
     @Readonly fun getSpyView(spy: Spy): SpyView = SpyView(spy, viewer, spectatorMode, this)
 

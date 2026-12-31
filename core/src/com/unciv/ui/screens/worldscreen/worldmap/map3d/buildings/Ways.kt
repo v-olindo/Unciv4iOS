@@ -51,14 +51,20 @@ internal class Ways(private val grid: HexGrid3D, private val field: TerrainField
     /** Whether enemies have torn up what leads through a tile */
     fun isBroken(tile: Int) = kind(tile) != WayKind.None && kind(tile) != WayKind.City && brokenAt(tile)
 
-    fun kind(tile: Int) = if (tile < 0) WayKind.None else kindOf(tile)
+    /** As it was found since the last [refresh], which is much sooner than asking the game again */
+    private val kinds = arrayOfNulls<WayKind>(grid.size)
+    fun kind(tile: Int) = if (tile < 0) WayKind.None else kinds[tile] ?: kindOf(tile).also { kinds[tile] = it }
     private fun beside(tile: Int, side: Int) = grid.neighbors[tile * 6 + side]
 
     /** By tile: a bit for each side a railway leads over, and 64 times that for roads */
     private val linked = HashMap<Int, Int>()
 
     /** To be called before any question when roads or cities may have changed */
-    fun refresh() = linked.clear()
+    fun refresh() {
+        linked.clear()
+        kinds.fill(null)
+        cities = null
+    }
 
     /** Which sides of a tile a way leads over: changes with everything that changes the look of its own part */
     fun links(tile: Int): Int = linked.getOrPut(tile) {
@@ -208,7 +214,12 @@ internal class Ways(private val grid: HexGrid3D, private val field: TerrainField
     }
 
     /** Whether the way through a tile lies in or beside hills, so that the land is dug up for it */
-    fun isGraded(tile: Int) = kind(tile) != WayKind.None && (isHilly(tile) || (0 until 6).any { isHilly(beside(tile, it)) })
+    fun isGraded(tile: Int): Boolean {
+        if (kind(tile) == WayKind.None) return false
+        if (isHilly(tile)) return true
+        for (side in 0 until 6) if (isHilly(beside(tile, side))) return true
+        return false
+    }
     private fun isHilly(tile: Int) = tile >= 0 && (field.isHill(tile) || field.isMountain(tile))
 
     private fun findStrands(tile: Int): List<Strand> {
@@ -237,9 +248,19 @@ internal class Ways(private val grid: HexGrid3D, private val field: TerrainField
     }
 
     /** Beside the last piece before a city, where the only road leads to the track, or at the end of the track: wherever there is most room. Null if none is needed, or possible. */
-    fun station(tile: Int): Station? = station(tile, tracks(tile))
+    fun station(tile: Int): Station? = station(tile, null)
 
-    private fun station(tile: Int, tracks: List<Strand>): Station? {
+    private class KnownStation(val key: Long, val version: Int, val station: Station?)
+    private val knownStations = HashMap<Int, KnownStation>()
+
+    private fun station(tile: Int, tracks: List<Strand>?): Station? {
+        val key = keyOf(tile)
+        val last = knownStations[tile]
+        if (last != null && last.key == key && last.version == field.versionAt(tile)) return last.station
+        return findStation(tile, tracks ?: tracks(tile)).also { knownStations[tile] = KnownStation(key, field.versionAt(tile), it) }
+    }
+
+    private fun findStation(tile: Int, tracks: List<Strand>): Station? {
         if (tracks.isEmpty()) return null
         val rails = railSides(tile)
         val roads = roadSides(tile)
@@ -277,7 +298,7 @@ internal class Ways(private val grid: HexGrid3D, private val field: TerrainField
                 if (worth <= most) continue
                 val station = Station(x, z, track.y(i), atan2(-track.dz(i) * side, track.dx(i) * side), awayX, awayZ)
                 // The road has to get there without a sharp turn
-                if (roads.size == 1 && !isSmooth(approach(tile, roads[0], station))) continue
+                if (roads.size == 1 && !isSmooth(approach(tile, roads[0], station, isRaised = false))) continue
                 most = worth
                 best = station
             }
@@ -287,8 +308,9 @@ internal class Ways(private val grid: HexGrid3D, private val field: TerrainField
 
     private fun isSmooth(strand: Strand) = (1 until strand.size).all { strand.dx(it) * strand.dx(it - 1) + strand.dz(it) * strand.dz(it - 1) > 0.94f }
 
-    /** A road that comes in over one side and ends behind the station */
-    private fun approach(tile: Int, side: Int, station: Station): Strand {
+    /** A road that comes in over one side and ends behind the station
+     *  @param isRaised Without this it has no heights yet, which take longer than all the rest */
+    private fun approach(tile: Int, side: Int, station: Station, isRaised: Boolean = true): Strand {
         val x = NEIGHBOR_X[side] / 2
         val z = NEIGHBOR_Z[side] / 2
         val endX = station.x + station.awayX * FORECOURT
@@ -309,7 +331,7 @@ internal class Ways(private val grid: HexGrid3D, private val field: TerrainField
             put(points, i, endX * (1 - t) * (1 - t) + turnX * 2 * t * (1 - t) + x * from * t * t, endZ * (1 - t) * (1 - t) + turnZ * 2 * t * (1 - t) + z * from * t * t,
                 (turnX - endX) * (1 - t) + (x * from - turnX) * t, (turnZ - endZ) * (1 - t) + (z * from - turnZ) * t)
         }
-        return Strand(tile, -1, side, false, points).also { raise(it) }
+        return Strand(tile, -1, side, false, points).also { if (isRaised) raise(it) }
     }
 
     /** What leads into a city from one side: the last of the rails, up to the station, or a road from [start] on, a length from the middle. */
@@ -336,15 +358,18 @@ internal class Ways(private val grid: HexGrid3D, private val field: TerrainField
     fun beginning(tile: Int): Float {
         var least = NEAR * NEAR
         var angle = 0.4f
-        for (other in 0 until grid.size) {
+        for (other in cities()) {
             val dx = grid.wrapNear(grid.x[other], grid.x[tile]) - grid.x[tile]
             val dz = grid.z[other] - grid.z[tile]
-            if (dx * dx + dz * dz >= least || kind(other) != WayKind.City) continue
+            if (dx * dx + dz * dz >= least) continue
             least = dx * dx + dz * dz
             angle = atan2(dz, dx)
         }
         return angle
     }
+
+    private var cities: IntArray? = null
+    private fun cities() = cities ?: (0 until grid.size).filter { kind(it) == WayKind.City }.toIntArray().also { cities = it }
 
     private fun lonely(tile: Int): Strand {
         val angle = beginning(tile)

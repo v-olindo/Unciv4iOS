@@ -294,6 +294,7 @@ class TileLayerMisc(tileGroup: TileGroup, size: Float) : TileLayer(tileGroup, si
     }
 
     private fun updateArrows() {
+        if (arrows.isEmpty() && arrowsToDraw.isEmpty()) return
         clearArrows()
         val tileScale = 50f * 0.8f // See notes in updateRoadImages.
         val ownTileView = tileGroup.tileView
@@ -451,13 +452,15 @@ class TileLayerMisc(tileGroup: TileGroup, size: Float) : TileLayer(tileGroup, si
             setHexagonSize(1f)
         }
         hexOutlineIcon!!.color = color
+        tileGroup.isMarked = true
         addOwnedActor(hexOutlineIcon!!)
         hexOutlineIcon!!.toBack()
         determineVisibility()
     }
 
     fun removeHexOutline() {
-        hexOutlineIcon?.let { removeOwnedActor(it) }
+        val icon = hexOutlineIcon ?: return
+        removeOwnedActor(icon)
         hexOutlineIcon = null
         determineVisibility()
     }
@@ -477,11 +480,13 @@ class TileLayerMisc(tileGroup: TileGroup, size: Float) : TileLayer(tileGroup, si
             addOwnedActor(terrainOverlay!!)
         }
         terrainOverlay!!.color = color
+        tileGroup.isMarked = true
         determineVisibility()
     }
 
     fun hideTerrainOverlay() {
-        terrainOverlay?.let { removeOwnedActor(it) }
+        val overlay = terrainOverlay ?: return
+        removeOwnedActor(overlay)
         terrainOverlay = null
         determineVisibility()
     }
@@ -496,6 +501,7 @@ class TileLayerMisc(tileGroup: TileGroup, size: Float) : TileLayer(tileGroup, si
         arrowsToDraw.clear()
     }
 
+    val hasWorkedIcon get() = workedIcon != null
     fun dimPopulation(dim: Boolean) { workedIcon?.color?.a = if (dim) 0.4f else 1f }
 
 
