@@ -4007,7 +4007,7 @@ internal class Map3DView(
     /** All look at their opponent */
     private fun turnShareOf(figure: Figure) = if (figure.heading != null) figure.turnShare * 0.2f else figure.turnShare
 
-    private var sinceBeat = 0f
+    private val rounds = Rounds(CROWD_SECONDS)
     private var crowdX = 0f
     private var crowdZ = 0f
 
@@ -4023,12 +4023,12 @@ internal class Map3DView(
         isCrowded = inView > (if (isCrowded) CROWDED * 3 / 4 else CROWDED)
         if (zoom >= CROWD_BELOW_ZOOM && !isCrowded || closeUp != null || areUnitsHidden) {
             crowd.clear()
-            sinceBeat = 0f
+            rounds.reset()
             areFiguresNew = true
             for (figure in figures) figure.isInCrowd = false
             return
         }
-        sinceBeat += Gdx.graphics.deltaTime
+        rounds.advance(Gdx.graphics.deltaTime)
         val isMoved = abs(camera.targetX - crowdX) > CROWD_MARGIN / 2 || abs(camera.targetZ - crowdZ) > CROWD_MARGIN / 2
         // The others keep their place in it and are not looked at in every frame
         val isFarther = zoom < (if (isCrowdFarther) FARTHER_BELOW_ZOOM + 0.05f else FARTHER_BELOW_ZOOM)
@@ -4038,11 +4038,9 @@ internal class Map3DView(
         wasCrowded = isCrowded
 
         val isStill = settings.map3dQuality == GameSettings.Map3DQuality.Economy
-        // Those who stand about take turns: nobody needs to breathe at sixty frames per second
-        val isBeat = sinceBeat >= CROWD_SECONDS
-        // When nothing else happens frames are rare, and there is time for all in each
-        var turns = if (!isBeat) 0 else if (isAnimating || isCameraMoving || areFiguresNew) CROWD_TURNS else Int.MAX_VALUE
-        if (isBeat) sinceBeat = 0f
+        // Those who stand about take turns: nobody needs to breathe at sixty frames per second. When something else happens there are fewer.
+        val isBusy = isAnimating || isCameraMoving || areFiguresNew
+        var turns = if (isBusy) rounds.share(CROWD_TURNS) else 0
         val size = crowdMembers.size
         if (size > 0) nextInCrowd %= size
         for (step in 0 until size) {
@@ -4055,11 +4053,14 @@ internal class Map3DView(
             // With zoom and distance people fade and grow a little. That may take a few frames to get round.
             val isChanged = member.isStale || figure.x != member.x || figure.z != member.z || abs(figure.facing - member.facing) > 0.5f || (alpha == 0f) != (member.alpha == 0f) ||
                 figure.clip != "idle" || figure.motion != null || figure.flash > 0f || figure.cheerTime >= 0f || figure.deathTime >= 0f || figure.isAircraft || figure.fallenFrom != Int.MAX_VALUE ||
-                isBeat && figure.isWorking && !isStill
+                figure.isWorking && !isStill && rounds.isTurnOf(at, size)
             if (!isChanged) {
-                if (turns <= 0 || isStill && alpha == member.alpha && member.scale == unitScale) continue
-                turns--
-                lastInTurn = at
+                if (isStill && alpha == member.alpha && member.scale == unitScale) continue
+                if (isBusy) {
+                    if (turns <= 0) continue
+                    turns--
+                    lastInTurn = at
+                } else if (!rounds.isTurnOf(at, size)) continue
             }
             val model = figure.model!!
             val person = figure.people[i]
@@ -4913,8 +4914,8 @@ internal class Map3DView(
         private const val CROWDED = 28
         /** World units around the view for which there is a crowd already */
         private const val CROWD_MARGIN = 0.7f
+        /** How often those who stand about are posed, and how many of them in that time while there is more to do */
         private const val CROWD_SECONDS = 0.030f
-        /** How many of those who stand about are posed at a time */
         private const val CROWD_TURNS = 24
         /** People who may join it in one frame */
         private const val MOST_NEWCOMERS = 18
