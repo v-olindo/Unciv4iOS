@@ -1,0 +1,165 @@
+package com.unciv.ui.screens.worldscreen.map3d
+
+import com.badlogic.gdx.Gdx
+import com.badlogic.gdx.graphics.g3d.Model
+import com.badlogic.gdx.graphics.g3d.ModelInstance
+import com.badlogic.gdx.math.Vector3
+import com.unciv.testing.GdxTestRunner
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.Bearing
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.Gaits
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.PackedModel
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.Step
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.max
+
+/** Feet stay where they are put down, wheels turn by the way they roll, and every model that ships knows how to move */
+@RunWith(GdxTestRunner::class)
+class GaitsTest {
+    private class Walker(name: String) {
+        private val instance = ModelInstance(Model(PackedModel.load(Gdx.files.internal("Models3D/Units/$name.${PackedModel.EXTENSION}"))))
+        val gaits = Gaits(instance.nodes.first { it.id == "figure" }.parts.first(), instance.animations)
+        val bones = FloatArray(gaits.skeleton.count * 16)
+        val step = Step()
+        private val at = Vector3()
+
+        fun pose(bearing: Bearing, speed: Float, grade: Float, phase: Float) {
+            step.bearing = bearing
+            step.speed = speed
+            step.grade = grade
+            step.strain = (max(0f, grade) * 1.5f).coerceAtMost(1f)
+            step.stride = gaits.leg * Gaits.strideAt(speed, bearing, grade, step.strain)
+            step.phase = phase
+            step.travelled = phase * step.stride
+            gaits.pose(step, bones, 1f)
+        }
+
+        /** Where the sole of a leg touches the ground, or comes nearest: height above the slope, and place ahead */
+        fun sole(shin: String, toe: Float, heel: Float, grade: Float): FloatArray {
+            val bone = gaits.skeleton.find(shin)
+            val z = gaits.skeleton.z(bone)
+            gaits.skeleton.placeOf(bone, gaits.skeleton.x(bone), 0f, z + toe, bones, at)
+            val front = floatArrayOf(at.y - at.z * grade, at.z)
+            gaits.skeleton.placeOf(bone, gaits.skeleton.x(bone), 0f, z - heel, bones, at)
+            val back = floatArrayOf(at.y - at.z * grade, at.z)
+            return if (front[0] < back[0]) front else back
+        }
+    }
+
+    /** @return how far a foot drifts over the land while it is down, and the farthest it is under the ground, or above it at its lowest, in lengths of the leg */
+    private fun check(name: String, bearing: Bearing, speed: Float, grade: Float): Pair<Float, Float> {
+        val walker = Walker(name)
+        val isAnimal = walker.gaits.skeleton.find("foreShinR") >= 0
+        val shins = if (isAnimal) listOf("foreShinR", "foreShinL", "hindShinR", "hindShinL") else listOf("shinR", "shinL")
+        val slope = if (bearing.isLong) 0f else grade
+        val hip = walker.gaits.skeleton.y(walker.gaits.skeleton.find(if (isAnimal) "foreLegR" else "legR"))
+        val toe = if (isAnimal) 0.035f else 0.150f * hip
+        val heel = if (isAnimal) 0.02f else 0.055f * hip
+        val leg = walker.gaits.leg
+        var drift = 0f
+        var deepest = 0f
+        for (shin in shins) {
+            // Two rounds, so that the time it is down is there in one piece
+            val height = FloatArray(STEPS * 2)
+            val place = FloatArray(STEPS * 2)
+            for (i in height.indices) {
+                walker.pose(bearing, speed, grade, 3f + i / STEPS.toFloat())
+                val sole = walker.sole(shin, toe, heel, slope)
+                height[i] = sole[0]
+                // The middle of the foot over the land
+                val bone = walker.gaits.skeleton.find(shin)
+                place[i] = walker.gaits.skeleton.placeOf(bone, 0f, 0f, walker.gaits.skeleton.z(bone) + (toe - heel) / 2, walker.bones, Vector3()).z + walker.step.stride * i / STEPS
+            }
+            deepest = max(deepest, max(-height.min(), abs(height.min())))
+            var start = 0
+            var longest = 0..0
+            for (i in height.indices) {
+                if (height[i] > height.min() + 0.012f * leg) start = i + 1
+                else if (i - start > longest.last - longest.first) longest = start..i
+            }
+            // It comes down on the heel and leaves from the toe: the moments of that are left out
+            val trim = (longest.last - longest.first) / 7
+            val still = (longest.first + trim..longest.last - trim).map { place[it] }
+            drift = max(drift, still.max() - still.min())
+        }
+        return drift / leg to deepest / leg
+    }
+
+    @Test
+    fun feetStayWhereTheyArePutDown() {
+        val cases = listOf(
+            Triple("Warrior", Bearing.Warband, 5f), Triple("Warrior", Bearing.Warband, 2f), Triple("Musketman", Bearing.Drilled, 4f), Triple("Infantry", Bearing.Modern, 5f),
+            Triple("Settler", Bearing.Burdened, 3.5f), Triple("Great Artist", Bearing.Dignified, 3.5f), Triple("Giant Death Robot", Bearing.Robot, 3f),
+            Triple("Horseman", Bearing.Rider, 7f), Triple("Horseman", Bearing.Rider, 3.4f), Triple("Horseman", Bearing.Rider, 1.5f), Triple("Camel Archer", Bearing.Camel, 4f),
+            Triple("War Elephant", Bearing.Elephant, 3f), Triple("War Chariot", Bearing.Chariot, 6f), Triple("Cannon", Bearing.Crew, 2.6f), Triple("Catapult", Bearing.Crew, 2.6f)
+        )
+        val report = StringBuilder()
+        var isGood = true
+        for ((name, bearing, speed) in cases) for (grade in floatArrayOf(0f, 0.35f, -0.35f)) {
+            val (slide, gap) = check(name, bearing, speed, grade)
+            val isFine = slide < 0.16f && gap < 0.06f
+            isGood = isGood && isFine
+            report.append("\n$name $bearing at $speed, slope $grade: a foot that is down drifts by ${"%.3f".format(slide)} legs and is ${"%.3f".format(gap)} off the ground${if (isFine) "" else "  <--"}")
+        }
+        System.getenv("GAITS_REPORT")?.let { java.io.File("$it-feet.txt").writeText(report.toString()) }
+        assertTrue(report.toString(), isGood)
+    }
+
+    @Test
+    fun wheelsTurnByTheWayTheyRoll() {
+        for ((name, bearing, axle) in listOf(Triple("Cannon", Bearing.Crew, "axleF"), Triple("Catapult", Bearing.Crew, "axleB"), Triple("War Chariot", Bearing.Chariot, "axle"), Triple("Tank", Bearing.Tracked, "axle2"))) {
+            val walker = Walker(name)
+            val bone = walker.gaits.skeleton.find(axle)
+            val radius = walker.gaits.skeleton.y(bone)
+            walker.pose(bearing, 2.5f, 0f, 0f)
+            walker.step.travelled = radius * PI.toFloat() / 2
+            walker.gaits.pose(walker.step, walker.bones, 1f)
+            // After a quarter of a turn what was on top is in front
+            val at = walker.gaits.skeleton.placeOf(bone, 0f, radius * 2, walker.gaits.skeleton.z(bone), walker.bones, Vector3())
+            assertEquals("$name rolls forward", walker.gaits.skeleton.z(bone) + radius, at.z, 0.03f * radius + 0.02f)
+        }
+    }
+
+    @Test
+    fun noPopBetweenOneMomentAndTheNext() {
+        for ((name, bearing, speed) in listOf(Triple("Warrior", Bearing.Warband, 5f), Triple("Horseman", Bearing.Rider, 7f), Triple("Cannon", Bearing.Crew, 2.6f), Triple("War Elephant", Bearing.Elephant, 3f), Triple("Trireme", Bearing.Ship, 4f))) {
+            val walker = Walker(name)
+            val before = FloatArray(walker.bones.size)
+            walker.pose(bearing, speed, 0.2f, 0f)
+            var farthest = 0f
+            var where = ""
+            for (i in 1..STEPS) {
+                System.arraycopy(walker.bones, 0, before, 0, before.size)
+                walker.pose(bearing, speed, 0.2f, i / STEPS.toFloat())
+                for (k in before.indices) if (k % 16 < 12 && abs(walker.bones[k] - before[k]) > farthest) {
+                    farthest = abs(walker.bones[k] - before[k])
+                    where = "bone ${k / 16} at $i"
+                }
+            }
+            // Wheels turn fastest
+            assertTrue("$name jumps by $farthest, $where", farthest < 0.32f)
+        }
+    }
+
+    @Test
+    fun everyModelKnowsHowToMove() {
+        val byBearing = java.util.TreeMap<Bearing, Int>()
+        for (file in Gdx.files.internal("Models3D/Units").list(PackedModel.EXTENSION)) {
+            val name = file.nameWithoutExtension()
+            val walker = Walker(name)
+            val bearing = walker.gaits.usual
+            assertTrue("$name would slide", bearing != null)
+            byBearing.merge(bearing!!, 1, Int::plus)
+            walker.pose(bearing, 3f, 0.1f, 0.3f)
+            assertTrue("$name has places that are no numbers", walker.bones.all { it.isFinite() })
+        }
+        System.getenv("GAITS_REPORT")?.let { java.io.File("$it-models.txt").writeText(byBearing.toString()) }
+        assertEquals(730, byBearing.values.sum())
+    }
+
+    private companion object { const val STEPS = 120 }
+}

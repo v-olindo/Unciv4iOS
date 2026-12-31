@@ -86,7 +86,10 @@ class UnitModel internal constructor(private val file: FileHandle, private val c
     internal class Clock { var frame = 0 }
 
     private class Body(file: FileHandle) : Disposable {
-        private val model = Model(MapPreloader.takeModel(file) ?: PackedModel.load(file))
+        private val data = MapPreloader.takeModel(file) ?: PackedModel.load(file)
+        val stores = GunStores.find(data)
+        private val hasWheels = GunStores.hasWheel(data, "axleF")
+        private val model = Model(data)
         val instance = ModelInstance(model)
         val controller = AnimationController(instance)
         val part: NodePart = instance.nodes.first { it.id == "figure" }.parts.first()
@@ -95,6 +98,9 @@ class UnitModel internal constructor(private val file: FileHandle, private val c
         /** Those of them that wait under the ground. Shots do fly far. */
         val waiting = passing.filter { part.invBoneBindTransforms.getKeyAt(it).id != "shot" }
         val bytes = part.meshPart.mesh.let { it.numVertices * it.vertexSize + it.numIndices * 2 }
+
+        /** How it moves. Made when it first does. */
+        val gaits by lazy(LazyThreadSafetyMode.NONE) { Gaits(part, instance.animations, hasStores = stores != null, hasWheels = hasWheels) }
 
         /** For the crowd, once asked for: usual ones, and simpler ones for farther away */
         val far = arrayOfNulls<List<FarShape>>(2)
@@ -111,6 +117,7 @@ class UnitModel internal constructor(private val file: FileHandle, private val c
     }
 
     private var body: Body? = Body(file)
+    private val stores = body!!.stores
     private val place = Vector3()
 
     /** Reads it again if it has been freed */
@@ -143,7 +150,7 @@ class UnitModel internal constructor(private val file: FileHandle, private val c
     internal val bodyBytes get() = body?.bytes ?: 0
 
     internal fun loadDetail() = try {
-        detail = PackedModel.upload(PackedModel.loadDetail(file))
+        detail = PackedModel.upload(PackedModel.loadDetail(file).also { stores?.giveAway(it) })
     } catch (ex: Throwable) {
         Log.error("Cannot load the details of 3D model ${file.nameWithoutExtension()}", ex)
         hasDetail = false
@@ -228,6 +235,20 @@ class UnitModel internal constructor(private val file: FileHandle, private val c
             boneValues.fill(0f, i * 16, i * 16 + 15)
             boneValues[i * 16 + 15] = 1f
         }
+    }
+
+    internal fun gaits(): Gaits? = body()?.gaits
+
+    /**
+     *  Poses the figure on the move, see [Gaits].
+     *  @param share how much of that is seen. For the rest, [pose] has to be called before.
+     */
+    internal fun stride(step: Step, share: Float) {
+        val body = body() ?: return
+        body.gaits.pose(step, body.boneValues, share)
+        // The stone in a catapult lies there all the time
+        val isLoaded = body.passing.size > body.waiting.size
+        isFleetingSeen = isLoaded || isFleetingSeen && share < 1f
     }
 
     fun draw(shader: ShaderProgram, world: Matrix4, inDetail: Boolean) {
