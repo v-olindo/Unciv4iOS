@@ -140,15 +140,19 @@ What Full adds over Balanced: real shadows, long and moving, of mountains, ships
 
 **Scale.** One world unit is the corner radius of a tile. Houses are 0.15 to 0.20 wide, trees 0.2 to 0.35 high. People are symbols first and larger than that, or nobody could tell them apart on a phone. `unitScale` is 0.80 at the usual distance (zoom 1), x zoom^-0.35 further out and x zoom^-0.95 further in: a foot soldier (1.15 in his model) is about 0.9 high at zoom 1, 0.5 at zoom 2 and 0.28 at 3.5. On the way in he stays about as large on the screen while the world around him grows, so that he does not stand beside a city as tall as its blocks. The figures give way and not the houses, as these fill their tile already. [Close to a city, before and after](screenshots/3d-world/figures-close-before-after.jpg). Garrisons are at 0.58 of that. [Before and after](screenshots/3d-world/world-scale-before-after.jpg), zoom 1, 2 and 3.5.
 
+**Edges between kinds of land** are broken up in the shader (`tongue`): the mesh only knows a soft change from one to the next, and the pattern of grass and larger noise decides for each pixel which of the two it is. The colours of level land are therefore written down twice, in `TerrainField.LOOKS` and in `TERRAIN_FRAGMENT`. Not in Economy. Level land has a version without beaches, river banks, cliffs and snow (`IS_LEVEL`).
+
 **Where kinds of land meet,** each has its own noise that lets it get farther into the other in places (`TerrainField.spread`), so that borders do not follow the hexagons. The sea near the coast has sandbanks, channels and meadows of seagrass. [Before and after](screenshots/3d-world/land-and-sea-before-after.jpg).
 
 **How finely the ground is drawn.** In full, a hexagon has 384 triangles (216 in Economy). Unless it is close, only hills, mountains, rivers and shores get them (`needsAllPoints`). The rest has every other point inside and all points along the edge, so that there are no gaps: 120 triangles (72). That took the ground of the benchmark's default view from 187,000 to 132,000. Open water and views from afar use every other point throughout. Economy also leaves out grass and other small things from the default zoom outwards, and always draws the simpler buildings.
 
-**Woods from afar.** A mesh of scenery has two lists of triangles over the same vertices (`PropMesh`). From afar a crown is a tent of 6 triangles instead of 30 and trunks are left out. At zoom 0.5 trees take 42,000 triangles instead of 131,000 and look the same. The shadow map uses this list too, unless the view is close.
+**Trees are pictures** (`PropBuilder.picture`, `Trees.png`). `tools/terrain3d/make_trees.py` models 32 trees, palms and bushes leaf by leaf in Blender and photographs them from where the player looks, in the game's sun. Each tree on the map is one of them on a sheet of two triangles, tinted by its `Paint`, near and far alike. That works because the camera always looks north and the sun never moves. All four corners of a sheet carry the place of the tree's foot, and `a_sheet` how far each is from it along the sheet; the shader spreads it out towards whoever looks: the player, a camera that goes around a city, or the sun, for the shadow map. A new kind of tree is a function there and a constant in `PropBuilder`. [Before and after](screenshots/detail-pass/trees-one-to-one.jpg), more in [Detail-pass-1.md](Detail-pass-1.md).
+
+**Sides nobody sees.** A mesh of scenery (`PropMesh`) keeps triangles that face away from the player (`Map3DCamera.canSee`) in a list of their own, drawn only when the camera goes around something, and has a third list for the view from afar.
 
 **Ambient motion** runs at 10 frames per second at most and stops 20 seconds after the last touch (15 and 60 before). Every such frame costs as much power as any other, waves and leaves are slow, and a player who reads or thinks is better served by a cool phone. After each touch that is at most 200 frames, not 900.
 
-**Plants** (`Flora`). Woods are many simple trees. Trees standing alone are seen better, so they have a forked trunk and several crowns (`loneTree`), or flat layers in hot dry country (`acacia`). Grass tufts and flowers on open land are among the `details`, left out from afar. Loose stones lie around mountains.
+**Plants** (`Flora`). Woods are many simple trees. Trees standing alone are seen better, so they have a forked trunk and several crowns (`loneTree`), or flat layers in hot dry country (`acacia`). Grass tufts and flowers on open land are among the `details`, left out from afar. Loose stones lie around mountains. (Since the detail pass these are kinds of pictures, not solids.)
 
 **Smooth edges.** Full and Balanced draw into a buffer of the size of the map view, and `present` copies it to the screen with a shader that blurs along edges only (`SMOOTHING_FRAGMENT`). It needs no multisampling from the system. The buffer takes 8 bytes per pixel with its depth, about 24 MB on an iPhone 16. Labels are drawn afterwards and stay sharp.
 
@@ -196,8 +200,7 @@ There is no other array over 1 MB: heights of the land are not kept, and picture
 - The foot of everything has a dark rim on all sides, for the light of the sky that does not get there.
 - Limits: a chunk built later does not darken its neighbours' scenery, only their ground. Units cast shadows on the ground but not on scenery.
 
-**Grain.** The prop shader reads the ground pattern once per pixel, along a slanted plane, to weather walls, rock and roofs. Without it scenery looks like plastic.
-A `Paint` marked `isLeafy` gets a finer pattern instead, and pixels near its outline are left out where the pattern is dark. That turns a crown of 45 triangles into foliage. The mark is the upper half of the byte for the wind (`a_color.a`). *Economy* has neither.
+**Grain.** The prop shader reads `Trees.png` once per pixel. Its alpha is a pattern of broken stone that repeats over all of it: strong on rocks (`Paint.STONE`), faint on everything else, or scenery looks like plastic. It is laid over things as seen by the player, so nothing is drawn out on steep sides. On pictures of trees the same reading gives light, outline and bark or leaves.
 
 **Air.** `aired` in the shaders mixes a little sky into the upper half of the view, which is always the far one. It replaces plain `vignette()` in every shader.
 

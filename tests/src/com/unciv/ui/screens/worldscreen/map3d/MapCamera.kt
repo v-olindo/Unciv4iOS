@@ -302,7 +302,7 @@ object MapCamera {
         } while ("(0 to build)" !in stats())
         Thread.sleep(900)
         onGlThread { Gdx.graphics.requestRendering() }
-        if (isBare) onGlThread { for (actor in world().stage.actors) if (actor !== world().mapHolder) actor.isVisible = false; Gdx.graphics.requestRendering() }
+        hidePanels()
         if (isMarked) {
             val position = world().gameInfo.tileMap.values.first { it.getColumn() == column && it.getRow() == row }.position
             // Once the blinking is over
@@ -313,6 +313,14 @@ object MapCamera {
             }
         }
         Thread.sleep(250)
+        // The map has been updated meanwhile, which brings some of them back
+        hidePanels()
+        Thread.sleep(if (isBare) 250 else 0)
+    }
+
+    private fun hidePanels() {
+        fun hide(actor: com.badlogic.gdx.scenes.scene2d.Actor) { actor.isVisible = false; actor.color.a = 0f }
+        if (isBare) onGlThread { for (actor in world().stage.actors) if (actor !== world().mapHolder) hide(actor); Gdx.graphics.requestRendering() }
     }
 
     private fun measure(): Float {
