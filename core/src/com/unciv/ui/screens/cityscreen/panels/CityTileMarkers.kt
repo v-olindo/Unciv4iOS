@@ -14,6 +14,7 @@ import com.unciv.ui.components.tilegroups.CityTileGroup
 import com.unciv.ui.components.tilegroups.CityTileState
 import com.unciv.ui.images.ImageGetter
 import com.unciv.ui.screens.basescreen.BaseScreen
+import com.unciv.ui.screens.cityscreen.phone.TileMode
 import com.unciv.view.CityView
 import com.unciv.view.TileView
 
@@ -25,7 +26,8 @@ import com.unciv.view.TileView
  *  clear "+", while the Citizens tab is open.
  */
 class CityTileMarkers(private val cityView: CityView, private val nextTile: TileView?, private val showPrices: Boolean,
-                      private val isManagingCitizens: () -> Boolean) {
+                      private val isManagingCitizens: () -> Boolean,
+                      private val getMode: () -> TileMode? = { null }) {
     private companion object {
         const val freeSize = 14f
         const val circleSize = 28f
@@ -43,6 +45,8 @@ class CityTileMarkers(private val cityView: CityView, private val nextTile: Tile
     /** Called after [CityTileGroup.tileState] was set */
     fun getMarker(tileGroup: CityTileGroup): Actor? {
         val tile = tileGroup.tileView
+        val mode = getMode()
+        if (mode == TileMode.Buy) return if (cityView.isOwnedTile(tile)) null else getChips(tile)
         return when {
             tile.isCityCenter() && tile.owningCity() == cityView ->
                 citizen("OtherIcons/Star", locked, ink)
@@ -51,17 +55,19 @@ class CityTileMarkers(private val cityView: CityView, private val nextTile: Tile
             tileGroup.tileState == CityTileState.WORKABLE -> when {
                 tile.isLocked() -> citizen("OtherIcons/LockSmall", locked, ink)
                 tile.isWorked() -> citizen("StatIcons/Specialist", working, ink)
-                isManagingCitizens() -> free()
+                isManagingCitizens() || mode == TileMode.Citizens -> free()
                 else -> ImageGetter.getCircle(ink, freeSize).surroundWithCircle(freeSize + 3f, false, muted).apply { color.a = 0.6f }
             }
-            else -> getChips(tile)
+            else -> if (mode == null) getChips(tile) else null
         }
     }
 
     fun showsYields(tileGroup: CityTileGroup): Boolean {
         val tile = tileGroup.tileView
+        val mode = getMode()
+        if (mode == TileMode.Buy) return showPrices && cityView.canBuyTile(tile)
         return when (tileGroup.tileState) {
-            CityTileState.WORKABLE -> tile.isWorked() || isManagingCitizens()
+            CityTileState.WORKABLE -> tile.isWorked() || isManagingCitizens() || mode == TileMode.Citizens
             CityTileState.BLOCKADED -> isManagingCitizens()
             else -> tile.isCityCenter() && tile.owningCity() == cityView
         }

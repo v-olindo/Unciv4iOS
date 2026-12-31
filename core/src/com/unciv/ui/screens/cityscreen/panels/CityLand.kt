@@ -19,6 +19,7 @@ import com.unciv.ui.components.tilegroups.YieldGroup
 import com.unciv.ui.images.ImageGetter
 import com.unciv.ui.screens.basescreen.BaseScreen
 import com.unciv.ui.screens.cityscreen.CityScreen
+import com.unciv.ui.screens.cityscreen.phone.TileMode
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.StillView
 import com.unciv.view.TileView
@@ -163,6 +164,7 @@ class CityLand(private val cityScreen: CityScreen, private val view: StillView, 
     /** Whether the citizens of this city could work there. All else is dimmed. */
     private fun isOfUse(group: CityTileGroup): Boolean {
         val tile = group.tileView
+        if (cityScreen.tileMode == TileMode.Buy) return cityScreen.cityView.canBuyTile(tile) || cityScreen.cityView.isOwnedTile(tile)
         if (!cityScreen.cityView.isInRange(tile) || tile.owningCity()?.isSameCivAs(cityScreen.cityView) != true) return false
         return tile.isCityCenter() && cityScreen.cityView.isOwnedTile(tile) ||
             !tile.isCityCenter() && (!tile.isWorked() || tile.getWorkingCity() == cityScreen.cityView)

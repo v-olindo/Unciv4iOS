@@ -1,5 +1,133 @@
 # City screen
 
+> **Being replaced on phones.** The owner on the iPhone 16 Pro: *"This screen is incredibly messy and hard to navigate. The side
+> windows [...] take up massive amounts of real estate and it's hard to see the main city screen and what to do."* And: *"it's not
+> very clear that the monument is in build."* Stage 1, mockups, is below. Until stage 2 is built, the game still shows the screen
+> described from "The panels" on.
+
+# The phone screen, stage 1: jobs, principles, mockups
+
+Pictures: `screenshots/city-screen-phone/mockups/`. They are the real game in the sim at iPhone 16 Pro size with real saves, not drawings;
+the buttons in them do nothing yet.
+
+## What the screen is for
+
+How often is a judgement from the rules and from the saves of the playtests. Nobody has counted taps.
+
+| Rank | Job | How often | Needs |
+|---|---|---|---|
+| 1 | **See what is being built, choose what comes next**, or buy it | Nearly every visit; the game itself opens the screen for it | Name, progress, turns, queue, choices with effect and price |
+| 2 | **See how the city is doing** and go to the next one | Every visit, at a glance | Name, citizens and growth, yields, borders, defence |
+| 3 | **Citizens and tiles**: move or lock a citizen, set a focus, buy a tile | Every few visits | The land from above, who works where, prices |
+| 4 | Look up a building, specialists, great people, religion | Now and then | Lists |
+| 5 | Sell, rename, annex, raze, statistics, bulk production, disable | Rarely | A menu |
+
+Jobs 1 and 2 are the reason for about every visit, and 3 for most of the rest. The old screen gives all five the same weight, all the time.
+
+## Principles
+
+| Principle | From |
+|---|---|
+| The world fills the screen, menus stay legible *"without obscuring other content"* | Apple, [Designing for games](https://developer.apple.com/design/human-interface-guidelines/designing-for-games) |
+| Targets of 44 pt by default, text not below 11 pt, safe areas respected | the same |
+| A sheet is for one task that belongs to what is behind it; only one at a time; it is as high as it needs to be | Apple, [Sheets](https://developer.apple.com/design/human-interface-guidelines/sheets) |
+| Decide what is always visible and what goes into a menu; do not show too much at once | Midjiwan on Polytopia ([interview](https://mobidictum.com/christian-lovstedt-midjiwan-polytopia-minimalism/)) |
+| More of the game, less interface; elaborate controls went unused | Hypemasters on a mobile RTS ([article](https://medium.com/hypemasters/mobile-rts-interface-the-story-of-how-hypemasters-rediscovered-the-genre-dc7fbaa5b05c)) |
+| Prices, workers and yields answer different questions, so each has a mode of its own | our own screenshots |
+| Say it in words: "7 turns left", not a number beside an hourglass | the owner's remark |
+
+The two Apple pages were read in full. The two articles could not be opened from here, only the summaries a search gave: treat those rows as
+leads, not quotations. No screenshots of other games' city screens were studied for the same reason.
+
+## Three layouts
+
+![landscape](screenshots/city-screen-phone/mockups/compare-land.jpg)
+![upright](screenshots/city-screen-phone/mockups/compare-port.jpg)
+
+Share of the window that no panel covers, measured on the same city:
+
+| State | Now, landscape | A | B | C | Now, upright | A | B | C |
+|---|---|---|---|---|---|---|---|---|
+| Just opened | 43 % | **85 %** | 73 % | 69 % | 40 % | **76 %** | 71 % | 59 % |
+| Choosing, 2 rows | 43 % | 72 % | 73 % | 69 % | 40 % | 66 % | 71 % | 59 % |
+| Choosing, late game, long queue | 43 % | 65 % | - | - | - | - | - | - |
+| Tile tapped | not measured | 85 % | - | - | not measured | 80 % | - | - |
+| Details open | 43 % | 75 % | - | - | 40 % | 72 % | - | - |
+
+"Now" is flattering in landscape: part of its 43 % is land outside the panels, left and right of them, where the city never is.
+
+- **A, drawers (chosen).** The city fills the screen. One line on top, "Now building" bottom left, three buttons bottom right. Each opens
+  one thing, as large as its content, and only one at a time.
+- **B, a rail.** Choices always lie along the bottom, one tap instead of two. But a cell has no room for what a building does or costs, 30 units
+  and buildings mean scrolling sideways, and the rail is there also when nothing has to be chosen.
+- **C, one column.** The nearest to today: one panel at the side instead of two. Everything in one place, but a third of the screen is
+  taken for good, and mostly empty in the early game. That is what the complaint was about.
+
+**Why A.** It is the only one in which the city is the subject when nothing is to be decided, and the first look falls on city, then on the
+card, which says what is going on. The price is one tap more than B for choosing. If that turns out to annoy, B's rail can replace A's drawer without touching
+the rest.
+
+## A in detail
+
+![states](screenshots/city-screen-phone/mockups/a-states-land.jpg)
+![states upright](screenshots/city-screen-phone/mockups/a-states-port.jpg)
+
+- **Header.** Previous, name, next; citizens in a ring that fills until the next one; turns until the borders grow, likewise; defence, with a health bar if
+  damaged; the yields. Upright it takes two lines. A tap opens Details.
+- **Now building.** The words "Now building" ("Now training", "Now producing", "Puppet is building"), the name, a bar, "7 turns left · 0/123", and a ring around the picture whose
+  pale part is what this turn will add. What comes next is numbered 2, 3, ... With nothing in production the card is **gold: "Nothing is being built"**.
+- **Choosing.** What is in production stands apart at the top, framed, and is not in the list below, which is headed "Add to the queue". Queued ones keep
+  their number there. A price is shown only where the gold is there. The drawer closes when the choice went into production, and stays when it went into
+  the queue, so that several can be queued; a tap on the city closes it.
+- **Citizens** and **Buy tile** are modes with the land from above. Only the second shows prices. One bar at the foot says what to do, and turns into the
+  tile's card when one is tapped, so nothing ever lies on the land.
+- **One way back.** The corner shows an arrow while something is open and a cross otherwise. "Done" in the bar and Back do the same.
+- **What needs a decision is gold**: nothing in production, an idle citizen. A tile that can be paid for only shows its price on the button.
+
+![German, font 150 %](screenshots/city-screen-phone/mockups/a-font150-german.jpg)
+
+## Everything the old screen did, and where it goes
+
+"Tried" is ticked in stage 2, when it has been done in the sim.
+
+| Action or information | Old | A | Tried |
+|---|---|---|---|
+| Queue something | Row in the left panel | Now building > row | |
+| What it does, unlocks, needs | **i** or hold | the same | |
+| Buy with gold | i > card > Buy | Price on the row, or the card | |
+| Buy with faith and the like | card | card | |
+| Reorder, remove | Queue strip | Now building > Next > Change | |
+| Add to all cities, to the top, disable, saved promotions | card > ... | the same | |
+| Pick a tile for a building that needs one | Hint over the map | The bar at the foot | |
+| Assign, free, lock a citizen | Citizens tab, tap or double tap | Citizens | |
+| Focus, avoid growth, reset | Yields, Citizens tab | Citizens > Focus | |
+| Specialists, great people | Citizens tab | Citizens > Focus, Details > Citizens | |
+| Buy a tile, buy a ring of tiles | Tap a price > card | Buy tile > tap | |
+| Tile's full text, other city on the tile | card > i | bar > i | |
+| Growth, borders, resistance, king day, demanded resource, city resources, units | Growth tab, chips | Header, Details > City | |
+| Buildings, find on the picture, sell | Buildings tab > card | Details > Buildings > card | |
+| Religion | Religion tab | Details > Religion | |
+| Statistics, rename, annex, raze, stop razing | Stats, ... | Details > City | |
+| Next and previous city | Arrows | Arrows, swipe on the city | |
+| Leave | X, Back | the same | |
+| Spying on a foreign city | No production panel | No card, no modes | |
+| Keyboard shortcuts | on the widgets | the same | |
+
+## Found in the mockups, to be solved while building
+
+- At 150 % the price on a row is cut off (1,000 reads "1.0").
+- "Buy tile" must go or say why when there is nothing left to buy.
+- The new texts are English only.
+- Status such as resistance or a demanded resource is not in the mockups yet.
+- In the modes, yields are small below the markers in a city with much land.
+- Suggestion for the sessions that own the 3D cities: scaffolding in the city for what is being built.
+- A moving camera is not planned: the city is a still picture, and every step of a move would cost a full frame of the 3D map.
+
+The mockups are in `cityscreen/phone/CityLayoutMockups.kt`. Nothing in the game leads there, and the file goes away in stage 2; the header, the card and
+the rows next to it (`SummaryBar`, `NowBuilding`, `BuildChooser`) stay.
+
+# The panels (the screen until stage 2)
+
 Audit item 12. Look and tokens: `Design-system.md`. Screenshots: `screenshots/city-screen/`.
 
 **Idea:** the city's land is the picture, two brass-framed panels stand beside it, and everything that asks for a
