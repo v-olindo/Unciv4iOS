@@ -152,6 +152,7 @@ open class UncivGame(val isConsoleMode: Boolean = false) : Game(), PlatformSpeci
         settings = files.getGeneralSettings() // needed for the screen
         GpuMemory.installIfRequested()
         FrameMeter.switch(settings.showFrameRate)
+        if (NoveltyGuard.current?.lastFailure == NoveltyGuard.Novelty.GpuHints) Map3DView.excuseLastEnd()
         if (settings.multiplayer.migratePasswordsToSecureStorage()) settings.save()
         Display.setScreenMode(settings.screenMode, settings)
         Display.applySettings(settings)

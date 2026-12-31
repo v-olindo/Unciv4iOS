@@ -4,6 +4,7 @@ import com.badlogic.gdx.math.Rectangle
 import com.unciv.ui.popups.Popup
 import com.unciv.ui.screens.cityscreen.CityScreen
 import com.unciv.GUI
+import com.unciv.logic.civilization.Civilization
 import com.unciv.logic.lens.MapLens
 import com.unciv.view.CivView
 import com.unciv.view.ForeignMapUnitView
@@ -188,6 +189,8 @@ class WorldMapHolder(
 
     /** What [WorldMapTileUpdater] has last shown: who for, with which lens, and where a unit's flag is drawn as selected */
     internal var markedFor: CivView? = null
+    /** Another one than [markedFor] if a spectator sees through the fog of war */
+    internal var markedForSelected: Civilization? = null
     internal var markedWithLens = MapLens.None
     internal var wasSpySelected = false
     internal val tilesWithSelectedFlag = HashSet<TileView>()

@@ -14,6 +14,9 @@ public final class IOSLauncher extends IOSApplication.Delegate {
      * Info.plist.xml, too. Frames are only drawn when something moves, see FramePacing.
      */
     static final int FRAMES_PER_SECOND = 120;
+    static final int SAFE_FRAMES_PER_SECOND = 60;
+    /** Whether this session runs with that and without a depth buffer. What the player decides meanwhile is for the next start. */
+    static boolean isScreenNew = false;
 
     @Override
     protected IOSApplication createApplication() {
@@ -29,9 +32,13 @@ public final class IOSLauncher extends IOSApplication.Delegate {
         // Never seen on a phone before it gets there: if the game ends during its first frames, the next start is without these
         if (!IOSNovelties.guard.isOff(NoveltyGuard.Novelty.Screen)) {
             IOSNovelties.guard.beginTry(NoveltyGuard.Novelty.Screen);
+            isScreenNew = true;
             config.preferredFramesPerSecond = FRAMES_PER_SECOND;
             // Nothing is drawn to the screen itself that needs depth: the 3D map has a buffer of its own
             config.depthFormat = MGLDrawableDepthFormat.None;
+        } else {
+            // libGDX would ask for all the display can do
+            config.preferredFramesPerSecond = SAFE_FRAMES_PER_SECOND;
         }
         config.useAccelerometer = false;
         config.useCompass = false;

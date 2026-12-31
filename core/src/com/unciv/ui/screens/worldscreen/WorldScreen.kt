@@ -665,8 +665,10 @@ class WorldScreen(
         }
 
         isLight = isLight && uiEnabled
-        if (!isLight) mapHolder.resetArrows()
-        if (!isLight && UncivGame.Current.settings.showUnitMovements) {
+        // Which of them are shown depends on the selected unit, too
+        val showsMovements = UncivGame.Current.settings.showUnitMovements
+        if (!isLight || showsMovements) mapHolder.resetArrows()
+        if (showsMovements) {
             mapHolder.updateMovementOverlay(
                 getGameViewConsideringForOfWar(),
                 selectedGameView.civView.getUnits().asSequence(),

@@ -56,7 +56,7 @@ public final class IOSGpuHints implements GpuHints {
             Gdx.app.error("GpuHints", "Doing without", ex);
         }
         // Until something is drawn with them, it is the screen that is new
-        if (!IOSNovelties.guard.isOff(NoveltyGuard.Novelty.Screen)) IOSNovelties.guard.beginTry(NoveltyGuard.Novelty.Screen);
+        if (IOSLauncher.isScreenNew) IOSNovelties.guard.beginTry(NoveltyGuard.Novelty.Screen);
         else IOSNovelties.guard.endTry();
     }
 

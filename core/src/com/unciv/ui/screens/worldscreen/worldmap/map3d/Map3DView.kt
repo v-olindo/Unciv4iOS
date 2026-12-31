@@ -61,7 +61,6 @@ import com.unciv.ui.screens.benchmark.FrameMeter
 import com.unciv.utils.DebugUtils
 import com.unciv.utils.FramePacing
 import com.unciv.utils.GpuHints
-import com.unciv.utils.NoveltyGuard
 import com.unciv.utils.Log
 import com.unciv.models.ruleset.nation.Nation
 import com.unciv.view.CivView
@@ -4536,12 +4535,14 @@ internal class Map3DView(
             guard.tryAgain()
         }
 
+        /** Something else is known to have ended the last session, and is switched off now. To be called at the start: the player may not open a game this time. */
+        fun excuseLastEnd() { guard.judge(isEconomy = false, isExplained = true) }
+
         /** How the session before ended decides whether to begin at all. @return whether to go on */
         private fun mayStart(): Boolean {
             if (guard.isSuspended) return true
             val settings = UncivGame.Current.settings
-            val isExplained = NoveltyGuard.current?.lastFailure == NoveltyGuard.Novelty.GpuHints
-            when (guard.judge(isEconomy = settings.map3dQuality == GameSettings.Map3DQuality.Economy, isExplained)) {
+            when (guard.judge(isEconomy = settings.map3dQuality == GameSettings.Map3DQuality.Economy)) {
                 StartGuard.Advice.None -> {}
                 StartGuard.Advice.Economy -> {
                     Log.debug("The game ended twice in 3D, going on in Economy quality")

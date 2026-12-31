@@ -125,6 +125,7 @@ open class TileGroup(
             if (tileView.getVisibleNeighbors().none()) {
                 // No explored neighbors - hide all layers
                 setAllLayersVisible(false)
+                layerOverlay.reset() // or it would come back with what somebody else knew
             } else {
                 // Has explored neighbors - reveal layers partially
                 setAllLayersVisible(true) // visible, but...

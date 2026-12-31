@@ -31,6 +31,7 @@ object WorldMapTileUpdater {
         groupsWithIcons.clear()
         tileGroups.values.filterTo(groupsWithIcons) { it.layerMisc.hasWorkedIcon }
         markedFor = civView
+        markedForSelected = worldScreen.selectedCiv
         markedWithLens = lensOverlay.lens
         wasSpySelected = worldScreen.bottomUnitTable.selectedSpy != null
 
@@ -47,7 +48,7 @@ object WorldMapTileUpdater {
     /** Whether [updateSelection] will do. The 2D map and spies dim what else is on the tiles, and the yields lens shows other icons there. */
     fun WorldMapHolder.canUpdateSelection(civView: CivView): Boolean {
         val lens = worldScreen.lensController.overlay.lens
-        return map3d?.canUpdateSelection == true && markedFor === civView
+        return map3d?.canUpdateSelection == true && markedFor === civView && markedForSelected === worldScreen.selectedCiv
             && !wasSpySelected && worldScreen.bottomUnitTable.selectedSpy == null
             && (lens == markedWithLens || lens != MapLens.Yields && markedWithLens != MapLens.Yields)
     }

@@ -51,6 +51,9 @@ class StartGuardTest {
         val second = launch()
         assertEquals(Advice.None, second.judge(false, isExplained = true))
         assertFalse(second.isBlocked)
+        // Also if no game is opened this time
+        assertEquals(Advice.None, launch().judge(false))
+        assertEquals("", note)
     }
 
     @Test

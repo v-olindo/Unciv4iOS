@@ -9,7 +9,6 @@ import com.unciv.utils.MultiplayerBackgroundTask
 import com.unciv.utils.PlatformCapabilities
 import com.unciv.utils.Display
 import com.unciv.utils.FramePacing
-import com.unciv.utils.NoveltyGuard
 import com.unciv.ui.screens.benchmark.FrameMeter
 import org.robovm.apple.foundation.NSBundle
 import java.util.Locale
@@ -85,7 +84,7 @@ class IOSGame @JvmOverloads constructor(
         // Low Power Mode has the system slow the display down by itself
         val isTrying = IOSNovelties.guard.endFrame()
         if (pacing.wantsNext(Gdx.input.isTouched) || isTrying) Gdx.graphics.requestRendering()
-        if (IOSNovelties.guard.isOff(NoveltyGuard.Novelty.Screen)) return
+        if (!IOSLauncher.isScreenNew) return
         val wanted = pacing.rate(Gdx.input.isTouched, FramePacing.isAtRest, IOSLauncher.FRAMES_PER_SECOND)
         FramePacing.isAtRest = false
         if (wanted == rate) return
