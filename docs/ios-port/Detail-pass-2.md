@@ -18,7 +18,7 @@ Pictures: `screenshots/detail-pass/`, before above and after below, same camera,
 | Grass, reeds, flowers | Single stems, diamonds on sticks | Clumps, as pictures. They [grow in](screenshots/detail-pass/zoom-to-first-town.gif) while the player comes nearer; from above they would be specks |
 | Vines, cotton, dyes, spices | Bushes with balls | Leaves with small bunches |
 | Rock, on mountains and hill rims | Soft contour lines and blotches that looked smeared | Broken faces and layers with sharp edges, grey |
-| Animals ([picture](screenshots/detail-pass/animals.jpg)) | Tubes on sticks | Chest, belly and rump, legs with a joint, muzzles, cattle with patches. The least of these gains |
+| Animals ([picture](screenshots/detail-pass/animals.jpg)) | Tubes on sticks, orange, all alike; deer and horses with the necks of giraffes | Chest, belly and rump, legs with a joint, muzzles; natural coats, cattle with patches, dark, brown and pale ones in a herd |
 
 Going out to the [strategic view](screenshots/detail-pass/out-to-strategic-view.gif), which pass 1 had not filmed: woods and mountains stay as they are while names, borders and territory change over.
 

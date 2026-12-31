@@ -27,16 +27,16 @@ internal enum class Species(
     val girth: Float, val legs: Float, val neck: Float, val neckRise: Float, val head: Float,
     val feature: Feature = Feature.None, val pace: Float = 1f
 ) {
-    Cattle(6, 0.125f, Paint(0.52f, 0.37f, 0.26f), Paint(0.82f, 0.76f, 0.66f), Paint(0.80f, 0.74f, 0.64f), 0.25f, 0.42f, 0.30f, 0.20f, 0.17f, Feature.Horns, 0.8f),
+    Cattle(6, 0.125f, Paint(0.45f, 0.35f, 0.28f), Paint(0.80f, 0.76f, 0.69f), Paint(0.72f, 0.67f, 0.60f), 0.25f, 0.42f, 0.30f, 0.20f, 0.17f, Feature.Horns, 0.8f),
     Sheep(8, 0.085f, Paint(0.90f, 0.88f, 0.81f), Paint(0.80f, 0.77f, 0.70f), Paint(0.24f, 0.21f, 0.20f), 0.36f, 0.36f, 0.20f, 0.14f, 0.17f, Feature.Wool),
-    Deer(6, 0.115f, Paint(0.62f, 0.46f, 0.31f), Paint(0.76f, 0.64f, 0.48f), Paint(0.54f, 0.39f, 0.26f), 0.18f, 0.60f, 0.42f, 0.55f, 0.13f, Feature.Antlers, 1.2f),
+    Deer(6, 0.115f, Paint(0.54f, 0.43f, 0.33f), Paint(0.76f, 0.69f, 0.58f), Paint(0.46f, 0.37f, 0.29f), 0.19f, 0.54f, 0.32f, 0.34f, 0.15f, Feature.Antlers, 1.2f),
     Bison(5, 0.145f, Paint(0.38f, 0.28f, 0.20f), Paint(0.26f, 0.17f, 0.11f), Paint(0.18f, 0.12f, 0.09f), 0.27f, 0.36f, 0.20f, -0.02f, 0.20f, Feature.Hump, 0.7f),
-    Horses(6, 0.125f, Paint(0.55f, 0.38f, 0.25f), Paint(0.44f, 0.30f, 0.20f), Paint(0.50f, 0.34f, 0.22f), 0.20f, 0.56f, 0.44f, 0.50f, 0.15f, Feature.Mane, 1.4f),
+    Horses(6, 0.130f, Paint(0.46f, 0.35f, 0.26f), Paint(0.38f, 0.29f, 0.22f), Paint(0.42f, 0.32f, 0.24f), 0.215f, 0.52f, 0.38f, 0.36f, 0.17f, Feature.Mane, 1.4f),
     Ivory(3, 0.20f, Paint(0.52f, 0.50f, 0.50f), Paint(0.46f, 0.44f, 0.44f), Paint(0.54f, 0.52f, 0.52f), 0.34f, 0.44f, 0.12f, 0.14f, 0.24f, Feature.Trunk, 0.6f),
-    Furs(6, 0.075f, Paint(0.74f, 0.38f, 0.17f), Paint(0.90f, 0.86f, 0.80f), Paint(0.80f, 0.44f, 0.20f), 0.17f, 0.34f, 0.18f, 0.22f, 0.15f, Feature.Brush, 1.5f),
+    Furs(6, 0.080f, Paint(0.62f, 0.39f, 0.25f), Paint(0.88f, 0.84f, 0.78f), Paint(0.64f, 0.42f, 0.28f), 0.17f, 0.34f, 0.18f, 0.22f, 0.15f, Feature.Brush, 1.5f),
     Truffles(6, 0.085f, Paint(0.84f, 0.60f, 0.54f), Paint(0.78f, 0.53f, 0.48f), Paint(0.86f, 0.62f, 0.56f), 0.29f, 0.26f, 0.10f, 0.02f, 0.19f, Feature.None, 0.9f),
     // Not resources: these just live there
-    Reindeer(5, 0.115f, Paint(0.47f, 0.41f, 0.36f), Paint(0.80f, 0.78f, 0.74f), Paint(0.40f, 0.34f, 0.30f), 0.22f, 0.52f, 0.36f, 0.34f, 0.14f, Feature.Antlers, 1.1f),
+    Reindeer(5, 0.115f, Paint(0.47f, 0.41f, 0.36f), Paint(0.80f, 0.78f, 0.74f), Paint(0.40f, 0.34f, 0.30f), 0.22f, 0.50f, 0.32f, 0.26f, 0.15f, Feature.Antlers, 1.1f),
     // In its summer coat, or nobody would see it on the snow
     ArcticFox(2, 0.075f, Paint(0.50f, 0.45f, 0.41f), Paint(0.88f, 0.87f, 0.85f), Paint(0.42f, 0.37f, 0.34f), 0.18f, 0.32f, 0.18f, 0.22f, 0.15f, Feature.Brush, 1.6f),
     Seals(5, 0.105f, Paint(0.37f, 0.37f, 0.40f), Paint(0.62f, 0.61f, 0.60f), Paint(0.33f, 0.33f, 0.36f), 0.18f, 0f, 0.14f, 0.12f, 0.13f, Feature.Flippers, 0.25f);
@@ -174,12 +174,21 @@ internal class Fauna(private val grid: HexGrid3D, private val field: TerrainFiel
     fun forgetGround() { for (ground in grounds) ground.tile = -1 }
 
     /** The colours of one animal. No two are quite alike, but there are only so many shades. */
-    private class Coat(species: Species, val tone: Float) {
-        val body = species.coat.shade(tone)
+    private class Coat(species: Species, shade: Int) {
+        val tone = 0.82f + 0.36f * (shade + 0.5f) / SHADES
+        // Herds that people keep are of all colours: some nearly black, some pale
+        val body = species.coat.shade(tone).let {
+            if (species != Species.Cattle && species != Species.Horses) it
+            else when (shade) {
+                1, 6 -> Paint(0.22f, 0.20f, 0.20f).shade(tone)
+                3, 8 -> it.towards(Paint(0.80f, 0.74f, 0.64f), 0.6f)
+                else -> it
+            }
+        }
         val leg = if (species.feature == Species.Feature.Wool) species.face else body.shade(0.74f)
         val hoof = leg.shade(0.7f)
         val neck = if (species.feature == Species.Feature.Wool) body else body.shade(0.95f)
-        val face = species.face.shade(tone)
+        val face = if (species == Species.Horses) body.shade(0.92f) else species.face.shade(tone)
         val ear = if (species.feature == Species.Feature.Trunk) body.shade(0.92f) else species.face.shade(tone * 0.9f)
         val hump = body.shade(0.62f)
         val muzzle = if (species == Species.Cattle || species == Species.Deer) species.belly.shade(0.80f) else face.shade(0.62f)
@@ -190,7 +199,7 @@ internal class Fauna(private val grid: HexGrid3D, private val field: TerrainFiel
     private val coats = arrayOfNulls<Coat>(Species.entries.size * SHADES)
     private fun coatOf(species: Species, shade: Int): Coat {
         val at = species.ordinal * SHADES + shade
-        return coats[at] ?: Coat(species, 0.82f + 0.36f * (shade + 0.5f) / SHADES).also { coats[at] = it }
+        return coats[at] ?: Coat(species, shade).also { coats[at] = it }
     }
 
     // The part being made: rings of points one after the other, joined to a smooth skin
