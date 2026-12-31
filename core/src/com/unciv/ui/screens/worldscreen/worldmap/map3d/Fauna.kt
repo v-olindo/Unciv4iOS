@@ -153,7 +153,7 @@ internal class Fauna(private val grid: HexGrid3D, private val field: TerrainFiel
         val graze = (1 - smoothStep(GRAZING - 0.10f, GRAZING - 0.02f, part)) * smoothStep(0f, 0.06f, part) * (1 - alert)
         val nibble = graze * 0.05f * sin(time * 5f + animal * 2f)
         val size = species.size * (0.88f + 0.24f * Noise3D.hash(tile, animal, 600))
-        draw(species, grid.x[tile] + x + offset, y, grid.z[tile] + z, size, heading, stride, graze + nibble, coatOf(species, (Noise3D.hash(tile, animal, 700) * SHADES).toInt().coerceIn(0, SHADES - 1)))
+        draw(species, grid.x[tile] + x + offset, y, grid.z[tile] + z, size, heading, stride, graze + nibble, coatOf(species, (Noise3D.hash(tile, animal, 700) * SHADES).toInt().coerceIn(0, SHADES - 1)), bodies[number])
         shadows.addFlat(
             shadowRegion, grid.x[tile] + x + offset + ShadowCasters.DIRECTION_X * size * 0.2f, y + 0.015f, grid.z[tile] + z + ShadowCasters.DIRECTION_Z * size * 0.2f,
             size * 1.7f, size * 1.0f, SHADOW, cos(heading), sin(heading)
@@ -169,6 +169,29 @@ internal class Fauna(private val grid: HexGrid3D, private val field: TerrainFiel
         var isDry = false
     }
     private val grounds = Array(MAX_ANIMALS) { Ground() }
+
+    /** Body and legs of an animal as they were made last. They are most of it, and stay as they are while it stands and only its head goes up and down. */
+    private class Body {
+        val piece = MeshWriter.Piece()
+        private var x = Float.NaN
+        private var y = 0f
+        private var z = 0f
+        private var size = 0f
+        private var heading = 0f
+        private var coat: Coat? = null
+
+        fun isStill(x: Float, y: Float, z: Float, size: Float, heading: Float, coat: Coat) =
+            this.x == x && this.y == y && this.z == z && this.size == size && this.heading == heading && this.coat === coat
+        fun note(x: Float, y: Float, z: Float, size: Float, heading: Float, coat: Coat) {
+            this.x = x
+            this.y = y
+            this.z = z
+            this.size = size
+            this.heading = heading
+            this.coat = coat
+        }
+    }
+    private val bodies = Array(MAX_ANIMALS) { Body() }
 
     /** To be called when the land has changed its shape */
     fun forgetGround() { for (ground in grounds) ground.tile = -1 }
@@ -229,6 +252,8 @@ internal class Fauna(private val grid: HexGrid3D, private val field: TerrainFiel
      */
     private fun loft(sides: Int, upper: Paint, lower: Paint, patches: Int, isUpright: Boolean = false) {
         val first = builder.nextVertex
+        val outs = OUTS[sides]
+        val overs = OVERS[sides]
         for (k in 0 until ringCount) {
             val at = k * 5
             val before = max(0, k - 1) * 5
@@ -240,9 +265,8 @@ internal class Fauna(private val grid: HexGrid3D, private val field: TerrainFiel
             alongF /= length
             alongU /= length
             for (i in 0 until sides) {
-                val angle = i * 2 * PI.toFloat() / sides + PI.toFloat() / 2
-                val out = cos(angle)
-                val over = sin(angle)
+                val out = outs[i]
+                val over = overs[i]
                 val forward = rings[at] - alongU * over * rings[at + 3]
                 val up = rings[at + 1] + alongF * over * rings[at + 3]
                 val side = rings[at + 4] + out * rings[at + 2]
@@ -266,7 +290,7 @@ internal class Fauna(private val grid: HexGrid3D, private val field: TerrainFiel
     }
 
     /** @param graze How far its head is down, 0 to 1 */
-    private fun draw(species: Species, x: Float, y: Float, z: Float, size: Float, heading: Float, stride: Float, graze: Float, colors: Coat) {
+    private fun draw(species: Species, x: Float, y: Float, z: Float, size: Float, heading: Float, stride: Float, graze: Float, colors: Coat, body: Body) {
         val c = cos(heading)
         val s = sin(heading)
         // Forward, up and sideways in fractions of the body's length
@@ -300,33 +324,42 @@ internal class Fauna(private val grid: HexGrid3D, private val field: TerrainFiel
         val isHeavy = species.feature == Species.Feature.Trunk
         val belly = species.belly
 
-        // The body, from the tail to the chest: deepest behind the forelegs, narrower than it is high, and drawn up before the hind legs on those that run
-        val tuck = if (species.pace > 1.05f) 0.24f else if (isWoolly || isHeavy) 0f else 0.06f
-        begin(x, y, z, size, c, s)
-        ring(-0.52f, back + girth * 0.26f, 0f, 0f)
-        ring(-0.44f, back + girth * 0.16f, girth * 0.62f, girth * (if (isHumped) 0.62f else 0.78f))
-        ring(-0.26f, back + girth * 0.10f * (1 + tuck), girth * 0.80f, girth * (if (isHumped) 0.80f else 0.94f) * (1 - tuck * 0.5f))
-        ring(0.02f, back + girth * (if (isHumped) 0.10f else -0.02f), girth * (if (isWoolly) 0.98f else 0.86f), girth * (if (isHumped) 1.12f else 1.02f))
-        ring(0.27f, back + girth * (if (isHumped) 0.26f else 0.02f), girth * 0.80f, girth * (if (isHumped) 1.32f else 1.06f))
-        ring(0.43f, back + girth * 0.10f, girth * 0.52f, girth * 0.74f)
-        ring(0.50f, back + girth * 0.16f, 0f, 0f)
-        loft(if (isWoolly || isHeavy) 7 else 6, coat, belly, if (species == Species.Cattle) colors.patches else 0)
+        if (stride == 0f && body.isStill(x, y, z, size, heading, colors)) builder.append(body.piece)
+        else {
+            val firstVertex = builder.nextVertex
+            val firstIndex = builder.nextIndex
+            // The body, from the tail to the chest: deepest behind the forelegs, narrower than it is high, and drawn up before the hind legs on those that run
+            val tuck = if (species.pace > 1.05f) 0.24f else if (isWoolly || isHeavy) 0f else 0.06f
+            begin(x, y, z, size, c, s)
+            ring(-0.52f, back + girth * 0.26f, 0f, 0f)
+            ring(-0.44f, back + girth * 0.16f, girth * 0.62f, girth * (if (isHumped) 0.62f else 0.78f))
+            ring(-0.26f, back + girth * 0.10f * (1 + tuck), girth * 0.80f, girth * (if (isHumped) 0.80f else 0.94f) * (1 - tuck * 0.5f))
+            ring(0.02f, back + girth * (if (isHumped) 0.10f else -0.02f), girth * (if (isWoolly) 0.98f else 0.86f), girth * (if (isHumped) 1.12f else 1.02f))
+            ring(0.27f, back + girth * (if (isHumped) 0.26f else 0.02f), girth * 0.80f, girth * (if (isHumped) 1.32f else 1.06f))
+            ring(0.43f, back + girth * 0.10f, girth * 0.52f, girth * 0.74f)
+            ring(0.50f, back + girth * 0.16f, 0f, 0f)
+            loft(if (isWoolly || isHeavy) 7 else 6, coat, belly, if (species == Species.Cattle) colors.patches else 0)
 
-        for (side in -1..1 step 2) {
-            val swing = stride * side
-            val thick = if (isHeavy) 0.085f else if (isHumped || species == Species.Cattle) 0.044f else 0.036f
-            for (end in 0..1) {
-                val isFront = end == 0
-                val from = if (isFront) 0.31f else -0.34f
-                val step = (if (isFront) swing else -swing) * legs * 0.62f
-                // The knee gives forwards, the hock backwards
-                val bend = (if (isFront) 0.02f else -0.055f) + step * 0.42f
-                val out = side * girth * 0.46f
-                begin(x, y, z, size, c, s)
-                ring(from + 0.01f, legs + girth * 0.55f, thick * 1.2f, thick * (if (isFront) 1.9f else 2.9f), out)
-                ring(from + bend, legs * 0.50f, thick * 0.82f, thick * 0.95f, out * 1.05f)
-                ring(from + step, 0f, thick * 0.76f, thick * 0.86f, out * 1.05f)
-                loft(if (isHeavy) 5 else 3, colors.leg, colors.hoof, 0, isUpright = true)
+            for (side in -1..1 step 2) {
+                val swing = stride * side
+                val thick = if (isHeavy) 0.085f else if (isHumped || species == Species.Cattle) 0.044f else 0.036f
+                for (end in 0..1) {
+                    val isFront = end == 0
+                    val from = if (isFront) 0.31f else -0.34f
+                    val step = (if (isFront) swing else -swing) * legs * 0.62f
+                    // The knee gives forwards, the hock backwards
+                    val bend = (if (isFront) 0.02f else -0.055f) + step * 0.42f
+                    val out = side * girth * 0.46f
+                    begin(x, y, z, size, c, s)
+                    ring(from + 0.01f, legs + girth * 0.55f, thick * 1.2f, thick * (if (isFront) 1.9f else 2.9f), out)
+                    ring(from + bend, legs * 0.50f, thick * 0.82f, thick * 0.95f, out * 1.05f)
+                    ring(from + step, 0f, thick * 0.76f, thick * 0.86f, out * 1.05f)
+                    loft(if (isHeavy) 5 else 3, colors.leg, colors.hoof, 0, isUpright = true)
+                }
+            }
+            if (stride == 0f) {
+                builder.keep(firstVertex, firstIndex, body.piece)
+                body.note(x, y, z, size, heading, colors)
             }
         }
 
@@ -388,6 +421,9 @@ internal class Fauna(private val grid: HexGrid3D, private val field: TerrainFiel
     companion object {
         private const val MAX_ANIMALS = 130
         private const val SHADES = 9
+        /** By how many sides a part has: where its corners are, from its middle */
+        private val OUTS = Array(8) { sides -> FloatArray(sides) { cos(it * 2 * PI.toFloat() / sides + PI.toFloat() / 2) } }
+        private val OVERS = Array(8) { sides -> FloatArray(sides) { sin(it * 2 * PI.toFloat() / sides + PI.toFloat() / 2) } }
         private const val ROUND_SECONDS = 11f
         /** Share of the time spent in one place */
         private const val GRAZING = 0.68f

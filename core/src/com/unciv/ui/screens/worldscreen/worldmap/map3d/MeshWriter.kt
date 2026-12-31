@@ -44,6 +44,34 @@ internal class MeshWriter(private val floatsPerVertex: Int) {
         indexCount += model.size
     }
 
+    /** Vertices and triangles put aside, to be put in again as they are */
+    class Piece {
+        var vertices = NO_FLOATS
+        var floatCount = 0
+        var indices = NO_SHORTS
+        var indexCount = 0
+    }
+
+    /** Copies all that was added since there were [firstVertex] vertices and [firstIndex] indices. Not what is only there in one of the views. */
+    fun keep(firstVertex: Int, firstIndex: Int, into: Piece) {
+        val from = firstVertex * floatsPerVertex
+        into.floatCount = floatCount - from
+        into.indexCount = indexCount - firstIndex
+        if (into.vertices.size < into.floatCount) into.vertices = FloatArray(into.floatCount)
+        if (into.indices.size < into.indexCount) into.indices = ShortArray(into.indexCount)
+        System.arraycopy(vertices, from, into.vertices, 0, into.floatCount)
+        for (i in 0 until into.indexCount) into.indices[i] = ((indices[firstIndex + i].toInt() and 0xFFFF) - firstVertex).toShort()
+    }
+
+    fun append(piece: Piece) {
+        val first = vertexCount
+        val target = reserve(piece.floatCount)
+        System.arraycopy(piece.vertices, 0, target, reservedAt, piece.floatCount)
+        if (indexCount + piece.indexCount > indices.size) growIndices(indexCount + piece.indexCount)
+        for (i in 0 until piece.indexCount) indices[indexCount + i] = (first + piece.indices[i]).toShort()
+        indexCount += piece.indexCount
+    }
+
     private fun growVertices(needed: Int) {
         val larger = ArrayPool.floats(max(needed, max(1024 * floatsPerVertex, vertices.size * 2)))
         System.arraycopy(vertices, 0, larger, 0, floatCount)
