@@ -204,7 +204,9 @@ How to read it:
 
 ## Checks
 
+`scripts/preflight.sh`, all of it, on the code of the second round:
+
+- Unit tests: 1,785, of which 23 skipped and one failed, `LocalModTransferServerTest`: it needs a Wi-Fi interface, and fails on the commit before this work, too.
+- `:ios:verifyRoboVmApiCompatibility` passes.
 - Benchmark in both orientations and all three qualities: all scenes within their budgets, no warnings. Memory: nothing grows with every round.
-- Shaders: 64 of 64 programs compile and link as GLSL ES 1.00, with glslang and with ANGLE.
-- Unit tests: 1,774, of which 23 skipped and one failed, `LocalModTransferServerTest`: it needs a Wi-Fi interface, and fails on the commit before this work, too. `:ios:verifyRoboVmApiCompatibility` passes.
-- After the benchmark's build came one small change (how `IOSGpuHints` is bound, when models read ahead are let go). For it the unit tests, the iOS check and the scenes `early` and `late-middle` were run again.
+- Shaders: 67 of 67 programs compile and link as GLSL ES 1.00, with glslang and with ANGLE.

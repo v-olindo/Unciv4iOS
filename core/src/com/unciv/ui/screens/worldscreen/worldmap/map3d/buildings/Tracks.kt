@@ -157,12 +157,14 @@ internal class Tracks(private val grid: HexGrid3D, private val field: TerrainFie
         }
     }
 
-    private val surveys = object : LinkedHashMap<Int, Survey>(16, 0.75f, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Int, Survey>) = size > MOST_SURVEYS
-    }
+    /** The one used longest ago comes first. Not a class of its own with removeEldestEntry: Kotlin gives that methods which RoboVM's map does not have. */
+    private val surveys = LinkedHashMap<Int, Survey>(16, 0.75f, true)
     private fun surveyOf(tile: Int): Survey {
         surveys[tile]?.let { if (it.version == field.versionAt(tile)) return it }
-        return Survey(tile).also { surveys[tile] = it }
+        val new = Survey(tile)
+        surveys[tile] = new
+        if (surveys.size > MOST_SURVEYS) surveys.remove(surveys.keys.first())
+        return new
     }
 
     /** The easiest way over a grid of places */
