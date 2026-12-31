@@ -21,7 +21,49 @@ Pictures: `screenshots/detail-pass/`, before above and after below, same camera,
 
 Going out to the [strategic view](screenshots/detail-pass/out-to-strategic-view.gif), which pass 1 had not filmed: woods and mountains stay as they are while names, borders and territory change over.
 
-<!-- numbers -->
+## What it costs
+
+`scripts/benchmark.sh landscape all`, from before pass 1 (aa82cccb) to now (8f5846a, with the work of the other branches merged). Budgets were not changed.
+
+| Scene | Triangles, thousands: Economy | Balanced | Full |
+|---|---|---|---|
+| `early` | 184 → 151 (-18%) | 372 → 297 (-20%) | 484 → 422 (-13%) |
+| `late-open` | 784 → 776 (-1%) | 941 → 896 (-5%) | 1404 → 1352 (-4%) |
+| `late-far` | 724 → 685 (-5%) | 797 → 751 (-6%) | 1394 → 1303 (-7%) |
+| `late-middle` | 930 → 915 (-2%) | 1183 → 1100 (-7%) | 1726 → 1626 (-6%) |
+| `late-near` | 726 → 702 (-3%) | 932 → 889 (-5%) | 1740 → 1678 (-4%) |
+| `late-zoom` | 794 → 765 (-4%) | 937 → 884 (-6%) | 1446 → 1384 (-4%) |
+| `turn-281` | 771 → 763 (-1%) | 929 → 885 (-5%) | 1381 → 1328 (-4%) |
+| `turn-282` | 815 → 807 (-1%) | 977 → 932 (-5%) | 1457 → 1403 (-4%) |
+| `strike` | 797 → 792 (-1%) | 993 → 958 (-3%) | 1486 → 1448 (-3%) |
+| `stress` | 407 → 339 (-17%) | 790 → 513 (-35%) | 1114 → 865 (-22%) |
+
+Most in any scene, before and after: textures 23.4 and 26.1 MB in Economy, 30.1 and 32.8 in Balanced (warning at 35), 54.1 and 56.8 in Full; draw calls 186 and 190, 186 and 188, 312 and 312; meshes 48 MB, the same. Pass 2 adds no texture. Animals take 5% more triangles than before (7,332 instead of 6,980 with all kinds in view), a detailed house 14 to 64 more.
+
+`scripts/preflight.sh` of 8f5846a, all qualities, after `clean`: READY. 1,801 unit tests, none failed but one in `LocalModTransferServerTest`, which depends on the machine; RoboVM check; both orientations without a warning; no leaks; all 67 shaders. What came later is documentation and an order of the camera tool.
+
+**Not known:** time per frame on the phone.
+
+## Can Balanced afford real shadows?
+
+**No, not as they are.** The path of Full was measured, no default was changed.
+
+- One more pass of 2048 x 1536, as many pixels as the whole screen of an iPhone 16 Pro (3.1 million), and 4 more readings of a texture for each lit pixel.
+- 24 MB for the map and its depth. Balanced would hold 41.8 MB in an early game, 48.6 in a late one and 56.8 at most. Its budget fails at 39.
+- In the worst frames Full, which also has more detailed units, draws 422,000 triangles in an early game and 1,303,000 to 1,678,000 in late ones. Balanced fails at 475,000 and at 1,006,250 to 1,488,750. All five late scenes would fail by triangles, and early, three late scenes and `stress` by draw calls.
+
+Software rendering, milliseconds per frame, mean of two runs. On a phone pixels cost far less and passes and memory more, so this ranks the parts and does not predict anything:
+
+| View | Balanced | Full, at rest | Full, shadows drawn anew |
+|---|---|---|---|
+| Early city, zoom 1.6 | 246 | 250 (+2%) | 301 (+23%) |
+| Woods, zoom 1.6 | 197 | 223 (+13%) | 259 (+31%) |
+| Late city, zoom 1.3 | 408 | 426 (+4%) | 490 (+20%) |
+| Late, zoom 0.7 | 318 | 332 (+4%) | 411 (+29%) |
+
+They are drawn anew every other frame while a unit moves, and whenever the view has moved by more than the margin of 9% or something is built. So the cost comes just when the map has to be smooth.
+
+What could fit, not built or measured: a map of 1024 x 1024 with 16 bits of depth, about 6 MB, only when zoomed in, with buildings, trees and mountains but not the ground and units. That needs a budget of its own, and first the times of Full on the phone.
 
 ## What still looks weak, worst first
 

@@ -39,6 +39,7 @@ import kotlin.system.exitProcess
  *      work 3 2                      (the unit there finishes what it builds; then the time of the frames)
  *      again out.png                 (the same view a moment later: shows what moves)
  *      time 0 -1 1.0                 (prints what drawing this view costs: median over some batches of frames)
+ *      time 0 -1 1.0 shadows         (the same while the shadow map is drawn anew for every frame)
  *      film out.gif 6 600 200 500 300 460 0 -1 3.0
  *                                    (seconds, the part of the window to keep as x y width height, width of the GIF, column, row, zoom; needs ffmpeg and "ambient". One more number: out to that zoom and back meanwhile.
  *                                    `pan`: the map moves on to the right at an even speed. `orbit`: the camera goes around the tile, as when a city is founded or taken)
@@ -287,7 +288,7 @@ object MapCamera {
                 }
                 "time" -> {
                     goTo(words[1].toInt(), words[2].toInt(), words[3].toFloat())
-                    println("TIME ${UncivGame.Current.settings.map3dQuality} zoom ${words[3]}: ${measure()} ms, ${stats()}, ${details()}")
+                    println("TIME ${UncivGame.Current.settings.map3dQuality} zoom ${words.drop(3).joinToString(" ")}: ${measure("shadows" in words)} ms, ${stats()}, ${details()}")
                 }
             }
         }
@@ -478,11 +479,17 @@ object MapCamera {
         if (isBare) onGlThread { for (actor in world().stage.actors) if (actor !== world().mapHolder) hide(actor); Gdx.graphics.requestRendering() }
     }
 
-    private fun measure(): Float {
+    private fun measure(areShadowsDrawn: Boolean = false): Float {
+        val view = view()
+        val redraw = view.javaClass.getMethod("redrawShadows")
+        fun next() {
+            if (areShadowsDrawn) redraw.invoke(view)
+            Gdx.graphics.requestRendering()
+        }
         val times = ArrayList<Float>()
         for (batch in 0 until 7) {
-            val start = onGlThread { Gdx.gl.glFinish(); Gdx.graphics.requestRendering(); System.nanoTime() }
-            for (i in 0 until 8) onGlThread { Gdx.gl.glFinish(); Gdx.graphics.requestRendering() }
+            val start = onGlThread { Gdx.gl.glFinish(); next(); System.nanoTime() }
+            for (i in 0 until 8) onGlThread { Gdx.gl.glFinish(); next() }
             times.add((onGlThread { Gdx.gl.glFinish(); System.nanoTime() } - start) / 8e6f)
         }
         return times.sorted()[times.size / 2]
