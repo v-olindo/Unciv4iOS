@@ -16,7 +16,9 @@ class NoveltyGuard(private val read: () -> String, private val write: (String) -
         /** A screen without a depth buffer that asks for 120 frames a second */
         Screen,
         /** The functions behind [GpuHints] */
-        GpuHints
+        GpuHints,
+        /** The GPU's own clock, only used to measure: see [GpuHints.hasTimer][com.unciv.utils.GpuHints.hasTimer] */
+        Timer
     }
 
     private val off = LinkedHashSet<Novelty>()

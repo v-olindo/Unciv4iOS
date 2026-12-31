@@ -48,6 +48,15 @@ class BenchmarkTest {
     }
 
     @Test
+    fun `how fast it is as in a game decides, not what processor and GPU take together`() {
+        val measurements = measured(Map3DQuality.Economy, 20f) + measured(Map3DQuality.Balanced, 30f) + measured(Map3DQuality.Full, 40f)
+        for (it in measurements) repeat(50) { _ -> it.free.intervals.add(if (it.quality == Map3DQuality.Full) 25f else 8.4f) }
+        val results = BenchmarkResults(measurements, emptyMap(), emptyList())
+        assertEquals(Map3DQuality.Balanced, results.recommended)
+        assertTrue(results.report(), "as in a game: 119 fps" in results.report())
+    }
+
+    @Test
     fun `economy is recommended when nothing keeps up`() {
         val results = BenchmarkResults(BenchmarkResults.ORDER.flatMap { measured(it, 50f) }, emptyMap(), emptyList())
         assertNull(results.fastEnough)

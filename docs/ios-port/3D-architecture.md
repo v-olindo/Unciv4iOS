@@ -802,7 +802,7 @@ Last resort: the flat map. In the sim about 500 ms, little less than Economy; it
 
 This one recommends a quality. The one with a real late game, turns and screens, which is also run before every release: [Benchmark.md](Benchmark.md).
 
-Options > Display > "Run benchmark", about a minute and a half. [Results in the sim](screenshots/3d-world/benchmark-results.jpg).
+Options > Display > "Run benchmark", about three minutes. Since the first figures from a phone it also measures as in a game and says what each part costs, see [Device-pass-1-performance.md](Device-pass-1-performance.md#what-the-benchmark-tells-now). [Results in the sim](screenshots/3d-world/benchmark-results.jpg).
 
 - The world is built in code (`BenchmarkWorld`), the same every time. It needs no network and no save.
 - A real `WorldScreen` is drawn, user interface included, in Economy, Balanced and Full: close, default, zoomed out, panning, a fight, a wonder close-up. Each view is first drawn until all is built, then measured for 3 seconds (at least 40 frames, at most 6 seconds).

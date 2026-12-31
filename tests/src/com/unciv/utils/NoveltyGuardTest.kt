@@ -69,7 +69,7 @@ class NoveltyGuardTest {
         launch().apply { isOff(Novelty.Screen); beginTry(Novelty.Screen) }
         val guard = launch()
         assertEquals(Novelty.Screen, guard.lastFailure)
-        assertEquals(Novelty.entries.toSet(), guard.allOff().toSet())
+        assertEquals(setOf(Novelty.Screen, Novelty.GpuHints), guard.allOff().toSet())
         // Nothing is left to try, so nothing is noted
         val before = note
         guard.beginTry(Novelty.Screen)

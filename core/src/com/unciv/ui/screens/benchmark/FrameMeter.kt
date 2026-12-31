@@ -2,6 +2,7 @@ package com.unciv.ui.screens.benchmark
 
 import com.badlogic.gdx.Gdx
 import com.unciv.UncivGame
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.DrawStages
 import com.unciv.utils.Log
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -13,7 +14,8 @@ import kotlin.math.roundToInt
  *  into the folder of the [benchmark][BenchmarkProbe.folder] whenever the game goes to the background or the display is switched off.
  *
  *  Frames are only drawn when something moves. Time in which none was wanted is no slow frame: [REST_MILLIS].
- *  Costs two looks at the clock per frame and makes no garbage, but for the text twice a second and a wait for the GPU every two seconds.
+ *  Costs two looks at the clock per frame and makes no garbage, but for the text twice a second. Where the GPU has a clock ([GpuClock]) it is asked for each frame,
+ *  elsewhere everything waits for it every 240 frames.
  */
 class FrameMeter {
     private val recent = FloatArray(240)
@@ -34,6 +36,12 @@ class FrameMeter {
     private var gpuMillis = 0f
     private var gpuWorst = 0f
     private var gpuLooks = 0
+    private val gpu = IntArray(BUCKETS)
+    private val waits = IntArray(BUCKETS)
+    private var windowWait = 0f
+    /** Only made once there is something to be watched, on the render thread */
+    private var clock: GpuClock? = null
+    private var isClockTold = false
 
     private class Hitch(val at: Float, val millis: Float, val processor: Float, val collections: Int, val doing: String)
     private val hitches = ArrayList<Hitch>()
@@ -58,6 +66,7 @@ class FrameMeter {
             recent[recentCount++ % recent.size] = interval
             intervals[bucketOf(interval)]++
             processor[bucketOf(lastProcessor)]++
+            waits[bucketOf(windowWait)]++
             count++
             movingNanos += now - lastStart
             if (interval > worst) worst = interval
@@ -81,6 +90,20 @@ class FrameMeter {
         lastDoing = doing
     }
 
+    /** What the GPU itself says it has worked on a frame */
+    fun noteGpuClock(millis: Float) {
+        if (!isClockTold) {
+            isClockTold = true
+            gpuMillis = 0f
+            gpuLooks = 0
+            gpuWorst = 0f
+        }
+        gpuMillis += millis
+        gpuLooks++
+        gpu[bucketOf(millis)]++
+        if (millis > gpuWorst) gpuWorst = millis
+    }
+
     /** @param waited In milliseconds from [end] until the GPU was done */
     fun noteGpu(now: Long, waited: Float) {
         lastEnd = now
@@ -93,7 +116,7 @@ class FrameMeter {
 
     /** The value that at least this [share] of all are not above */
     private fun percentile(buckets: IntArray, share: Float): Float {
-        val wanted = count * share
+        val wanted = buckets.sum() * share
         var seen = 0
         for (i in buckets.indices) {
             seen += buckets[i]
@@ -112,7 +135,7 @@ class FrameMeter {
         for (i in 0 until shown) sum += sorted[i]
         val slow = sorted[((shown * 0.99f).toInt()).coerceAtMost(shown - 1)]
         if (isResting) return "at rest: ${com.unciv.utils.FramePacing.RESTING} fps\nCPU ${tenths(lastProcessor)} ms"
-        val gpu = if (gpuLooks == 0) "" else "  GPU +${tenths(gpuMillis / gpuLooks)}"
+        val gpu = if (gpuLooks == 0) "" else "  GPU ${if (isClockTold) "" else "+"}${tenths(gpuMillis / gpuLooks)}"
         return "${(1000 * shown / sum).roundToInt()} fps  1% low ${(1000 / slow).roundToInt()}  worst ${tenths(sorted[shown - 1])} ms\nCPU ${tenths(lastProcessor)} ms$gpu"
     }
 
@@ -122,10 +145,11 @@ class FrameMeter {
         for ((name, value) in facts) appendLine("$name: $value")
         appendLine("frames: $count in ${tenths(movingNanos / 1e9f)} s, ${if (movingNanos == 0L) 0 else (count * 1e9 / movingNanos).roundToInt()} a second on average")
         appendLine("not counted: $restCount at half the rate, while only waves and the like moved")
-        for ((name, buckets) in listOf("from frame to frame" to intervals, "processor" to processor))
+        for ((name, buckets) in listOf("from frame to frame" to intervals, "processor" to processor, "of it waiting for the screen" to waits) + (if (isClockTold) listOf("GPU, by its own clock" to gpu) else emptyList()))
             appendLine("$name: " + listOf(0.5f, 0.9f, 0.95f, 0.99f, 0.999f).joinToString { "p${tenths(it * 100)} ${percentile(buckets, it)}" })
         appendLine("worst: ${tenths(worst)}")
-        appendLine("waiting for the GPU after the processor was done: ${if (gpuLooks == 0) "not measured" else "${tenths(gpuMillis / gpuLooks)} on average, at most ${tenths(gpuWorst)}, asked $gpuLooks times"}")
+        if (isClockTold) appendLine("GPU: ${tenths(gpuMillis / gpuLooks)} on average, at most ${tenths(gpuWorst)}, $gpuLooks frames")
+        else appendLine("waiting for the GPU after the processor was done: ${if (gpuLooks == 0) "not measured" else "${tenths(gpuMillis / gpuLooks)} on average, at most ${tenths(gpuWorst)}, asked $gpuLooks times"}")
         appendLine("longer than $HITCH_MILLIS: $hitchCount" + if (hitchCount > hitches.size) ", the first ${hitches.size}:" else "")
         for (hitch in hitches) appendLine("  at ${tenths(hitch.at)} s: ${tenths(hitch.millis)}, processor ${tenths(hitch.processor)}" +
             (if (hitch.collections > 0) ", collected garbage" else "") + (if (hitch.doing.isEmpty()) "" else ", ${hitch.doing}"))
@@ -150,13 +174,14 @@ class FrameMeter {
         fun switch(isOn: Boolean) {
             if (isOn == (current != null)) return
             if (!isOn) save()
+            if (!isOn) current?.clock?.dispose()
             current = if (isOn) FrameMeter() else null
         }
 
         /** Draws a frame, and watches if somebody wants to know */
         inline fun watch(render: () -> Unit) {
             val meter = current ?: return render()
-            meter.begin(System.nanoTime(), UncivGame.Current.getGcCount())
+            meter.start()
             render()
             meter.finish()
         }
@@ -189,9 +214,18 @@ class FrameMeter {
 
     private val file = "frames-${SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())}.txt"
 
+    @PublishedApi internal fun start() {
+        begin(System.nanoTime(), UncivGame.Current.getGcCount())
+        DrawStages.windowWaitNanos = 0L
+        val clock = clock ?: GpuClock(::noteGpuClock).also { clock = it }
+        clock.begin()
+    }
+
     @PublishedApi internal fun finish() {
+        clock?.end()
+        windowWait = DrawStages.windowWaitNanos / 1e6f
         end(System.nanoTime())
-        if (count == 0 || count % GPU_EVERY != 0) return
+        if (isClockTold || count == 0 || count % GPU_EVERY != 0) return
         val start = System.nanoTime()
         Gdx.gl.glFinish()
         val now = System.nanoTime()
