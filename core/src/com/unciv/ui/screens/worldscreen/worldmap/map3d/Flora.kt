@@ -225,8 +225,8 @@ internal class Flora(private val site: Site, private val props: PropBuilder, pri
         val STONE = Paint(0.49f, 0.475f, 0.45f)
         private val SHINGLE = Paint(0.55f, 0.525f, 0.475f)
         private val SCREE = Paint(0.47f, 0.435f, 0.39f)
-        private val MEADOW = Paint(0.47f, 0.60f, 0.27f, 0.5f)
-        private val HAY = Paint(0.79f, 0.74f, 0.44f, 0.5f)
+        private val MEADOW = Paint(0.45f, 0.575f, 0.26f, 0.5f)
+        private val HAY = Paint(0.75f, 0.70f, 0.42f, 0.5f)
         private val FLOWERS = listOf(Paint(0.95f, 0.93f, 0.86f), Paint(0.94f, 0.80f, 0.24f), Paint(0.80f, 0.26f, 0.22f), Paint(0.60f, 0.48f, 0.82f))
     }
 }

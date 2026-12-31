@@ -951,6 +951,7 @@ internal class Map3DScene private constructor(
         // The sheets with trees on them look at the camera, whichever way it looks, and lean back
         val direction = camera.gdxCamera.direction
         turnSheets(props, direction.x, direction.z)
+        props.set("u_meadow", smoothStep(MEADOWS_FROM_POINTS, MEADOWS_WHOLE_POINTS, camera.pointsPerUnit))
         // The camera goes around a city now and then. Only then the sides of things that face away from the player are needed.
         val isTurned = abs(camera.gdxCamera.direction.x) > 0.001f
         if (isFarAway) {
@@ -1710,6 +1711,9 @@ internal class Map3DScene private constructor(
          *  Compared there, windows begin to show at 13 points and nobody misses them; at 17 they do. It is also so near that less land is in view than where
          *  the details begin to cost more than anything else in the game. */
         private const val DETAILED_FROM_POINTS = 42f
+        /** The same for tufts of grass: from where on they begin to grow, and are as large as they get. That is at zooms of 1.4 and 2.1. */
+        private const val MEADOWS_FROM_POINTS = 23f
+        private const val MEADOWS_WHOLE_POINTS = 35f
         private const val DETAILED_FROM_POINTS_FULL = 37f
         /** What all of the detailed buildings in view may have. The chunk of a large city in a late game has up to 121,000. */
         private const val DETAILED_TRIANGLES = 250_000

@@ -790,6 +790,7 @@ uniform float u_time;
 uniform sampler2D u_tiles;
 uniform vec2 u_tilesSize;
 uniform vec3 u_tilesOrigin;
+uniform float u_meadow;      // 1 near, 0 from high above
 varying vec3 v_color;
 varying vec2 v_fog;
 varying vec2 v_grain;
@@ -819,7 +820,10 @@ void main() {
         v_grain = place.xy;
         v_is = vec3(0.0, place.z * 1.5, 1.0);
         // The last two have flowers and fruit in one of four colours instead of snow, see PropBuilder
-        if (mod(floor(a_normal.z * 255.0 + 0.5), 32.0) > 29.5) {
+        float picture = mod(floor(a_normal.z * 255.0 + 0.5), 32.0);
+        // Single tufts of grass and flowers would be specks from high above: they grow while the player comes nearer
+        if (picture > 27.5 && picture < 30.5) at = mix(a_position, at, u_meadow);
+        if (picture > 29.5) {
             v_is.xy = vec2(1.0, 0.0);
             v_fruit = place.z < 0.17 ? vec3(0.95, 0.93, 0.88) : place.z < 0.5 ? vec3(0.92, 0.72, 0.20) : place.z < 0.84 ? vec3(0.80, 0.22, 0.14) : vec3(0.27, 0.14, 0.31);
         }
