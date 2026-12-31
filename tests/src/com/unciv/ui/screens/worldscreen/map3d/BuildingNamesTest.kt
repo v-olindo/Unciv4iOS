@@ -37,7 +37,7 @@ class BuildingNamesTest {
     private val places: Map<String, BuildingPlace> get() = built.places
 
     /** From the south and above, 300 units for one of the world */
-    private val projection: Projection = { x, y, z, out -> out.set(x * 300, y * 210 - z * 210, -y - z) }
+    private val projection = Projection { x, y, z, out -> out.set(x * 300, y * 210 - z * 210, -y - z) }
     private fun at(x: Float, y: Float) = BuildingNames.at(x, y, places, built.everything, 300f, projection)
     private fun boundsOf(name: String) = places.getValue(name).boundsIn(projection, Rectangle())
 
@@ -131,7 +131,7 @@ class BuildingNamesTest {
     fun `no house is as high as the Eiffel Tower`() {
         for (tech in game.ruleset.technologies.keys) if (!owner.tech.isResearched(tech)) owner.tech.addTechnology(tech, false)
         /** Seen from the side: up is up */
-        val sideways: Projection = { x, y, z, out -> out.set(x, y, z) }
+        val sideways = Projection { x, y, z, out -> out.set(x, y, z) }
         fun build(at: com.unciv.logic.map.HexCoord, wonder: String): CityProbe.Built {
             val city = game.addCity(owner, game.tileMap[at], initialPopulation = 26)
             city.cityConstructions.addBuilding(wonder)

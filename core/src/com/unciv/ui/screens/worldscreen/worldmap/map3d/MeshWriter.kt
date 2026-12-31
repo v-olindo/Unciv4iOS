@@ -76,14 +76,17 @@ internal class MeshWriter(private val floatsPerVertex: Int) {
 
     fun triangle(a: Int, b: Int, c: Int) {
         nearTriangle(a, b, c)
-        farTriangle(a, b, c)
+        if (hasFarView) farTriangle(a, b, c)
     }
 
     /** Only to be seen from nearby */
     fun nearTriangle(a: Int, b: Int, c: Int) {
-        index(a)
-        index(b)
-        index(c)
+        if (indexCount + 3 > indices.size) growIndices(indexCount + 3)
+        val target = indices
+        target[indexCount] = a.toShort()
+        target[indexCount + 1] = b.toShort()
+        target[indexCount + 2] = c.toShort()
+        indexCount += 3
     }
 
     /** Which vertices to use from afar, if that is another selection */
@@ -123,7 +126,7 @@ internal class MeshWriter(private val floatsPerVertex: Int) {
 
     fun toMesh(vararg attributes: VertexAttribute): Mesh? {
         if (indexCount == 0) return null
-        val mesh = Mesh(true, vertexCount, indexCount + farIndexCount, *attributes)
+        val mesh = MapMesh(vertexCount, indexCount + farIndexCount, *attributes)
         mesh.setVertices(vertices, 0, floatCount)
         if (farIndexCount > 0) {
             if (indexCount + farIndexCount > indices.size) growIndices(indexCount + farIndexCount)
@@ -200,7 +203,11 @@ internal class MeshWriter(private val floatsPerVertex: Int) {
         fun packBytes(r: Float, g: Float, b: Float, a: Float): Float =
             NumberUtils.intToFloatColor((byte(a) shl 24) or (byte(b) shl 16) or (byte(g) shl 8) or byte(r))
 
-        private fun byte(value: Float) = (value * 255 + 0.5f).toInt().coerceIn(0, 255)
+        private fun byte(value: Float): Int {
+            // Eight times for each vertex of what is made anew in every frame, so no coerceIn, which is a call and checks its limits
+            val byte = (value * 255 + 0.5f).toInt()
+            return if (byte < 0) 0 else if (byte > 255) 255 else byte
+        }
 
         fun position() = VertexAttribute(Usage.Position, 3, "a_position")
         fun bytes(name: String) = VertexAttribute(Usage.Generic, 4, GL20.GL_UNSIGNED_BYTE, true, name)

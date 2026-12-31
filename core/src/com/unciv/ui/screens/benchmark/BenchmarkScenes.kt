@@ -132,6 +132,8 @@ internal class BenchmarkScenes(private val run: BenchmarkRun, private val game: 
             count(result, world, "middle", home, 1f)
             count(result, world, "near", home, 2f)
             fly(result, "pan", world, -6 to 6) { 1f }
+            // Nobody touches it: only what moves by itself. What a game does most of the time.
+            fly(result, "rest", world, 0 to 0) { 1f }
         }
         run.end(result)
     }
@@ -363,7 +365,7 @@ internal class BenchmarkScenes(private val run: BenchmarkRun, private val game: 
             // Those of the screen's size are left out, as they are no property of the game. They are in the facts.
             result.atMost(Metric.TextureMegabytes, BenchmarkRun.megabytes(it.textureBytes - it.screenBufferBytes), place)
             result.facts["screenBufferMB"] = BenchmarkRun.megabytes(it.screenBufferBytes).toString()
-            result.facts["at $place"] = "${run.counts.drawCalls} calls, ${run.counts.triangles} triangles; " + it.stats.describe()
+            result.facts["at $place"] = "${run.counts.drawCalls} calls, ${run.counts.triangles} triangles, ${run.counts.glCalls} GL calls; " + it.stats.describe()
         }
         game.settings.map3dAmbientFps = fps
     }

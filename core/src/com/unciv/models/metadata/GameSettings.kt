@@ -109,8 +109,11 @@ class GameSettings {
     /** New games get more civilizations and city-states for their map size */
     var crowdedWorld = false
 
+    /** A small display of frames per second, see [com.unciv.ui.screens.benchmark.FrameMeter] */
+    var showFrameRate = false
+
     var map3d = true
-    /** Frame rate for waves and swaying trees on the 3D map while nothing else is happening - 0 to disable */
+    /** Whether waves, trees and animals on the 3D map move while nothing else is happening: 0 for no. They do so at the rate of the display; older settings have a rate here. */
     var map3dAmbientFps = 10
 
     /** [continuousRendering], unless the device is saving power */
@@ -134,6 +137,8 @@ class GameSettings {
     var checkForDueUnitsCycles = GUI.isTouchPlatform
     var smallUnitButton = true
     var autoUnitCycle = true
+    /** Touch devices: a slim card for what is selected instead of the framed panel */
+    var compactSelectionPanel = true
     /** Cycle units by distance instead of queue */
     var alternateUnitCycleOrder = false
     var singleTapMove = false

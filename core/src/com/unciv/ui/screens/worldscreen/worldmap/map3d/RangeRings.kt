@@ -64,7 +64,7 @@ internal class RangeRings(private val grid: HexGrid3D, private val field: Terrai
             val seen = BooleanArray(grid.size * 6)
             for (tile in 0 until grid.size) if (isInside[tile]) for (k in 0 until 6)
                 if (!seen[tile * 6 + k] && isRim(isInside, tile, k)) trace(isInside, seen, tile, k, writer)
-            meshes[kind.ordinal] = writer.toMesh(MeshWriter.position(), MeshWriter.floats(4, "a_line"))
+            meshes[kind.ordinal] = writer.toMesh(*attributes())
         }
     }
 
@@ -181,6 +181,7 @@ internal class RangeRings(private val grid: HexGrid3D, private val field: Terrai
     }
 
     companion object {
+        fun attributes() = arrayOf(MeshWriter.position(), MeshWriter.floats(4, "a_line"))
         private const val FLOATS_PER_VERTEX = 7
         private const val SMOOTHING = 4
         private const val PARTS = 5

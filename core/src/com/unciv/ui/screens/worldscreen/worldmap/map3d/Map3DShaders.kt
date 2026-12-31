@@ -66,6 +66,7 @@ class Map3DShaders(val isEconomical: Boolean, val hasShadowMap: Boolean) : Dispo
     override fun dispose() {
         for (shader in compiled) shader.dispose()
         compiled.clear()
+        MapMesh.shadersChanged()
     }
 
     /** They can use everything in [SCENE], and in fragment shaders [LIGHT] and [VIGNETTE] */
@@ -1210,6 +1211,11 @@ void main() {
     float low = min(middle, min(min(a, b), min(c, d)));
     float high = max(middle, max(max(a, b), max(c, d)));
     float contrast = high - low;
+    // No edge, so nothing would come of the rest. The texture has no mipmaps, or it could not be read after a branch.
+    if (contrast <= 0.04) {
+        gl_FragColor = vec4(here, 1.0);
+        return;
+    }
     // Across the slope of brightness, that is, along the edge
     vec2 along = vec2(c + d - a - b, a + c - b - d);
     float size = max(abs(along.x), abs(along.y));

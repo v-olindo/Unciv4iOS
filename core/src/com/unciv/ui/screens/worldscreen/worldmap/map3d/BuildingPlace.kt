@@ -10,7 +10,7 @@ import kotlin.math.min
 import kotlin.math.sin
 
 /** From world coordinates to those of a view. z of the result: the smaller, the nearer. */
-typealias Projection = (x: Float, y: Float, z: Float, out: Vector3) -> Unit
+fun interface Projection { operator fun invoke(x: Float, y: Float, z: Float, out: Vector3) }
 
 /** Where a building that has a model of its own stands in the world. [x] and [z] are those of its middle, [roof] and [ground] the height of both. */
 class BuildingPlace internal constructor(val x: Float, val roof: Float, val z: Float, val ground: Float, private val parts: List<Part>) {

@@ -62,6 +62,8 @@ class UnitPresenter(private val unitTable: UnitTable, private val worldScreen: W
             worldScreen.shouldUpdate = true
             return
         }
+        // The compact card reads the unit for itself
+        if (unitTable.isCompact) return
 
         // set texts - this is valid even when it's the same unit, because movement points and health change
         // single selected unit
