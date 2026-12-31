@@ -90,6 +90,7 @@ To list them again: `git diff 311f658 -- android/assets/jsons/translations/templ
 - `Takes some minutes for each quality of the 3D map. Your game is saved first. Do not turn the device or leave the game meanwhile.`
 - `With the current quality`
 - `With all three qualities`
+- `Endurance: [amount] minutes of a late game`
 - `The benchmark could not be started.`
 - `Save file`
 - `Saved.`

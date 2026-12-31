@@ -2134,7 +2134,7 @@ internal class Map3DView(
 
         // What moves by itself does so at the rate of the display, too: ten pictures a second look broken beside a map that glides
         if (isNew || isAnimating || isEnding || isAmbient) Gdx.graphics.requestRendering()
-        FramePacing.isAtRest = isAmbient && !(isNew || isAnimating || isEnding || isCameraMoving) && BenchmarkRun.current == null && !FramePacing.isMeasuring
+        FramePacing.isAtRest = isAmbient && !(isNew || isAnimating || isEnding || isCameraMoving) && BenchmarkRun.current?.isNatural != false && !FramePacing.isMeasuring
         if (DebugUtils.SHOW_FPS) logStats(start)
         FrameMeter.current?.let { if (scene.stats.buildNanos > 4_000_000L) it.doing += " built ${scene.stats.buildNanos / 1_000_000} ms" }
         report.addFrame(isBusy = isAnimating || isCameraMoving, isBuilding = isUnfinished, System.nanoTime() - start, settings.map3dQuality, scene.stats)

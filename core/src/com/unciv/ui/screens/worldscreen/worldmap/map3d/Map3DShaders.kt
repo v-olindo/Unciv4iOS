@@ -229,10 +229,13 @@ vec3 lit(vec3 albedo, vec3 normal, float sunlit, float ao, float gloss, vec3 toE
     vec3 light = vec3(3.02, 2.48, 1.74) * sun + (sky + vec3(0.24, 0.22, 0.20) * fill) * ao;
     vec3 color = albedo * albedo * light;
 #ifndef ECONOMY
-    float shine = max(dot(normal, normalize(SUN + toEye)), 0.0);
-    color += vec3(1.0, 0.92, 0.78) * sun * gloss * pow(shine, 10.0 + 110.0 * gloss) * 2.4;
-    // Never a negative base: pow would return nonsense where a surface faces the viewer exactly
-    color += sky * ao * gloss * pow(1.0 - clamp(dot(normal, toEye), 0.0, 1.0), 4.0) * 0.5;
+    // Most things are matt
+    if (gloss > 0.0) {
+        float shine = max(dot(normal, normalize(SUN + toEye)), 0.0);
+        color += vec3(1.0, 0.92, 0.78) * sun * gloss * pow(shine, 10.0 + 110.0 * gloss) * 2.4;
+        // Never a negative base: pow would return nonsense where a surface faces the viewer exactly
+        color += sky * ao * gloss * pow(1.0 - clamp(dot(normal, toEye), 0.0, 1.0), 4.0) * 0.5;
+    }
 #endif
     return color;
 }
@@ -443,6 +446,19 @@ void main() {
 #endif
 
     vec3 ground = vec3(v_world.x, max(v_world.y, 0.0), v_world.z);
+#ifdef HAS_WATER
+    float depth = max(-v_world.w, 0.0);
+#ifdef HAS_LAND
+    float river = smoothstep(0.40, 0.36, v_shape.z + (fine.a - 0.5) * 0.10 + (broad.a - 0.5) * 0.08);
+#else
+    const float river = 0.0; // Rivers end at the shore
+#endif
+    float wet = max(smoothstep(0.0, 0.012, depth), river);
+#endif
+
+    // What follows costs hundreds of steps for each pixel of the screen, and most pixels need few of them. So whatever is only somewhere, like snow, sand or a
+    // river's bank, is asked for first. Each condition leaves out what would come to exactly nothing: weights that are 0 in the mesh, and heights beyond the
+    // reach of the noise that frays the edges. Leaving them out changes no pixel. No texture with mipmaps may be read in there, see above.
 #ifndef HAS_LAND
     vec3 land = v_color.rgb;
     vec3 landLight = vec3(0.0);
@@ -465,6 +481,16 @@ void main() {
     // Drier and lusher patches in the grass
     land = mix(land, land * vec3(1.12, 1.03, 0.86), material.x * smoothstep(0.45, 0.85, broad.r) * 0.6);
 #else
+    float snow = 0.0;
+    float wetSand = 0.0;
+#ifdef HAS_WATER
+    // Nothing is left of the land where the water is deep enough. But near by, how the land leans decides where on the water a shadow ends.
+#ifdef SHADOW_MAP
+    if (wet < 1.0 || u_near > 0.0) {
+#else
+    if (wet < 1.0) {
+#endif
+#endif
     material /= max(0.001, dot(material, vec4(1.0)));
     // The mesh only knows a broad, soft change from one kind of land to the next. Broken up here: grass runs out in tongues and patches along which
     // it is thick or thin, over dry grass, over sand, and snow lies in the hollows.
@@ -472,18 +498,27 @@ void main() {
     float growing = material.x + material.y;
     float dry = material.y / max(growing, 0.001);
     vec2 share_ = clamp(vec2(dry / 0.222, (dry - 0.222) / 0.778), 0.0, 1.0); // from grassland to plains, from there to desert
-    vec2 broken = smoothstep(vec2(tongue - 0.22), vec2(tongue + 0.22), share_);
-    vec3 soft = mix(mix(GRASSLAND, PLAINS, share_.x), DESERT, share_.y);
-    land *= mix(vec3(1.0), mix(mix(GRASSLAND, PLAINS, broken.x), DESERT, broken.y) / soft, growing);
+    vec2 broken = vec2(0.0);
+    if (material.y > 0.0) {
+        broken = smoothstep(vec2(tongue - 0.22), vec2(tongue + 0.22), share_);
+        vec3 soft = mix(mix(GRASSLAND, PLAINS, share_.x), DESERT, share_.y);
+        land *= mix(vec3(1.0), mix(mix(GRASSLAND, PLAINS, broken.x), DESERT, broken.y) / soft, growing);
+    }
     dry = broken.x * 0.222 + broken.y * 0.778;
-    float snowy = smoothstep(tongue - 0.20, tongue + 0.20, material.w);
-    land *= mix(TUNDRA, SNOW, snowy) / mix(TUNDRA, SNOW, material.w);
-    float rest = (1.0 - snowy) / max(0.001, 1.0 - material.w);
+    float snowy = 0.0;
+    float rest = 1.0;
+    if (material.w > 0.0) {
+        snowy = smoothstep(tongue - 0.20, tongue + 0.20, material.w);
+        land *= mix(TUNDRA, SNOW, snowy) / mix(TUNDRA, SNOW, material.w);
+        rest = (1.0 - snowy) / max(0.001, 1.0 - material.w);
+    }
     material = vec4(growing * (1.0 - dry) * rest, growing * dry * rest, material.z * rest, snowy);
-    // Bare rock ends in an edge, with grass in its cracks
-    float rocky = material.z * smoothstep(tongue - 0.28, tongue + 0.16, material.z + 0.10);
-    material.xy *= 1.0 + (material.z - rocky) / max(growing * rest, 0.05);
-    material.z = rocky;
+    if (material.z > 0.0) {
+        // Bare rock ends in an edge, with grass in its cracks
+        float rocky = material.z * smoothstep(tongue - 0.28, tongue + 0.16, material.z + 0.10);
+        material.xy *= 1.0 + (material.z - rocky) / max(growing * rest, 0.05);
+        material.z = rocky;
+    }
     // Drier, lusher and mossy patches, several tiles across and smaller
     // Real meadows are far less green than one thinks
     vec3 green = mix(vec3(dot(land, vec3(0.32, 0.58, 0.10))), land, 0.72);
@@ -491,42 +526,49 @@ void main() {
     green *= 0.70 + 0.46 * height.r + 0.16 * (broad.a - 0.5);
 #ifdef HAS_RELIEF
     // Grass shows its pale side where a gust runs through it
-    green *= 1.0 + gust(v_world.xz + (broad.ra - 0.5) * 1.2) * (height.r - 0.25) * 0.34 * u_near * g_inView;
+    if (u_near * g_inView > 0.0) green *= 1.0 + gust(v_world.xz + (broad.ra - 0.5) * 1.2) * (height.r - 0.25) * 0.34 * u_near * g_inView;
 #endif
     vec3 earth = vec3(0.44, 0.36, 0.26) * (0.58 + 0.66 * height.g);
     // Earth shows where the grass is thin, in woods and where the slope is too steep for it. It lies lower, so grass covers its edges.
     float bare = smoothstep(0.50, 0.95, broad.g * 0.45 + broad.a * 0.55) * 0.42 + mask * 0.48 * smoothstep(0.42, 0.36, v_color.g) + smoothstep(0.84, 0.60, normal.y) * 0.62 + broken.x * 0.10;
     green = mix(green, earth, smoothstep(0.35, 0.65, bare + (height.g - height.r) * 0.55));
     vec3 dune = land * (0.72 + 0.42 * height.b);
-    // Where a slope is neither steep nor level, its pattern is that of the cliffs: the one from above is drawn out there
-    float broken_ = mix(height.a, cliff, smoothstep(0.97, 0.86, normal.y));
-    vec3 stone = mix(vec3(0.50, 0.485, 0.46), land, 0.10 + 0.45 * material.z) * (0.26 + 1.12 * broken_);
+    vec3 stone = vec3(0.0);
+    if (material.z > 0.0) {
+        // Where a slope is neither steep nor level, its pattern is that of the cliffs: the one from above is drawn out there
+        float broken_ = mix(height.a, cliff, smoothstep(0.97, 0.86, normal.y));
+        stone = mix(vec3(0.50, 0.485, 0.46), land, 0.10 + 0.45 * material.z) * (0.26 + 1.12 * broken_);
+    }
     // Snow: drifts with blue hollows, hard ripples made by the wind, and stones that stick out
+    vec3 white = vec3(0.0);
+    if (material.w > 0.0) {
     float drift_ = height.b * 0.55 + broad.a * 0.75 - 0.30;
-    vec3 white = land * mix(vec3(0.80, 0.88, 1.02), vec3(1.10, 1.09, 1.07), smoothstep(0.10, 0.75, drift_));
+    white = land * mix(vec3(0.80, 0.88, 1.02), vec3(1.10, 1.09, 1.07), smoothstep(0.10, 0.75, drift_));
     white = mix(white, vec3(0.44, 0.42, 0.41) * (0.5 + 0.8 * height.a), smoothstep(0.66, 0.80, height.a * 0.45 + broad.b * 0.30 + broad.r * 0.35) * 0.75 * step(0.05, v_world.w));
     // Ice on the sea: floes with dark blue cracks between them
     float ice = material.w * smoothstep(0.17, 0.12, v_world.w) * step(0.55, v_color.b - v_color.r * 0.35);
     white = mix(white, vec3(0.30, 0.52, 0.66), ice * smoothstep(0.34, 0.16, height.a) * 0.85);
+    }
 #ifdef IS_LEVEL
     const float isWall = 0.0;
     land = green * material.x + dune * material.y + stone * material.z + white * material.w;
 #else
     // Cliffs: blocks in layers, bent and broken
-    vec3 wall = mix(mix(vec3(0.58, 0.545, 0.49), vec3(0.545, 0.55, 0.56), smoothstep(0.35, 0.65, broad.a)), land * 1.12, 0.10 + 0.50 * material.z) * (0.20 + 1.22 * cliff);
+    vec3 below = land;
     land = green * material.x + dune * material.y + stone * material.z + white * material.w;
-    float isWall = smoothstep(0.42, 0.58, steep + (cliff - 0.5) * 0.9 * smoothstep(0.0, 0.25, steep)) * (1.0 - material.w * 0.6);
-    land = mix(land, wall, isWall);
+    float isWall = 0.0;
+    if (steep > 0.0) {
+        vec3 wall = mix(mix(vec3(0.58, 0.545, 0.49), vec3(0.545, 0.55, 0.56), smoothstep(0.35, 0.65, broad.a)), below * 1.12, 0.10 + 0.50 * material.z) * (0.20 + 1.22 * cliff);
+        isWall = smoothstep(0.42, 0.58, steep + (cliff - 0.5) * 0.9 * smoothstep(0.0, 0.25, steep)) * (1.0 - material.w * 0.6);
+        land = mix(land, wall, isWall);
+    }
 #endif
     vec4 share = vec4(material.x * (1.0 - bare * 0.5), material.x * bare * 0.5, material.y + material.w * 1.3, 0.0);
     // The pattern seen from above would be drawn out into stripes down a wall
     normal += vec3(dot(leanX, share), 0.0, dot(leanZ, share)) * 2.6 * u_near * (1.0 - isWall);
     normal = normalize(normal);
 #endif
-#ifdef IS_LEVEL
-    const float snow = 0.0;
-    const float wetSand = 0.0;
-#else
+#ifndef IS_LEVEL
     // Snow settles on high ground, less on cliffs
     // and lies lower towards the poles. On the way down it breaks up into tongues between the rocks.
     float cold = smoothstep(0.40, 0.90, abs(v_world.z - u_latitude.x) * u_latitude.y);
@@ -537,15 +579,23 @@ void main() {
     land = mix(land, vec3(0.92, 0.94, 0.98), snow);
 #else
     ragged += (cliff - 0.5) * 0.56;
-    float snow = smoothstep(snowLine, snowLine + 0.16, v_world.w + ragged - smoothstep(0.66, 0.30, normal.y) * 0.46);
-    // It lies over the same faces as the rock, and is blue where they look away from the sun
-    land = mix(land, mix(vec3(0.62, 0.73, 0.90), vec3(0.95, 0.96, 0.98), smoothstep(0.12, 0.62, cliff * 0.75 + height.b * 0.25)), snow);
+    // The lowest line less the most that it is ragged
+    if (v_world.w > 0.80 - 0.64) {
+        snow = smoothstep(snowLine, snowLine + 0.16, v_world.w + ragged - smoothstep(0.66, 0.30, normal.y) * 0.46);
+        // It lies over the same faces as the rock, and is blue where they look away from the sun
+        land = mix(land, mix(vec3(0.62, 0.73, 0.90), vec3(0.95, 0.96, 0.98), smoothstep(0.12, 0.62, cliff * 0.75 + height.b * 0.25)), snow);
+    }
 #endif
+#ifdef ECONOMY
+    float wetSand = 0.0;
+#endif
+    // A shore, as far up as sand and waves reach
+    if (v_shape.z >= 0.99 && v_world.w < 0.101) {
     // Beach, but not around marsh pools or river banks
     float beach = smoothstep(0.075, 0.015, v_world.w + (fine.a - 0.5) * 0.05) * step(0.99, v_shape.z);
     land = mix(land, vec3(0.82, 0.75, 0.58) * (0.9 + 0.2 * fine.g), beach * (1.0 - material.w) * 0.85);
     // Where the last wave has been
-    float wetSand = smoothstep(0.024, 0.008, v_world.w + (fine.a - 0.5) * 0.02) * step(0.99, v_shape.z) * (1.0 - material.w);
+    wetSand = smoothstep(0.024, 0.008, v_world.w + (fine.a - 0.5) * 0.02) * step(0.99, v_shape.z) * (1.0 - material.w);
 #if defined(HAS_WATER) && !defined(ECONOMY)
     // Each wave runs up the beach, leaves it wet and draws back
     float reachOfWave = 0.004 + 0.034 * (0.5 + 0.5 * sin(u_time * 0.8 + broad.a * 7.0 + broad.r * 5.0)) * g_inView;
@@ -559,22 +609,30 @@ void main() {
     land = mix(land, vec3(0.52, 0.72, 0.70), swash * 0.55);
     land = mix(land, vec3(0.97, 0.99, 0.98), lace * 0.85 * g_inView);
 #endif
+    }
+    if (v_shape.z < 0.90) {
     // Banks of a river: lush grass, then earth and gravel with ragged edges, dark where it is wet
     float reach = v_shape.z + (fine.a - 0.5) * 0.10 + (broad.a - 0.5) * 0.08;
     land = mix(land, land * vec3(0.74, 0.84, 0.62), smoothstep(0.80, 0.48, reach) * 0.7);
     land = mix(land, mix(vec3(0.44, 0.36, 0.25), vec3(0.64, 0.58, 0.46), smoothstep(0.35, 0.65, fine.b)), smoothstep(0.54, 0.46, reach) * 0.9);
     land *= 1.0 - 0.45 * smoothstep(0.45, 0.38, reach);
+    }
+#endif
+#if defined(HAS_WATER) && !defined(ECONOMY)
+    }
+#endif
+#if defined(ECONOMY) && defined(IS_LEVEL)
+    const float snow = 0.0;
+    const float wetSand = 0.0;
 #endif
     float sunlit = groundSunlitAt(ground, normal);
-    vec3 landLight = lit(land, normal, min(sunlit, v_color.a), openSkyAt(ground), max(snow, material.w) * 0.16 + wetSand * 0.35, u_toEye);
+    vec3 landLight = vec3(0.0);
+#if defined(HAS_WATER) && !defined(ECONOMY)
+    if (wet < 1.0)
+#endif
+    landLight = lit(land, normal, min(sunlit, v_color.a), openSkyAt(ground), max(snow, material.w) * 0.16 + wetSand * 0.35, u_toEye);
 #endif
 
-    // Water
-#ifdef HAS_WATER
-    float depth = max(-v_world.w, 0.0);
-    float river = smoothstep(0.40, 0.36, v_shape.z + (fine.a - 0.5) * 0.10 + (broad.a - 0.5) * 0.08);
-    float wet = max(smoothstep(0.0, 0.012, depth), river);
-#endif
     vec3 color = landLight;
 #ifdef HAS_WATER
     vec3 still = vec3(0.0);
@@ -629,13 +687,13 @@ void main() {
         float shore = smoothstep(0.13, 0.0, depth) * smoothstep(-0.2, 1.0, roll) + smoothstep(0.030, 0.0, depth);
         float foam = smoothstep(0.55, 1.05, shore * 0.95 + waveA.b * 0.62) * (1.0 - flows);
         // Here and there a river breaks over stones along its edge
-        foam += flows * smoothstep(0.62, 0.95, waveA.b * 0.7 + smoothstep(0.10, 0.02, depth) * 0.45) * 0.35;
+        if (flows > 0.0) foam += flows * smoothstep(0.62, 0.95, waveA.b * 0.7 + smoothstep(0.10, 0.02, depth) * 0.45) * 0.35;
         foam += smoothstep(0.90, 1.08, v_color.a * 0.45 + waveA.b * waveB.b * 0.95) * smoothstep(0.08, 0.2, depth) * 0.42 * mix(0.35, 1.0, u_near);
         color = mix(landLight, mix(sea, vec3(0.86, 0.90, 0.92) * (0.7 + 1.3 * sunlit), clamp(foam * max(flows, step(0.99, v_shape.z)), 0.0, 0.9)), wet);
 #endif
         // Nothing moves in the dusk: still water, dark over the depths
-        still = mix(vec3(0.31, 0.37, 0.38), vec3(0.15, 0.20, 0.26), smoothstep(0.02, 0.22, depth));
-        still = mix(still, vec3(0.095, 0.135, 0.20), deep) * (0.94 + 0.12 * broad.a);
+        if (fog.g < 0.70) still = mix(vec3(0.31, 0.37, 0.38), vec3(0.15, 0.20, 0.26), smoothstep(0.02, 0.22, depth));
+        if (fog.g < 0.70) still = mix(still, vec3(0.095, 0.135, 0.20), deep) * (0.94 + 0.12 * broad.a);
     }
 #endif
 
