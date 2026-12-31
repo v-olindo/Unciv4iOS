@@ -390,7 +390,7 @@ class Gaits(part: NodePart, clips: Array<Animation>,
         val length = people[0].reach
         val hipY = people[0].y
         val stride = step.stride
-        if (lifts == 0f) return glide(step, going, crouch)
+        if (lifts == 0f) return glide(step, going)
         val longestStep = length * mix(1.12f, 1.0f, running)
         val duty = min(mix(0.60f, 0.42f, running), longestStep / max(stride, 0.01f)).coerceAtLeast(0.26f)
         val onGround = duty * stride * going
@@ -419,22 +419,22 @@ class Gaits(part: NodePart, clips: Array<Animation>,
     /** Clips lower the hips a little on the march, which is done here in another way */
     private val carriedHeight by lazy(LazyThreadSafetyMode.NONE) { if (hips < 0) 0f else skeleton.carriedShift(hips, 1) }
 
-    /** Skis stay flat on the snow. One leg pushes off and the other slides ahead. */
-    private fun glide(step: Step, going: Float, crouch: Float) {
-        val length = people[0].reach
-        val sunk = length * (crouch + 0.03f * (1 - MathUtils.cos(2 * MathUtils.PI2 * step.phase)) * going)
+    /**
+     *  Skis stay flat on the snow. One leg pushes off and the other slides ahead.
+     *  As the shins stay upright, both reach equally far down only while the thighs are turned by as much, one forward and one back.
+     */
+    private fun glide(step: Step, going: Float) {
+        val slope = MathUtils.atanDeg(step.grade)
+        val turn = 13f * MathUtils.cos(MathUtils.PI2 * step.phase) * going
         for (i in 0..1) {
-            val ahead = 0.30f * length * MathUtils.cos(MathUtils.PI2 * (step.phase + 0.5f * i)) * going
             val leg = people[i]
+            val thigh = if (i == 0) -turn else turn
             skeleton.straighten(leg.upper)
             skeleton.straighten(leg.lower)
-            val forward = 26f * sunk / length * 4f
-            val turn = -MathUtils.asinDeg((ahead / leg.thigh).coerceIn(-0.9f, 0.9f)) - forward
-            skeleton.turn(leg.upper, turn)
-            // The shin leans as far as the boot allows, the ski follows the ground
-            skeleton.turn(leg.lower, -turn - MathUtils.atanDeg(step.grade))
+            skeleton.turn(leg.upper, thigh)
+            skeleton.turn(leg.lower, -thigh - slope)
         }
-        skeleton.shift(hips, 0f, -sunk - carriedHeight, -0.02f)
+        skeleton.shift(hips, 0f, -people[0].thigh * (1 - MathUtils.cosDeg(turn)) - carriedHeight, 0f)
     }
 
     /** What they do once they have arrived: catch their breath, wipe their brow */

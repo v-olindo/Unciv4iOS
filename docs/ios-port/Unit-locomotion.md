@@ -107,7 +107,7 @@ During the 0.14 and 0.3 s of blending both are worked out. Nothing is drawn for 
 ## Known gaps
 
 - Nothing of this has run on an iPhone. Frame times above are those of a software renderer; only draw calls, triangles and allocations carry over.
-- Seen in films of the game: the units listed there. Drawn from the side with `GaitSheetMaker`: Warrior, Musketman, Infantry, Horseman, Camel Archer, War Elephant, War Chariot, Cannon, Catapult, Artillery, Machine Gun, Anti-Aircraft Gun. All others use one of these ways and were only checked by the tests, not looked at one by one. Skiers, the robot and the helicopter were not looked at.
+- Seen in films of the game: the units listed there. Drawn from the side with `GaitSheetMaker`: Warrior, Musketman, Infantry, Horseman, Camel Archer, War Elephant, War Chariot, Cannon, Catapult, Artillery, Machine Gun, Anti-Aircraft Gun, Trebuchet, Battering Ram, Legion, Archer, Norwegian Ski Infantry, Great Scientist, Giant Death Robot, Helicopter Gunship. All others use one of these ways and were only checked by the tests, not looked at one by one.
 - The crews of catapult, ballista, trebuchet, battering ram and hwach'a have arms that are one piece with the trunk. Downhill they cannot stretch them, so they hold back less than gun crews do.
 - An anti-aircraft gun has neither wheels nor a trailer in its model. It is pushed just clear of the ground.
 - Feet have no joint of their own, they tilt with the shin. Where the ground bends within one step (the foot of a cliff) a foot can be a little off it.

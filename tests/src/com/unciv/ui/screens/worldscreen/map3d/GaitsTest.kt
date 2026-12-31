@@ -110,6 +110,19 @@ class GaitsTest {
     }
 
     @Test
+    fun skisStayOnTheSnow() {
+        val walker = Walker("Norwegian Ski Infantry")
+        for (i in 0..STEPS) {
+            walker.pose(Bearing.Skier, 4.5f, 0f, i / STEPS.toFloat())
+            for (shin in listOf("shinR", "shinL")) for (toe in floatArrayOf(-0.2f, 0.2f)) {
+                val bone = walker.gaits.skeleton.find(shin)
+                val at = walker.gaits.skeleton.placeOf(bone, 0f, 0f, walker.gaits.skeleton.z(bone) + toe, walker.bones, Vector3())
+                assertEquals("$shin at $i", 0f, at.y, 0.012f)
+            }
+        }
+    }
+
+    @Test
     fun wheelsTurnByTheWayTheyRoll() {
         for ((name, bearing, axle) in listOf(Triple("Cannon", Bearing.Crew, "axleF"), Triple("Catapult", Bearing.Crew, "axleB"), Triple("War Chariot", Bearing.Chariot, "axle"), Triple("Tank", Bearing.Tracked, "axle2"))) {
             val walker = Walker(name)
