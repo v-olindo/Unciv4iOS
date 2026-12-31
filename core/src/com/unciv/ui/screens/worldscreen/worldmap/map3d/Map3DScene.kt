@@ -187,7 +187,7 @@ internal class Map3DScene private constructor(
     private val detail = own(GeneratedTextures.createDetail())
     /** Made by tools/terrain3d. Not needed in Economy quality. */
     private var groundTextures: List<Texture> = emptyList()
-    private fun loadGround() = listOf(MapPreloader.GROUND, MapPreloader.WATER).map { name ->
+    private fun loadGround() = listOf(MapPreloader.GROUND, MapPreloader.WATER, MapPreloader.FOLIAGE).map { name ->
         own(MapPreloader.texture(name)).apply {
             setFilter(Texture.TextureFilter.MipMapLinearLinear, Texture.TextureFilter.Linear)
             setWrap(Texture.TextureWrap.Repeat, Texture.TextureWrap.Repeat)
@@ -858,17 +858,27 @@ internal class Map3DScene private constructor(
         gl.glDisable(GL20.GL_BLEND)
         val props = begin(shaders.prop, camera, time)
         setTileUniforms(props)
-        props.set("u_detail", 2)
+        // The ground has been drawn, so its place is free
+        if (!shaders.isEconomical) {
+            groundTextures[2].bind(7)
+            gl.glActiveTexture(GL20.GL_TEXTURE0)
+        }
+        props.set("u_foliage", 7)
+        // The camera goes around a city now and then. Only then the sides of things that face away from the player are needed.
+        val isTurned = abs(camera.gdxCamera.direction.x) > 0.001f
         if (isFarAway) {
             stats.part = Part.Plants
             renderFar(FarMeshes.Layer.Props, props)
         } else forEachVisible(props) { chunk ->
             val scenery = chunk.scenery ?: return@forEachVisible
             stats.part = Part.Plants
-            scenery.props.forEachPart { part -> render(part.mesh, props, part.first(areDetailsLost || chunk.isSmall), part.count(areDetailsLost || chunk.isSmall)) }
+            scenery.props.forEachPart { part ->
+                val isSimple = areDetailsLost || chunk.isSmall && !isTurned
+                render(part.mesh, props, part.first(isSimple), part.count(isSimple, isTurned))
+            }
             stats.part = Part.Details
             if (!areDetailsLost && !chunk.isBare && scenery.isUndergrowthGone) chunk.lacks()
-            if (!areDetailsLost && !chunk.isBare) scenery.details.forEachPart { part -> render(part.mesh, props, 0, part.count(false)) }
+            if (!areDetailsLost && !chunk.isBare) scenery.details.forEachPart { part -> render(part.mesh, props, 0, part.count(false, isTurned)) }
         }
 
         stats.part = Part.Animals

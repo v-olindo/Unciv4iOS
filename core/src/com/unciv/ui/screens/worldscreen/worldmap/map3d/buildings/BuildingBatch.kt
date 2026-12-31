@@ -26,9 +26,17 @@ import kotlin.math.sin
 /** Colours of one particular building. The order is that of the slots in tools/buildings3d/mesh.py. */
 /** @param royal For the roofs of palaces */
 internal class Tints(wall: Paint, roof: Paint, nation1: Paint, nation2: Paint, royal: Paint = roof) {
-    val paints = arrayOf(Paint(1f, 1f, 1f), wall, roof, nation1, nation2, royal)
+    val paints = arrayOf(Paint(1f, 1f, 1f), wall, roof, dyed(nation1), dyed(nation2), royal)
 
     companion object {
+        /** Cloth and roof tiles in the open are never as pure as a colour on a screen. Bright ones lose more; what is grey already stays as it is, also when this is done twice, nearly. */
+        private fun dyed(paint: Paint): Paint {
+            val strongest = maxOf(paint.r, paint.g, paint.b)
+            val purity = strongest - minOf(paint.r, paint.g, paint.b)
+            if (purity < 0.45f) return paint
+            val grey = paint.r * 0.30f + paint.g * 0.59f + paint.b * 0.11f
+            return paint.towards(Paint(grey * 0.7f + 0.10f, grey * 0.7f + 0.095f, grey * 0.7f + 0.085f), 0.55f * (purity - 0.45f))
+        }
         val PLAIN = Paint(1f, 1f, 1f).let { Tints(it, it, it, it) }
     }
 }

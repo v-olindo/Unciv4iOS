@@ -6,6 +6,7 @@ import com.badlogic.gdx.graphics.VertexAttribute
 import com.badlogic.gdx.graphics.VertexAttributes.Usage
 import com.badlogic.gdx.utils.NumberUtils
 import com.unciv.utils.Log
+import kotlin.math.abs
 import kotlin.math.max
 
 /** Growable vertex and index arrays that turn into a [Mesh]: once, or again and again */
@@ -63,7 +64,9 @@ internal class MeshWriter(private val floatsPerVertex: Int) {
         ArrayPool.give(vertices)
         ArrayPool.give(indices)
         ArrayPool.give(farIndices)
+        ArrayPool.give(rearIndices)
         vertices = NO_FLOATS
+        rearIndices = NO_SHORTS
         indices = NO_SHORTS
         farIndices = NO_SHORTS
         clear()
@@ -107,6 +110,51 @@ internal class MeshWriter(private val floatsPerVertex: Int) {
         farIndices[farIndexCount++] = c.toShort()
     }
 
+    /** Triangles that face away from the player, wherever on the screen they are. Only needed when the camera goes around something. */
+    private var rearIndices = NO_SHORTS
+    var rearIndexCount = 0
+        private set
+
+    /**
+     *  A triangle of something closed, whose inside is at ([x], [y], [z]). If the player can never see it, it is kept apart, and is not there from afar.
+     *  @param isNear,isFar In which of the views it is
+     */
+    fun outerTriangle(a: Int, b: Int, c: Int, x: Float, y: Float, z: Float, isNear: Boolean = true, isFar: Boolean = true) {
+        val v = vertices
+        val p = a * floatsPerVertex
+        val q = b * floatsPerVertex
+        val r = c * floatsPerVertex
+        val ux = v[q] - v[p]; val uy = v[q + 1] - v[p + 1]; val uz = v[q + 2] - v[p + 2]
+        val wx = v[r] - v[p]; val wy = v[r + 1] - v[p + 1]; val wz = v[r + 2] - v[p + 2]
+        var nx = uy * wz - uz * wy
+        var ny = uz * wx - ux * wz
+        var nz = ux * wy - uy * wx
+        if (nx * (v[p] - x) + ny * (v[p + 1] - y) + nz * (v[p + 2] - z) < 0f) {
+            nx = -nx
+            ny = -ny
+            nz = -nz
+        }
+        // The camera looks north and down, at 34 to 64 degrees in the middle of the view and up to 16 more or less at its edges, and 32 to either side
+        val side = abs(nx)
+        val isSeen = 0.50f * side + 0.31f * ny + 0.81f * nz > 0f || 0.31f * ny + 0.95f * nz > 0f ||
+            0.11f * side + 0.98f * ny + 0.18f * nz > 0f || 0.37f * side + 0.71f * ny + 0.60f * nz > 0f
+        if (isSeen) {
+            if (isNear) nearTriangle(a, b, c)
+            if (isFar) farTriangle(a, b, c)
+            return
+        }
+        if (!isNear) return
+        if (rearIndexCount + 3 > rearIndices.size) {
+            val larger = ArrayPool.shorts(max(1024, rearIndices.size * 2))
+            System.arraycopy(rearIndices, 0, larger, 0, rearIndexCount)
+            ArrayPool.give(rearIndices)
+            rearIndices = larger
+        }
+        rearIndices[rearIndexCount++] = a.toShort()
+        rearIndices[rearIndexCount++] = b.toShort()
+        rearIndices[rearIndexCount++] = c.toShort()
+    }
+
     /** Changes the colour of vertices that begin with a position, by a factor for each */
     fun recolor(colorAt: Int, fromVertex: Int = 0, toVertex: Int = vertexCount, change: Recoloring) {
         for (first in fromVertex * floatsPerVertex until toVertex * floatsPerVertex step floatsPerVertex) {
@@ -123,13 +171,13 @@ internal class MeshWriter(private val floatsPerVertex: Int) {
 
     fun toMesh(vararg attributes: VertexAttribute): Mesh? {
         if (indexCount == 0) return null
-        val mesh = Mesh(true, vertexCount, indexCount + farIndexCount, *attributes)
+        val total = indexCount + rearIndexCount + farIndexCount
+        val mesh = Mesh(true, vertexCount, total, *attributes)
         mesh.setVertices(vertices, 0, floatCount)
-        if (farIndexCount > 0) {
-            if (indexCount + farIndexCount > indices.size) growIndices(indexCount + farIndexCount)
-            farIndices.copyInto(indices, indexCount, 0, farIndexCount)
-        }
-        mesh.setIndices(indices, 0, indexCount + farIndexCount)
+        if (total > indices.size) growIndices(total)
+        rearIndices.copyInto(indices, indexCount, 0, rearIndexCount)
+        farIndices.copyInto(indices, indexCount + rearIndexCount, 0, farIndexCount)
+        mesh.setIndices(indices, 0, total)
         return mesh
     }
 
@@ -149,6 +197,7 @@ internal class MeshWriter(private val floatsPerVertex: Int) {
         ArrayPool.give(indices)
         indices = farIndices
         indexCount = farIndexCount
+        rearIndexCount = 0
         farIndices = NO_SHORTS
         farIndexCount = 0
     }
@@ -165,6 +214,7 @@ internal class MeshWriter(private val floatsPerVertex: Int) {
         floatCount = 0
         indexCount = 0
         farIndexCount = 0
+        rearIndexCount = 0
     }
 
     /**

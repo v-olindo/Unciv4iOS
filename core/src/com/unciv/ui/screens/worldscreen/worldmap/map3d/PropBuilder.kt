@@ -15,17 +15,28 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.random.Random
 
-/** Colour of a prop surface; [sway] is how much it bends in the wind. What [isLeafy] gets a ragged outline and a pattern of leaves. */
-internal class Paint(val r: Float, val g: Float, val b: Float, val sway: Float = 0f, val isLeafy: Boolean = false) {
+/** Colour of a prop surface; [sway] is how much it bends in the wind. What [isLeafy] gets a ragged outline.
+ *  @param grain Which of the patterns in Foliage.png it gets */
+internal class Paint(val r: Float, val g: Float, val b: Float, val sway: Float = 0f, isLeafy: Boolean = false, val grain: Int = if (isLeafy) LEAVES else PLAIN) {
     constructor(color: Color) : this(color.r, color.g, color.b)
-    fun shade(factor: Float) = Paint(r * factor, g * factor, b * factor, sway, isLeafy)
-    fun towards(other: Paint, amount: Float) = Paint(mix(r, other.r, amount), mix(g, other.g, amount), mix(b, other.b, amount), sway, isLeafy)
+    fun shade(factor: Float) = Paint(r * factor, g * factor, b * factor, sway, grain = grain)
+    fun towards(other: Paint, amount: Float) = Paint(mix(r, other.r, amount), mix(g, other.g, amount), mix(b, other.b, amount), sway, grain = grain)
+    fun with(grain: Int) = if (this.grain == grain) this else Paint(r, g, b, sway, grain = grain)
+
+    companion object {
+        /** Numbered as in the shader */
+        const val PLAIN = 0
+        const val LEAVES = 1
+        const val NEEDLES = 2
+        const val STONE = 3
+    }
 }
 
-/** Scenery as a mesh with two lists of triangles over the same vertices: all of them, and those that matter from afar */
-internal class PropMesh(val mesh: Mesh, private val nearCount: Int, private val farCount: Int) {
-    fun first(isFar: Boolean) = if (isFar && farCount > 0) nearCount else 0
-    fun count(isFar: Boolean) = if (isFar && farCount > 0) farCount else nearCount
+/** Scenery as a mesh with lists of triangles over the same vertices: those that can be seen, those on the side away from the player, and those that matter from afar */
+internal class PropMesh(val mesh: Mesh, private val nearCount: Int, private val farCount: Int, private val rearCount: Int = 0) {
+    fun first(isFar: Boolean) = if (isFar && farCount > 0) nearCount + rearCount else 0
+    /** @param isTurned The camera does not look north */
+    fun count(isFar: Boolean, isTurned: Boolean = false) = if (isFar && farCount > 0) farCount else if (isTurned) nearCount + rearCount else nearCount
 }
 
 /** Assembles low-poly scenery from simple solids into one mesh per chunk. Positions are in world space. */
@@ -79,7 +90,7 @@ internal class PropBuilder(val shadows: ShadowCasters = ShadowCasters(), private
 
     /** The end of it: nothing is left here afterwards */
     fun toMeshes(): List<PropMesh> = (full + writer).mapNotNull { part ->
-        val mesh = part.toMesh(*attributes())?.let { PropMesh(it, part.indexCount, part.farIndexCount) }
+        val mesh = part.toMesh(*attributes())?.let { PropMesh(it, part.indexCount, part.farIndexCount, part.rearIndexCount) }
         part.release()
         mesh
     }
@@ -108,7 +119,7 @@ internal class PropBuilder(val shadows: ShadowCasters = ShadowCasters(), private
         writer.put(y)
         writer.put(z)
         writer.put(MeshWriter.packBytes(nx * 0.5f + 0.5f, ny * 0.5f + 0.5f, nz * 0.5f + 0.5f, if (partingFrom.isNaN()) 0f else ((y - partingFrom) / MAX_PLANT_HEIGHT).coerceIn(1 / 255f, 1f)))
-        writer.put(MeshWriter.packBytes(mix(paint.r * light, 0.10f, charring), mix(paint.g * light, 0.09f, charring), mix(paint.b * light, 0.08f, charring), sway.coerceAtMost(1f) * 0.49f + (if (paint.isLeafy) 0.51f else 0f)))
+        writer.put(MeshWriter.packBytes(mix(paint.r * light, 0.10f, charring), mix(paint.g * light, 0.09f, charring), mix(paint.b * light, 0.08f, charring), (paint.grain * 64 + (sway.coerceIn(0f, 1f) * 63f).toInt()) / 255f))
         return writer.vertexCount - 1
     }
 
@@ -127,13 +138,8 @@ internal class PropBuilder(val shadows: ShadowCasters = ShadowCasters(), private
         for (i in 0 until sides) {
             val a = first + i * 2
             val b = first + (i + 1) % sides * 2
-            if (isNearOnly) {
-                writer.nearTriangle(a, a + 1, b)
-                if (topRadius > 0f) writer.nearTriangle(b, a + 1, b + 1)
-                continue
-            }
-            writer.triangle(a, a + 1, b)
-            if (topRadius > 0f) writer.triangle(b, a + 1, b + 1)
+            writer.outerTriangle(a, a + 1, b, x, y, z, isFar = !isNearOnly)
+            if (topRadius > 0f) writer.outerTriangle(b, a + 1, b + 1, x, y, z, isFar = !isNearOnly)
         }
         if (isCapped) {
             val top = vertex(x, y + height, z, 0f, 1f, 0f, paint, paint.sway)
@@ -157,9 +163,10 @@ internal class PropBuilder(val shadows: ShadowCasters = ShadowCasters(), private
         for (i in 0 until sides) {
             val a = first + i * 2
             val b = first + (i + 1) % sides * 2
-            writer.triangle(a, a + 1, b)
-            writer.triangle(b, a + 1, b + 1)
-            writer.triangle(a + 1, top, b + 1)
+            val middle = y + height * 0.4f
+            writer.outerTriangle(a, a + 1, b, x, middle, z)
+            writer.outerTriangle(b, a + 1, b + 1, x, middle, z)
+            writer.outerTriangle(a + 1, top, b + 1, x, middle, z)
         }
     }
 
@@ -406,26 +413,36 @@ internal class PropBuilder(val shadows: ShadowCasters = ShadowCasters(), private
     /** @param snow How much of it is white, from the top */
     fun conifer(x: Float, y: Float, z: Float, size: Float, paint: Paint, turn: Float, snow: Float = 0f) {
         cast(x, z, size * 0.24f, size * 0.75f)
-        val upper = if (snow > 0f) paint.towards(SNOW, snow) else paint.shade(1.08f)
-        val lower = if (snow > 0f) paint.towards(SNOW, snow * 0.55f) else paint
-        tier(x, y + size * 0.08f, z, size * 0.32f, size * 0.52f, 5, lower, turn)
-        tier(x, y + size * 0.36f, z, size * 0.24f, size * 0.46f, 5, upper, turn + 0.5f)
-        tier(x, y + size * 0.62f, z, size * 0.15f, size * 0.40f, 5, upper.shade(1.08f), turn + 1f)
+        val leaves = paint.with(Paint.NEEDLES)
+        val upper = if (snow > 0f) leaves.towards(SNOW, snow) else leaves.shade(1.12f)
+        val lower = if (snow > 0f) leaves.towards(SNOW, snow * 0.55f) else leaves
+        // Slender or broad, going by where it stands
+        val girth = 0.86f + 0.30f * (turn * 7.3f - (turn * 7.3f).toInt())
+        cone(x, y - 0.02f, z, size * 0.045f, size * 0.035f, size * 0.16f, 3, TRUNK, isCapped = false, isNearOnly = true)
+        tier(x, y + size * 0.09f, z, size * 0.34f * girth, size * 0.44f, lower.shade(0.92f), turn)
+        tier(x, y + size * 0.33f, z, size * 0.265f * girth, size * 0.40f, lower.shade(1.04f), turn + 0.55f)
+        tier(x, y + size * 0.56f, z, size * 0.185f * girth, size * 0.36f, upper, turn + 1.1f)
+        tier(x, y + size * 0.77f, z, size * 0.105f * girth, size * 0.32f, upper.shade(1.08f), turn + 1.7f)
     }
 
-    /** One skirt of branches: dark at the rim's underside, lighter towards the top */
-    private fun tier(x: Float, y: Float, z: Float, radius: Float, height: Float, sides: Int, paint: Paint, turn: Float) {
+    /** One skirt of branches, whose tips hang down and stick out: dark below and near the trunk */
+    private fun tier(x: Float, y: Float, z: Float, radius: Float, height: Float, paint: Paint, turn: Float) {
+        val sides = 10
         reserve(sides + 1)
         val first = writer.vertexCount
-        val dark = paint.shade(0.62f)
+        val tips = paint.shade(0.98f)
+        val gaps = paint.shade(0.46f)
         for (i in 0 until sides) {
             val angle = turn + 2 * PI.toFloat() * i / sides
             val nx = cos(angle)
             val nz = sin(angle)
-            vertex(x + nx * radius, y, z + nz * radius, nx * 0.86f, 0.5f, nz * 0.86f, dark, paint.sway * 0.4f)
+            val isTip = i % 2 == 0
+            val reach = if (isTip) radius * (1f + 0.16f * sin(turn * 5f + i * 2.3f)) else radius * 0.64f
+            vertex(x + nx * reach, y + (if (isTip) 0f else height * 0.17f), z + nz * reach, nx * 0.80f, 0.60f, nz * 0.80f, if (isTip) tips else gaps, paint.sway * 0.4f)
         }
-        val top = vertex(x, y + height, z, 0f, 1f, 0f, paint.shade(1.1f), paint.sway)
-        for (i in 0 until sides) writer.triangle(first + i, top, first + (i + 1) % sides)
+        val top = vertex(x, y + height, z, 0f, 1f, 0f, paint.shade(1.02f), paint.sway)
+        for (i in 0 until sides) writer.outerTriangle(first + i, top, first + (i + 1) % sides, x, y, z, isFar = false)
+        for (i in 0 until sides step 2) writer.outerTriangle(first + i, top, first + (i + 2) % sides, x, y, z, isNear = false)
     }
 
     /** @param trunk Height of the bare trunk as a fraction of the size */
@@ -434,11 +451,11 @@ internal class PropBuilder(val shadows: ShadowCasters = ShadowCasters(), private
         cone(x, y - 0.02f, z, size * 0.06f, size * 0.04f, size * (trunk + 0.14f), 3, TRUNK, isCapped = false, isNearOnly = true)
         // From slender to spreading
         val girth = 0.74f + random.nextFloat() * 0.56f
-        crown(x, y + size * trunk, z, size * 0.36f * girth, size * 0.70f / girth, 6, paint, turn, random, lean = 0.34f)
+        crown(x, y + size * trunk, z, size * 0.37f * girth, size * 0.72f / girth, 7, paint, turn, random, lean = 0.34f)
         // A second, smaller bulge makes each one different
         if (size < 0.27f) return
         val side = turn * 3f
-        crown(x + cos(side) * size * 0.24f, y + size * (trunk + 0.06f), z + sin(side) * size * 0.24f, size * 0.25f, size * 0.42f, 4, paint.shade(1.08f), turn, random)
+        crown(x + cos(side) * size * 0.24f, y + size * (trunk + 0.06f), z + sin(side) * size * 0.24f, size * 0.26f, size * 0.44f, 5, paint.shade(1.08f), turn, random)
     }
 
     /** Slender and tall */
@@ -538,61 +555,119 @@ internal class PropBuilder(val shadows: ShadowCasters = ShadowCasters(), private
         crown(x, y + size * 0.50f, z, size * 0.42f, size * 0.34f, 6, paint, turn, random)
     }
 
-    fun bush(x: Float, y: Float, z: Float, size: Float, paint: Paint, random: Random) =
-        crown(x, y - size * 0.3f, z, size, size * 1.5f, 4, paint, random.nextFloat() * 6f, random)
+    /** Fruit, a flower or a boll: small enough that only the side of the player matters. A little longer than wide, lit from the upper left. */
+    fun berry(x: Float, y: Float, z: Float, size: Float, paint: Paint) {
+        reserve(4)
+        val first = vertex(x - size, y + size * 0.3f, z, -0.7f, 0.6f, 0.3f, paint, light = 1.15f)
+        vertex(x, y + size * 1.5f, z - size * 0.4f, 0f, 0.95f, 0.2f, paint, light = 1.15f)
+        vertex(x + size, y + size * 0.3f, z, 0.7f, 0.2f, 0.6f, paint, light = 0.8f)
+        vertex(x, y - size * 1.2f, z + size * 0.5f, 0f, -0.2f, 0.95f, paint, light = 0.6f)
+        writer.triangle(first, first + 1, first + 2)
+        writer.triangle(first, first + 2, first + 3)
+    }
 
-    /** Leafy lump, uneven all around, lit from above */
-    private fun crown(x: Float, y: Float, z: Float, radius: Float, height: Float, sides: Int, paint: Paint, turn: Float, random: Random, lean: Float = 0f) {
-        reserve(sides * 3 + 1)
+    fun bush(x: Float, y: Float, z: Float, size: Float, paint: Paint, random: Random) =
+        crown(x, y - size * 0.3f, z, size, size * 1.5f, 5, paint, random.nextFloat() * 6f, random, rings = 2)
+
+    /** Leafy lump, uneven all around, darker below and in its hollows. Its normals are nearly those of a ball, which makes it look soft.
+     *  @param rings Of points between its foot and its top */
+    private fun crown(x: Float, y: Float, z: Float, radius: Float, height: Float, sides: Int, paint: Paint, turn: Float, random: Random, lean: Float = 0f, rings: Int = 3) {
+        reserve(sides * (rings + 1) + 1)
         val first = writer.vertexCount
         // The top is not above the middle
         val leanX = if (lean == 0f) 0f else (random.nextFloat() - 0.5f) * 2 * lean * radius
         val leanZ = if (lean == 0f) 0f else (random.nextFloat() - 0.5f) * 2 * lean * radius
-        val under = paint.shade(0.50f)
-        val middle = paint.shade(0.86f)
-        val upper = paint.shade(1.20f)
+        val each = rings + 1
         for (i in 0 until sides) {
-            val angle = turn + 2 * PI.toFloat() * i / sides
+            val angle = turn + 2 * PI.toFloat() * (i + 0.35f * (random.nextFloat() - 0.5f)) / sides
             val nx = cos(angle)
             val nz = sin(angle)
-            val bulge = radius * (0.76f + random.nextFloat() * 0.42f)
-            val sag = height * (random.nextFloat() - 0.5f) * 0.16f
-            vertex(x + nx * bulge * 0.62f, y, z + nz * bulge * 0.62f, nx * 0.8f, -0.6f, nz * 0.8f, under)
-            vertex(x + nx * bulge, y + height * 0.40f + sag, z + nz * bulge, nx * 0.97f, 0.22f, nz * 0.97f, middle, paint.sway * 0.5f)
-            vertex(x + leanX * 0.8f + nx * bulge * 0.66f, y + height * 0.82f + sag, z + leanZ * 0.8f + nz * bulge * 0.66f, nx * 0.6f, 0.8f, nz * 0.6f, upper, paint.sway * 0.9f)
-        }
-        val top = vertex(x + leanX, y + height, z + leanZ, 0f, 1f, 0f, paint.shade(1.32f), paint.sway)
-        for (i in 0 until sides) {
-            val a = first + i * 3
-            val b = first + (i + 1) % sides * 3
-            for (ring in 0..1) {
-                writer.nearTriangle(a + ring, a + ring + 1, b + ring)
-                writer.nearTriangle(b + ring, a + ring + 1, b + ring + 1)
+            val bulge = radius * (0.80f + random.nextFloat() * 0.36f)
+            for (ring in 0..rings) {
+                val up = if (rings == 3) CROWN_UP[ring] else CROWN_UP[ring * 3 / 2]
+                val wide = if (rings == 3) CROWN_WIDTH[ring] else CROWN_WIDTH[ring * 3 / 2]
+                // Boughs that come forward or stay behind
+                val bough = if (ring == 0) 0f else random.nextFloat() - 0.5f
+                val out = bulge * wide * (1 + 0.26f * bough)
+                val rise = 1.30f * up - 0.50f
+                val flat = sqrt(1f - (rise * rise).coerceAtMost(0.96f))
+                vertex(
+                    x + leanX * up + nx * out, y + height * (up + 0.10f * (random.nextFloat() - 0.5f) * (if (ring == 0) 0f else 1f)), z + leanZ * up + nz * out,
+                    nx * flat, rise, nz * flat, paint, paint.sway * up, light = (0.44f + 0.66f * smoothStep(0f, 0.85f, up)) * (1 + 0.34f * bough)
+                )
             }
-            writer.nearTriangle(a + 2, top, b + 2)
+        }
+        val top = vertex(x + leanX, y + height, z + leanZ, 0f, 1f, 0f, paint.shade(1.12f), paint.sway)
+        val middle = y + height * 0.45f
+        for (i in 0 until sides) {
+            val a = first + i * each
+            val b = first + (i + 1) % sides * each
+            for (ring in 0 until rings) {
+                writer.outerTriangle(a + ring, a + ring + 1, b + ring, x, middle, z, isFar = false)
+                writer.outerTriangle(b + ring, a + ring + 1, b + ring + 1, x, middle, z, isFar = false)
+            }
+            writer.outerTriangle(a + rings, top, b + rings, x, middle, z, isFar = false)
             // From afar, and that is from above, a leafy tent will do
-            writer.farTriangle(a + 1, top, b + 1)
+            writer.outerTriangle(a + 1, top, b + 1, x, y, z, isNear = false)
         }
     }
 
     fun palm(x: Float, y: Float, z: Float, size: Float, turn: Float) {
         cast(x + ShadowCasters.DIRECTION_X * size * 0.6f, z + ShadowCasters.DIRECTION_Z * size * 0.6f, size * 0.24f, size * 0.2f)
-        cone(x, y - 0.02f, z, size * 0.055f, size * 0.035f, size * 0.85f, 4, Paint(0.52f, 0.42f, 0.28f))
-        reserve(6 * 3)
-        // Drooping fronds
-        for (i in 0 until 6) {
-            val angle = turn + i * PI.toFloat() / 3
+        // The trunk bends a little to one side
+        val tipX = x + cos(turn * 3f) * size * 0.10f
+        val tipZ = z + sin(turn * 3f) * size * 0.06f
+        val top = y + size * 0.84f
+        trunk(x, y - 0.02f, z, size * 0.042f, tipX, top + size * 0.03f, tipZ, size * 0.026f)
+        val fronds = 9
+        reserve(fronds * 6)
+        for (i in 0 until fronds) {
+            val vary = sin(turn * 11f + i * 4.1f)
+            val angle = turn + (i + 0.22f * vary) * 2 * PI.toFloat() / fronds
             val dx = cos(angle)
             val dz = sin(angle)
-            val top = y + size * 0.84f
-            val reach = size * 0.46f
-            val half = size * 0.10f
-            val first = vertex(x, top + size * 0.05f, z, dx * 0.3f, 0.95f, dz * 0.3f, PALM, 0.5f)
-            vertex(x + dx * reach * 0.6f - dz * half, top + size * 0.04f, z + dz * reach * 0.6f + dx * half, dx * 0.4f, 0.9f, dz * 0.4f, PALM, 0.8f)
-            vertex(x + dx * reach * 0.6f + dz * half, top + size * 0.04f, z + dz * reach * 0.6f - dx * half, dx * 0.4f, 0.9f, dz * 0.4f, PALM, 0.8f)
-            vertex(x + dx * reach, top - size * 0.18f, z + dz * reach, dx * 0.7f, 0.7f, dz * 0.7f, PALM.shade(0.8f), 1f)
-            writer.triangle(first, first + 1, first + 2)
-            writer.triangle(first + 1, first + 3, first + 2)
+            // Every other one is old and hangs lower
+            val isOld = i % 2 == 1
+            val reach = size * (0.50f + 0.06f * vary)
+            val arch = size * (if (isOld) 0.02f else 0.13f)
+            val droop = size * (if (isOld) 0.30f else 0.12f)
+            val half = size * 0.058f
+            val leaf = if (isOld) PALM.shade(0.74f) else PALM.shade(1f + 0.14f * vary)
+            // A fold along the middle: one half of each frond is in the light, the other is not
+            val first = vertex(tipX, top + size * 0.02f, tipZ, dx * 0.3f, 0.95f, dz * 0.3f, leaf, 0.5f, light = 0.55f)
+            val midX = tipX + dx * reach * 0.52f
+            val midZ = tipZ + dz * reach * 0.52f
+            vertex(midX, top + arch, midZ, dx * 0.3f, 0.95f, dz * 0.3f, leaf, 0.8f, light = 1.24f)
+            vertex(midX - dz * half, top + arch - half * 0.8f, midZ + dx * half, dx * 0.2f - dz * 0.6f, 0.7f, dz * 0.2f + dx * 0.6f, leaf, 0.8f, light = 0.86f)
+            vertex(midX + dz * half, top + arch - half * 0.8f, midZ - dx * half, dx * 0.2f + dz * 0.6f, 0.7f, dz * 0.2f - dx * 0.6f, leaf, 0.8f, light = 0.86f)
+            vertex(tipX + dx * reach, top + arch - droop, tipZ + dz * reach, dx * 0.6f, 0.8f, dz * 0.6f, leaf, 1f, light = 0.96f)
+            writer.nearTriangle(first, first + 1, first + 2)
+            writer.nearTriangle(first, first + 3, first + 1)
+            writer.nearTriangle(first + 1, first + 4, first + 2)
+            writer.nearTriangle(first + 1, first + 3, first + 4)
+            if (isOld) continue
+            writer.farTriangle(first, first + 2, first + 4)
+            writer.farTriangle(first, first + 4, first + 3)
+        }
+    }
+
+    /** Three-sided and without ends, for trunks that only few pixels show */
+    private fun trunk(x0: Float, y0: Float, z0: Float, r0: Float, x1: Float, y1: Float, z1: Float, r1: Float) {
+        reserve(6)
+        val first = writer.vertexCount
+        for (i in 0 until 3) {
+            // One edge towards the player
+            val angle = (i * 2 + 0.75f) * PI.toFloat() / 1.5f / 2
+            val nx = cos(angle)
+            val nz = sin(angle)
+            vertex(x0 + nx * r0, y0, z0 + nz * r0, nx, 0.2f, nz, PALM_TRUNK, light = 0.70f)
+            vertex(x1 + nx * r1, y1, z1 + nz * r1, nx, 0.2f, nz, PALM_TRUNK)
+        }
+        for (i in 0 until 3) {
+            val a = first + i * 2
+            val b = first + (i + 1) % 3 * 2
+            writer.outerTriangle(a, a + 1, b, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)
+            writer.outerTriangle(b, a + 1, b + 1, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)
         }
     }
 
@@ -670,7 +745,30 @@ internal class PropBuilder(val shadows: ShadowCasters = ShadowCasters(), private
 
     fun boulder(x: Float, y: Float, z: Float, size: Float, paint: Paint, random: Random) {
         cast(x, z, size * 0.5f, size * 0.5f)
-        blob(x, y - size * 0.15f, z, size * 0.6f, size * 0.85f, 5, paint, random.nextFloat() * 6f, 0.6f)
+        // Broken, but worn: edges between its faces, no two sides alike
+        val sides = 6
+        val stone = paint.with(Paint.STONE)
+        reserve(sides * 2 + 1)
+        val first = writer.vertexCount
+        val turn = random.nextFloat() * 6f
+        val long = 0.75f + random.nextFloat() * 0.5f
+        for (i in 0 until sides) {
+            val angle = turn + 2 * PI.toFloat() * (i + 0.5f * random.nextFloat()) / sides
+            val nx = cos(angle)
+            val nz = sin(angle)
+            val reach = size * (0.50f + 0.24f * random.nextFloat())
+            val shoulder = reach * (0.55f + 0.30f * random.nextFloat())
+            vertex(x + nx * reach * long, y - size * 0.12f, z + nz * reach, nx * 0.95f, 0.1f, nz * 0.95f, stone, light = 0.55f)
+            vertex(x + nx * shoulder * long, y + size * (0.30f + 0.28f * random.nextFloat()), z + nz * shoulder, nx * 0.75f, 0.65f, nz * 0.75f, stone, light = 0.86f + 0.24f * random.nextFloat())
+        }
+        val top = vertex(x + size * 0.1f, y + size * (0.52f + 0.14f * random.nextFloat()), z, 0f, 1f, 0f, stone.shade(1.12f))
+        for (i in 0 until sides) {
+            val a = first + i * 2
+            val b = first + (i + 1) % sides * 2
+            writer.outerTriangle(a, a + 1, b, x, y, z)
+            writer.outerTriangle(b, a + 1, b + 1, x, y, z)
+            writer.outerTriangle(a + 1, top, b + 1, x, y, z)
+        }
     }
 
     private val outline = FloatArray(3 * 13)
@@ -702,6 +800,7 @@ internal class PropBuilder(val shadows: ShadowCasters = ShadowCasters(), private
     /** A broken piece of rock with flat faces and a slanting top. [veins] show on some of them. */
     fun rock(x: Float, y: Float, z: Float, size: Float, height: Float, paint: Paint, random: Random, veins: Paint? = null) {
         cast(x, z, size * 0.5f, height)
+        val stone = paint.with(Paint.STONE)
         val turn = random.nextFloat() * 6f
         val slantX = (random.nextFloat() - 0.5f) * 0.9f
         val slantZ = (random.nextFloat() - 0.5f) * 0.9f
@@ -719,9 +818,9 @@ internal class PropBuilder(val shadows: ShadowCasters = ShadowCasters(), private
         for (i in 0 until ROCK_SIDES) {
             val next = (i + 1) % ROCK_SIDES
             val isVein = veins != null && (i - vein + ROCK_SIDES) % ROCK_SIDES % 2 == 0
-            facet(i, next, ROCK_SIDES + next, ROCK_SIDES + i, x, y, z, if (isVein) veins!! else paint.shade(0.88f + random.nextFloat() * 0.2f))
+            facet(i, next, ROCK_SIDES + next, ROCK_SIDES + i, x, y, z, if (isVein) veins!! else stone.shade(0.88f + random.nextFloat() * 0.2f))
         }
-        val lid = paint.shade(1.10f)
+        val lid = stone.shade(1.10f)
         for (i in 1 until ROCK_SIDES - 1) facet(ROCK_SIDES, ROCK_SIDES + i, ROCK_SIDES + i + 1, ROCK_SIDES + i + 1, x, y, z, lid)
     }
 
@@ -837,7 +936,11 @@ internal class PropBuilder(val shadows: ShadowCasters = ShadowCasters(), private
         private val SKY = Paint(0.62f, 0.72f, 0.82f)
         private val SHEEN = arrayOf(Paint(0.42f, 0.30f, 0.56f), Paint(0.24f, 0.48f, 0.56f), Paint(0.56f, 0.50f, 0.26f), Paint(0.52f, 0.30f, 0.40f), Paint(0.26f, 0.38f, 0.60f))
         val TRUNK = Paint(0.36f, 0.26f, 0.17f)
-        val PALM = Paint(0.33f, 0.50f, 0.20f)
+        val PALM = Paint(0.33f, 0.47f, 0.18f, grain = Paint.NEEDLES)
+        private val PALM_TRUNK = Paint(0.50f, 0.41f, 0.29f)
+        /** Outline of a crown from its foot to its shoulder: height and width as parts of the whole */
+        private val CROWN_UP = floatArrayOf(0f, 0.30f, 0.62f, 0.87f)
+        private val CROWN_WIDTH = floatArrayOf(0.56f, 1f, 0.90f, 0.54f)
         private val SNOW = Paint(0.88f, 0.91f, 0.95f)
         /** Also in the shader */
         private const val MAX_PLANT_HEIGHT = 1.275f

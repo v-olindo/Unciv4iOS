@@ -458,11 +458,11 @@ class TerrainField(private val grid: HexGrid3D) {
             val offZ = pz - ridgeZ * along
             best = max(best, max(0f, 1 - sqrt(offX * offX + offZ * offZ) / 1.10f) * peak * (1 - 0.36f * along * along))
         }
-        val spur = 1 - abs(2 * fineNoise(x, z, 25) - 1)
+        val spur = (1 - abs(2 * fineNoise(x, z, 25) - 1)).let { it * (0.55f + 0.45f * it) }
         val gully = 1 - abs(2 * gullyNoise(x, z, 39) - 1)
         val slope = (best * (peak - best)).coerceIn(0f, 0.62f)
         // The other tiles' share in the blend would flatten it
-        return min(MAX_PEAK, 0.17f + weight.pow(0.35f) * (best * 1.10f + slope * (0.85f * (spur - 0.45f) + 0.46f * (gully - 0.5f))))
+        return min(MAX_PEAK, 0.17f + weight.pow(0.35f) * (best * (0.60f + 0.50f * best / peak) + slope * (1.15f * (spur - 0.40f) + 0.52f * (gully - 0.5f))))
     }
 
     private fun reliefHeight(tile: Int, x: Float, z: Float, dx: Float, dz: Float, weight: Float): Float {

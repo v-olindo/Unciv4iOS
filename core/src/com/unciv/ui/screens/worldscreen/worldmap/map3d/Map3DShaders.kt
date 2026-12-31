@@ -343,6 +343,12 @@ float gust(vec2 at) {
 """
 
         private const val TERRAIN_FRAGMENT = "#ifndef ECONOMY\n" + GUST + "#endif\n" + PAINT + """
+// Colours of level land, as in TerrainField
+const vec3 GRASSLAND = vec3(0.35, 0.47, 0.21);
+const vec3 PLAINS = vec3(0.585, 0.565, 0.315);
+const vec3 DESERT = vec3(0.81, 0.70, 0.515);
+const vec3 TUNDRA = vec3(0.45, 0.44, 0.29);
+const vec3 SNOW = vec3(0.76, 0.80, 0.86);
 uniform sampler2D u_detail;  // r: grass, g: sand ripples, b: rock cracks, a: soft clouds
 uniform sampler2D u_ground;  // height of r: grass, g: soil, b: sand, a: rock
 uniform sampler2D u_water;   // r, g: slope of waves, b: foam, a: light on the bottom
@@ -436,10 +442,24 @@ void main() {
     land = mix(land, land * vec3(1.12, 1.03, 0.86), material.x * smoothstep(0.45, 0.85, broad.r) * 0.6);
 #else
     material /= max(0.001, dot(material, vec4(1.0)));
+    // The mesh only knows a broad, soft change from one kind of land to the next. Broken up here: grass runs out in tongues and patches along which
+    // it is thick or thin, over dry grass, over sand, and snow lies in the hollows.
+    float tongue = clamp(0.5 + (broad.a - 0.5) * 0.60 + (broad.b - 0.6) * 0.40 + (fine.r - 0.5) * 0.55 + (height.r - 0.58) * 0.70, 0.24, 0.76);
+    float growing = material.x + material.y;
+    float dry = material.y / max(growing, 0.001);
+    vec2 share_ = clamp(vec2(dry / 0.222, (dry - 0.222) / 0.778), 0.0, 1.0); // from grassland to plains, from there to desert
+    vec2 broken = smoothstep(vec2(tongue - 0.22), vec2(tongue + 0.22), share_);
+    vec3 soft = mix(mix(GRASSLAND, PLAINS, share_.x), DESERT, share_.y);
+    land *= mix(vec3(1.0), mix(mix(GRASSLAND, PLAINS, broken.x), DESERT, broken.y) / soft, growing);
+    dry = broken.x * 0.222 + broken.y * 0.778;
+    float snowy = smoothstep(tongue - 0.20, tongue + 0.20, material.w);
+    land *= mix(TUNDRA, SNOW, snowy) / mix(TUNDRA, SNOW, material.w);
+    float rest = (1.0 - snowy) / max(0.001, 1.0 - material.w);
+    material = vec4(growing * (1.0 - dry) * rest, growing * dry * rest, material.z * rest, snowy);
     // Drier, lusher and mossy patches, several tiles across and smaller
     // Real meadows are far less green than one thinks
-    vec3 green = mix(vec3(dot(land, vec3(0.32, 0.58, 0.10))), land, 0.84);
-    green *= mix(vec3(0.84, 0.92, 0.80), vec3(1.08, 0.99, 0.84), smoothstep(0.20, 0.85, broad.r * 0.55 + broad.a * 0.45));
+    vec3 green = mix(vec3(dot(land, vec3(0.32, 0.58, 0.10))), land, 0.74);
+    green *= mix(vec3(0.80, 0.90, 0.80), vec3(1.12, 1.00, 0.82), smoothstep(0.20, 0.85, broad.r * 0.55 + broad.a * 0.45));
     green *= 0.70 + 0.46 * height.r + 0.16 * (broad.a - 0.5);
 #ifdef HAS_RELIEF
     // Grass shows its pale side where a gust runs through it
@@ -447,7 +467,7 @@ void main() {
 #endif
     vec3 earth = vec3(0.44, 0.36, 0.26) * (0.58 + 0.66 * height.g);
     // Earth shows where the grass is thin, in woods and where the slope is too steep for it. It lies lower, so grass covers its edges.
-    float bare = smoothstep(0.50, 0.95, broad.g * 0.45 + broad.a * 0.55) * 0.42 + mask * 0.48 * smoothstep(0.42, 0.36, v_color.g) + smoothstep(0.90, 0.74, normal.y) * 0.8;
+    float bare = smoothstep(0.50, 0.95, broad.g * 0.45 + broad.a * 0.55) * 0.42 + mask * 0.48 * smoothstep(0.42, 0.36, v_color.g) + smoothstep(0.84, 0.60, normal.y) * 0.62 + broken.x * 0.10;
     green = mix(green, earth, smoothstep(0.35, 0.65, bare + (height.g - height.r) * 0.55));
     vec3 dune = land * (0.72 + 0.42 * height.b);
     vec3 stone = mix(vec3(0.50, 0.47, 0.43), land, 0.45) * (0.42 + 0.95 * height.a);
@@ -460,7 +480,7 @@ void main() {
     white = mix(white, vec3(0.30, 0.52, 0.66), ice * smoothstep(0.34, 0.16, height.a) * 0.85);
     // Cliffs: blocks in layers, bent and broken
     float strata = sin(v_world.w * 31.0 + broad.a * 6.0 + cliff * 2.4) * 0.5 + sin(v_world.w * 77.0 + broad.r * 5.0) * 0.25;
-    vec3 wall = mix(vec3(0.58, 0.51, 0.43), land, 0.25) * (0.46 + 0.92 * cliff + 0.16 * strata);
+    vec3 wall = mix(vec3(0.62, 0.575, 0.52), land, 0.25) * (0.50 + 0.94 * cliff + 0.10 * strata);
     land = green * material.x + dune * material.y + stone * material.z + white * material.w;
     float isWall = smoothstep(0.35, 0.65, steep + (cliff - 0.5) * 0.5) * (1.0 - material.w * 0.6);
     land = mix(land, wall, isWall);
@@ -683,7 +703,7 @@ float parting() {
         private const val PROP_VERTEX = GUST + """
 attribute vec3 a_position;
 attribute vec4 a_normal;
-attribute vec4 a_color;      // a: how much it bends in the wind, from 0 to 0.49, or from 0.51 to 1 if it has leaves
+attribute vec4 a_color;      // a: 64 * its pattern (see Paint) + how much it bends in the wind, 0 to 63
 uniform mat4 u_projView;
 uniform float u_offsetX;
 uniform float u_time;
@@ -693,7 +713,7 @@ uniform vec3 u_tilesOrigin;
 varying vec3 v_color;
 varying vec2 v_fog;
 varying vec2 v_grain;
-varying float v_leafy;
+varying vec3 v_is;           // leaves, needles, stone: 1 for what it is
 varying vec3 v_normal;
 varying vec3 v_world;
 
@@ -703,11 +723,14 @@ void main() {
     vec3 at = a_position;
     // a_normal.w: height above the ground of what can make way, 0 for everything else
     if (a_normal.w > 0.0) at.y -= (a_normal.w * 1.275 + 0.15) * parting();
-    float leafy = step(0.505, a_color.a);
-    float sway = (a_color.a - leafy * 0.51) * 2.04;
-    // Slanted, so that upright walls get some of the pattern too. Leaves are finer.
-    v_grain = vec2(a_position.x + a_position.y * 0.7, a_position.z - a_position.y * 0.9) * (1.1 + leafy * 1.7);
-    v_leafy = leafy;
+    float looks = floor(a_color.a * 255.0 + 0.5);
+    float kind = floor(looks / 64.0);
+    float sway = (looks - kind * 64.0) / 63.0;
+    v_is = vec3(kind == 1.0 ? 1.0 : 0.0, kind == 2.0 ? 1.0 : 0.0, kind == 3.0 ? 1.0 : 0.0);
+    // Laid over things as the player sees them, so that nothing is drawn out along steep sides and the light painted into it comes from the right side.
+    // What stands farther back gets another part of it, or the pattern would go on from one tree to the next.
+    float back = a_position.y * 0.766 + a_position.z * 0.643;
+    v_grain = vec2(a_position.x + back * 0.37, a_position.z * 0.766 - a_position.y * 0.643 + back * 0.21) * (kind == 3.0 ? 2.1 : kind == 0.0 ? 1.6 : 1.15);
     v_normal = a_normal.xyz * 2.0 - 1.0;
     v_world = at;
     at.y *= risen(v_fog.r) * u_rise;
@@ -723,30 +746,38 @@ void main() {
 }
 """
         private const val PROP_FRAGMENT = """
-uniform sampler2D u_detail;
+uniform sampler2D u_foliage; // light on r: leaves, b: needles, a: stone. g: how far leaves stick out
 varying vec3 v_color;
 varying vec2 v_fog;
 varying vec2 v_grain;
-varying float v_leafy;
+varying vec3 v_is;
 varying vec3 v_normal;
 varying vec3 v_world;
 void main() {
     vec3 color = v_color;
     vec3 normal = normalize(v_normal);
 #ifndef ECONOMY
-    // Weathering: without it, scenery looks like plastic
-    vec4 grain = texture2D(u_detail, v_grain);
-    float leaves = grain.b * 0.75 + grain.r * 0.25;
+    vec4 grain = texture2D(u_foliage, v_grain);
     // Twigs stick out and the sky shows between them. From afar the pattern averages out and the outline is smooth again.
-    float leafy = step(0.5, v_leafy);
-    if (leaves < (0.60 - dot(normal, u_toEye)) * 1.35 * leafy) discard;
-    color *= 1.0 + mix((grain.b - 0.55) * 0.24 + (grain.r - 0.5) * 0.24, (leaves - 0.60) * 1.25, leafy);
+    float leafy = v_is.x + v_is.y;
+    if (v_is.x * grain.g + v_is.y * grain.b * 1.5 < (0.76 - dot(normal, u_toEye)) * 1.35 * leafy) discard;
+    // Leaves in the light let some of it through, so they are yellower than those in the shade
+    float light = dot(v_is, grain.rba);
+    vec3 leaf = mix(vec3(0.24, 0.32, 0.38), vec3(1.66, 1.50, 1.14), light);
+    // Weathering: without it, scenery looks like plastic
+    color *= leafy > 0.5 ? leaf : vec3(1.0 + (grain.a - 0.41) * mix(0.42, 1.55, v_is.z));
 #endif
     if (v_fog.r < 0.62) discard;
 #ifndef ECONOMY
     g_inView = smoothstep(0.30, 0.70, v_fog.g);
 #endif
-    gl_FragColor = vec4(finished(lit(color, normal, sunlitAt(v_world, normal), 1.0, 0.0, u_toEye), v_fog), 1.0);
+    float sunlit = sunlitAt(v_world, normal);
+    vec3 shine = lit(color, normal, sunlit, 1.0, 0.0, u_toEye);
+#ifndef ECONOMY
+    // The sun shines through the crown a little way around its edge
+    shine += color * color * vec3(1.05, 1.10, 0.35) * leafy * sunlit * clamp(0.42 - 0.55 * dot(normal, SUN), 0.0, 0.6);
+#endif
+    gl_FragColor = vec4(finished(shine, v_fog), 1.0);
 }
 """
 

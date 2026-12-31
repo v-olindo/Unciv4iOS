@@ -90,7 +90,10 @@ void main() {
 #ifdef GROUND
     // Lines thinner than a pixel would shimmer while the map moves
     if (abs(v_texCoord.y - u_asphalt.x) < u_asphalt.y) surface.rgb = mix(vec3(0.39, 0.40, 0.42), surface.rgb, u_asphalt.z);
-    vec3 color = finished(lit(surface.rgb * v_color.rgb, normal, groundSunlitAt(v_world, normal), openSkyAt(v_world), 0.0, u_toEye), v_fog);
+    // Ripe wheat and young crops are paler than one thinks
+    vec3 laid = surface.rgb * v_color.rgb;
+    laid = mix(vec3(dot(laid, vec3(0.32, 0.58, 0.10))), laid, 0.80);
+    vec3 color = finished(lit(laid, normal, groundSunlitAt(v_world, normal), openSkyAt(v_world), 0.0, u_toEye), v_fog);
     gl_FragColor = vec4(paintedAt(color, v_world.xz), v_color.a);
 #else
     gl_FragColor = vec4(finished(lit(surface.rgb * v_color.rgb, normal, sunlitAt(v_world, normal), v_color.a, surface.a, u_toEye), v_fog), 1.0);

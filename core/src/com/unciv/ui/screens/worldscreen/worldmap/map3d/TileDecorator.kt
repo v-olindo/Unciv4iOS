@@ -841,12 +841,12 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         at(localX * 0.9f, localZ * 0.9f) { x, y, z ->
             val radius = size * site.between(0.8f, 1.2f)
             details.bush(x, y, z, radius, leaves.shade(site.between(0.85f, 1.15f)), random)
-            for (i in 0 until 6) {
-                // On the side of the viewer and on top, where they can be seen
-                val turn = i * 1.05f + random.nextFloat() * 0.6f
-                val up = site.between(0.35f, 0.95f)
-                val out = radius * 0.95f * sqrt(1 - up * up * 0.7f)
-                details.blob(x + cos(turn) * out, y + radius * 1.05f * up, z + sin(turn) * out, fruitSize, fruitSize * 1.8f, 4, fruit.shade(site.between(0.9f, 1.1f)), turn, 0.8f)
+            for (i in 0 until 11) {
+                // On the side of the viewer and on top, where they can be seen; half hidden among the leaves
+                val turn = 0.1f + 2.95f * (i + random.nextFloat()) / 11
+                val up = site.between(0.22f, 0.92f)
+                val out = radius * 0.90f * sqrt(1 - up * up * 0.7f)
+                details.berry(x + cos(turn) * out, y + radius * 1.02f * up, z + sin(turn) * out, fruitSize * site.between(0.55f, 0.95f), fruit.shade(site.between(0.7f, 1.2f)))
             }
         }
     }

@@ -358,7 +358,7 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         // Wood, clay and sand are everywhere
         fun isEarthy(paint: Paint) = paint.r >= paint.g && paint.g >= paint.b && strength(paint) < 0.6f * paint.r
         // As bright as a painted roof in the sun
-        fun lit(paint: Paint) = paint.shade(min(3f, 0.76f / max(0.1f, max(paint.r, max(paint.g, paint.b))))).towards(WEATHERED, 0.14f)
+        fun lit(paint: Paint) = paint.shade(min(3f, 0.76f / max(0.1f, max(paint.r, max(paint.g, paint.b))))).towards(WEATHERED, 0.36f)
         fun isRed(paint: Paint) = paint.g < 0.35f * paint.r && paint.b < 0.35f * paint.r
         val areRoofsRed = roofs.first().let { it.g < 0.70f * it.r }
         listOf(first, second).filter { !isEarthy(it) && !(isEarly && areRoofsRed && isRed(it)) }.map { lit(it) }.firstOrNull { strength(it) > 0.24f && contrast(it) > 0.42f }?.let { return it }

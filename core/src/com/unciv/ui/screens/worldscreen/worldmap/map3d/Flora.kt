@@ -87,7 +87,7 @@ internal class Flora(private val site: Site, private val props: PropBuilder, pri
                     val kind = Noise3D.value(x * 1.1f, z * 1.1f, 97) + site.between(-0.22f, 0.22f)
                     val leaves = when {
                         isDry -> OLIVE.towards(if (kind > 0.5f) DUSTY else OAK, site.between(0f, 0.6f))
-                        site.chance(0.04f) -> RUSSET
+                        site.chance(0.025f) -> RUSSET
                         kind > 0.62f -> LIME
                         kind < 0.36f -> BEECH
                         else -> OAK
@@ -215,14 +215,14 @@ internal class Flora(private val site: Site, private val props: PropBuilder, pri
         val LIME = Paint(0.33f, 0.48f, 0.19f, 0.8f, isLeafy = true)
         private val BEECH = Paint(0.215f, 0.36f, 0.165f, 0.8f, isLeafy = true)
         private val DUSTY = Paint(0.46f, 0.47f, 0.28f, 0.7f, isLeafy = true)
-        val RUSSET = Paint(0.60f, 0.40f, 0.18f, 0.8f, isLeafy = true)
+        val RUSSET = Paint(0.50f, 0.36f, 0.17f, 0.8f, isLeafy = true)
         val OLIVE = Paint(0.36f, 0.43f, 0.23f, 0.7f, isLeafy = true)
         val JUNGLE = Paint(0.21f, 0.35f, 0.15f, 0.8f, isLeafy = true)
         val JUNGLE_LIGHT = Paint(0.32f, 0.43f, 0.19f, 0.8f, isLeafy = true)
         val REED = Paint(0.48f, 0.53f, 0.26f, 1f)
-        val STONE = Paint(0.56f, 0.55f, 0.52f)
-        private val SHINGLE = Paint(0.62f, 0.59f, 0.53f)
-        private val SCREE = Paint(0.60f, 0.55f, 0.48f)
+        val STONE = Paint(0.49f, 0.475f, 0.45f)
+        private val SHINGLE = Paint(0.55f, 0.525f, 0.475f)
+        private val SCREE = Paint(0.47f, 0.435f, 0.39f)
         private val MEADOW = Paint(0.40f, 0.56f, 0.24f, 0.5f)
         private val HAY = Paint(0.70f, 0.66f, 0.36f, 0.5f)
         private val FLOWERS = listOf(Paint(0.95f, 0.93f, 0.86f), Paint(0.94f, 0.80f, 0.24f), Paint(0.80f, 0.26f, 0.22f), Paint(0.60f, 0.48f, 0.82f))
