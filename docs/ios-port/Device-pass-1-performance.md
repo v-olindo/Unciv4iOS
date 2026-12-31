@@ -33,6 +33,14 @@ Idle: 805 frames in 10 seconds with waves and trees moving, 2 with them at rest.
 
 **Pixels, triangles or processor?** These figures do not say. Triangles matter little: 205,000 cost about as much as 518,000. But Economy has 56% of the pixels and still takes 14.8 of 20.1 ms. Even if all that differs were pixels, some 8 ms would be left that have nothing to do with the pixels of the 3D picture: processor, interface, waiting. The GPU may also clock itself down when it has to wait in every frame.
 
+**Also confirmed by that installation** (launch log and a full run of the benchmark):
+
+- `[GpuHints] discard true, vertex arrays true`: MetalANGLE has both extensions, and all three qualities were drawn with them without a crash. The screen without a depth buffer works, too.
+- The shaders of all three qualities compile under MetalANGLE. No guard has switched anything off, as far as the results show.
+- libGDX does not know this phone (`Machine ID: iPhone17,1 not found`) and guesses 492 pixels per inch instead of 460. Nothing of ours asks for the density (looked for `ppi`, `ppc` and `density` in all sources), so nothing has the wrong size.
+
+Not yet run on a phone: the GPU's own clock (`Timer`), which came later.
+
 ### What the benchmark tells now
 
 The same button, about three minutes. In "Copy results":
@@ -250,7 +258,7 @@ How to read it:
 
 ## Never run on a phone or simulator
 
-`IOSGpuHints` (discard and vertex arrays) compiles and passes the static check. Each is tried at the start, and what does not work is left out; the log says `[GpuHints] discard true, vertex arrays true`. The same drawing path with vertex arrays runs in the sim.
+The GPU's own clock (`hasTimer` in `IOSGpuHints`). It compiles and passes the static check, and the functions are exported by the library in the app. If the log says `timer false`, the benchmark writes `GPU not told` and measures the rest.
 
 ## Checks
 
