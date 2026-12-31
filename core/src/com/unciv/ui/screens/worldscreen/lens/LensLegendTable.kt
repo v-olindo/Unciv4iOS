@@ -6,6 +6,7 @@ import com.badlogic.gdx.scenes.scene2d.Touchable
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.unciv.logic.lens.LensLegendEntry
 import com.unciv.logic.lens.MapLens
+import com.unciv.models.translations.tr
 import com.unciv.ui.components.extensions.darken
 import com.unciv.ui.components.extensions.toLabel
 import com.unciv.ui.components.tilegroups.layers.TileLayerOverlay
@@ -38,7 +39,10 @@ class LensLegendTable(entries: List<LensLegendEntry>, lens: MapLens) : Table() {
                 else -> ImageGetter.getImage("OtherIcons/Hexagon").apply { color = entry.color!!.cpy().apply { a = 1f } }
             }
             add(icon).size(swatchSize).padRight(5f)
-            val cell = add(entry.label.toLabel(Color.WHITE, fontSize, hideIcons = true)).left().padRight(8f)
+            val label = entry.label.toLabel(Color.WHITE, fontSize, hideIcons = true)
+            // The name of a stat brings its icon along, which is there already
+            if (stat != null) label.setText(entry.label.tr(hideIcons = true, hideStats = true))
+            val cell = add(label).left().padRight(8f)
             if (index % entriesPerRow == entriesPerRow - 1) cell.row()
         }
         pack()

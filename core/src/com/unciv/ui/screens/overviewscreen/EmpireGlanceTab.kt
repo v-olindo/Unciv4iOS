@@ -18,6 +18,7 @@ import com.unciv.ui.components.extensions.toTextButton
 import com.unciv.ui.components.fonts.Fonts
 import com.unciv.ui.components.input.onClick
 import com.unciv.ui.images.ImageGetter
+import com.unciv.ui.images.StatArt
 import com.unciv.ui.screens.basescreen.BaseScreen
 import com.unciv.ui.screens.cityscreen.CityScreen
 import com.unciv.ui.screens.pickerscreens.policytree.PolicyTreeScreen
@@ -116,7 +117,7 @@ class EmpireGlanceTab(
     private fun openTab(category: EmpireOverviewCategories) = overviewScreen.select(category, "")
 
     private fun alerts(): Table {
-        val card = card("Needs attention", ImageGetter.getImage("OtherIcons/ExclamationMark"))
+        val card = card("Needs attention", StatArt.warning())
         var count = 0
         fun alert(text: String, onTap: (() -> Unit)?) {
             card.line(text, onTap = onTap)
@@ -187,7 +188,7 @@ class EmpireGlanceTab(
 
     private fun happiness(): Table {
         val happiness = civ.getHappiness()
-        val card = card("Happiness", ImageGetter.getStatIcon(if (happiness < 0) "Malcontent" else "Happiness"), happiness.tr()) {
+        val card = card("Happiness", ImageGetter.getStatIcon(StatArt.happinessIcon(happiness, civ.goldenAges.isGoldenAge())), happiness.tr()) {
             openTab(EmpireOverviewCategories.Resources)
         }
         val goldenAges = civ.goldenAges

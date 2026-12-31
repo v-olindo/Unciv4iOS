@@ -321,3 +321,7 @@ To list them again: `git diff 311f658 -- android/assets/jsons/translations/templ
 - `Find it again in the menu`
 - `Tutorial task`
 - `Floating top bar`
+
+## Stat icons
+
+- `Classic yield icons`

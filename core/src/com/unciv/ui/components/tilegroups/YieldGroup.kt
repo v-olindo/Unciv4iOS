@@ -9,6 +9,7 @@ import com.badlogic.gdx.utils.Align
 import com.unciv.models.stats.Stats
 import com.unciv.models.translations.tr
 import com.unciv.ui.images.ImageGetter
+import com.unciv.ui.images.StatArt
 import com.unciv.ui.components.extensions.addToCenter
 import com.unciv.ui.components.extensions.surroundWithCircle
 import com.unciv.ui.components.extensions.toLabel
@@ -38,8 +39,7 @@ class YieldGroup : HorizontalGroup() {
             val (stat, amount) = statAndAmount
             if (index > 0 && index % 2 == 0) table.row()
             val cell = Table()
-            cell.add(ImageGetter.getStatIcon(stat.name).surroundWithCircle(19f, circleImageLocation = "StatIcons/Circle")
-                .apply { circle.color = ImageGetter.CHARCOAL })
+            cell.add(StatArt.onLand(stat.name, 19f, "StatIcons/Circle"))
             cell.add(amount.toInt().tr().toLabel(Color.WHITE, 20)).padLeft(1f)
             cell.background = ImageGetter.getWhiteDotDrawable().tint(Color(0f, 0f, 0f, 0.35f))
             table.add(cell).pad(1f)
@@ -49,8 +49,7 @@ class YieldGroup : HorizontalGroup() {
     }
 
     private fun getIcon(statName: String) =
-            ImageGetter.getStatIcon(statName).surroundWithCircle(12f, circleImageLocation = "StatIcons/Circle")
-                    .apply { circle.color = ImageGetter.CHARCOAL; circle.color.a = 0.5f }
+            StatArt.onLand(statName, 12f, "StatIcons/Circle", 0.5f)
 
     private fun getStatIconsTable(statName: String, number: Int): Table {
         val table = Table()
@@ -74,8 +73,7 @@ class YieldGroup : HorizontalGroup() {
             else -> {
 
                 val group = Group().apply { setSize(22f, 22f) }
-                val largeImage = ImageGetter.getStatIcon(statName).surroundWithCircle(22f)
-                    .apply { circle.color = ImageGetter.CHARCOAL;circle.color.a = 0.5f }
+                val largeImage = StatArt.onLand(statName, 22f, circleAlpha = 0.5f)
                 group.addToCenter(largeImage)
 
                 if (number > 5) {

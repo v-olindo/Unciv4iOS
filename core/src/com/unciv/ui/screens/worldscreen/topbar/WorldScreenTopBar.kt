@@ -21,6 +21,7 @@ import com.unciv.ui.components.input.onActivation
 import com.unciv.ui.components.input.onClick
 import com.unciv.ui.components.input.onRightClick
 import com.unciv.ui.images.ImageGetter
+import com.unciv.ui.images.StatArt
 import com.unciv.ui.screens.basescreen.BaseScreen
 import com.unciv.ui.screens.overviewscreen.EmpireOverviewCategories
 import com.unciv.ui.screens.worldscreen.BackgroundActor
@@ -214,8 +215,7 @@ class WorldScreenTopBar(internal val worldScreen: WorldScreen) : Table() {
     }
 
     private class OverviewAndSupplyTable(worldScreen: WorldScreen) : Table(BaseScreen.skin) {
-        val unitSupplyImage = ImageGetter.getImage("OtherIcons/ExclamationMark")
-            .apply { color = Color.FIREBRICK }
+        val unitSupplyImage = StatArt.warning()
         val unitSupplyCell: Cell<Actor?>
 
         init {

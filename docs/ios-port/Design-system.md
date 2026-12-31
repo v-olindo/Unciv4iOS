@@ -65,6 +65,8 @@ Elements without their own image fall back to the grey basic shapes and get tint
 **Icons:** one colour on ink (heading colour next to headings, else text). On paper or brass use the dark text colour. Yield, resource and nation icons keep their own colours;
 use `ColorMarkupLabel` or `TrueIconTextButton` where a dark text colour would tint inline icons.
 
+The yields and stats are modelled objects with an outline of their own: no disc behind them, no tint. See [Stat-icons.md](Stat-icons.md).
+
 **Spacing:** 4, 8, 12, 16, 24. Panel padding 8, large panels 10 plus the popup's own 20, 16 from screen edges.
 
 **Touch:** 44 pt = 72 units in landscape. The main menu and compact top bar meet this. Ordinary text buttons (about 50 units) and list rows do not; growing them is a layout change per screen.

@@ -46,9 +46,10 @@ internal class MapYields(private val grid: HexGrid3D, private val field: Terrain
     private var civView: CivView? = null
     /** Within reach of the player's cities. All, if there are none yet. */
     private val isWorkable = BooleanArray(grid.size)
-    private val icons = Stat.entries.map { region("Yield ${it.name}") }
+    private var icons = iconRegions()
     private val digits = (0..9).map { region("Digit $it") }
 
+    private fun iconRegions() = Stat.entries.map { region("Yield ${it.name}") }
     private fun region(name: String): TextureRegion? = ImageGetter.getDrawableOrNull("MapMarkers/$name")?.region
 
     /** Nothing is worked out before it can be seen
@@ -58,6 +59,7 @@ internal class MapYields(private val grid: HexGrid3D, private val field: Terrain
         if (style == Style.Hidden) return
         this.tiles = tiles
         this.civView = civView
+        icons = iconRegions() // others after a change in the options
         for (cell in cells) cell.isStale = true
         findWorkable()
     }
