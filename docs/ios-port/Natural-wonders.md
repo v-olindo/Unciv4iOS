@@ -49,6 +49,16 @@ Read for form, colour and setting only. No photograph is in this repository, and
 - **In the model:** bays and headlands, all five layers in this order, basalt in columns, fourteen lakes, the wall of Crag Crest on top, some 430 spruces and firs and 60 aspens above, 190 trees on the slopes. **Higher and much smaller** than its shape would ask for, and the lakes far too large, so that both can be seen.
 - Sources: [Wikipedia](https://en.wikipedia.org/wiki/Grand_Mesa), [USGS Professional Paper 617](https://pubs.usgs.gov/pp/0617/report.pdf), [USGS Open-File Report 67-282](https://pubs.usgs.gov/of/1967/0282/report.pdf) (talus), [GSA 2007](https://gsa.confex.com/gsa/2007AM/webprogram/Paper131567.html) (age), [Commons](https://commons.wikimedia.org/wiki/Category:Grand_Mesa).
 
+### Notes for the next ones
+
+Begun, not modelled yet. "Seen" means in photographs on Commons.
+
+- **Mount Kailash** (6,638 m; conglomerate): a blunt pyramid of snow with a rounded top, crossed by many thin level beds of dark rock, standing on a broad brown base and between lower bare mountains (seen). The old model is a needle with waves. [Wikipedia](https://en.wikipedia.org/wiki/Mount_Kailash), [GSA Today](https://rock.geosociety.org/net/gsatoday/archive/34/12/pdf/i1052-5173-34-12-12.pdf), [Commons](https://commons.wikimedia.org/wiki/Category:Mount_Kailash).
+- **Rock of Gibraltar** (426 m; Jurassic limestone): a long sharp ridge, sheer grey-white walls in the north and east with scree and slopes of blown sand below them, a wooded slope in the west with the town at its foot; from the west it falls slowly towards the south (seen). [Wikipedia](https://en.wikipedia.org/wiki/Rock_of_Gibraltar), [Gibraltar Limestone](https://en.wikipedia.org/wiki/Gibraltar_Limestone), [Commons](https://commons.wikimedia.org/wiki/Category:Rock_of_Gibraltar).
+- **Sri Pada**: a wooded shoulder that carries a steep, rounded cone with bands of bare rock, not a needle; a walled terrace with the shrine on top (seen). [Commons](https://commons.wikimedia.org/wiki/Category:Adam%27s_Peak).
+- **Cerro de Potosi**: a wide, even cone in brown, ochre and rust, scarred by terraces and spoil heaps (seen). [Commons](https://commons.wikimedia.org/wiki/Category:Cerro_Rico).
+- **Mount Sinai**: red-brown granite, a blocky summit over slopes of rubble, with a path (seen). [Commons](https://commons.wikimedia.org/wiki/Category:Mount_Sinai).
+
 ## What they cost
 
 | | Triangles: close / usual / from high above | Plants | On the GPU: always / also while close | File | Textures |
