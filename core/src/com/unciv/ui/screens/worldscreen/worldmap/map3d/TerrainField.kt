@@ -635,7 +635,7 @@ class TerrainField(private val grid: HexGrid3D) {
         Relief.Mountain, Relief.Reef -> 0.2f // have their own
         Relief.Island -> mix(0.10f, -0.16f, smoothStep(0.55f, 0.82f, distance + 0.2f * (fineNoise(x, z, 31) - 0.5f)))
         Relief.Plinth -> 0.14f
-        Relief.Crater -> 0.14f + 0.40f * smoothStep(if (distance < 0.66f) 0.50f else 0.28f, 0.03f, abs(distance - 0.66f)) - 0.08f * smoothStep(0.5f, 0.2f, distance) + 0.05f * fineNoise(x, z, 33)
+        Relief.Crater -> mix(0.02f, 0.14f, smoothStep(0.26f, 0.60f, distance)) // the hollow; its rim and walls are a landmark
         // A bowl with a rim of what was thrown out of it. Not below the sea, or it would be a pond.
         Relief.Blast -> mix(0.05f, 0.20f, smoothStep(0.14f, 0.50f, distance)) + 0.22f * smoothStep(0.24f, 0.02f, abs(distance + 0.14f * (fineNoise(x, z, 56) - 0.5f) - 0.58f)) + 0.03f * gullyNoise(x, z, 57)
         // Sandbanks and deeper channels
@@ -701,7 +701,7 @@ class TerrainField(private val grid: HexGrid3D) {
         /** Distance at which a river stops shaping its banks */
         const val RIVER_REACH = 0.42f
 
-        private val CRATER = Look(0.60f, 0.48f, 0.34f, rock = 0.7f)
+        private val CRATER = Look(0.70f, 0.585f, 0.42f, sand = 1f)
         private val SHALLOWS = Look(0.74f, 0.68f, 0.48f, sand = 1f)
         private val REEF = Look(0.70f, 0.60f, 0.42f, sand = 1f)
         private val DEEP = Look(0.30f, 0.34f, 0.36f, sand = 0.4f)

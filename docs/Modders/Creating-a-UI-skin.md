@@ -216,6 +216,7 @@ These shapes are used all over Unciv and can be replaced to make a lot of UI ele
 | WorldScreen/Minimap/ | LensChip | roundedEdgeRectangleSmall | |
 | WorldScreen/Minimap/ | LensChip | strings.roundedEdgeRectangleSmall | |
 | WorldScreen/Minimap/ | LensChipActive | roundedEdgeRectangleSmall | |
+| WorldScreen/Minimap/ | LensChipActive | strings.roundedEdgeRectangleSmall | |
 | WorldScreen/Minimap/ | LensLegend | roundedEdgeRectangleSmall | |
 | WorldScreen/Moment/ | Card | strings.roundedEdgeRectangle | |
 | WorldScreen/Moment/ | Footer | roundedEdgeRectangle | |

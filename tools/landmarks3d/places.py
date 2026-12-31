@@ -38,7 +38,7 @@ def uluru():
         a = 0.94 + 0.03 * np.sin(2.3 * z + 1); b = 0.54 + 0.09 * x - 0.04 * np.cos(4.0 * x + 0.5)
         return 1 - (np.abs(x / a) ** 2.5 + np.abs((z + 0.03) / b) ** 2.5) ** (1 / 2.5)
     # Coves between broad buttresses, none like the next: where along the beds, how wide, how deep on the southern and on the northern side
-    coves = [(-0.665, 0.050, 0.17, 0.05), (-0.42, 0.075, 0.30, 0.03), (-0.315, 0.026, 0.12, 0.17), (-0.05, 0.030, 0.11, 0.05), (0.075, 0.085, 0.34, 0.06), (0.21, 0.030, 0.07, 0.22), (0.415, 0.040, 0.21, 0.04), (0.50, 0.060, 0.13, 0.20), (0.72, 0.040, 0.13, 0.08)]
+    coves = [(-0.665, 0.050, 0.17, 0.05), (-0.42, 0.075, 0.30, 0.03), (-0.315, 0.026, 0.12, 0.17), (-0.05, 0.030, 0.11, 0.05), (0.075, 0.085, 0.34, 0.06), (0.21, 0.030, 0.07, 0.22), (0.415, 0.040, 0.21, 0.04), (0.52, 0.060, 0.10, 0.18), (0.70, 0.050, 0.055, 0.04)]
     def cove(x, z):
         s = along(x, z) * 1.10 + 0.020 * noise(x * 3, z * 3, 0, 4); south = smooth(-0.05, 0.12, z)
         out = 0
@@ -222,7 +222,219 @@ def grand_mesa():
     return Solid(height, carve, surface, lambda px, pz: np.maximum(rim(px, pz, 0.80, 1.05), 0.0 + smooth(0.02, 0.05, look_up(height, px, pz))), plants=plants, radius=0.92, look=(-0.45, 0.0), wall=(1.3, 0.7))
 
 
+def rounded_square(x, z, half, power, turn):
+    c, s = np.cos(turn), np.sin(turn)
+    return ((np.abs(x * c + z * s) / half) ** power + (np.abs(z * c - x * s) / half) ** power) ** (1 / power)
+
+
+def barringer_crater():
+    x, z = grid()
+    # Joints in the rock have made it more of a square than a circle
+    def out(x, z): return rounded_square(x, z, 0.565, 3.1, 0.55) + 0.045 * fractal(x * 3, z * 3, 0, 81, 2)
+    def ribs(x, z):
+        """Gullies that run straight down the wall, between ribs"""
+        turn = np.arctan2(z, x)
+        u, v = np.cos(turn), np.sin(turn)
+        return 0.65 * ridged(u * 5.5, v * 5.5, 0, 82, 2) + 0.35 * ridged(u * 13, v * 13, np.hypot(x, z) * 2, 83, 2)
+    r = out(x, z)
+    top = 0.150 + 0.022 * noise(x * 3.5, z * 3.5, 0, 84) + 0.012 * noise(x * 11, z * 11, 0, 85)
+    # Under the edge a cliff, below it rubble, ever flatter, and a level floor
+    wall = smooth(0.93, 1.0, r) * 0.30 + 0.70 * np.clip((r - 0.40) / 0.555, 0, 1) ** 1.75
+    inner = 0.012 + (top - 0.012) * wall - 0.050 * (1 - ribs(x, z)) * smooth(0.46, 0.75, r) * smooth(0.99, 0.90, r)
+    inner = inner + 0.004 * fractal(x * 14, z * 14, 0, 86, 2)
+    # What was thrown out lies around it in hummocks
+    outer = top * np.clip(r, 1, 9) ** -5.2 + 0.020 * smooth(1.0, 1.12, r) * smooth(1.75, 1.2, r) * fractal(x * 11, z * 11, 0, 87, 3)
+    height = np.where(r < 1, np.maximum(inner, 0.008), np.maximum(outer, 0.004))
+    height = ndimage.gaussian_filter(height, 0.8)
+    r_ = np.float32(r)
+
+    def carve(x, y, z):
+        r = look_up(r_, x, z)
+        cliff = smooth(0.90, 0.94, r) * smooth(1.01, 0.985, r) * smooth(0.075, 0.095, y)
+        beds = 0.007 * np.sin(y * 330 + 3 * noise(x * 5, 0, z * 5, 88)) + 0.013 * noise(x * 26, y * 6, z * 26, 89)
+        blocks = 0.006 * smooth(1.0, 1.03, r) * smooth(1.35, 1.05, r) * noise(x * 42, y * 42, z * 42, 90)
+        return cliff * beds + blocks
+
+    def surface(p, n):
+        x, y, z = p.T
+        r = look_up(r_, x, z)
+        patch = fractal(x * 5, z * 5, 0, 91, 3)
+        fine = noise(x * 30, y * 30, z * 30, 92)
+        rib = ribs(x, z)
+        # Rubble: buff on the ribs, greyer in the gullies
+        c = paint(colour(x, (0.545, 0.485, 0.400)), (0.720, 0.640, 0.505), smooth(0.45, 0.85, rib) * 0.9)
+        c = paint(c, (0.560, 0.370, 0.265), 0.45 * smooth(0.0, 0.45, noise(x * 4, z * 4, 0, 93)) * smooth(0.62, 0.80, r))
+        # The floor, with the pale bed of a lake that was there once, and the old shaft in its middle
+        floor = smooth(0.52, 0.38, r)
+        c = paint(c, (0.620, 0.560, 0.450), floor)
+        c = paint(c, (0.560, 0.520, 0.375), 0.6 * floor * smooth(0.0, 0.4, patch))
+        c = paint(c, (0.850, 0.820, 0.740), smooth(0.13, 0.05, np.hypot(x - 0.02, z) + 0.05 * patch))
+        # Red Moenkopi over yellow Kaibab in the cliff
+        cliff = smooth(0.89, 0.93, r) * smooth(1.015, 0.99, r) * smooth(0.90, 0.70, n[:, 1])
+        beds = paint(colour(x, (0.640, 0.530, 0.390)), (0.425, 0.330, 0.260), smooth(0.0, 0.5, np.sin(y * 330 + 3 * noise(x * 5, 0, z * 5, 88))))
+        beds = paint(beds, (0.560, 0.305, 0.205), 0.75 * smooth(0.122, 0.140, y))
+        c = c * (1 - cliff)[:, None] + beds * cliff[:, None]
+        # Outside: brown plain, white where broken limestone lies
+        plain = smooth(0.985, 1.02, r)
+        o = paint(colour(x, (0.665, 0.530, 0.375)), (0.760, 0.655, 0.490), smooth(-0.2, 0.4, patch))
+        o = paint(o, (0.870, 0.835, 0.745), 0.85 * smooth(0.02, 0.32, noise(x * 5, z * 5, 0, 94) + 0.25 * fine) * smooth(1.55, 1.02, r))
+        c = c * (1 - plain)[:, None] + o * plain[:, None]
+        kind = mix(0.0, 0.5, np.maximum(plain * smooth(1.10, 1.4, r), floor))
+        return c, kind.astype(np.float32), np.zeros_like(x)
+
+    rng = np.random.default_rng(12)
+    plants = strew(rng, 60, lambda px, pz: smooth(0.985, 1.0, look_up(r_, px, pz)) * smooth(1.30, 1.02, look_up(r_, px, pz)), (0.014, 0.036), [BOULDER], height, 0.03)
+    plants += strew(rng, 150, lambda px, pz: np.maximum(smooth(1.05, 1.2, look_up(r_, px, pz)), 0.5 * smooth(0.55, 0.4, look_up(r_, px, pz))) * rim(px, pz, 0.8, 0.98), (0.009, 0.015), [BUSH, SPINIFEX], height, 0.03)
+    return Solid(height, carve, surface, lambda px, pz: np.maximum(rim(px, pz, 0.74, 1.04), smooth(1.25, 1.1, look_up(r_, px, pz))), plants=plants, radius=0.84, look=(-0.35, 0.0), wall=(1.6, 0.9))
+
+
+def mount_kailash():
+    x, z = grid()
+    beds = 0.034                    # how thick the beds of rock are
+    def peak(x, z):
+        """The four faces, 0 at their foot and 1 at the top"""
+        d = rounded_square(x + 0.02, z + 0.08, 0.560, 4.5, 0.30)
+        return 1 - d + 0.10 * fractal(x * 3.5, z * 3.5, 0, 101, 4)
+    p = peak(x, z)
+    # The great cleft in the face towards us
+    side = (x + 0.02) * np.cos(0.62) - (z + 0.06) * np.sin(0.62)
+    cleft = np.exp(-(np.abs(x + 0.055 + 0.10 * (z + 0.06)) / 0.020) ** 1.4) * smooth(0.0, 0.10, z + 0.02)
+    dome = np.clip(p, 0, 1)
+    # Steep walls that curve over into a dome of ice
+    # Straight sides that meet in edges, and only the top is round
+    tower = 1.22 * (dome * 0.97 + 0.10 * dome * dome - 0.16 * smooth(0.74, 1.05, dome)) - 0.060 * cleft * smooth(0.05, 0.2, dome) * smooth(0.85, 0.6, dome)
+    # Brown shoulders around it, cut by valleys
+    far = np.hypot(x, z * 1.08)
+    base = 0.34 * np.clip(1 - far / 1.0, 0, 1) ** 0.85
+    # Lower mountains stand before it on both sides
+    for (mx, mz, reach, high) in ((-0.55, 0.34, 0.50, 0.30), (0.54, 0.38, 0.52, 0.32), (0.62, -0.34, 0.46, 0.27), (-0.60, -0.36, 0.46, 0.28)):
+        base = np.maximum(base, high * np.clip(1 - np.hypot(x - mx, z - mz) / reach, 0, 1) ** 1.15 * 1.25)
+    ridge = ridged(x * 2.6 + 3, z * 2.6, 0, 103, 3)
+    base = base * (0.34 + 0.86 * ridge) + 0.03 * fractal(x * 8, z * 8, 0, 104, 3) * smooth(0.95, 0.6, far)
+    base, wet = erode(np.maximum(base, 0.0), 90000, seed=6, strength=0.35, capacity=7, steps=70)
+    base = np.minimum(base, 0.38)
+    height = np.where(dome > 0, mix(base, 0.27, smooth(0, 0.25, dome)) + tower, base)
+    height = np.maximum(ndimage.gaussian_filter(height, 0.7), 0.004)
+    p_, foot_ = np.float32(p), np.float32(np.minimum(base, 0.42))
+
+    def bed(x, y, z): 
+        at = y / beds + 0.30 * noise(x * 2.2, 0, z * 2.2, 105) + 0.35 * x
+        return at + 0.42 * np.sin(at * 1.3 + 1) + 0.16 * noise(x * 14, z * 14, 0, 112)
+
+    def carve(x, y, z):
+        up = smooth(0.0, 0.08, look_up(p_, x, z)) * smooth(1.34, 1.12, y)
+        at = bed(x, y, z)
+        # Each bed ends in a small cliff with a ledge above it, here thick and there thin
+        ledge = (at - np.floor(at)) - 0.5
+        strong = 0.12 + 0.88 * smooth(-0.15, 0.35, noise(x * 6, np.floor(at) * 1.7, z * 6, 106))
+        low = smooth(0.10, 0.18, y) * (1 - up) * smooth(0.10, 0.35, noise(x * 3, 0, z * 3, 107))
+        return (0.021 * ledge * strong + 0.012 * noise(x * 19, y * 9, z * 19, 108) + 0.006 * noise(x * 45, y * 20, z * 45, 113)) * up + (0.012 * ledge + 0.008 * noise(x * 18, y * 9, z * 18, 109)) * low
+
+    def surface(p, n):
+        x, y, z = p.T
+        up = smooth(-0.02, 0.05, look_up(p_, x, z))
+        at = bed(x, y, z)
+        fine = noise(x * 26, y * 26, z * 26, 110)
+        patch = fractal(x * 4, y * 4, z * 4, 111, 3)
+        # Bare brown slopes, darker where rock comes out of them
+        c = paint(colour(x, (0.485, 0.415, 0.330)), (0.385, 0.335, 0.285), smooth(-0.1, 0.4, patch))
+        c = paint(c, (0.330, 0.290, 0.270), 0.8 * smooth(0.80, 0.58, n[:, 1]) * smooth(0.06, 0.14, y))
+        c = paint(c, (0.505, 0.470, 0.300), 0.6 * smooth(0.10, 0.03, y))
+        kind = 0.16 * smooth(0.72, 0.9, n[:, 1]) * (1 - up)
+        # The mountain itself: dark grey conglomerate
+        rock = paint(colour(x, (0.315, 0.300, 0.315)), (0.430, 0.405, 0.395), smooth(-0.3, 0.5, np.sin(np.floor(at) * 12.9) * 0.5 + 0.5 * fine))
+        c = c * (1 - up)[:, None] + rock * up[:, None]
+        # Snow lies on every ledge and all over the dome; the steep steps between stay dark
+        lying = n[:, 1] + 0.16 * patch + 0.10 * fine
+        snow = up * np.maximum(smooth(0.50, 0.62, lying + 0.10 * noise(x * 7, y * 7, z * 7, 114)), smooth(0.98, 1.22, y + 0.20 * patch))
+        gully = np.exp(-(np.abs(x + 0.055 + 0.10 * (z + 0.06)) / 0.020) ** 2) * smooth(0.0, 0.05, z) * up
+        snow = np.maximum(snow, 0.9 * gully)
+        # Old snow in the hollows of the shoulders
+        snow = np.maximum(snow, (1 - up) * smooth(0.21, 0.33, y + 0.14 * patch) * smooth(0.62, 0.85, n[:, 1]))
+        c = paint(c, (0.955, 0.965, 0.985), snow)
+        kind = mix(kind, 0.40, snow)
+        return c, kind.astype(np.float32), (0.05 * snow).astype(np.float32)
+
+    rng = np.random.default_rng(14)
+    plants = strew(rng, 34, lambda px, pz: smooth(0.10, 0.04, look_up(height, px, pz)) * rim(px, pz, 0.85, 1.0), (0.014, 0.034), [BOULDER], height, 0.04)
+    plants += strew(rng, 60, lambda px, pz: smooth(0.08, 0.03, look_up(height, px, pz)) * rim(px, pz, 0.85, 1.0), (0.009, 0.014), [SPINIFEX, BUSH], height, 0.03)
+    return Solid(height, carve, surface, lambda px, pz: np.maximum(rim(px, pz, 0.84, 1.06), smooth(0.02, 0.05, look_up(height, px, pz))), plants=plants, radius=0.90, look=(-0.30, 0.0), wall=(1.5, 1.0))
+
+
+def rock_of_gibraltar():
+    x, z = grid()
+    # Turned by a quarter: its northern end, a sheer wall, stands in the west, where the sun is, and its gentle western side looks at us.
+    def crest(x):
+        """Height of the ridge from end to end: three summits, then ever lower towards Europa Point"""
+        return 1.25 * (0.545 * smooth(-0.79, -0.715, x) - 0.075 * smooth(-0.62, -0.42, x) + 0.055 * np.exp(-((x + 0.17) / 0.12) ** 2) + 0.040 * np.exp(-((x - 0.13) / 0.10) ** 2)
+                - 0.24 * smooth(0.10, 0.55, x) - 0.20 * smooth(0.55, 0.80, x))
+    wander = 0.045 * np.sin(x * 4.2 + 0.6) + 0.030 * noise(x * 4, 0, 0, 121)
+    top = crest(x) + 0.020 * noise(x * 10, 0, 0, 122) * smooth(-0.8, -0.6, x)
+    south = z + 0.27 - wander             # from the ridge towards us
+    wide = 0.90 - 0.20 * smooth(0.0, 0.8, np.abs(x + 0.1)) - 0.10 * smooth(-0.55, -0.78, x)
+    gentle = np.clip(1 - south / wide, 0, 1)
+    # A steep upper slope, a break, and terraces lower down
+    front = top * (0.76 * gentle ** 1.25 + 0.24 * smooth(0.42, 0.95, gentle)) + 0.028 * fractal(x * 7, z * 7, 0, 123, 3) * smooth(0, 0.25, gentle) * smooth(1, 0.8, gentle)
+    # Behind the ridge a wall falls to slopes of blown sand
+    behind = -south
+    back = np.maximum(top * smooth(0.13, 0.015, behind + 0.02 * noise(x * 12, z * 4, 0, 124)), 0.27 * np.clip(1 - behind / 0.40, 0, 1) ** 1.2 * smooth(-0.70, -0.5, x) * smooth(0.6, 0.3, x))
+    height = np.where(south > 0, front, back)
+    # The northern wall, straight down
+    wall = -0.735 + 0.030 * noise(z * 6, 1, 0, 125) + 0.016 * noise(z * 17, 2, 0, 126)
+    height = height * smooth(wall - 0.018, wall + 0.018, x) * smooth(0.66, 0.50, z)
+    talus = 0.12 * np.clip(1 - (wall - x) / 0.13, 0, 1) ** 1.3 * (x < wall + 0.03) * smooth(0.46, 0.20, np.abs(z - 0.02))
+    height = np.maximum(height * smooth(0.90, 0.80, x), talus)
+    gully = 1 - ridged(x * 7 + 0.6 * z, z * 1.5, 0, 127, 2)
+    height = height - 0.10 * gully * smooth(0.04, 0.16, height) * smooth(0.95, 0.75, gentle) * (south > 0)
+    height = np.maximum(ndimage.gaussian_filter(height, 0.7), 0.004)
+    south_ = np.float32(south)
+    high_ = np.float32(ndimage.maximum_filter(height, 25))
+
+    def carve(x, y, z):
+        # Limestone in beds that lean to the west; joints cut them into towers and slabs
+        bed = y * 1.0 - x * 0.45 + 0.25 * z
+        sheer = np.maximum(smooth(-0.66, -0.72, x), smooth(0.02, -0.02, look_up(south_, x, z))) * smooth(0.05, 0.10, y) * smooth(0.0, 0.12, look_up(high_, x, z) - y)
+        slabs = 0.010 * np.sin(bed * 120 + 4 * noise(x * 4, y * 4, z * 4, 128)) + 0.024 * noise(x * 13, y * 5, z * 13, 129) + 0.009 * noise(x * 34, y * 16, z * 34, 130)
+        rocks = 0.010 * smooth(0.10, 0.35, noise(x * 9, y * 9, z * 9, 131)) * noise(x * 24, y * 24, z * 24, 132)
+        return sheer * slabs + (1 - sheer) * rocks * smooth(0.06, 0.12, y)
+
+    def surface(p, n):
+        x, y, z = p.T
+        south = look_up(south_, x, z)
+        fine = noise(x * 28, y * 28, z * 28, 133)
+        patch = fractal(x * 6, y * 6, z * 6, 134, 3)
+        c = paint(colour(x, (0.700, 0.685, 0.640)), (0.845, 0.825, 0.770), smooth(-0.2, 0.5, patch + 0.3 * fine))
+        # Streaks of rust and soot below its caves
+        streak = noise(x * 24, y * 2.2, z * 24, 135)
+        c = paint(c, (0.480, 0.455, 0.420), 0.60 * smooth(0.1, 0.5, streak) * smooth(0.75, 0.5, n[:, 1]))
+        c = paint(c, (0.690, 0.540, 0.380), 0.45 * smooth(0.25, 0.6, noise(x * 9, y * 3, z * 9, 136)) * smooth(0.75, 0.5, n[:, 1]))
+        # Thick scrub on all that is not a wall
+        green = smooth(0.40, 0.55, n[:, 1] + 0.20 * patch + 0.08 * fine - 0.16 * smooth(0.25, 0.45, y)) * smooth(-0.71, -0.68, x)
+        green = np.maximum(green * smooth(-0.03, 0.0, south), 0.55 * green * smooth(0.0, 0.3, patch))
+        brush = paint(colour(x, (0.285, 0.310, 0.190)), (0.405, 0.410, 0.260), smooth(-0.4, 0.6, fractal(x * 17, z * 17, y * 17, 137, 3)))
+        c = c * (1 - green)[:, None] + brush * green[:, None]
+        kind = green.copy()
+        sand = smooth(-0.10, -0.15, south) * smooth(0.55, 0.75, n[:, 1]) * smooth(0.27, 0.22, y) * smooth(-0.66, -0.56, x)
+        c = paint(c, (0.800, 0.710, 0.530), sand)
+        kind = mix(kind, 0.5, sand)
+        low = smooth(0.035, 0.012, y)
+        c = paint(c, (0.385, 0.415, 0.235), low * (1 - sand))
+        kind = mix(kind, 0.95, low * (1 - sand))
+        return c, kind.astype(np.float32), np.zeros_like(x)
+
+    rng = np.random.default_rng(16)
+    lean = np.float32(np.hypot(*np.gradient(ndimage.gaussian_filter(height, 1.5), x[0, 1] - x[0, 0])))
+    wild = lambda px, pz: smooth(1.5, 0.9, look_up(lean, px, pz)) * smooth(0.02, 0.05, look_up(height, px, pz)) * smooth(0.02, 0.06, look_up(south_, px, pz)) * smooth(-0.70, -0.64, px)
+    plants = strew(rng, 300, lambda px, pz: wild(px, pz) * smooth(-0.35, 0.15, noise(px * 6, pz * 6, 0, 138)), (0.012, 0.022), [BUSH], height, 0.022)
+    plants += strew(rng, 90, lambda px, pz: wild(px, pz) * smooth(0.30, 0.10, look_up(height, px, pz)) * smooth(-0.1, 0.3, noise(px * 5, pz * 5, 0, 139)), (0.050, 0.075), [DESERT_OAK], height, 0.035)
+    plants += strew(rng, 22, lambda px, pz: smooth(0.16, 0.08, look_up(height, px, pz)) * smooth(-0.70, -0.76, px) * rim(px, pz, 0.85, 1.0), (0.018, 0.040), [BOULDER], height, 0.03)
+    return Solid(height, carve, surface, lambda px, pz: np.maximum(rim(px, pz, 0.70, 0.90), smooth(0.02, 0.05, look_up(height, px, pz))), plants=plants, radius=0.86, look=(-0.85, 0.0), wall=(0.9, 1.5))
+
+
 MODELS = {
     "Uluru": uluru,
     "Grand Mesa": grand_mesa,
+    "Barringer Crater": barringer_crater,
+    "Mount Kailash": mount_kailash,
+    "Rock of Gibraltar": rock_of_gibraltar,
 }
