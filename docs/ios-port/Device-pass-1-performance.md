@@ -84,10 +84,10 @@ By arithmetic that is up to 69 MB a frame. MetalANGLE may have avoided some of i
 | Processor, `early`, panning (without the optimizing compiler, closer to RoboVM) | 2.1 ms | 1.1 ms |
 | Processor, `late-middle`, the same | 5.2 ms | 3.5 ms |
 | Processor with it: `early` / `late-middle` / `late-near` / `late-far` | 1.4 / 3.1 / 2.1 / 2.3 ms | 0.9 / 2.4 / 1.2 / 2.0 ms |
-| Calls to OpenGL, `early`, usual zoom | 2,342 | 1,038 |
+| Calls to OpenGL, `early`, usual zoom | 2,342 | 1,038, since the second round 891 |
 | Calls, `late-middle`, the four places | 3,167 to 3,380 | 1,441 to 1,844 |
 
-- 70% of all calls told OpenGL again how the vertices of a mesh are laid out. Meshes that stay use vertex arrays now (`MapMesh`, `OES_vertex_array_object`).
+- 70% of all calls told OpenGL again how the vertices of a mesh are laid out. Meshes that stay use vertex arrays now (`MapMesh`, `OES_vertex_array_object`). Since the second round those that are filled again, too: outlines, signs, units' shadows, small life. Their buffers keep their names, so the arrays stay good.
 - Animals are made anew each frame, a third of the processor time of an early game. Now only those in view, with the height of the ground remembered while they graze.
 - Name plates, highlights and marks looked at every tile of the world in each frame, now mostly at what is in view.
 
@@ -136,8 +136,8 @@ What an ambient frame costs does not depend on the rate, so power goes with the 
 |---|---|---|
 | 10 a second for 20 s (before) | 200 | waves and trees visibly jerk beside a map that glides |
 | 120 for 20 s | 2,400 | as smooth as it gets |
-| **120 for 3 s, then 60** | **1,380** | 42% less, no difference to be seen in water and leaves |
-| 120 for 3 s, then 30 | 870 | cooler, but at 30 the units' idle motion is seen to step |
+| **120 for 3 s, then 60** | **1,380** | 42% less than at 120, and waves and leaves are slow |
+| 120 for 3 s, then 30 | 870 | cooler, but beside a map that glides at 120 a step at 30 is easier to see. Not looked at on a phone |
 
 **60 it is** (`FramePacing.rate`). It only applies when nothing but scenery moves: a finger, a moving map, a unit on its way, a fight or land that is being built bring back 120 with the next frame. There is no jerk at the change, as 60 is exactly every second picture of 120, and all motion goes by the clock. The 3 seconds are there so that it does not change between two taps: each change makes MetalANGLE replace the display's clock once.
 In the frame meter these frames are counted apart, or half of all would look like missed ones. The benchmark always runs at the full rate.
