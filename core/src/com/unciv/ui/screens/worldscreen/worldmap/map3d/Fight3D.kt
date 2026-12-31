@@ -122,6 +122,7 @@ class Fight3D(
     private var waiting = 0f
 
     // Where things happen. Set by [begin].
+    private var wayThere: Route? = null
     private lateinit var wayX: FloatArray
     private lateinit var wayZ: FloatArray
     private var targetX = 0f
@@ -189,8 +190,11 @@ class Fight3D(
 
     /**
      *  @param wayX,wayZ Path of the attacker to [attackFrom], in the same copy of the world as the target
+     *  @param approach When it is where on that path. Without one it goes there as if over a meadow.
      */
-    fun begin(outcome: Outcome, wayX: FloatArray, wayZ: FloatArray, targetX: Float, targetZ: Float) {
+    fun begin(outcome: Outcome, wayX: FloatArray, wayZ: FloatArray, targetX: Float, targetZ: Float, approach: Route? = null) {
+        val wayThere = approach ?: if (wayX.size < 2) null else Route(wayX, wayZ, 0.3f, Route.secondsFor(wayX.size - 1, 0.6f, 0.8f), Route.LONGEST, goesOn = true)
+        this.wayThere = wayThere
         this.outcome = outcome
         this.wayX = wayX
         this.wayZ = wayZ
@@ -200,11 +204,12 @@ class Fight3D(
         distance = max(0.01f, towards.len())
         towards.scl(1 / distance)
 
-        time = -(wayX.size - 1) * SECONDS_PER_TILE
+        time = -(wayThere?.seconds ?: 0f)
         reach = 0f
         // Out of the boat and up the beach
         val lands = !outcome.isRanged && landing?.lands(usualContact(outcome), closest) == true
-        chargeSeconds = if (lands) LANDING_SECONDS else CHARGE_SECONDS
+        val isMounted = attacker?.bearing?.isRidden == true
+        chargeSeconds = if (lands) LANDING_SECONDS else if (isMounted) MOUNTED_CHARGE_SECONDS else CHARGE_SECONDS
         returnSeconds = if (lands) LANDING_SECONDS else RETURN_SECONDS
         if (attacker?.isAircraft == true) {
             // A missile is small and comes only once: time to follow it
@@ -360,7 +365,11 @@ class Fight3D(
     /** The tiles the attacker crosses on its way to where it attacks, both included */
     var way = IntArray(0)
     /** Steps it has gone along [way] */
-    val wayProgress get() = (time / SECONDS_PER_TILE + way.size - 1).coerceIn(0f, max(0f, way.size - 1f))
+    val wayProgress: Float get() {
+        val approach = wayThere ?: return max(0f, way.size - 1f)
+        approach.at(time + approach.seconds)
+        return approach.atProgress
+    }
     /** The one under the attacker, -1 as long as nothing has begun */
     val attackerTile: Int get() {
         val outcome = outcome
@@ -384,11 +393,11 @@ class Fight3D(
         figure.heading = heading
         if (isAirRaid) return placeAircraft(figure, outcome)
         if (time < 0f) { // on the way
-            val progress = (time / SECONDS_PER_TILE + wayX.size - 1).coerceAtLeast(0f)
-            val leg = progress.toInt().coerceAtMost(wayX.size - 2)
-            figure.x = mix(wayX[leg], wayX[leg + 1], progress - leg)
-            figure.z = mix(wayZ[leg], wayZ[leg + 1], progress - leg)
-            figure.heading = MathUtils.atan2(wayX[leg + 1] - wayX[leg], wayZ[leg + 1] - wayZ[leg]) * MathUtils.radiansToDegrees
+            val approach = wayThere!!
+            approach.at(time + approach.seconds)
+            figure.x = approach.atX
+            figure.z = approach.atZ
+            figure.heading = MathUtils.atan2(approach.alongX, approach.alongZ) * MathUtils.radiansToDegrees
             figure.clip = "walk"
             return
         }
@@ -397,7 +406,9 @@ class Fight3D(
         if (!outcome.isRanged) {
             val usual = usualContact(outcome)
             val contact = landing?.contact(usual, closest) ?: usual
-            reach = contact * smoothStep(0f, chargeSeconds, time)
+            val charge = (time / chargeSeconds).coerceIn(0f, 1f)
+            // Those who come running do not stop first
+            reach = contact * if (wayThere == null) smoothStep(0f, 1f, charge) else mix(charge, charge * (2f - charge), 0.7f)
             if (time < chargeSeconds) figure.clip = "walk"
             if (!outcome.attackerDies) {
                 val t = smoothStep(returnStart, returnStart + returnSeconds, time)
@@ -610,11 +621,11 @@ class Fight3D(
         const val SLIP_SECONDS = 1.7f
         /** Of an aircraft, over its target */
         private const val TURN_SECONDS = 0.7f
-        private const val SECONDS_PER_TILE = 0.35f
-        private const val CHARGE_SECONDS = 0.34f
+        private const val CHARGE_SECONDS = 0.50f
+        private const val MOUNTED_CHARGE_SECONDS = 0.38f
         /** How long the smoke behind a missile can be seen */
         const val TRAIL_SECONDS = 1.6f
-        private const val RETURN_SECONDS = 0.45f
+        private const val RETURN_SECONDS = 0.60f
         private const val LANDING_SECONDS = 0.9f
         private const val CLOSEST_DISTANCE = 0.70f
         /** Between the middles of two units of full size in close combat */

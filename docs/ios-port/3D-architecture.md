@@ -458,7 +458,9 @@ Flags do not trail straight behind but turn into a wind across the picture (`win
 [Before and now, four nations at the default zoom](screenshots/3d/life/flags.jpg), [waving](screenshots/3d/life/gif/flags.gif), [companies and generals](screenshots/3d/life/flags-land.jpg), [portrait](screenshots/3d/life/flags-portrait.jpg). Frame times of the crowd stayed as in the table above.
 In portrait at the usual zoom a ship's flag is about 11 points wide and a company's 8 ([three zooms, in real pixels](screenshots/3d/life/flags-three-zooms.jpg)): the colour can be told at a glance, simple emblems (cross, lily, column) on ships and generals when one looks for them, detailed ones and those of companies not. Coming closer does not help, as units keep their size on the screen.
 
-**Turning.** Units turn at 200 (ships), 280 (vehicles) or 560 (people) degrees a second (`steerFigures`), faster in a fight. They used to snap round in one frame. A tile takes 0.5 s to cross.
+**Moving.** Gaits, wheels, slopes, pace: [Unit-locomotion.md](Unit-locomotion.md). The `walk` clip now only says how things are carried.
+
+**Turning.** Units turn at 200 (ships), 280 (vehicles) or 560 (people) degrees a second (`steerFigures`), faster in a fight. They used to snap round in one frame.
 
 **Stormed cities.** Whoever attacks a city at close quarters stops at its edge. A garrison that fights hand to hand runs there from its post, strikes back and returns; one with bows or guns
 shoots from its post. If the city falls the garrison falls with it. What the game asks afterwards (annex, puppet) waits until the fight has been seen. `gif/city-defended.gif`, `gif/city-conquered.gif`.
