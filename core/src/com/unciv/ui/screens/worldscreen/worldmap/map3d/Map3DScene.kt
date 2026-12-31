@@ -8,6 +8,7 @@ import com.badlogic.gdx.graphics.Pixmap
 import com.badlogic.gdx.graphics.Texture.TextureFilter
 import com.badlogic.gdx.graphics.g2d.TextureRegion
 import com.badlogic.gdx.graphics.glutils.FrameBuffer
+import com.badlogic.gdx.math.Matrix4
 import com.badlogic.gdx.graphics.glutils.ShaderProgram
 import com.badlogic.gdx.utils.Disposable
 import com.unciv.Constants
@@ -146,6 +147,8 @@ internal class Map3DScene private constructor(
     val crowd = own(Crowd())
     /** Units and markers; refilled by the view */
     val sprites = own(BillboardBatch(isRefilled = true))
+    /** Of the chosen tile and unit, targets and paths; refilled with the sprites */
+    val outlines = own(Outlines())
     val shadows = own(BillboardBatch(isRefilled = true))
     /** Filled by the view */
     val markers = own(MapMarkers(grid, field))
@@ -208,7 +211,6 @@ internal class Map3DScene private constructor(
     val puff = effects.puff
     val shell = effects.shell
     val flames = effects.flames
-    val ring = effects.ring
     val tread = effects.tread
     private val detailScaleX = GeneratedTextures.detailScaleX(grid.wrapWidth)
 
@@ -768,6 +770,10 @@ internal class Map3DScene private constructor(
         this.viewY = viewY
         this.viewWidth = viewWidth
         this.viewHeight = viewHeight
+        pixelAtOne = 2f / (camera.gdxCamera.projection.`val`[Matrix4.M11] * viewHeight)
+        downwards = -camera.gdxCamera.direction.y
+        // As for Map3DCamera.pointsPerUnit, a phone's points; not quite so many on a tablet, where they would be large
+        pixelsPerPoint = (min(viewWidth, viewHeight) / PHONE_POINTS_ACROSS).coerceIn(1f, 3f)
         val gl = Gdx.gl
         gl.glDepthMask(true)
         gl.glClearDepthf(1f)
@@ -965,6 +971,7 @@ internal class Map3DScene private constructor(
 
         gl.glEnable(GL20.GL_BLEND)
         gl.glDepthMask(false)
+        if (!isBare && !paint.isBlank) drawOutlines(camera, time, zoom)
         images.bind()
         images.set("u_offsetX", 0f)
         stats.drawCalls += atmosphere.soft.draw(images)
@@ -1018,6 +1025,7 @@ internal class Map3DScene private constructor(
         touch(shaders.building, BuildingBatch.attributes(), isBlended = false)
         touch(shaders.pavement, BuildingBatch.attributes(), isBlended = true)
         touch(shaders.range, RangeRings.attributes(), isBlended = true)
+        touch(shaders.outline, Outlines.attributes(), isBlended = true)
         for (isBlended in booleanArrayOf(false, true)) {
             touch(shaders.model, com.unciv.ui.screens.worldscreen.worldmap.map3d.models.PackedModel.attributes(), isBlended)
             touch(shaders.crowd, Crowd.attributes(), isBlended)
@@ -1310,6 +1318,7 @@ internal class Map3DScene private constructor(
     /** For shaders that look things up by tile */
     private fun setTileUniforms(shader: ShaderProgram) {
         shader.set("u_tiles", 3)
+        shader.set("u_pixel", pixelAtOne, downwards, pixelsPerPoint)
         shader.set("u_wash", if (paint.isPolitical) -politicalStrength else 1f)
         shader.set("u_tilesSize", paint.sizeX, paint.sizeY)
         shader.set("u_tilesOrigin", grid.minLongitude * HexGrid3D.COLUMN_ADVANCE, grid.minLatitude.toFloat(), (grid.minLongitude - grid.minLatitude).mod(2).toFloat())
@@ -1338,6 +1347,25 @@ internal class Map3DScene private constructor(
         stats.vertices += vertices
     }
 
+    private var pixelAtOne = 0.001f
+    private var downwards = 0.8f
+    private var pixelsPerPoint = 2f
+
+    private fun drawOutlines(camera: Map3DCamera, time: Float, zoom: Float) {
+        if (outlines.isEmpty) return
+        val shader = begin(shaders.outline, camera, time)
+        shader.set("u_offsetX", 0f)
+        shader.set("u_halfView", viewWidth / 2, viewHeight / 2)
+        // A little finer from afar, where tiles get small
+        shader.set("u_points", pixelsPerPoint * zoom.pow(0.2f).coerceIn(0.8f, 1.15f))
+        shader.set("u_reach", (zoom / 1.6f).coerceIn(0.5f, 1f))
+        shader.set("u_live", if (isOutlineLive) 1f else 0f)
+        outlines.draw(shader, countOutline)
+    }
+    private val countOutline = Outlines.Counter { triangles, vertices -> countDraw(triangles, vertices) }
+    /** Whether the marks may glint and breathe */
+    var isOutlineLive = false
+
     private fun drawRanges(camera: Map3DCamera, time: Float, zoom: Float) {
         for (kind in RangeRings.Kind.entries) {
             val mesh = ranges.mesh(kind) ?: continue
@@ -1346,7 +1374,8 @@ internal class Map3DScene private constructor(
             val halfWidth = RangeRings.HALF_WIDTH * kind.width * zoom.pow(-0.75f)
             shader.set("u_halfWidth", halfWidth)
             val march = time * RangeRings.PACE
-            shader.set("u_dash", 0.70f, halfWidth, march - floor(march), 0.10f)
+            shader.set("u_dash", 0.70f, halfWidth, march - floor(march), 0f)
+            shader.set("u_pixel", pixelAtOne, downwards, pixelsPerPoint)
             shader.set("u_paint", kind.color.r, kind.color.g, kind.color.b)
             shader.set("u_rim", kind.rim.r, kind.rim.g, kind.rim.b)
             // Where the world wraps around, a second copy may be in view
@@ -1586,6 +1615,7 @@ internal class Map3DScene private constructor(
         /** Of the stages of a city's damage, while there is fallout around it */
         private const val AFTER_NUKE = 2
         private const val GRID_STRENGTH = 0.20f
+        private const val PHONE_POINTS_ACROSS = 393f
         /** Whoever has these levels the ground for them */
         private val FARMED = setOf("Farm", "Plantation", "Pasture", "Polder")
         /** Every frame and for every chunk, so without an iterator */
