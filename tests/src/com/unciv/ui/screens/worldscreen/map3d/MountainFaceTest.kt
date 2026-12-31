@@ -47,7 +47,7 @@ class MountainFaceTest {
     }
 
     @Test
-    fun `mountains side by side are one range with a few great summits`() {
+    fun `mountains side by side are one range with a summit each, and a few great ones`() {
         val game = TestGame().apply { makeHexagonalMap(8, Constants.grassland) }
         for (i in -6..6) game.setTileTerrain(HexCoord.of(i, 0), Constants.mountain)
         val grid = HexGrid3D(game.tileMap)
@@ -63,10 +63,10 @@ class MountainFaceTest {
             val dz = HexGrid3D.NEIGHBOR_Z[side] / 2
             // The highest way over the edge between the two
             val pass = (-10..10).maxOf { k -> field.heightAt(grid, tile, dx - dz * k * 0.05f, dz + dx * k * 0.05f) }
-            assertTrue("The range is broken between $i and ${i + 1}: $pass", pass > 0.60f)
+            assertTrue("The range is broken between $i and ${i + 1}: $pass", pass in 0.80f..1.70f)
         }
-        assertTrue("Great summits: $summits", summits.count { it > 1.5f } in 2..7)
-        assertTrue("Shoulders between them: $summits", summits.count { it < 1.4f } >= 4)
+        assertTrue("Each is a mountain of its own: $summits", summits.all { it > 1.7f })
+        assertTrue("Great summits: $summits", summits.count { it > 2.15f } in 2..7)
     }
 
     @Test

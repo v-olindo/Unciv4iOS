@@ -30,8 +30,7 @@ class Map3DShaders(val isEconomical: Boolean, val hasShadowMap: Boolean) : Dispo
             (if (ground == TerrainField.Ground.Land) "#define IS_LEVEL\n" else "") +
             (if (ground == TerrainField.Ground.Shore || ground == TerrainField.Ground.Water) "#define HAS_WATER\n" else "") +
             (if (!isFar || ground == TerrainField.Ground.Heights) "#define HAS_RELIEF\n" else "") +
-            (if (ground == TerrainField.Ground.Heights || !isFar && ground == TerrainField.Ground.Shore) "#define HAS_CLIFFS\n" else "") +
-            (if (ground == TerrainField.Ground.Heights && !isFar) "#define HAS_LEDGES\n" else "")
+            (if (ground == TerrainField.Ground.Heights || !isFar && ground == TerrainField.Ground.Shore) "#define HAS_CLIFFS\n" else "")
         return compile("terrain $ground", TERRAIN_VERTEX, parts + TERRAIN_FRAGMENT).also { terrains[index] = it }
     }
 
@@ -377,7 +376,7 @@ const vec3 DESERT = vec3(0.81, 0.70, 0.515);
 const vec3 TUNDRA = vec3(0.45, 0.44, 0.29);
 const vec3 SNOW = vec3(0.76, 0.80, 0.86);
 uniform sampler2D u_detail;  // r: grass, g: sand ripples, b: rock cracks, a: soft clouds
-uniform sampler2D u_ground;  // height of r: grass, g: soil, b: sand, a: rock
+uniform sampler2D u_ground;  // height of r: grass, g: soil, b: sand, a: rock, no height but the light on it
 uniform sampler2D u_water;   // r, g: slope of waves, b: foam, a: light on the bottom
 varying vec2 v_local;
 uniform vec2 u_detailScale;
@@ -422,11 +421,6 @@ void main() {
 #else
     // Nothing is steep here
     float cliff = height.a;
-#endif
-#ifdef HAS_LEDGES
-    // A step higher up, for the light on ledges
-    float above = v_world.w * 0.84 + STEP * 2.0;
-    float ledge = cliff - mix(texture2D(u_ground, vec2(at.x * 2.0, above)).a, texture2D(u_ground, vec2(at.y * 2.0 + 0.37, above)).a, askew);
 #endif
 #endif
 #ifdef HAS_WATER
@@ -503,7 +497,7 @@ void main() {
     vec3 dune = land * (0.72 + 0.42 * height.b);
     // Where a slope is neither steep nor level, its pattern is that of the cliffs: the one from above is drawn out there
     float broken_ = mix(height.a, cliff, smoothstep(0.97, 0.86, normal.y));
-    vec3 stone = mix(vec3(0.50, 0.47, 0.43), land, 0.45) * (0.34 + 1.12 * broken_);
+    vec3 stone = mix(vec3(0.50, 0.485, 0.46), land, 0.10 + 0.45 * material.z) * (0.26 + 1.12 * broken_);
     // Snow: drifts with blue hollows, hard ripples made by the wind, and stones that stick out
     float drift_ = height.b * 0.55 + broad.a * 0.75 - 0.30;
     vec3 white = land * mix(vec3(0.80, 0.88, 1.02), vec3(1.10, 1.09, 1.07), smoothstep(0.10, 0.75, drift_));
@@ -516,18 +510,14 @@ void main() {
     land = green * material.x + dune * material.y + stone * material.z + white * material.w;
 #else
     // Cliffs: blocks in layers, bent and broken
-    float strata = sin(v_world.w * 31.0 + broad.a * 6.0 + cliff * 2.4) * 0.5 + sin(v_world.w * 77.0 + broad.r * 5.0) * 0.25;
-    vec3 wall = mix(vec3(0.60, 0.55, 0.49), land, 0.30) * (0.38 + 1.00 * cliff + 0.10 * strata);
+    vec3 wall = mix(mix(vec3(0.58, 0.545, 0.49), vec3(0.545, 0.55, 0.56), smoothstep(0.35, 0.65, broad.a)), land * 1.12, 0.10 + 0.50 * material.z) * (0.20 + 1.22 * cliff);
     land = green * material.x + dune * material.y + stone * material.z + white * material.w;
     float isWall = smoothstep(0.42, 0.58, steep + (cliff - 0.5) * 0.9 * smoothstep(0.0, 0.25, steep)) * (1.0 - material.w * 0.6);
     land = mix(land, wall, isWall);
 #endif
-    vec4 share = vec4(material.x * (1.0 - bare * 0.5), material.x * bare * 0.5, material.y + material.w * 1.3, material.z + isWall * 0.6);
+    vec4 share = vec4(material.x * (1.0 - bare * 0.5), material.x * bare * 0.5, material.y + material.w * 1.3, 0.0);
     // The pattern seen from above would be drawn out into stripes down a wall
     normal += vec3(dot(leanX, share), 0.0, dot(leanZ, share)) * 2.6 * u_near * (1.0 - isWall);
-#ifdef HAS_LEDGES
-    normal.y += ledge * isWall * 2.0 * u_near;
-#endif
     normal = normalize(normal);
 #endif
 #ifdef IS_LEVEL
@@ -537,15 +527,16 @@ void main() {
     // Snow settles on high ground, less on cliffs
     // and lies lower towards the poles. On the way down it breaks up into tongues between the rocks.
     float cold = smoothstep(0.40, 0.90, abs(v_world.z - u_latitude.x) * u_latitude.y);
-    float snowLine = mix(1.26, 0.84, cold);
+    float snowLine = mix(1.22, 0.80, cold);
     float ragged = (fine.b - 0.5) * 0.36 + (broad.a - 0.5) * 0.34;
 #ifdef ECONOMY
     float snow = smoothstep(snowLine, snowLine + 0.18, v_world.w + ragged - smoothstep(0.62, 0.30, normal.y) * 0.4);
     land = mix(land, vec3(0.92, 0.94, 0.98), snow);
 #else
-    ragged += (cliff - 0.5) * 0.30;
-    float snow = smoothstep(snowLine, snowLine + 0.16, v_world.w + ragged - smoothstep(0.66, 0.34, normal.y) * 0.42);
-    land = mix(land, mix(vec3(0.80, 0.87, 0.97), vec3(0.95, 0.96, 0.98), smoothstep(0.2, 0.7, height.b)), snow);
+    ragged += (cliff - 0.5) * 0.56;
+    float snow = smoothstep(snowLine, snowLine + 0.16, v_world.w + ragged - smoothstep(0.66, 0.30, normal.y) * 0.46);
+    // It lies over the same faces as the rock, and is blue where they look away from the sun
+    land = mix(land, mix(vec3(0.62, 0.73, 0.90), vec3(0.95, 0.96, 0.98), smoothstep(0.12, 0.62, cliff * 0.75 + height.b * 0.25)), snow);
 #endif
     // Beach, but not around marsh pools or river banks
     float beach = smoothstep(0.075, 0.015, v_world.w + (fine.a - 0.5) * 0.05) * step(0.99, v_shape.z);

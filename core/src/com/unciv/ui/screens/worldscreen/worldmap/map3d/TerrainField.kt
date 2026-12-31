@@ -7,6 +7,7 @@ import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D.Companion.CORNE
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D.Companion.CORNER_Z
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D.Companion.NEIGHBOR_X
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D.Companion.NEIGHBOR_Z
+import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -377,6 +378,7 @@ class TerrainField(private val grid: HexGrid3D) {
         /** The share of mountains among it, and their height */
         var mountain = 0f
         var range = 0f
+        cleft = 0f
         var colorSum = 0f
         var r = 0f
         var g = 0f
@@ -396,7 +398,7 @@ class TerrainField(private val grid: HexGrid3D) {
             if (falloff <= 0f) continue
             val weight = falloff * falloff * falloff
             weightSum += weight
-            val relief = weight * reliefHeight(index, x, z, dx, dz)
+            val relief = weight * reliefHeight(index, x, z, dx, dz, weight)
             if (reliefs[index] == Relief.Mountain) {
                 mountain += weight
                 range += relief
@@ -448,9 +450,11 @@ class TerrainField(private val grid: HexGrid3D) {
         if (mountain == 0f) return
         // The meadows around a mountain end at its foot, and do not go on wherever there is a ledge
         val bare = smoothStep(0.36f, 0.66f, height + 0.30f * (gullyNoise(x, z, 44) - 0.5f)) * smoothStep(0.12f, 0.45f, mountain / weightSum)
-        out.r = mix(out.r, MOUNTAIN.r, bare)
-        out.g = mix(out.g, MOUNTAIN.g, bare)
-        out.b = mix(out.b, MOUNTAIN.b, bare)
+        // Little light gets into the gullies
+        val dark = 1 - 0.62f * bare * cleft / mountain
+        out.r = mix(out.r, MOUNTAIN.r, bare) * dark
+        out.g = mix(out.g, MOUNTAIN.g, bare) * dark
+        out.b = mix(out.b, MOUNTAIN.b, bare) * dark
         out.grass *= 1 - bare
         out.sand *= 1 - bare
         out.rock = mix(out.rock, 1f, bare)
@@ -464,7 +468,7 @@ class TerrainField(private val grid: HexGrid3D) {
      *  same place and height, so that the crest of a range goes on across all of its tiles.
      */
     private inner class Massif(tile: Int) {
-        /** Few are much higher than those around them: a range has its great summits, and shoulders in between */
+        /** Each is a mountain in its own right, and some are much higher than those around them */
         val peak: Float
         /** Summits do not stand in rows, as the middles of tiles do */
         val summitX = (chance(tile, 61) - 0.5f) * 0.62f
@@ -488,7 +492,7 @@ class TerrainField(private val grid: HexGrid3D) {
                 val slide = (Noise3D.hash(min(tile, other), max(tile, other), 64) - 0.5f) * (if (tile < other) 0.5f else -0.5f)
                 towardsX[crests] = NEIGHBOR_X[k] / 2 - NEIGHBOR_Z[k] / HexGrid3D.SQRT3 * slide - summitX
                 towardsZ[crests] = NEIGHBOR_Z[k] / 2 + NEIGHBOR_X[k] / HexGrid3D.SQRT3 * slide - summitZ
-                saddle[crests++] = min(peakOf(tile), peakOf(other)) * (if (isValley) 0.50f else 0.80f + 0.14f * link)
+                saddle[crests++] = min(peakOf(tile), peakOf(other)) * (if (isValley) 0.46f else 0.62f + 0.14f * link)
             }
         }
 
@@ -507,6 +511,18 @@ class TerrainField(private val grid: HexGrid3D) {
         private val axisX = cos(axis)
         private val axisZ = sin(axis)
         private val phase = chance(tile, 67) * 40f
+
+        /** Which way each face of the summit looks, times how steep it is */
+        private val faceX = FloatArray(FACES)
+        private val faceZ = FloatArray(FACES)
+        init {
+            for (k in 0 until FACES) {
+                val angle = (k + 0.7f * chance(tile, 70 + k)) * 2 * PI.toFloat() / FACES + phase
+                val steepness = 1.0f + 0.35f * chance(tile, 80 + k)
+                faceX[k] = cos(angle) * steepness
+                faceZ[k] = sin(angle) * steepness
+            }
+        }
 
         /** Ribs that run down from the crest on both sides, with gullies between them, about -0.45 to 0.55 */
         fun spurs(dx: Float, dz: Float): Float {
@@ -527,9 +543,12 @@ class TerrainField(private val grid: HexGrid3D) {
         fun height(dx: Float, dz: Float): Float {
             val px = dx - summitX
             val pz = dz - summitZ
-            val distance2 = px * px + pz * pz
+            // A horn of flat faces that meet in sharp edges, not a cone
+            var out = 0f
+            for (k in 0 until FACES) out = max(out, (px * faceX[k] + pz * faceZ[k]))
+            val distance = 0.25f * sqrt(px * px + pz * pz) + 0.75f * out
             // A great summit is a broad one as well, though not at its foot
-            var best = flank(peak, if (peak > GREAT) distance2 * mix(0.5f, 1.12f, smoothStep(0.1f, 0.8f, distance2)) else distance2)
+            var best = flank(peak, distance * (if (peak > GREAT) mix(0.80f, 1.04f, smoothStep(0.3f, 0.9f, distance)) else 1f))
             for (k in 0 until crests) {
                 val crestX = towardsX[k]
                 val crestZ = towardsZ[k]
@@ -537,43 +556,48 @@ class TerrainField(private val grid: HexGrid3D) {
                 val offX = px - crestX * along
                 val offZ = pz - crestZ * along
                 // Steeply down from the summit, then level towards the saddle
-                best = max(best, flank(mix(peak, saddle[k], along * (2 - along)), offX * offX + offZ * offZ))
+                best = max(best, flank(mix(peak, saddle[k], along * (2 - along)), sqrt(offX * offX + offZ * offZ)))
             }
             return best
         }
 
         /** Hollow, as ice and water leave it: steep below the crest, gentle at the foot */
-        private fun flank(crest: Float, distance2: Float): Float {
-            val near = 1 - sqrt(distance2) / FLANK
+        private fun flank(crest: Float, distance: Float): Float {
+            val near = 1 - distance / FLANK
             return if (near <= 0f) 0f else crest * near * (0.24f + 0.76f * near)
         }
     }
 
     private fun isMountainBeside(tile: Int, side: Int) = grid.neighbors[tile * 6 + side].let { it >= 0 && reliefs[it] == Relief.Mountain }
     private fun linkBetween(a: Int, b: Int) = Noise3D.hash(min(a, b), max(a, b), 63)
-    /** The highest of its neighbours is a great summit, so there is one every few tiles in any range. The others are its shoulders. */
+    /** The highest of its neighbours is a great summit, so there is one every few tiles in any range */
     private fun peakOf(tile: Int): Float {
         val rank = chance(tile, 60)
-        for (k in 0 until 6) if (isMountainBeside(tile, k) && chance(grid.neighbors[tile * 6 + k], 60) > rank) return 0.88f + 0.44f * rank * rank
-        return GREAT + 0.04f + 0.08f * rank
+        for (k in 0 until 6) if (isMountainBeside(tile, k) && chance(grid.neighbors[tile * 6 + k], 60) > rank) return 1.66f + 0.30f * rank
+        return GREAT + 0.08f + 0.18f * rank
     }
+
+    /** Of the point [sample] is at: how deep in a gully it lies, times the weight of the mountains */
+    private var cleft = 0f
 
     /**
      *  The blend with the tiles around it does the rest: among mountains the range stays as high as it is, towards other land it runs out.
      *  @param dx,dz Position relative to the tile's centre
      */
-    private fun mountainHeight(tile: Int, x: Float, z: Float, dx: Float, dz: Float): Float {
+    private fun mountainHeight(tile: Int, x: Float, z: Float, dx: Float, dz: Float, weight: Float): Float {
         val massif = massifs[tile] ?: return 0.2f
         // Nothing in nature is straight
-        val px = dx + (hillNoise(x, z, 34) - 0.5f) * 0.56f + (fineNoise(x, z, 35) - 0.5f) * 0.24f
-        val pz = dz + (hillNoise(x, z, 36) - 0.5f) * 0.56f + (fineNoise(x, z, 37) - 0.5f) * 0.24f
+        val px = dx + (hillNoise(x, z, 34) - 0.5f) * 0.40f + (fineNoise(x, z, 35) - 0.5f) * 0.13f
+        val pz = dz + (hillNoise(x, z, 36) - 0.5f) * 0.40f + (fineNoise(x, z, 37) - 0.5f) * 0.13f
         val height = massif.height(px, pz)
         val slope = (height * (massif.peak - height)).coerceIn(0f, 0.60f)
-        return min(MAX_PEAK, 0.17f + height + slope * (1.25f * massif.spurs(px, pz) + 0.30f * (gullyNoise(x, z, 39) - 0.5f)) - 0.10f * height * abs(gullyNoise(x, z, 45) - 0.5f))
+        val spur = massif.spurs(px, pz)
+        cleft += weight * smoothStep(0.05f, -0.36f, spur) * smoothStep(0f, 0.35f, slope)
+        return min(MAX_PEAK, 0.17f + height + slope * (1.25f * spur + 0.30f * (gullyNoise(x, z, 39) - 0.5f)) - 0.10f * height * abs(gullyNoise(x, z, 45) - 0.5f))
     }
 
-    private fun reliefHeight(tile: Int, x: Float, z: Float, dx: Float, dz: Float): Float {
-        if (reliefs[tile] == Relief.Mountain) return mountainHeight(tile, x, z, dx, dz)
+    private fun reliefHeight(tile: Int, x: Float, z: Float, dx: Float, dz: Float, weight: Float): Float {
+        if (reliefs[tile] == Relief.Mountain) return mountainHeight(tile, x, z, dx, dz, weight)
         if (reliefs[tile] == Relief.Reef) return reefHeight(x, z, dx, dz)
         val height = reliefHeight(tile, x, z, sqrt(dx * dx + dz * dz))
         if (reliefs[tile] != Relief.Flat && reliefs[tile] != Relief.Hill) return height
@@ -659,7 +683,9 @@ class TerrainField(private val grid: HexGrid3D) {
         /** How far the side of a mountain reaches from its crest */
         private const val FLANK = 1.50f
         /** Summits higher than this are the great ones */
-        private const val GREAT = 1.70f
+        private const val GREAT = 2.04f
+        /** Of a summit */
+        private const val FACES = 5
         /** The camera and the search for what a finger points at rely on nothing being higher */
         private const val MAX_PEAK = Map3DCamera.MAX_TERRAIN_HEIGHT - 0.22f
 
@@ -681,7 +707,7 @@ class TerrainField(private val grid: HexGrid3D) {
         private val DEEP = Look(0.30f, 0.34f, 0.36f, sand = 0.4f)
         private val LAKE = Look(0.42f, 0.45f, 0.32f, sand = 0.5f)
         private val ICE = Look(0.76f, 0.83f, 0.89f, snow = 1f)
-        private val MOUNTAIN = Look(0.45f, 0.42f, 0.38f, rock = 1f)
+        private val MOUNTAIN = Look(0.46f, 0.45f, 0.44f, rock = 1f)
         private val LOOKS = hashMapOf(
             Constants.grassland to Look(0.35f, 0.47f, 0.21f, grass = 1f),
             Constants.plains to Look(0.585f, 0.565f, 0.315f, grass = 0.7f, sand = 0.2f),

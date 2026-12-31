@@ -142,26 +142,48 @@ def sand(size):
     return spread(0.24 * total + 0.62 * dunes + 0.16 * spread(grit) + 0.16 * fractal(size, 24, 3))
 
 
-def rock(size):
-    """Crags: sharp ribs with smaller ribs between them, cut by the edges of layers that lie nearly level, and a few cracks"""
+def facets(size, across, up):
+    """Broken faces: where many crooked pyramids stand in each other, all that is seen are flat faces that meet in sharp edges. Repeats."""
+    px = (np.arange(across)[None, :] + 0.5 + (rng.random((up, across)) - 0.5) * 0.95) / across
+    py = (np.arange(up)[:, None] + 0.5 + (rng.random((up, across)) - 0.5) * 0.95) / up
+    top = rng.random((up, across)) * 0.40
+    turn = rng.random((up, across)) * 2 * np.pi
+    sides = 5
+    angle = [turn + (k + (rng.random((up, across)) - 0.5) * 0.7) * 2 * np.pi / sides for k in range(sides)]
+    fall = [rng.uniform(0.62, 1.15, (up, across)) for _ in range(sides)]
     y, x = np.mgrid[0:size, 0:size] / size
-    total, amplitude, below = np.zeros((size, size)), 1.0, np.ones((size, size))
-    for cellsAcross in (5, 10, 21, 43, 88):
-        rib = 1 - np.abs(2 * smooth_noise(size, cellsAcross, max(3, cellsAcross * 4 // 5)) - 1)
-        rib = rib ** 2 * below
-        total += rib * amplitude
-        # Fine ribs only on the flanks of large ones
-        below = np.clip(rib * 1.7, 0.25, 1)
-        amplitude *= 0.62
-    warpX, warpY = (fractal(size, 7, 4) - 0.5) * 70, (fractal(size, 7, 4) - 0.5) * 70
-    total = spread(shifted(total, warpX, warpY))
-    # Each layer juts out and ends in an edge with a shadow under it
-    level = y * 15 + (fractal(size, 3, 4) - 0.5) * 5.0
-    ledge = (1 - level % 1.0) ** 1.5 * np.clip(fractal(size, 6, 3) * 2.2 - 0.6, 0, 1)
-    near, second, value = cells(size, 9, 1.0)
-    crack = shifted(np.clip((second - near) * 9.0, 0, 1), warpX, warpY)
-    grain = fractal(size, 60, 3, 0.7)
-    return spread((0.62 * total + 0.26 * ledge + 0.20 * grain) * (0.72 + 0.28 * crack))
+    cx, cy = (x * across).astype(int), (y * up).astype(int)
+    height = np.full((size, size), -9.0)
+    for dy in range(-2, 3):
+        for dx in range(-2, 3):
+            i, j = (cy + dy) % up, (cx + dx) % across
+            ox = ((x - px[i, j] + 0.5) % 1 - 0.5) * across
+            oy = ((y - py[i, j] + 0.5) % 1 - 0.5) * up
+            down = np.full((size, size), -9.0)
+            for k in range(sides): down = np.maximum(down, (ox * np.cos(angle[k][i, j]) + oy * np.sin(angle[k][i, j])) * fall[k][i, j])
+            height = np.maximum(height, top[i, j] - down)
+    return height
+
+
+def rock(size):
+    """Crags as the sun of the map falls on them, from the left and above (rows further down are higher up on a cliff): buttresses, smaller faces on
+    them, layers that lie askew and break off in ledges, cracks. Light and not height, for that makes edges crisp without reading it more often."""
+    y, x = np.mgrid[0:size, 0:size] / size
+    height = 0.0
+    for across, up, amount in ((7, 4, 1.0), (15, 10, 0.46), (34, 23, 0.21), (78, 55, 0.09)):
+        height = height + facets(size, across, up) * amount
+    # Whole numbers of layers along both sides, so that it repeats
+    level = y * 12 + x * 3 + (fractal(size, 4, 4) - 0.5) * 1.0 + height * 0.7
+    layer = level % 1.0
+    ledge = np.minimum(layer / 0.86, (1 - layer) / 0.14) * np.clip(fractal(size, 5, 3) * 2.4 - 0.7, 0, 1)
+    height = height + 0.10 * ledge
+    slopeX, slopeY = (np.roll(height, -1, 1) - np.roll(height, 1, 1)) * size / 2, (np.roll(height, -1, 0) - np.roll(height, 1, 0)) * size / 2
+    # A face as a whole is lit by the land's own shape; this is only how each part differs from it
+    length = np.sqrt(slopeX ** 2 + slopeY ** 2 + 14.0 ** 2)
+    light = (0.66 * slopeX - 0.52 * slopeY + 0.55 * 14.0) / length
+    hollow = np.clip((height - blurred(height, 14)) * 1.5, -0.5, 0.22) + np.clip((height - blurred(height, 3)) * 3.0, -0.4, 0.2)
+    grain = fractal(size, 90, 3, 0.7) - 0.5
+    return spread(light + 0.75 * hollow + 0.10 * grain)
 
 
 def water(size):

@@ -91,7 +91,7 @@ internal class NaturalWonders(private val site: Site, private val props: PropBui
 
     private fun fuji() {
         fun gully(x: Float, z: Float) = ridges(x, z, 26f, 1)
-        mountain(44, 16, 1.25f, { 0.98f }, { x, z, t ->
+        mountain(44, 16, 1.85f, { 0.98f }, { x, z, t ->
             // A long sweep from the plain, ever steeper, to a blunt top with a crater
             val slope = 0.16f * t + 0.80f * min(t, 0.93f).pow(2.0f)
             (slope - 0.05f * smoothStep(0.95f, 1f, t)) * (1 + 0.055f * gully(x, z) * smoothStep(1f, 0.6f, t))
@@ -131,7 +131,7 @@ internal class NaturalWonders(private val site: Site, private val props: PropBui
     }
 
     private fun kailash() {
-        mountain(44, 20, 1.6f, { angle ->
+        mountain(44, 20, 1.8f, { angle ->
             // Four faces with rounded edges
             0.72f / max(abs(cos(angle + 0.5f)), abs(sin(angle + 0.5f))).pow(0.55f) * (1 + 0.05f * sin(angle * 7))
         }, { x, z, t ->
@@ -163,7 +163,7 @@ internal class NaturalWonders(private val site: Site, private val props: PropBui
     private fun sinai() {
         // Bare granite, split into towers
         fun crag(x: Float, z: Float) = 1 - abs(2 * Noise3D.fractal(x * 4.6f + 9, z * 4.6f, 96, 2) - 1)
-        mountain(48, 18, 1.35f, { angle -> 0.90f + 0.08f * sin(angle * 5 + 1) + 0.03f * sin(angle * 13) }, { x, z, t ->
+        mountain(48, 18, 1.55f, { angle -> 0.90f + 0.08f * sin(angle * 5 + 1) + 0.03f * sin(angle * 13) }, { x, z, t ->
             0.74f * t.pow(0.80f) * (0.34f + 0.86f * crag(x, z).pow(1.5f)) + 0.10f * smoothStep(0.80f, 1f, t)
         }, { x, z, _, flatness, noise ->
             Paint(0.50f, 0.34f, 0.27f).towards(Paint(0.66f, 0.51f, 0.40f), flatness * 0.7f).shade(0.62f + 0.55f * crag(x, z) + noise * 0.5f)
@@ -215,7 +215,7 @@ internal class NaturalWonders(private val site: Site, private val props: PropBui
     }
 
     private fun potosi() {
-        mountain(40, 16, 1.6f, { angle -> 0.90f + 0.04f * sin(angle * 3 + 2) }, { x, z, t -> 0.80f * t.pow(1.22f) * (1 + 0.26f * ridges(x, z, 17f, 6) * smoothStep(1f, 0.55f, t)) }, { x, z, height, _, noise ->
+        mountain(40, 16, 1.75f, { angle -> 0.90f + 0.04f * sin(angle * 3 + 2) }, { x, z, t -> 0.80f * t.pow(1.22f) * (1 + 0.26f * ridges(x, z, 17f, 6) * smoothStep(1f, 0.55f, t)) }, { x, z, height, _, noise ->
             // Streaked with ores of every colour
             val streak = (height * 4.5f + noise * 0.5f).mod(1f)
             when {

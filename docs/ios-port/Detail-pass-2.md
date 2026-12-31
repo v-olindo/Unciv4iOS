@@ -2,45 +2,54 @@
 
 What [pass 1](Detail-pass-1.md) had left weak, worst first by what is seen in the first minutes of a game. And the owner, on the mountains: they "look like copy and pasted peaks, instead of mountain ranges with prominent peaks"; neighbouring ones "should blend together".
 
-Pictures: `screenshots/detail-pass/`, before above and after below, same camera, 2622 x 1206, Balanced. "Before" is the game before pass 1, except for the two of ranges, where only the shape of the mountains differs. All judged in the simulator on Linux. **None of it has been seen on a phone.**
+Pictures: `screenshots/detail-pass/`, before above and after below, same camera, 2622 x 1206, Balanced. "Before" is the game before pass 1, except for ranges, massif and the lone mountain, where only the mountains differ. Those with three parts show the first attempt of this pass in the middle. All judged in the simulator on Linux. **None of it has been seen on a phone.**
 
 ## What was wrong and what changed
 
 | | Before | Now |
 |---|---|---|
-| Mountains ([range](screenshots/detail-pass/mountain-range.jpg), [massif](screenshots/detail-pass/mountain-massif.jpg), [small group](screenshots/detail-pass/mountains-hills.jpg)) | A cone in the middle of every tile, all about as high. Each faded out towards the edge of its own hexagon, so that linked ones sank to a third half way | One crest across all tiles of a range, a great summit every few tiles, lower shoulders, valleys between crests, ribs down the sides. Snow starts a little lower |
+| Mountains ([range](screenshots/detail-pass/mountain-range.jpg), [close](screenshots/detail-pass/mountain-range-close.jpg), [alone and by hills](screenshots/detail-pass/mountain-alone-and-by-hills.jpg), [massif](screenshots/detail-pass/mountain-massif.jpg), [small group](screenshots/detail-pass/mountains-hills.jpg), [in Full](screenshots/detail-pass/mountains-full-shadows.jpg)) | A cone in the middle of every tile, all about as high. Each faded out towards the edge of its own hexagon, so that linked ones sank to a third half way | One range with a crest across all its tiles. On every tile a sharp summit at least as high as before, every few tiles a great one a fifth higher, saddles and side valleys between them, dark gullies, snow on all |
 | Ground floors, of all cultures and eras ([eight towns now](screenshots/detail-pass/towns-of-eight-nations.jpg)) | The picture of the wall was drawn out down to the foundations: doors, shops and windows stood more than half in the ground | They end at the ground |
 | Oldest houses ([picture](screenshots/detail-pass/first-town.jpg)) | Thatch in the colours of roof tiles, thin eaves, walls whose rain streaks looked like boards, two of three sides without door or window | Straw with thick eaves, plaster that has come off in places, doors under lintels, shutters, wood and jars by the wall |
 | House fronts | Always away from the sun, and nearly black | Some light from the ground in front |
+| Fields and gardens around towns ([picture](screenshots/detail-pass/fields-of-a-town.jpg)) | Rectangles cut with a ruler | Crooked, and run out into the grass |
 | Palace | Neon roofs and carpets | The nation's colours, bleached |
 | Smoke | Grey flowers | Soft puffs |
 | Grass, reeds, flowers | Single stems, diamonds on sticks | Clumps, as pictures. They [grow in](screenshots/detail-pass/zoom-to-first-town.gif) while the player comes nearer; from above they would be specks |
 | Vines, cotton, dyes, spices | Bushes with balls | Leaves with small bunches |
-| Hill rims, rock on slopes | Blurred | The pattern of cliffs, twice as fine |
-| Animals ([picture](screenshots/detail-pass/animals.jpg)) | Tubes on sticks | Chest, belly and rump, legs with a joint, muzzles, cattle with patches. The least of these gains |
+| Rock, on mountains and hill rims | Soft contour lines and blotches that looked smeared | Broken faces and layers with sharp edges, grey |
+| Animals ([picture](screenshots/detail-pass/animals.jpg)) | Tubes on sticks, orange, all alike; deer and horses with the necks of giraffes | Chest, belly and rump, legs with a joint, muzzles; natural coats, cattle with patches, dark, brown and pale ones in a herd |
 
 Going out to the [strategic view](screenshots/detail-pass/out-to-strategic-view.gif), which pass 1 had not filmed: woods and mountains stay as they are while names, borders and territory change over.
 
+## The mountains took two attempts
+
+The first joined them into ranges, but made most of them low and round, with little snow, in the old smeared rock. They no longer looked impassable at a glance. The orchestrator's review said so, and it was right: the picture in the middle is worse than the one above it. What helped: a summit for each tile, faces with edges instead of cones, more room above (2.7 units instead of 2.2), and new rock. They were judged by eye; no photographs were compared.
+
+Natural wonders among them were raised as well, or Fuji would have been a dwarf. They keep their old smooth surface.
+
 ## What it costs
 
-`scripts/benchmark.sh landscape all`, from before pass 1 (aa82cccb) to now (8f5846a, with the work of the other branches merged). Budgets were not changed.
+`scripts/benchmark.sh landscape all`, from before pass 1 (aa82cccb) to now (78d454f, with the work of the other branches merged). Budgets were not changed.
 
 | Scene | Triangles, thousands: Economy | Balanced | Full |
 |---|---|---|---|
 | `early` | 184 → 151 (-18%) | 372 → 297 (-20%) | 484 → 422 (-13%) |
-| `late-open` | 784 → 776 (-1%) | 941 → 896 (-5%) | 1404 → 1352 (-4%) |
-| `late-far` | 724 → 685 (-5%) | 797 → 751 (-6%) | 1394 → 1303 (-7%) |
-| `late-middle` | 930 → 915 (-2%) | 1183 → 1100 (-7%) | 1726 → 1626 (-6%) |
-| `late-near` | 726 → 702 (-3%) | 932 → 889 (-5%) | 1740 → 1678 (-4%) |
-| `late-zoom` | 794 → 765 (-4%) | 937 → 884 (-6%) | 1446 → 1384 (-4%) |
-| `turn-281` | 771 → 763 (-1%) | 929 → 885 (-5%) | 1381 → 1328 (-4%) |
-| `turn-282` | 815 → 807 (-1%) | 977 → 932 (-5%) | 1457 → 1403 (-4%) |
-| `strike` | 797 → 792 (-1%) | 993 → 958 (-3%) | 1486 → 1448 (-3%) |
-| `stress` | 407 → 339 (-17%) | 790 → 513 (-35%) | 1114 → 865 (-22%) |
+| `late-open` | 784 → 769 (-2%) | 941 → 890 (-5%) | 1404 → 1337 (-5%) |
+| `late-far` | 724 → 685 (-5%) | 797 → 752 (-6%) | 1394 → 1303 (-7%) |
+| `late-middle` | 930 → 910 (-2%) | 1183 → 1097 (-7%) | 1726 → 1619 (-6%) |
+| `late-near` | 726 → 703 (-3%) | 932 → 892 (-4%) | 1740 → 1682 (-3%) |
+| `late-zoom` | 794 → 766 (-4%) | 937 → 884 (-6%) | 1446 → 1385 (-4%) |
+| `turn-281` | 771 → 757 (-2%) | 929 → 879 (-5%) | 1381 → 1315 (-5%) |
+| `turn-282` | 815 → 802 (-2%) | 977 → 927 (-5%) | 1457 → 1392 (-4%) |
+| `strike` | 797 → 793 (-1%) | 993 → 958 (-3%) | 1486 → 1448 (-3%) |
+| `stress` | 407 → 337 (-17%) | 790 → 552 (-30%) | 1114 → 872 (-22%) |
 
-Most in any scene, before and after: textures 23.4 and 26.1 MB in Economy, 30.1 and 32.8 in Balanced (warning at 35), 54.1 and 56.8 in Full; draw calls 186 and 190, 186 and 188, 312 and 312; meshes 48 MB, the same. Pass 2 adds no texture. Animals take 5% more triangles than before (7,332 instead of 6,980 with all kinds in view), a detailed house 14 to 64 more.
+Most in any scene, before and after: textures 23.4 and 26.1 MB in Economy, 30.1 and 32.8 in Balanced (warning at 35), 54.1 and 56.8 in Full; draw calls 186 and 200, 186 and 198, 312 and 315; meshes 48 MB, the same. Pass 2 adds no texture. Animals take 5% more triangles than before (7,332 instead of 6,980 with all kinds in view), a detailed house 14 to 64 more.
 
-`scripts/preflight.sh` of 8f5846a, all qualities, after `clean`: READY. 1,801 unit tests, none failed but one in `LocalModTransferServerTest`, which depends on the machine; RoboVM check; both orientations without a warning; no leaks; all 67 shaders. What came later is documentation and an order of the camera tool.
+`scripts/preflight.sh` of 78d454f, all qualities, after `clean`: READY, no warnings. 1,802 unit tests, none failed but one in `LocalModTransferServerTest`, which depends on the machine; RoboVM check; both orientations; no leaks; all 64 shaders.
+
+The higher mountains first raised the draw calls of `late-zoom` to 225 (warning at 203): chunks below the edge of the view were kept in case a peak reaches into it, with a margin as if the camera looked down at 45 degrees. It follows the real angle now (`Map3DCamera.peakReach`), and there are 198. That is still 16 more than before all of this (182). 6 of them were there in the run before the new mountains; the other 10 came with those or with the branches merged at the same time, and were not traced.
 
 **Not known:** time per frame on the phone.
 
@@ -69,8 +78,8 @@ What could fit, not built or measured: a map of 1024 x 1024 with 16 bits of dept
 
 1. **Balanced has no real shadows.** See above.
 2. **Animals** are better shaped but still smooth and small. More would need pictures of them, from several sides and in several poses.
-3. **Fields and paddocks** at the edge of a town are flat patches with straight edges.
-4. **Mountains close up**: ribs are only as fine as the mesh, 8 steps from the middle of a tile to its corner. No summit can be higher than 2 units, or the search for the tile under a finger would have to change; so great summits stand out by their snow more than by their height.
+3. **Orchards and paddocks** at the edge of a town stand in stiff rows and frames.
+4. **Natural wonders** look smooth and plain beside the new rock. On mountains, the pattern is drawn out a little where a slope is neither steep nor level.
 5. **Later houses** got their doors back, but still have the shapes they had.
 6. **Trees repeat**, one shape less than after pass 1.
 7. **Economy** has the new shapes, but not the ragged edges between kinds of land.
