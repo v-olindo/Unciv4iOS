@@ -209,8 +209,8 @@ internal class Flora(private val site: Site, private val props: PropBuilder, pri
 
         private val CHARCOAL = Paint(0.115f, 0.10f, 0.095f)
         private val CINDER = Paint(0.25f, 0.235f, 0.22f)
-        val PINE = Paint(0.20f, 0.36f, 0.21f, 0.6f, isLeafy = true)
-        val COLD_PINE = Paint(0.29f, 0.42f, 0.35f, 0.5f, isLeafy = true)
+        val PINE = Paint(0.215f, 0.335f, 0.185f, 0.6f, isLeafy = true)
+        val COLD_PINE = Paint(0.255f, 0.36f, 0.27f, 0.5f, isLeafy = true)
         val OAK = Paint(0.26f, 0.42f, 0.17f, 0.8f, isLeafy = true)
         val LIME = Paint(0.33f, 0.48f, 0.19f, 0.8f, isLeafy = true)
         private val BEECH = Paint(0.215f, 0.36f, 0.165f, 0.8f, isLeafy = true)

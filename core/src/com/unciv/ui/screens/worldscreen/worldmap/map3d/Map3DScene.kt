@@ -187,11 +187,15 @@ internal class Map3DScene private constructor(
     private val detail = own(GeneratedTextures.createDetail())
     /** Made by tools/terrain3d. Not needed in Economy quality. */
     private var groundTextures: List<Texture> = emptyList()
-    private fun loadGround() = listOf(MapPreloader.GROUND, MapPreloader.WATER, MapPreloader.FOLIAGE).map { name ->
+    private fun loadGround() = listOf(MapPreloader.GROUND, MapPreloader.WATER).map { name ->
         own(MapPreloader.texture(name)).apply {
             setFilter(Texture.TextureFilter.MipMapLinearLinear, Texture.TextureFilter.Linear)
             setWrap(Texture.TextureWrap.Repeat, Texture.TextureWrap.Repeat)
         }
+    }
+    private val trees = own(MapPreloader.texture(MapPreloader.TREES)).apply {
+        setFilter(Texture.TextureFilter.MipMapLinearLinear, Texture.TextureFilter.Linear)
+        setWrap(Texture.TextureWrap.Repeat, Texture.TextureWrap.Repeat)
     }
     private val buildingAtlas = Gdx.files.internal(BuildingShader.ATLAS).takeIf { it.exists() }?.let {
         own(MapPreloader.texture(BuildingShader.ATLAS)).apply {
@@ -722,7 +726,7 @@ internal class Map3DScene private constructor(
         fun Texture.bytes(hasMipmaps: Boolean) = width * height * 4L * (if (hasMipmaps) 4 else 3) / 3
         fun buffer(width: Int, height: Int) = width * height * 8L // colour and depth
         return listOf(fog.texture, paint.texture, shadowMask.texture, effects.texture).sumOf { it.bytes(false) } +
-            (groundTextures + listOfNotNull(buildingAtlas, detail)).sumOf { it.bytes(true) } +
+            (groundTextures + listOfNotNull(buildingAtlas, detail, trees)).sumOf { it.bytes(true) } +
             (smallBuffer?.let { buffer(it.width, it.height) } ?: 0L) +
             (shadowMap?.takeIf { !it.isFreed }?.let { buffer(it.width.toInt(), it.height.toInt()) } ?: 0L)
     }
@@ -859,11 +863,9 @@ internal class Map3DScene private constructor(
         val props = begin(shaders.prop, camera, time)
         setTileUniforms(props)
         // The ground has been drawn, so its place is free
-        if (!shaders.isEconomical) {
-            groundTextures[2].bind(7)
-            gl.glActiveTexture(GL20.GL_TEXTURE0)
-        }
-        props.set("u_foliage", 7)
+        trees.bind(7)
+        gl.glActiveTexture(GL20.GL_TEXTURE0)
+        props.set("u_trees", 7)
         // The camera goes around a city now and then. Only then the sides of things that face away from the player are needed.
         val isTurned = abs(camera.gdxCamera.direction.x) > 0.001f
         if (isFarAway) {
@@ -874,11 +876,11 @@ internal class Map3DScene private constructor(
             stats.part = Part.Plants
             scenery.props.forEachPart { part ->
                 val isSimple = areDetailsLost || chunk.isSmall && !isTurned
-                render(part.mesh, props, part.first(isSimple), part.count(isSimple, isTurned))
+                render(part.mesh, props, part.first(isSimple, isTurned), part.count(isSimple, isTurned))
             }
             stats.part = Part.Details
             if (!areDetailsLost && !chunk.isBare && scenery.isUndergrowthGone) chunk.lacks()
-            if (!areDetailsLost && !chunk.isBare) scenery.details.forEachPart { part -> render(part.mesh, props, 0, part.count(false, isTurned)) }
+            if (!areDetailsLost && !chunk.isBare) scenery.details.forEachPart { part -> render(part.mesh, props, part.first(false, isTurned), part.count(false, isTurned)) }
         }
 
         stats.part = Part.Animals
@@ -1209,8 +1211,9 @@ internal class Map3DScene private constructor(
             renderFar(FarMeshes.Layer.Buildings, props)
         } else forEachVisible(props) { chunk ->
             val scenery = chunk.scenery ?: return@forEachVisible
-            scenery.props.forEachPart { part -> render(part.mesh, props, part.first(!isNear), part.count(!isNear)) }
-            if (isNear) scenery.details.forEachPart { part -> render(part.mesh, props, 0, part.count(false)) }
+            // Solids in place of the pictures of trees, which would cast the shadow of a sheet
+            scenery.props.forEachPart { part -> render(part.mesh, props, part.first(false, isTurned = true), part.count(false, isTurned = true)) }
+            if (isNear) scenery.details.forEachPart { part -> render(part.mesh, props, part.first(false, isTurned = true), part.count(false, isTurned = true)) }
             (if (scenery.isFar || scenery.isOnlyDistant || chunk.isDistant) scenery.buildingsDistant else if (!chunk.isDetailed || scenery.areDetailsGone) scenery.buildingsFar else scenery.buildings).forEachPart { mesh -> render(mesh, props, 0, mesh.numIndices) }
         }
         if (drawModels == null) return

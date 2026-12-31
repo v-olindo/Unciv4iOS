@@ -15,8 +15,8 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.random.Random
 
-/** Colour of a prop surface; [sway] is how much it bends in the wind. What [isLeafy] gets a ragged outline.
- *  @param grain Which of the patterns in Foliage.png it gets */
+/** Colour of a prop surface; [sway] is how much it bends in the wind. [isLeafy]: of leaves.
+ *  @param grain What it is made of, for the pattern on it */
 internal class Paint(val r: Float, val g: Float, val b: Float, val sway: Float = 0f, isLeafy: Boolean = false, val grain: Int = if (isLeafy) LEAVES else PLAIN) {
     constructor(color: Color) : this(color.r, color.g, color.b)
     fun shade(factor: Float) = Paint(r * factor, g * factor, b * factor, sway, grain = grain)
@@ -27,16 +27,20 @@ internal class Paint(val r: Float, val g: Float, val b: Float, val sway: Float =
         /** Numbered as in the shader */
         const val PLAIN = 0
         const val LEAVES = 1
-        const val NEEDLES = 2
-        const val STONE = 3
+        const val STONE = 2
+        /** One of [TreePictures] */
+        const val PICTURE = 3
     }
 }
 
-/** Scenery as a mesh with lists of triangles over the same vertices: those that can be seen, those on the side away from the player, and those that matter from afar */
-internal class PropMesh(val mesh: Mesh, private val nearCount: Int, private val farCount: Int, private val rearCount: Int = 0) {
-    fun first(isFar: Boolean) = if (isFar && farCount > 0) nearCount + rearCount else 0
-    /** @param isTurned The camera does not look north */
-    fun count(isFar: Boolean, isTurned: Boolean = false) = if (isFar && farCount > 0) farCount else if (isTurned) nearCount + rearCount else nearCount
+/**
+ *  Scenery as a mesh with lists of triangles over the same vertices, in this order: pictures of trees, what can be seen, the sides away from the player
+ *  with simple solids in place of the pictures, and all that matters from afar.
+ */
+internal class PropMesh(val mesh: Mesh, private val nearCount: Int, private val farCount: Int, private val rearCount: Int = 0, private val pictureCount: Int = 0) {
+    /** @param isTurned Not seen the way the player sees it, but from the sun or by a camera that has gone around something */
+    fun first(isFar: Boolean, isTurned: Boolean = false) = if (isFar && farCount > 0) pictureCount + nearCount + rearCount else if (isTurned) pictureCount else 0
+    fun count(isFar: Boolean, isTurned: Boolean = false) = if (isFar && farCount > 0) farCount else if (isTurned) nearCount + rearCount else pictureCount + nearCount
 }
 
 /** Assembles low-poly scenery from simple solids into one mesh per chunk. Positions are in world space. */
@@ -77,6 +81,9 @@ internal class PropBuilder(val shadows: ShadowCasters = ShadowCasters(), private
                 groundZ = z
                 ground = groundAt(x, z)
             }
+            // Pictures of trees have something else there. They are light above and dark below already.
+            val isPicture = NumberUtils.floatToIntColor(vertices[first + COLOR_AT]) ushr 30 == Paint.PICTURE
+            if (isPicture) return@Recoloring if (mask.isContactOnly) 0f else 0.7f * mask.shadeAt(x, max(y - ground, 0.05f), z)
             val normal = NumberUtils.floatToIntColor(vertices[first + NORMAL_AT])
             fun axis(shift: Int) = (normal ushr shift and 0xFF) / 127.5f - 1f
             if (mask.isContactOnly) return@Recoloring mask.crowdingAt(x, y - ground, z) * 0.7f
@@ -91,7 +98,7 @@ internal class PropBuilder(val shadows: ShadowCasters = ShadowCasters(), private
 
     /** The end of it: nothing is left here afterwards */
     fun toMeshes(): List<PropMesh> = (full + writer).mapNotNull { part ->
-        val mesh = part.toMesh(*attributes())?.let { PropMesh(it, part.indexCount, part.farIndexCount, part.rearIndexCount) }
+        val mesh = part.toMesh(*attributes())?.let { PropMesh(it, part.indexCount, part.farIndexCount, part.rearIndexCount, part.pictureIndexCount) }
         part.release()
         mesh
     }
@@ -409,6 +416,62 @@ internal class PropBuilder(val shadows: ShadowCasters = ShadowCasters(), private
         }
     }
 
+    /**
+     *  A tree as the player sees it: a picture of one that was modelled leaf by leaf, on a sheet that leans back a little. The camera always looks the same way
+     *  and the sun never moves, so it cannot be told from the real thing.
+     *  @param size Of the world in the picture's measure, where most trees are about 1 high
+     *  @param snow How much lies on what looks up to the sky, 0 to 1
+     */
+    private fun picture(index: Int, x: Float, y: Float, z: Float, size: Float, paint: Paint, snow: Float = 0f) {
+        reserve(4)
+        val at = index * TreePictures.STRIDE
+        val v = TreePictures.VALUES
+        val pixel = v[at] / TreePictures.CELL * size
+        val left = v[at + 3]; val top = v[at + 4]; val right = v[at + 5]; val bottom = v[at + 6]
+        val footX = v[at + 1] * TreePictures.CELL
+        val footY = (1 - v[at + 2]) * TreePictures.CELL
+        // Leaves in front of the trunk hang lower on the screen than its foot. Nearer to the player, so that they are not under the ground.
+        val nearer = max(0f, bottom - footY) * pixel * LEAN_UP * 1.1f
+        val column = index % TreePictures.COLUMNS * TreePictures.CELL
+        val row = index / TreePictures.COLUMNS * TreePictures.CELL
+        val leaves = paint.with(Paint.PICTURE)
+        val first = writer.vertexCount
+        for (corner in 0 until 4) {
+            val across = if (corner % 2 == 0) left else right
+            val down = if (corner < 2) top else bottom
+            val high = (footY - down) * pixel / LEAN_SHOWN
+            // The place in the picture takes the room of the normal, in steps of 4 pixels across and 2 downwards
+            vertex(
+                x + (across - footX) * pixel, y + high * LEAN_UP + nearer * 0.8f, z - high * LEAN_BACK + nearer * 0.6f,
+                (column + across) / 4 / 127.5f - 1f, (row + down) / 2 / 127.5f - 1f, snow * 2 - 1f, leaves, if (corner < 2) paint.sway else 0f
+            )
+        }
+        writer.pictureTriangle(first, first + 1, first + 2)
+        writer.pictureTriangle(first + 1, first + 3, first + 2)
+    }
+
+    /** What stands in for a [picture] where the sun or a turned camera looks at it: a crown of few points */
+    private fun solid(x: Float, y: Float, z: Float, radius: Float, bottom: Float, height: Float, paint: Paint, widest: Float = 0.35f) {
+        val sides = 5
+        reserve(sides + 2)
+        val leaves = paint.with(Paint.LEAVES)
+        val low = vertex(x, y + bottom, z, 0f, -0.3f, 0f, leaves, light = 0.4f)
+        val top = vertex(x, y + height, z, 0f, 1f, 0f, leaves, paint.sway, light = 1.1f)
+        for (i in 0 until sides) {
+            val angle = 2 * PI.toFloat() * i / sides
+            vertex(x + cos(angle) * radius, y + mix(bottom, height, widest), z + sin(angle) * radius, cos(angle) * 0.9f, 0.4f, sin(angle) * 0.9f, leaves, paint.sway * 0.5f, light = 0.8f)
+        }
+        for (i in 0 until sides) {
+            val a = top + 1 + i
+            val b = top + 1 + (i + 1) % sides
+            writer.solidTriangle(a, top, b)
+            writer.solidTriangle(a, b, low)
+        }
+    }
+
+    /** One of [count] kinds, the same one each time for a tree that is turned the same way */
+    private fun variant(turn: Float, count: Int) = ((abs(turn) * 97.31f).toInt()) % count
+
     fun house(x: Float, y: Float, z: Float, size: Float, turn: Float, walls: Paint, roof: Paint) {
         cast(x, z, size * 0.46f, size * 0.8f)
         box(x, y - 0.03f, z, size, size * 0.55f + 0.03f, size * 0.72f, turn, walls)
@@ -418,85 +481,39 @@ internal class PropBuilder(val shadows: ShadowCasters = ShadowCasters(), private
     /** @param snow How much of it is white, from the top */
     fun conifer(x: Float, y: Float, z: Float, size: Float, paint: Paint, turn: Float, snow: Float = 0f) {
         cast(x, z, size * 0.24f, size * 0.75f)
-        val leaves = paint.with(Paint.NEEDLES)
-        val upper = if (snow > 0f) leaves.towards(SNOW, snow) else leaves.shade(1.12f)
-        val lower = if (snow > 0f) leaves.towards(SNOW, snow * 0.55f) else leaves
-        // Slender or broad, going by where it stands
-        val girth = 0.86f + 0.30f * (turn * 7.3f - (turn * 7.3f).toInt())
-        cone(x, y - 0.02f, z, size * 0.045f, size * 0.035f, size * 0.16f, 3, TRUNK, isCapped = false, isNearOnly = true)
-        tier(x, y + size * 0.09f, z, size * 0.34f * girth, size * 0.44f, lower.shade(0.92f), turn)
-        tier(x, y + size * 0.33f, z, size * 0.265f * girth, size * 0.40f, lower.shade(1.04f), turn + 0.55f, isNearOnly = true)
-        tier(x, y + size * 0.56f, z, size * 0.185f * girth, size * 0.36f, upper, turn + 1.1f)
-        tier(x, y + size * 0.77f, z, size * 0.105f * girth, size * 0.32f, upper.shade(1.08f), turn + 1.7f)
+        picture(CONIFERS + variant(turn, 4), x, y, z, size * 0.95f, paint, snow)
+        solid(x, y, z, size * 0.30f, size * 0.02f, size * 1.05f, if (snow > 0f) paint.towards(SNOW, snow * 0.7f) else paint, widest = 0.12f)
     }
 
-    /** One skirt of branches, whose tips hang down and stick out: dark below and near the trunk */
-    private fun tier(x: Float, y: Float, z: Float, radius: Float, height: Float, paint: Paint, turn: Float, isNearOnly: Boolean = false) {
-        val sides = 10
-        reserve(sides + 1)
-        val first = writer.vertexCount
-        val tips = paint.shade(0.98f)
-        val gaps = paint.shade(0.46f)
-        for (i in 0 until sides) {
-            val angle = turn + 2 * PI.toFloat() * i / sides
-            val nx = cos(angle)
-            val nz = sin(angle)
-            val isTip = i % 2 == 0
-            val reach = if (isTip) radius * (1f + 0.16f * sin(turn * 5f + i * 2.3f)) else radius * 0.64f
-            vertex(x + nx * reach, y + (if (isTip) 0f else height * 0.17f), z + nz * reach, nx * 0.80f, 0.60f, nz * 0.80f, if (isTip) tips else gaps, paint.sway * 0.4f)
-        }
-        val top = vertex(x, y + height, z, 0f, 1f, 0f, paint.shade(1.02f), paint.sway)
-        for (i in 0 until sides) writer.outerTriangle(first + i, top, first + (i + 1) % sides, x, y, z, isFar = false)
-        if (!isNearOnly) for (i in 0 until sides step 2) writer.outerTriangle(first + i, top, first + (i + 2) % sides, x, y, z, isNear = false)
-    }
-
-    /** @param trunk Height of the bare trunk as a fraction of the size */
+    /** @param trunk Height of the bare trunk as a fraction of the size. Those with a high one are giants. */
     fun broadleaf(x: Float, y: Float, z: Float, size: Float, paint: Paint, turn: Float, random: Random, trunk: Float = 0.16f) {
         cast(x, z, size * 0.34f, size * 0.7f)
-        cone(x, y - 0.02f, z, size * 0.06f, size * 0.04f, size * (trunk + 0.14f), 3, TRUNK, isCapped = false, isNearOnly = true)
-        // From slender to spreading
-        val girth = 0.74f + random.nextFloat() * 0.56f
-        crown(x, y + size * trunk, z, size * 0.37f * girth, size * 0.72f / girth, if (size < 0.26f) 6 else 7, paint, turn, random, lean = 0.34f, rings = if (size < 0.30f) 2 else 3)
-        // A second, smaller bulge makes each one different
-        if (size < 0.30f) return
-        val side = turn * 3f
-        crown(x + cos(side) * size * 0.24f, y + size * (trunk + 0.06f), z + sin(side) * size * 0.24f, size * 0.26f, size * 0.44f, 5, paint.shade(1.08f), turn, random, rings = 2)
+        // Shape and size vary by themselves, so few look alike
+        val scale = size * (0.88f + random.nextFloat() * 0.26f)
+        if (trunk > 0.3f) picture(GIANTS + variant(turn, 2), x, y, z, scale * 1.05f, paint)
+        else variant(turn, 11).let { picture(if (it < 6) it else MORE_BROADLEAVES + it - 6, x, y, z, scale, paint) }
+        solid(x, y, z, size * 0.38f, size * trunk, size * 0.95f, paint)
     }
 
     /** Slender and tall */
     fun poplar(x: Float, y: Float, z: Float, size: Float, paint: Paint, turn: Float, random: Random) {
         cast(x, z, size * 0.18f, size * 0.95f)
-        cone(x, y - 0.02f, z, size * 0.05f, size * 0.04f, size * 0.2f, 3, TRUNK, isCapped = false, isNearOnly = true)
-        crown(x, y + size * 0.10f, z, size * 0.19f, size * 0.98f, 5, paint, turn, random, lean = 0.2f, rings = 2)
+        picture(POPLARS + variant(turn, 2), x, y, z, size * (0.78f + random.nextFloat() * 0.16f), paint)
+        solid(x, y, z, size * 0.18f, size * 0.10f, size * 1.05f, paint)
     }
 
-    /** A tree standing alone, seen better than one in a wood: a trunk that forks into several leafy masses */
+    /** A tree standing alone, seen better than one in a wood: old, with a thick forked trunk */
     fun loneTree(x: Float, y: Float, z: Float, size: Float, paint: Paint, turn: Float, random: Random) {
         cast(x, z, size * 0.40f, size * 0.8f)
-        tube(x, y - 0.02f, z, size * 0.075f, x, y + size * 0.34f, z, size * 0.05f, 5, TRUNK)
-        for (i in 0 until 4) {
-            val angle = turn + i * 1.57f + random.nextFloat() * 0.7f
-            val out = size * (0.18f + random.nextFloat() * 0.10f)
-            val atX = x + cos(angle) * out
-            val atZ = z + sin(angle) * out
-            val low = y + size * (0.30f + random.nextFloat() * 0.14f)
-            tube(x, y + size * 0.26f, z, size * 0.035f, atX, low + size * 0.12f, atZ, size * 0.02f, 3, TRUNK)
-            crown(atX, low, atZ, size * (0.21f + random.nextFloat() * 0.06f), size * 0.36f, 5, paint.shade(0.92f + random.nextFloat() * 0.16f), angle, random, rings = 2)
-        }
-        crown(x, y + size * 0.52f, z, size * 0.25f, size * 0.40f, 6, paint.shade(1.06f), turn, random, rings = 2)
+        picture(LONE_TREES + variant(turn, 2), x, y, z, size * (0.90f + random.nextFloat() * 0.18f), paint)
+        solid(x, y, z, size * 0.40f, size * 0.24f, size * 0.90f, paint)
     }
 
     /** Acacia: flat layers of leaves on slanting branches */
     fun acacia(x: Float, y: Float, z: Float, size: Float, paint: Paint, turn: Float, random: Random) {
         cast(x, z, size * 0.44f, size * 0.55f)
-        tube(x, y - 0.02f, z, size * 0.055f, x + cos(turn) * size * 0.04f, y + size * 0.30f, z + sin(turn) * size * 0.04f, size * 0.04f, 4, TRUNK)
-        for (i in 0 until 3) {
-            val angle = turn + i * 2.09f
-            val out = size * (0.20f + random.nextFloat() * 0.12f)
-            val high = y + size * (0.56f + random.nextFloat() * 0.16f)
-            tube(x, y + size * 0.26f, z, size * 0.03f, x + cos(angle) * out, high + size * 0.03f, z + sin(angle) * out, size * 0.018f, 3, TRUNK)
-            crown(x + cos(angle) * out, high, z + sin(angle) * out, size * (0.25f + random.nextFloat() * 0.06f), size * 0.15f, 6, paint.shade(0.94f + random.nextFloat() * 0.14f), angle, random, rings = 2)
-        }
+        picture(ACACIAS + variant(turn, 2), x, y, z, size * (0.98f + random.nextFloat() * 0.18f), paint)
+        solid(x, y, z, size * 0.42f, size * 0.46f, size * 0.78f, paint)
     }
 
     /** A few blades leaning apart, perhaps with a flower among them */
@@ -556,8 +573,8 @@ internal class PropBuilder(val shadows: ShadowCasters = ShadowCasters(), private
     /** Flat crown on a bare trunk, for dry country */
     fun umbrellaPine(x: Float, y: Float, z: Float, size: Float, paint: Paint, turn: Float, random: Random) {
         cast(x + ShadowCasters.DIRECTION_X * size * 0.35f, z + ShadowCasters.DIRECTION_Z * size * 0.35f, size * 0.36f, size * 0.35f)
-        cone(x, y - 0.02f, z, size * 0.055f, size * 0.04f, size * 0.60f, 3, TRUNK, isCapped = false, isNearOnly = true)
-        crown(x, y + size * 0.50f, z, size * 0.42f, size * 0.34f, 6, paint, turn, random, rings = 2)
+        picture(UMBRELLAS + variant(turn, 2), x, y, z, size * (0.86f + random.nextFloat() * 0.16f), paint)
+        solid(x, y, z, size * 0.42f, size * 0.52f, size * 0.86f, paint)
     }
 
     /** Fruit, a flower or a boll: small enough that only the side of the player matters. A little longer than wide, lit from the upper left. */
@@ -571,109 +588,18 @@ internal class PropBuilder(val shadows: ShadowCasters = ShadowCasters(), private
         writer.triangle(first, first + 2, first + 3)
     }
 
-    fun bush(x: Float, y: Float, z: Float, size: Float, paint: Paint, random: Random) =
-        crown(x, y - size * 0.3f, z, size, size * 1.5f, 5, paint, random.nextFloat() * 6f, random, rings = 2)
-
-    /** Leafy lump, uneven all around, darker below and in its hollows. Its normals are nearly those of a ball, which makes it look soft.
-     *  @param rings Of points between its foot and its top */
-    private fun crown(x: Float, y: Float, z: Float, radius: Float, height: Float, sides: Int, paint: Paint, turn: Float, random: Random, lean: Float = 0f, rings: Int = 3) {
-        reserve(sides * (rings + 1) + 1)
-        val first = writer.vertexCount
-        // The top is not above the middle
-        val leanX = if (lean == 0f) 0f else (random.nextFloat() - 0.5f) * 2 * lean * radius
-        val leanZ = if (lean == 0f) 0f else (random.nextFloat() - 0.5f) * 2 * lean * radius
-        val each = rings + 1
-        for (i in 0 until sides) {
-            val angle = turn + 2 * PI.toFloat() * (i + 0.35f * (random.nextFloat() - 0.5f)) / sides
-            val nx = cos(angle)
-            val nz = sin(angle)
-            val bulge = radius * (0.80f + random.nextFloat() * 0.36f)
-            for (ring in 0..rings) {
-                val up = if (rings == 3) CROWN_UP[ring] else CROWN_UP_LOW[ring]
-                val wide = if (rings == 3) CROWN_WIDTH[ring] else CROWN_WIDTH_LOW[ring]
-                // Boughs that come forward or stay behind
-                val bough = if (ring == 0) 0f else random.nextFloat() - 0.5f
-                val out = bulge * wide * (1 + 0.26f * bough)
-                val rise = 1.30f * up - 0.50f
-                val flat = sqrt(1f - (rise * rise).coerceAtMost(0.96f))
-                vertex(
-                    x + leanX * up + nx * out, y + height * (up + 0.10f * (random.nextFloat() - 0.5f) * (if (ring == 0) 0f else 1f)), z + leanZ * up + nz * out,
-                    nx * flat, rise, nz * flat, paint, paint.sway * up, light = (0.44f + 0.66f * smoothStep(0f, 0.85f, up)) * (1 + 0.34f * bough)
-                )
-            }
-        }
-        val top = vertex(x + leanX, y + height, z + leanZ, 0f, 1f, 0f, paint.shade(1.12f), paint.sway)
-        val middle = y + height * 0.45f
-        for (i in 0 until sides) {
-            val a = first + i * each
-            val b = first + (i + 1) % sides * each
-            for (ring in 0 until rings) {
-                writer.outerTriangle(a + ring, a + ring + 1, b + ring, x, middle, z, isFar = false)
-                writer.outerTriangle(b + ring, a + ring + 1, b + ring + 1, x, middle, z, isFar = false)
-            }
-            writer.outerTriangle(a + rings, top, b + rings, x, middle, z, isFar = false)
-            // From afar, and that is from above, a leafy tent will do
-            writer.outerTriangle(a + 1, top, b + 1, x, y, z, isNear = false)
-        }
+    fun bush(x: Float, y: Float, z: Float, size: Float, paint: Paint, random: Random) {
+        val turn = random.nextFloat() * 6f
+        picture(BUSHES + variant(turn, 3), x, y, z, size * 3.3f, paint)
+        solid(x, y, z, size, -size * 0.2f, size * 1.2f, paint)
     }
 
     fun palm(x: Float, y: Float, z: Float, size: Float, turn: Float) {
         cast(x + ShadowCasters.DIRECTION_X * size * 0.6f, z + ShadowCasters.DIRECTION_Z * size * 0.6f, size * 0.24f, size * 0.2f)
-        // The trunk bends a little to one side
-        val tipX = x + cos(turn * 3f) * size * 0.10f
-        val tipZ = z + sin(turn * 3f) * size * 0.06f
-        val top = y + size * 0.84f
-        trunk(x, y - 0.02f, z, size * 0.042f, tipX, top + size * 0.03f, tipZ, size * 0.026f)
-        val fronds = 7
-        reserve(fronds * 6)
-        for (i in 0 until fronds) {
-            val vary = sin(turn * 11f + i * 4.1f)
-            val angle = turn + (i + 0.22f * vary) * 2 * PI.toFloat() / fronds
-            val dx = cos(angle)
-            val dz = sin(angle)
-            // Every other one is old and hangs lower
-            val isOld = i % 2 == 1
-            val reach = size * (0.50f + 0.06f * vary)
-            val arch = size * (if (isOld) 0.02f else 0.13f)
-            val droop = size * (if (isOld) 0.30f else 0.12f)
-            val half = size * 0.058f
-            val leaf = if (isOld) PALM.shade(0.74f) else PALM.shade(1f + 0.14f * vary)
-            // A fold along the middle: one half of each frond is in the light, the other is not
-            val first = vertex(tipX, top + size * 0.02f, tipZ, dx * 0.3f, 0.95f, dz * 0.3f, leaf, 0.5f, light = 0.55f)
-            val midX = tipX + dx * reach * 0.52f
-            val midZ = tipZ + dz * reach * 0.52f
-            vertex(midX, top + arch, midZ, dx * 0.3f, 0.95f, dz * 0.3f, leaf, 0.8f, light = 1.24f)
-            vertex(midX - dz * half, top + arch - half * 0.8f, midZ + dx * half, dx * 0.2f - dz * 0.6f, 0.7f, dz * 0.2f + dx * 0.6f, leaf, 0.8f, light = 0.86f)
-            vertex(midX + dz * half, top + arch - half * 0.8f, midZ - dx * half, dx * 0.2f + dz * 0.6f, 0.7f, dz * 0.2f - dx * 0.6f, leaf, 0.8f, light = 0.86f)
-            vertex(tipX + dx * reach, top + arch - droop, tipZ + dz * reach, dx * 0.6f, 0.8f, dz * 0.6f, leaf, 1f, light = 0.96f)
-            writer.nearTriangle(first, first + 1, first + 2)
-            writer.nearTriangle(first, first + 3, first + 1)
-            writer.nearTriangle(first + 1, first + 4, first + 2)
-            writer.nearTriangle(first + 1, first + 3, first + 4)
-            if (isOld) continue
-            writer.farTriangle(first, first + 2, first + 4)
-            writer.farTriangle(first, first + 4, first + 3)
-        }
-    }
-
-    /** Three-sided and without ends, for trunks that only few pixels show */
-    private fun trunk(x0: Float, y0: Float, z0: Float, r0: Float, x1: Float, y1: Float, z1: Float, r1: Float) {
-        reserve(6)
-        val first = writer.vertexCount
-        for (i in 0 until 3) {
-            // One edge towards the player
-            val angle = (i * 2 + 0.75f) * PI.toFloat() / 1.5f / 2
-            val nx = cos(angle)
-            val nz = sin(angle)
-            vertex(x0 + nx * r0, y0, z0 + nz * r0, nx, 0.2f, nz, PALM_TRUNK, light = 0.70f)
-            vertex(x1 + nx * r1, y1, z1 + nz * r1, nx, 0.2f, nz, PALM_TRUNK)
-        }
-        for (i in 0 until 3) {
-            val a = first + i * 2
-            val b = first + (i + 1) % 3 * 2
-            writer.outerTriangle(a, a + 1, b, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)
-            writer.outerTriangle(b, a + 1, b + 1, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)
-        }
+        val vary = abs(turn * 13.7f) % 1f
+        picture(PALMS + variant(turn, 4), x, y, z, size * (0.92f + 0.18f * vary), PALM.shade(0.86f + 0.26f * vary))
+        solid(x, y, z, size * 0.40f, size * 0.70f, size * 0.95f, PALM)
+        solid(x, y, z, size * 0.05f, -size * 0.02f, size * 0.85f, PALM_TRUNK, widest = 0.1f)
     }
 
     /** Upright sheet facing the viewer, given by its middle line and the way from there to its edge */
@@ -944,14 +870,23 @@ internal class PropBuilder(val shadows: ShadowCasters = ShadowCasters(), private
         private val SKY = Paint(0.62f, 0.72f, 0.82f)
         private val SHEEN = arrayOf(Paint(0.42f, 0.30f, 0.56f), Paint(0.24f, 0.48f, 0.56f), Paint(0.56f, 0.50f, 0.26f), Paint(0.52f, 0.30f, 0.40f), Paint(0.26f, 0.38f, 0.60f))
         val TRUNK = Paint(0.36f, 0.26f, 0.17f)
-        val PALM = Paint(0.33f, 0.47f, 0.18f, grain = Paint.NEEDLES)
+        val PALM = Paint(0.235f, 0.335f, 0.125f, isLeafy = true)
         private val PALM_TRUNK = Paint(0.50f, 0.41f, 0.29f)
-        /** Outline of a crown from its foot to its shoulder: height and width as parts of the whole */
-        private val CROWN_UP = floatArrayOf(0f, 0.30f, 0.62f, 0.87f)
-        private val CROWN_WIDTH = floatArrayOf(0.56f, 1f, 0.90f, 0.54f)
-        /** The same with fewer points */
-        private val CROWN_UP_LOW = floatArrayOf(0f, 0.36f, 0.78f)
-        private val CROWN_WIDTH_LOW = floatArrayOf(0.56f, 1f, 0.72f)
+        // Where each kind begins in TreePictures
+        private const val GIANTS = 6
+        private const val CONIFERS = 8
+        private const val POPLARS = 12
+        private const val LONE_TREES = 14
+        private const val PALMS = 16
+        private const val ACACIAS = 20
+        private const val UMBRELLAS = 22
+        private const val BUSHES = 24
+        private const val MORE_BROADLEAVES = 27
+        /** The way up on the sheet of a picture, 60 degrees above level: seen from any height at which the player looks down, it is hardly shortened */
+        private const val LEAN_UP = 0.866f
+        private const val LEAN_BACK = 0.5f
+        /** How much of its length shows from 53 degrees, from where they were taken */
+        private const val LEAN_SHOWN = 0.92f
         private val SNOW = Paint(0.88f, 0.91f, 0.95f)
         /** Also in the shader */
         private const val MAX_PLANT_HEIGHT = 1.275f

@@ -722,7 +722,7 @@ float parting() {
 
         private const val PROP_VERTEX = GUST + """
 attribute vec3 a_position;
-attribute vec4 a_normal;
+attribute vec4 a_normal;     // of pictures of trees: place in u_trees / 4 and / 2 pixels, snow; w: see below
 attribute vec4 a_color;      // a: 64 * its pattern (see Paint) + how much it bends in the wind, 0 to 63
 uniform mat4 u_projView;
 uniform float u_offsetX;
@@ -733,7 +733,7 @@ uniform vec3 u_tilesOrigin;
 varying vec3 v_color;
 varying vec2 v_fog;
 varying vec2 v_grain;
-varying vec3 v_is;           // leaves, needles, stone: 1 for what it is
+varying vec3 v_is;           // leaves, stone, picture: 1 for what it is, a picture 1 + snow
 varying vec3 v_normal;
 varying vec3 v_world;
 
@@ -746,12 +746,17 @@ void main() {
     float looks = floor(a_color.a * 255.0 + 0.5);
     float kind = floor(looks / 64.0);
     float sway = (looks - kind * 64.0) / 63.0;
-    v_is = vec3(kind == 1.0 ? 1.0 : 0.0, kind == 2.0 ? 1.0 : 0.0, kind == 3.0 ? 1.0 : 0.0);
-    // Laid over things as the player sees them, so that nothing is drawn out along steep sides and the light painted into it comes from the right side.
-    // What stands farther back gets another part of it, or the pattern would go on from one tree to the next.
-    float back = a_position.y * 0.766 + a_position.z * 0.643;
-    v_grain = vec2(a_position.x + back * 0.37, a_position.z * 0.766 - a_position.y * 0.643 + back * 0.21) * (kind == 3.0 ? 2.1 : kind == 0.0 ? 1.6 : 1.15);
-    v_normal = a_normal.xyz * 2.0 - 1.0;
+    v_is = vec3(kind == 1.0 ? 1.0 : 0.0, kind == 2.0 ? 1.0 : 0.0, kind == 3.0 ? 1.0 + a_normal.z : 0.0);
+    if (kind == 3.0) {
+        v_grain = floor(a_normal.xy * 255.0 + 0.5) / 256.0;
+        // The sheet looks at the player, but stands for something round, and has its light and shade in it
+        v_normal = vec3(-0.30, 0.80, 0.52);
+    } else {
+        // Laid over things as the player sees them, so that nothing is drawn out along steep sides. What stands farther back gets another part of it.
+        float back = a_position.y * 0.766 + a_position.z * 0.643;
+        v_grain = vec2(a_position.x + back * 0.37, a_position.z * 0.766 - a_position.y * 0.643 + back * 0.21) * vec2(0.5, 1.0) * (kind == 0.0 ? 1.6 : 2.1);
+        v_normal = a_normal.xyz * 2.0 - 1.0;
+    }
     v_world = at;
     at.y *= risen(v_fog.r) * u_rise;
 #ifdef ECONOMY
@@ -766,7 +771,7 @@ void main() {
 }
 """
         private const val PROP_FRAGMENT = """
-uniform sampler2D u_foliage; // light on r: leaves, b: needles, a: stone. g: how far leaves stick out
+uniform sampler2D u_trees;   // r: light, g: cover, b: 0 wood, 0.4 to 1 leaves, more where they look up; a: stone, all over it
 varying vec3 v_color;
 varying vec2 v_fog;
 varying vec2 v_grain;
@@ -776,28 +781,20 @@ varying vec3 v_world;
 void main() {
     vec3 color = v_color;
     vec3 normal = normalize(v_normal);
-#ifndef ECONOMY
-    vec4 grain = texture2D(u_foliage, v_grain);
-    // Twigs stick out and the sky shows between them. From afar the pattern averages out and the outline is smooth again.
-    float leafy = v_is.x + v_is.y;
-    if (v_is.x * grain.g + v_is.y * grain.b * 1.5 < (0.76 - dot(normal, u_toEye)) * 1.35 * leafy) discard;
-    // Leaves in the light let some of it through, so they are yellower than those in the shade
-    float light = dot(v_is, grain.rba);
-    vec3 leaf = mix(vec3(0.24, 0.32, 0.38), vec3(1.66, 1.50, 1.14), light);
+    vec4 look = texture2D(u_trees, v_grain);
+    float isPicture = step(0.5, v_is.z);
+    // The sky shows between twigs and leaves
+    if (look.g < 0.42 * isPicture) discard;
+    // Bark, leaves, and snow on those that look up. Leaves in the light let some of it through, so they are yellower than those in the shade.
+    vec3 tree = mix(vec3(0.42, 0.33, 0.25), color * mix(vec3(0.90, 0.97, 1.00), vec3(1.10, 1.00, 0.80), look.r), smoothstep(0.10, 0.34, look.b));
+    tree = mix(tree, vec3(0.80, 0.84, 0.90), clamp((v_is.z - 1.0) * 1.5, 0.0, 1.0) * smoothstep(0.52, 0.80, look.b));
     // Weathering: without it, scenery looks like plastic
-    color *= leafy > 0.5 ? leaf : vec3(1.0 + (grain.a - 0.41) * mix(0.42, 1.55, v_is.z));
-#endif
+    color = mix(color * (1.0 + (look.a - 0.41) * (0.42 + 1.13 * max(v_is.x, v_is.y))), tree * (0.13 + 2.12 * look.r), isPicture);
     if (v_fog.r < 0.62) discard;
 #ifndef ECONOMY
     g_inView = smoothstep(0.30, 0.70, v_fog.g);
 #endif
-    float sunlit = sunlitAt(v_world, normal);
-    vec3 shine = lit(color, normal, sunlit, 1.0, 0.0, u_toEye);
-#ifndef ECONOMY
-    // The sun shines through the crown a little way around its edge
-    shine += color * color * vec3(1.05, 1.10, 0.35) * leafy * sunlit * clamp(0.42 - 0.55 * dot(normal, SUN), 0.0, 0.6);
-#endif
-    gl_FragColor = vec4(finished(shine, v_fog), 1.0);
+    gl_FragColor = vec4(finished(lit(color, normal, sunlitAt(v_world, normal), 1.0, 0.0, u_toEye), v_fog), 1.0);
 }
 """
 
