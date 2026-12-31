@@ -532,7 +532,7 @@ void main() {
     // Snow settles on high ground, less on cliffs
     // and lies lower towards the poles. On the way down it breaks up into tongues between the rocks.
     float cold = smoothstep(0.40, 0.90, abs(v_world.z - u_latitude.x) * u_latitude.y);
-    float snowLine = mix(1.42, 0.92, cold);
+    float snowLine = mix(1.26, 0.84, cold);
     float ragged = (fine.b - 0.5) * 0.36 + (broad.a - 0.5) * 0.34;
 #ifdef ECONOMY
     float snow = smoothstep(snowLine, snowLine + 0.18, v_world.w + ragged - smoothstep(0.62, 0.30, normal.y) * 0.4);
@@ -821,7 +821,7 @@ void main() {
         // The last two have flowers and fruit in one of four colours instead of snow, see PropBuilder
         if (mod(floor(a_normal.z * 255.0 + 0.5), 32.0) > 29.5) {
             v_is.xy = vec2(1.0, 0.0);
-            v_fruit = place.z < 0.17 ? vec3(0.95, 0.93, 0.88) : place.z < 0.5 ? vec3(0.92, 0.72, 0.20) : place.z < 0.84 ? vec3(0.80, 0.22, 0.14) : vec3(0.34, 0.15, 0.42);
+            v_fruit = place.z < 0.17 ? vec3(0.95, 0.93, 0.88) : place.z < 0.5 ? vec3(0.92, 0.72, 0.20) : place.z < 0.84 ? vec3(0.80, 0.22, 0.14) : vec3(0.27, 0.14, 0.31);
         }
         // The sheet looks at the player, but stands for something round, and has its light and shade in it
         normal = vec3(-0.300, 0.800, 0.520);

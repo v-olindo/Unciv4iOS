@@ -99,7 +99,9 @@ void main() {
     // Tiles, plaster and paint in the open are never pure colours, and corners keep more of the dark than ray casting says
     vec3 worn = surface.rgb * v_color.rgb;
     worn = mix(vec3(dot(worn, vec3(0.32, 0.58, 0.10))) * vec3(1.04, 1.00, 0.94), worn, 0.76);
-    gl_FragColor = vec4(finished(lit(worn, normal, sunlitAt(v_world, normal), v_color.a * (0.35 + 0.65 * v_color.a), surface.a, u_toEye), v_fog), 1.0);
+    // Sunlit ground lights the fronts from below, or doors and windows would drown in the shade
+    vec3 bounce = worn * worn * vec3(0.52, 0.45, 0.33) * max(normal.z, 0.0) * (1.0 - abs(normal.y)) * v_color.a;
+    gl_FragColor = vec4(finished(lit(worn, normal, sunlitAt(v_world, normal), v_color.a * (0.35 + 0.65 * v_color.a), surface.a, u_toEye) + bounce, v_fog), 1.0);
 #endif
 }
 """

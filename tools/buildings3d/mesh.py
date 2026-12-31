@@ -99,6 +99,10 @@ class Model:
         bays = max(1, int(round(length / ((y1 - y0) * bay))))
         if start is None: start = int(self.rng.integers(0, BAYS))
         u0, u1 = start / BAYS, (start + bays) / BAYS
+        if below > 0 and self.fine:
+            # What goes into the ground on a slope is a piece of its own. As part of the storey it would draw the doors down with it.
+            self.face([(x0, y0 - below, z0), (x1, y0 - below, z1), (x1, y0, z1), (x0, y0, z0)], [(u0, 0), (u1, 0), (u1, 0.02), (u0, 0.02)], paint)
+            below = 0.0
         self.face([(x0, y0 - below, z0), (x1, y0 - below, z1), (x1, y1, z1), (x0, y1, z0)], [(u0, 0), (u1, 0), (u1, 1), (u0, 1)], paint)
 
     # --- blocks ---
@@ -225,7 +229,7 @@ class Model:
                         q = [a - (0, thick, 0), b - (0, thick, 0), b, a]
                         if t < 0: q = [q[1], q[0], q[3], q[2]]
                         self.face(q, [(0, 0), (0.2, 0), (0.2, 0.1), (0, 0.1)], paint.shade(0.6))
-            if ridge and self.fine: self.ridge((-hw, rise, 0), (hw, rise, 0), paint)
+            if ridge and self.fine: self.ridge((-hw, rise, 0), (hw, rise, 0), paint, 0.0045 if thick < 0.008 else 0.009)
 
     def ridge(self, a, b, paint, size=0.0045):
         """Row of ridge tiles"""

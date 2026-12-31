@@ -28,6 +28,9 @@ import kotlin.math.sin
 internal class Tints(wall: Paint, roof: Paint, nation1: Paint, nation2: Paint, royal: Paint = roof) {
     val paints = arrayOf(Paint(1f, 1f, 1f), wall, roof, dyed(nation1), dyed(nation2), royal)
 
+    /** The same under another roof */
+    fun under(roof: Paint) = Tints(paints[1], roof, paints[3], paints[4], paints[5])
+
     companion object {
         /** Cloth and roof tiles in the open are never as pure as a colour on a screen. Bright ones lose more; what is grey already stays as it is, also when this is done twice, nearly. */
         private fun dyed(paint: Paint): Paint {

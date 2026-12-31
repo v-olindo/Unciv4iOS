@@ -339,12 +339,12 @@ def fruiting(kind):
         centre = Vector((d.x * 0.26, d.y * 0.22, 0.20 + abs(d.z) * 0.26))
         tree.limb((0, 0, 0), centre, 0.014, 0.005, 4)
         bunch(tree, centre, 0.135, 80, 0.064)
-        for _ in range(3):
-            e = Vector((rng.uniform(-0.8, 0.8), -1, rng.uniform(-0.1, 0.9))).normalized()
+        for _ in range(2):
+            e = Vector((rng.uniform(-0.9, 0.9), -1, rng.uniform(-0.1, 1.2))).normalized()
             at = centre + e * 0.185
-            for k in range(13):
+            for k in range(9):
                 q = ball()
-                bead(tree, at + Vector((q.x * 0.030, q.y * 0.030, -abs(q.z) * 0.075)), 0.0215, rng.uniform(0.75, 1.1))
+                bead(tree, at + Vector((q.x * 0.024, q.y * 0.024, -abs(q.z) * 0.070)), 0.0180, rng.uniform(0.75, 1.1))
     return tree
 
 

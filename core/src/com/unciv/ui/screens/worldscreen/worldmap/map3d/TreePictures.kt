@@ -38,7 +38,7 @@ internal object TreePictures {
         1.3241f, 0.4695f, 0.3316f, // grass
         1.3232f, 0.5339f, 0.3016f, // grass
         0.9093f, 0.4945f, 0.3917f, // flowers
-        0.8884f, 0.5056f, 0.2827f, // fruiting
+        0.8796f, 0.4761f, 0.3058f, // fruiting
     )
     /** Around each tree, as close as a few corners allow: x from the left and y from the top, in pixels. A phone's GPU has to look at everything inside. */
     val CORNERS = arrayOf(
@@ -73,7 +73,7 @@ internal object TreePictures {
         intArrayOf(17, 28, 32, 116, 124, 80, 112, 20, 76, 14),
         intArrayOf(0, 58, 56, 125, 128, 83, 128, 42, 85, 2, 24, 16),
         intArrayOf(0, 77, 67, 118, 113, 100, 128, 48, 98, 10, 30, 10),
-        intArrayOf(2, 70, 38, 116, 52, 106, 102, 107, 126, 74, 108, 38, 59, 13, 18, 33),
+        intArrayOf(3, 92, 23, 116, 96, 115, 94, 99, 120, 88, 125, 53, 94, 41, 97, 23, 52, 8, 14, 33),
     )
     /** Three corners each */
     val TRIANGLES = arrayOf(
@@ -108,6 +108,6 @@ internal object TreePictures {
         intArrayOf(1, 0, 4, 1, 4, 3, 1, 3, 2),
         intArrayOf(1, 0, 5, 1, 5, 4, 1, 4, 3, 1, 3, 2),
         intArrayOf(1, 0, 5, 1, 5, 4, 1, 4, 3, 1, 3, 2),
-        intArrayOf(1, 0, 7, 1, 7, 6, 1, 6, 5, 5, 4, 3, 5, 3, 2, 5, 2, 1),
+        intArrayOf(1, 0, 9, 1, 9, 8, 1, 8, 7, 1, 7, 6, 1, 6, 5, 1, 5, 4, 1, 4, 3, 1, 3, 2),
     )
 }

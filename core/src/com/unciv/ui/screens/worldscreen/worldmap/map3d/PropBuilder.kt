@@ -877,7 +877,7 @@ internal class PropBuilder(val shadows: ShadowCasters = ShadowCasters(), private
         private const val FLOWERS = 30
         private const val FRUIT_BUSH = 31
         /** Also in the shader, in this order */
-        private val FRUIT_COLOURS = arrayOf(Paint(0.95f, 0.93f, 0.88f), Paint(0.92f, 0.72f, 0.20f), Paint(0.80f, 0.22f, 0.14f), Paint(0.34f, 0.15f, 0.42f))
+        private val FRUIT_COLOURS = arrayOf(Paint(0.95f, 0.93f, 0.88f), Paint(0.92f, 0.72f, 0.20f), Paint(0.80f, 0.22f, 0.14f), Paint(0.27f, 0.14f, 0.31f))
         /** The way up and back on the sheet of a picture, 60 degrees above level: seen from any height at which the player looks down, it is hardly shortened */
         const val LEAN_UP = 0.866f
         const val LEAN_BACK = 0.5f
