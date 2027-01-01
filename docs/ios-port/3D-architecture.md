@@ -45,7 +45,7 @@ All new code is in `core/src/com/unciv/ui/screens/worldscreen/worldmap/map3d/`.
 | `Site` | The tile being decorated: finds places on it, the same ones every time |
 | `Flora`, `Fauna` | Plants by terrain and latitude; animals that graze and wander |
 | `CityBuilder`, `Wonders` | Cities by culture, era, population and buildings; world wonders inside them |
-| `buildings/` | `CityPlan`: streets, lots and walls of a city (pure, unit tested). `Works`, `Fields`, `Countryside`: improvements, see [3D-improvements.md](3D-improvements.md). `Ways`: where roads and rails run; `Roads` draws them, `Traffic` drives on them. `Prefabs`: models made by `tools/buildings3d`. `BuildingBatch`, `GroundBatch`: meshes |
+| `buildings/` | `CityPlan`: streets, lots and walls of a city (pure, unit tested). `Works`, `Fields`, `Countryside`: improvements, see [3D-improvements.md](3D-improvements.md). `Ways`: where roads and rails run; `Roads` draws them, `Traffic` drives on them. `TrackWork`, `RoadFork`: junctions. `TownRing`, `Clearing`: walls with their gates, and what has to stay clear of them, see [Continuity.md](Continuity.md). `Prefabs`: models made by `tools/buildings3d`. `BuildingBatch`, `GroundBatch`: meshes |
 | `NaturalWonders` | Landmarks |
 | `RangeRings` | How far aircraft reach |
 | `MapYields` | What tiles yield |

@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings
 
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.CityBuilder
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D.Companion.NEIGHBOR_X
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D.Companion.NEIGHBOR_Z
@@ -21,6 +22,9 @@ import kotlin.math.sin
  *  @param isWorked Whether somebody who has a yard works a tile, as far as the player knows
  */
 internal class Tracks(private val grid: HexGrid3D, private val field: TerrainField, private val ways: Ways, private val isWorked: (tile: Int) -> Boolean) {
+    /** The walls of the town on a tile, if it has any: a track ends at the path that runs along them */
+    var ringOf: (tile: Int) -> TownRing? = { null }
+
     private val sample = TerrainField.Sample()
 
     /** All tracks from a place on a tile, as x and z of their points relative to its middle */
@@ -44,7 +48,13 @@ internal class Tracks(private val grid: HexGrid3D, private val field: TerrainFie
     /** To a city or a road on the next tile */
     private fun toRoad(tile: Int, x: Float, z: Float): List<FloatArray>? {
         val open = (0 until 6).filter { beside(tile, it) >= 0 && !field.hasRiverOn(tile, it) }
-        open.firstOrNull { ways.kind(beside(tile, it)) == WayKind.City }?.let { k -> return route(tile, x, z, NEIGHBOR_X[k] * 0.56f, NEIGHBOR_Z[k] * 0.56f) }
+        open.firstOrNull { ways.kind(beside(tile, it)) == WayKind.City }?.let { k ->
+            val ring = ringOf(beside(tile, k)) ?: return route(tile, x, z, NEIGHBOR_X[k] * 0.56f, NEIGHBOR_Z[k] * 0.56f)
+            // To the gate if it is not far around the corner
+            val gate = ring.gates.map { floatArrayOf(NEIGHBOR_X[k] + it.x + it.dx * 0.16f, NEIGHBOR_Z[k] + it.z + it.dz * 0.16f) }.minByOrNull { hypot(it[0] - x, it[1] - z) }
+            if (gate != null && hypot(gate[0], gate[1]) < 1.02f) route(tile, x, z, gate[0], gate[1])?.let { return it }
+            return ring.before(x - NEIGHBOR_X[k], z - NEIGHBOR_Z[k], CityBuilder.PATH_BEFORE_WALL).let { route(tile, x, z, NEIGHBOR_X[k] + it[0], NEIGHBOR_Z[k] + it[1]) }
+        }
         val points = open.flatMap { k -> roadPoints(beside(tile, k), NEIGHBOR_X[k], NEIGHBOR_Z[k]) }
         if (points.isEmpty()) return null
         return points.nearest(0f, 0f).let { route(tile, x, z, it[0], it[1]) }

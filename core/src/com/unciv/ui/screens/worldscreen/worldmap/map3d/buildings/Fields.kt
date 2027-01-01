@@ -467,6 +467,7 @@ internal class Fields(private val site: Site, private val works: Works, private 
         if (plot in fits) return fits[plot]
         var whole: Countryside.Plot? = plot
         for (ditch in ditches) whole = whole?.let { beside(it, ditch) }
+        whole = whole?.let { works.clearing.fit(it, site.x, site.z) }
         val fit = whole?.let { if (isTillable(it)) it else PARTS.firstNotNullOfOrNull { (s0, s1, t0, t1) -> it.part(s0, t0, s1, t0, s1, t1, s0, t1).takeIf(::isTillable) } }
         fits[plot] = fit
         return fit

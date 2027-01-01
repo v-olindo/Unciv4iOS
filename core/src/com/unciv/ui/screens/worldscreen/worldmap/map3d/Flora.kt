@@ -51,6 +51,8 @@ internal class Flora(private val site: Site, private val props: PropBuilder, pri
             val z = site.z + localZ
             site.field.sample(site.tile, x, z, site.sample, heightOnly = true)
             val river = site.sample.river
+            // Not through the deck of a bridge
+            if (!site.clearing.isClear(localX, localZ, 0.02f)) return@scatter
             if (river < 0.33f || river > 0.60f || site.sample.height < 0f) return@scatter
             val y = site.sample.height
             // They keep together
@@ -137,7 +139,7 @@ internal class Flora(private val site: Site, private val props: PropBuilder, pri
     private inline fun trees(count: Int, hasClearing: Boolean, plant: (x: Float, y: Float, z: Float, vigour: Float) -> Unit) =
         site.scatter(count, if (hasClearing) 0.50f else 0f, 1.0f) { localX, localZ ->
             val vigour = Noise3D.value((site.x + localX) * 1.9f, (site.z + localZ) * 1.9f, 91)
-            if (vigour > 0.22f) site.at(localX, localZ) { x, y, z ->
+            if (vigour > 0.22f) site.at(localX, localZ, CROWN) { x, y, z ->
                 props.partFrom(y, sqrt(localX * localX + localZ * localZ) < PARTING_RADIUS)
                 plant(x, y, z, vigour)
                 props.partFrom(y, false)
@@ -196,7 +198,7 @@ internal class Flora(private val site: Site, private val props: PropBuilder, pri
         val lushness = Noise3D.value(site.x * 0.45f, site.z * 0.45f, 93)
         if (!isGreen || hasClearing || lushness < 0.60f) return
         site.scatter(1 + ((lushness - 0.6f) * 10).toInt(), 0.58f, 0.96f) { localX, localZ ->
-            if (!site.isOnLandmark(localX, localZ)) site.at(localX, localZ) { x, y, z ->
+            if (!site.isOnLandmark(localX, localZ)) site.at(localX, localZ, CROWN) { x, y, z ->
                 val size = site.between(0.18f, 0.27f)
                 if (site.latitude > 0.62f) props.conifer(x, y, z, size * 1.3f, PINE, site.angle(), 0f)
                 else if (isDry && site.latitude < 0.45f) props.acacia(x, y, z, size * 1.35f, OLIVE, site.angle(), random)
@@ -208,6 +210,9 @@ internal class Flora(private val site: Site, private val props: PropBuilder, pri
     companion object {
         /** Reaches past the feet of three soldiers */
         const val PARTING_RADIUS = 0.68f
+
+        /** Of a tree, to its sides: less than it is wide, as branches may hang over a road, but not over a wall */
+        private const val CROWN = 0.075f
 
         private val CHARCOAL = Paint(0.115f, 0.10f, 0.095f)
         private val CINDER = Paint(0.25f, 0.235f, 0.22f)
