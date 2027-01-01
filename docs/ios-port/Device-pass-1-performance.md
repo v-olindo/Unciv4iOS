@@ -343,9 +343,9 @@ The endurance run on iOS, the shorter ground shader, the turns of small figures 
 
 ## Checks
 
-`scripts/preflight.sh`, all of it, on the code of the second round:
+`scripts/preflight.sh`, all of it, on the code after the phone's second figures (abcfe50):
 
-- Unit tests: 1,785, of which 23 skipped and one failed, `LocalModTransferServerTest`: it needs a Wi-Fi interface, and fails on the commit before this work, too.
+- Unit tests: 1,815, of which 24 skipped and one failed, `LocalModTransferServerTest`: it needs a Wi-Fi interface, and fails on the commit before this work, too.
 - `:ios:verifyRoboVmApiCompatibility` passes.
 - Benchmark in both orientations and all three qualities: all scenes within their budgets, no warnings. Memory: nothing grows with every round.
 - Shaders: 67 of 67 programs compile and link as GLSL ES 1.00, with glslang and with ANGLE.
