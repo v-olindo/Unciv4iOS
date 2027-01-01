@@ -17,15 +17,35 @@ Fourteen can occur: ten in *Vanilla*, those and four more in *Gods & Kings*. Mou
 | Mount Kailash | **done** | a smooth cone with wavy stripes, cut off by the upper edge of the picture |
 | Rock of Gibraltar | **done** | a tent of grey cloth |
 | Barringer Crater | **done** | a ring of the ground's own few points, with boulders like dice |
-| El Dorado | | a stepped pyramid of boxes, six boxes as houses |
-| Fountain of Youth | | rocks like split logs, the water is three flat strips |
+| El Dorado | **done** | a stepped pyramid of boxes, six boxes as houses |
+| Fountain of Youth | **done** | rocks like split logs, the water is three flat strips |
 | Cerro de Potosi | **done** | a smooth brown cone |
 | Sri Pada | **done** | a smooth cone with the pilgrims' steps as white dice |
 | Krakatoa | **done** | a smooth cone with orange stains |
 | Mount Fuji | **done** | a cone, too steep, snow with a soft edge |
-| Mount Sinai | **done** | the best of the cones: crags, but like crumpled paper |
-| Old Faithful | | a flat lump; the steam is good |
-| Great Barrier Reef | | coloured blots in a small spot of the sea |
+| Mount Sinai | 25,991 / 5,196 / 897 | 111 | 107 KB / 459 KB | 278 KB | 0 |
+| El Dorado | 26,000 / 5,199 / 900 | 309 | 108 KB / 463 KB | 281 KB | 0 |
+| Fountain of Youth | 25,976 / 5,185 / 898 | 177 | 106 KB / 457 KB | 286 KB | 0 |
+| Old Faithful | 26,000 / 5,199 / 899 | 146 | 110 KB / 463 KB | 260 KB | 0 |
+| Great Barrier Reef, each tile | 26,000 / 5,200 / 900 | 15 | 110 KB / 464 KB | 169 KB | 0 |
+| Old Faithful | **done** | a flat lump; the steam is good |
+| Great Barrier Reef | **done** | coloured blots in a small spot of the sea |
+
+## How to make them
+
+Mount Fuji was the one of which the owner said "That's the kind of quality I'm looking for across the board with our 3D models." What made the difference, in this order:
+
+1. **Look first.** Ten photographs side by side, from the air and from the ground, before a line is written. Write down the two or three things without which it is not that place, and what it is made of. The old models were made from the name alone, and several had the wrong shape altogether.
+2. **Silhouette.** One function for the height of each place, drawn at 640 x 640 places. It has to be recognised as a grey shape, from the side and from the usual camera. That camera looks down steeply, so heights have to be exaggerated: about twice for what lies flat, and a mountain has to stand up to the map's own, which are 2 units high.
+3. **Second forms, by cause.** Gullies run down from ridges, rubble lies under cliffs at the angle at which it can lie, beds are parallel, joints make blocks. `erode`, `settle` and noise along the right direction do that. Nothing repeats evenly: an even pattern was every time what looked wrong (organ pipes, stacked plates, camouflage).
+4. **Carve in depth, do not paint.** `carve` takes ledges, caves and columns out of a solid, by 0.005 to 0.03 units. They then catch the sun and have shade.
+5. **Colour by cause as well.** By height, steepness, what lies above, and where water runs, never by noise alone. Three to five colours from the photographs, duller than one thinks: the game's light adds warmth and contrast. Snow and plants lie where it is flat, rock shows where it is steep.
+6. **Light baked per vertex**: how much of the sky and of the sun each place sees. It does more than any texture.
+7. **Spend triangles where shape or colour change**: simplify from 400,000 with weights for normals and colour. 26,000 close by, 5,200 at the usual distance, 900 from high above, whatever the thing is.
+8. **A setting.** A third of the tile belongs to what is around it: sand, scrub, scree, trees in scale with the thing, in thickets and not evenly. The edge breaks up into tongues, for each pixel.
+9. **Look again**, in the game and not only in the previewer, close by and from the usual distance, next to the photographs. Nearly all took three or four rounds. If it needs its label, it is not done.
+
+What of this carries over to other models: 1, 3, 5, 6, 8 and 9 to all; `sculpt.py` (solids as distance volumes, `bake`, `simplify`) to everything that is not built of straight lines. For buildings the same bake and weights apply, with edges kept (`normal_weight`).
 
 ## What each is modelled after
 
@@ -103,6 +123,30 @@ Read for form, colour and setting only. No photograph is in this repository, and
 - **In the model:** two sizes of blocks in rows, rounded by skins that have come off, rubble between them, the monks' steps, the monastery at its foot.
 - Sources: [Wikipedia](https://en.wikipedia.org/wiki/Mount_Sinai), [Commons](https://commons.wikimedia.org/wiki/Category:Mount_Sinai).
 
+### El Dorado
+
+- **After** Lake Guatavita in Colombia: a round lake (19.8 ha) in a bowl of wooded hills. By the legend each new ruler of the Muisca, covered in gold dust, went out on a raft and gave gold to the water. Whether the story of El Dorado comes from this lake is disputed. A raft of gold that shows the ceremony is in the museum in Bogota (it was not found there).
+- **What makes it recognisable:** the round green lake, and gold.
+- **In the model:** the bowl, a beach, the cut in the rim by which treasure seekers tried to drain it (from general knowledge; not confirmed by a source read here), the golden raft with its ruler, four huts and four idols at the shore.
+- Sources: [Lake Guatavita](https://en.wikipedia.org/wiki/Lake_Guatavita), [Muisca raft](https://en.wikipedia.org/wiki/Muisca_raft), [Commons](https://commons.wikimedia.org/wiki/Category:Muisca_raft).
+
+### Fountain of Youth
+
+- Nobody knows one, so it is composed freely: a spring that falls from a horseshoe of mossy rock into basins of sinter, one below the other, like those that hot springs build. Cherries, flowers, spray.
+
+### Old Faithful
+
+- **Form:** a low mound of grey-white sinter in terraces with a hole in its middle, in an open place among pines. It throws water 32 to 56 m high for 1.5 to 5 minutes, every 90 minutes or so.
+- **What makes it recognisable:** the column of water and steam; rills stained yellow, orange and brown by bacteria; blue springs with coloured rings around it (from general knowledge of the basin; no photograph could be fetched).
+- **In the model:** all of that. It erupts for most of every 16 seconds and steams in between ([moving](screenshots/wonders/old-faithful.gif)).
+- Sources: [Wikipedia](https://en.wikipedia.org/wiki/Old_Faithful), [National Park Service](https://www.nps.gov/places/old-faithful-geyser.htm) (through the search only).
+
+### Great Barrier Reef
+
+- **What makes it recognisable from the air:** a long brown edge with a line of surf towards the dark open sea, turquoise lagoon with patches of coral behind it, deep blue passages, a small cay of sand (seen).
+- **In the model:** all of that, lying flat on the sea and fading into it. Two tiles side by side, as the game places them, make one barrier.
+- Sources: [Wikipedia](https://en.wikipedia.org/wiki/Great_Barrier_Reef), [Commons, aerial](https://commons.wikimedia.org/wiki/Category:Aerial_photographs_of_the_Great_Barrier_Reef).
+
 ## What they cost
 
 | | Triangles: close / usual / from high above | Plants | On the GPU: always / also while close | File | Textures |
@@ -135,12 +179,16 @@ Read for form, colour and setting only. No photograph is in this repository, and
 
 - **Uluru.** Strong: outline, coves and furrows; its edge on the sand. Weak: the red of its plain ends with its tile, as the neighbours are ordinary desert or plains, and the honeycomb patches are hardly seen.
 - **Grand Mesa.** Strong: the layers, the wooded top with its lakes. Weak: at the usual distance the lakes are only specks of blue; the shale at its foot is a little soft; one sees a hill-sized table, not a mountain 60 km long.
-- **Mount Kailash.** Strong: after a second attempt a dark pyramid with clear edges, few fine bands, the cleft and a cap of snow. Weak: the brown apron ends with its tile like a rug.
+- **Mount Kailash.** Strong: after a third attempt dark rock with snow by height and slope, a few faint bands, the cleft. Weak: the brown apron ends with its tile like a rug.
 - **Rock of Gibraltar.** Strong: the outline, the lit wall, the sharp crest, scrub in thickets, a village at its foot. Weak: the ledges of the wall are a little regular; there is no harbour; the sand slopes in the back are hardly ever seen.
 - **Barringer Crater.** Strong: at every distance. Weak: seen from low down the rim looks more like a bowl set on the land than a hole in it.
-- **Mount Fuji.** Strong: at every distance. Weak: bare up to half its height, where there should be a belt of thinner wood.
+- **Mount Fuji.** Strong: at every distance; a belt of thin wood now lies between forest and cinders.
 - **Krakatoa.** Strong: the glow, cone and lava ([moving](screenshots/wonders/krakatoa.gif)). Weak: its shore is cut off a little hard where there is no surf.
 - **Sri Pada.** Strong: the cone with its shrine in the mist. Weak: the steps are hard to follow.
 - **Cerro de Potosi.** Strong: colour, spoil, mines. Weak: from the usual view it is a brown mound; there is little else to know it by, as in life.
-- **Mount Sinai.** Strong: granite that looks like granite. Weak: the summit is more of a spike than the real one; the monastery is simple.
+- **Mount Sinai.** Strong: granite that looks like granite, a blocky summit. Weak: the monastery is simple.
+- **El Dorado.** Strong: lake and raft from every distance. Weak: huts and idols hide behind the rim.
+- **Fountain of Youth.** Strong: falls, basins, moss. Weak: the water in the basins stands quite still.
+- **Old Faithful.** Strong: the eruption, the stains. Weak: from the usual view the column is thin.
+- **Great Barrier Reef.** Strong: colours and outline. Weak: two tiles are the same twice; its water does not move.
 - **Around them:** ordinary hills next to them have a few large, smooth facets of grey rock, and now look coarser than the wonder. That is the graphics session's.
