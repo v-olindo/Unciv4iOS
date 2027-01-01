@@ -168,7 +168,7 @@ Materials with the same pattern and measures share a place, except glossy ones (
 
 The mask is why there is no separate channel for metal: one number does for both.
 
-Each corner of a mesh says how rough and whether metallic its material is, in the byte of the normal that was free. So many materials share a pattern and cost nothing. The vertex stays at 24 bytes, and the packs of models have both looks: 5,082 KB -> 5,434 (`Buildings.bin`), 2,597 -> 2,758 (`Works.bin`).
+Each corner of a mesh says how rough and whether metallic its material is, in the byte of the normal that was free. So many materials share a pattern and cost nothing. The vertex stays at 24 bytes, and the packs of models have both looks: 5,082 KB -> 5,565 (`Buildings.bin`), 2,597 -> 2,758 (`Works.bin`).
 
 **What is drawn larger than it is**, as most of it would be lost between two texels: joints at least 0.55 texels wide and deep, rail heads 1.5, slopes of the relief 1.5 times as steep (`legible` in `bake.py`, `RELIEF` in `maps.py`).
 
