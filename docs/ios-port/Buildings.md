@@ -117,15 +117,15 @@ Paved squares, carpets in the nation's colours, a white podium, marble arches, d
 
 | | Before | After |
 |---|---|---|
-| Triangles of all models, near by / far away | 424,860 / 172,599 | 862,583 / 202,415 |
+| Triangles of all models, near by / far away | 424,860 / 172,599 | 867,226 / 203,628 |
 | `Buildings.bin` and `Works.bin`, in the app | 3.8 MB | 7.6 MB |
 | Textures | 1.65 MB in the app | **the same file**: not one byte of texture more |
 | Draw calls | | none more: everything is in the same meshes as before |
-| Scene `early`, triangles, Economy / Balanced / Full | 151,000 / 297,000 / 422,000 (detail pass 2) | 157,000 / 303,000 / 430,000 |
+| Scene `early`, triangles, Economy / Balanced / Full | 151,000 / 297,000 / 422,000 (detail pass 2) | 166,000 / 314,000 / 447,000 |
 
 Most of these models are drawn in the first era only. Two things reach further: the scaffold, and the houses of the Steppe, of Africa south of the Sahara, of Oceania and of the Haudenosaunee, who keep their tents and huts in later eras. Their later towns are heavier by that, and no scene of the benchmark was checked for having one. No pass over the screen was added. An improvement stays below the limit of 8,000 triangles that the tests demand (most: camp 7,530, pasture 7,045, farm 7,036); the first drafts of camp, fort, pasture and trading post did not and were made lighter.
 
-**Memory.** With the larger files the Java heap went over its warning line of 188 MB (189 in Balanced, 194 in Full, end of turn 282). All models used to be held in memory, packed. Now each stays in its file until it is needed (`Prefabs.kt`): 185 and 186 MB, and 61 instead of 68 in an early game. From a jar, where there is no file to go back to, they are held as before.
+**Memory.** With the larger files the Java heap went over its warning line of 188 MB (189 in Balanced, 194 in Full, end of turn 282). All models used to be held in memory, packed. Now each stays in its file until it is needed (`Prefabs.kt`): 186 and 187 MB, and 63 instead of 68 in an early game. From a jar, where there is no file to go back to, they are held as before.
 
 What it costs on the phone in time is not known: nothing of this has run there.
 
@@ -165,4 +165,4 @@ America/monument@0 1,149 / 489; Andes/monument@0 779 / 65; EastAsia/monument@0 7
 
 ## Checked
 
-`scripts/preflight.sh` on commit 29351c0, in a clean checkout, 1 January 2027: READY, exit code 0. 1,841 unit tests, none failed but `LocalModTransferServerTest`, which depends on the machine; RoboVM knows all that is used; benchmark in landscape and portrait without a warning; nothing left behind after four rounds; 67 of 67 shaders. Not checked: the native build, MetalANGLE, and speed, memory and heat of a phone.
+`scripts/preflight.sh` on commit e628d72, in a clean checkout, 1 January 2027: READY, exit code 0. 1,843 unit tests, none failed but `LocalModTransferServerTest`, which depends on the machine; RoboVM knows all that is used; benchmark in landscape and portrait without a warning; nothing left behind after four rounds; 67 of 67 shaders. Not checked: the native build, MetalANGLE, and speed, memory and heat of a phone.
