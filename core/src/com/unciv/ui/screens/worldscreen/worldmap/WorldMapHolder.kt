@@ -25,6 +25,7 @@ import com.unciv.utils.Haptics
 import com.unciv.UncivGame
 import com.unciv.logic.map.*
 import com.unciv.logic.map.mapunit.MapUnit
+import com.unciv.logic.map.mapunit.PendingBusyMove
 import com.unciv.logic.map.mapunit.movement.UnitMovement
 import com.unciv.models.UncivSound
 import com.unciv.view.ForeignCityView
@@ -202,6 +203,11 @@ class WorldMapHolder(
 
     private var clickListener: UncivActorGestureListener? = null
 
+    /** The offered move of a unit that is busy, and who would go */
+    private var pendingBusyMove: Pair<PendingBusyMove, List<MapUnitView>>? = null
+    /** When the map was last being dragged, flung or zoomed */
+    private var lastMapMotionAt = 0L
+
     /** What a touch on the map landed on: a tile, or a city's button */
     private class MapTarget(val tileView: TileView, val isCityButton: Boolean, val flagUnit: ForeignMapUnitView? = null)
 
@@ -224,7 +230,15 @@ class WorldMapHolder(
     private fun addClickListener() {
         // ActivationListener-like listener to allow us to create only one listener for the entire worldmapholder instead of one per tile
         val listener = object : UncivActorGestureListener() {
+            private var isStoppingTheMap = false
+
+            override fun touchDown(event: InputEvent?, x: Float, y: Float, pointer: Int, button: Int) {
+                isStoppingTheMap = PendingBusyMove.isStoppingTheMap(System.currentTimeMillis(), lastMapMotionAt)
+            }
+
             override fun tap(event: InputEvent?, x: Float, y: Float, count: Int, button: Int) {
+                // The finger that catches a moving map means just that
+                if (isStoppingTheMap && GUI.isTouchPlatform) return
                 // Meant for the replay, not for whatever happens to be under the finger
                 if (map3d?.skipReplay() == true) {
                     worldScreen.shouldUpdate = true
@@ -296,6 +310,7 @@ class WorldMapHolder(
 
     /** @param flagUnit Whose badge was tapped: of the units sharing a tile, that one is meant */
     fun onTileClicked(tileView: TileView, fromCityButton: Boolean = false, flagUnit: ForeignMapUnitView? = null) {
+        if (answerPendingBusyMove(tileView)) return
         removeUnitActionOverlay()
         worldScreen.notificationColumn?.collapseAll()
         val selectionBefore = worldScreen.bottomUnitTable.run { selectedUnit?.id to selectedCity?.name }
@@ -380,6 +395,30 @@ class WorldMapHolder(
         worldScreen.selectionChanged()
     }
 
+    /** A tap while a busy unit's move is on offer: yes, never mind, or something else altogether.
+     *  @return `true` if the tap is used up */
+    private fun answerPendingBusyMove(tileView: TileView): Boolean {
+        val (pending, units) = pendingBusyMove ?: return false
+        val selected = worldScreen.bottomUnitTable.selectedUnit
+        val position = tileView.position()
+        val now = System.currentTimeMillis()
+        if (pending.isDestination(position.x, position.y)) {
+            if (pending.isConfirmedByTap(selected?.id, position.x, position.y, now)) {
+                if (worldScreen.canChangeState) moveUnitToTargetTile(units.filter { it.hasMovement() }, tileView)
+                return true
+            }
+            // The second half of a double tap
+            return pending.bySecondTap && pending.isTooSoon(now)
+        }
+        // Whoever or whatever of ours stands there is what the tap is about
+        val isAboutSomethingElse = tileView.getVisibleUnits().any { it.tryGetMapUnitView() != null } || tileView.isCityCenter()
+        if (isAboutSomethingElse) return false
+        clearMovementOffer()
+        selectedTile = null
+        worldScreen.shouldUpdate = true
+        return true
+    }
+
     private fun onTileRightClicked(unitView: MapUnitView, tileView: TileView) {
         if (unitView.getTile() == tileView) return
         removeUnitActionOverlay()
@@ -426,6 +465,8 @@ class WorldMapHolder(
                 if (defenderCombatant != null)
                     worldScreen.battleAnimationDeferred(attackerCombatant, damageToAttacker, defenderCombatant, damageToDefender)
                 localShouldUpdate = true
+            } else if (unitView.canReach(tileView) && needsBusyMoveConfirmation(listOf(unitView))) {
+                addTileOverlaysWithUnitMovement(listOf(unitView), tileView, maxTurns = Int.MAX_VALUE)
             } else if (unitView.canReach(tileView)) {
                 /** ****** Right-click Move ****** */
                 moveUnitToTargetTile(listOf(unitView), tileView)
@@ -502,6 +543,9 @@ class WorldMapHolder(
                     // I can't think of any way to avoid this,
                     // but it's so rare and edge-case-y that ignoring its failure is actually acceptable, hence the empty catch
                     val previousTileView = selectedUnitView.getTile()
+                    val gameMap = worldScreen.gameInfo.tileMap
+                    val interrupted = InterruptedMove.before(selectedUnitView.getUnit(),
+                        (pathToTileViews ?: listOf(tileToMoveToView)).map { gameMap[it.position()] })
                     selectedUnitView.tryMoveToTile(tileToMoveToView)
 
                     // If you try to send a unit to a tile that it can't even get nearer to, then this is actualy a dud
@@ -515,6 +559,7 @@ class WorldMapHolder(
                     selectedUnitView.tryStopAutomation()
                     SoundPlayer.play(UncivSound.Whoosh)
                     Haptics.light()
+                    interrupted?.tell(worldScreen)
                     if (selectedUnitView.getTile() != targetTileView)
                         selectedUnitView.trySetMoveToAction(targetTileView)
                     if (selectedUnitView.hasMovement()) worldScreen.bottomUnitTable.selectUnit(selectedUnitView)
@@ -660,7 +705,8 @@ class WorldMapHolder(
 
                 val turnsToGetThere = unitsWhoCanMoveThere.values.maxOrNull()!!
 
-                if (UncivGame.Current.settings.singleTapMove && turnsToGetThere == 1) {
+                val isGuarded = needsBusyMoveConfirmation(unitsWhoCanMoveThere.keys)
+                if (UncivGame.Current.settings.singleTapMove && turnsToGetThere == 1 && !isGuarded) {
                     // single turn instant move
                     val selectedUnitView = unitsWhoCanMoveThere.keys.first()
                     for (unitView in unitsWhoCanMoveThere.keys) {
@@ -670,8 +716,17 @@ class WorldMapHolder(
                     worldScreen.shouldUpdate = true
                 } else {
                     // add "move to" button if there is a path to tileInfo
-                    val moveHereButtonDto = MoveHereOverlayButtonData(unitsWhoCanMoveThere, tileView)
+                    val moveHereButtonDto =
+                        if (!isGuarded) MoveHereOverlayButtonData(unitsWhoCanMoveThere, tileView)
+                        else ConfirmBusyMoveOverlayButtonData(unitsWhoCanMoveThere, tileView) { pendingBusyMove?.first }
                     addTileOverlays(tileView, moveHereButtonDto)
+                    val selected = worldScreen.bottomUnitTable.selectedUnit
+                    if (isGuarded && selected != null) {
+                        val position = tileView.position()
+                        // Where the tap selected someone else who stands there, another tap has that meaning
+                        pendingBusyMove = PendingBusyMove(selected.id, position.x, position.y,
+                            System.currentTimeMillis(), bySecondTap = maxTurns != 1) to unitsWhoCanMoveThere.keys.toList()
+                    }
                     worldScreen.selectionChanged()
                 }
             }
@@ -953,6 +1008,24 @@ class WorldMapHolder(
         unitMovementPaths.clear()
     }
 
+    /** Scrolls so that [tileView] comes to lie at [target], in stage coordinates, rather than in the middle of the screen.
+     *  @return Where the map was, for [restoreScroll] */
+    fun frameTile(tileView: TileView, target: Vector2): Vector2 {
+        val before = Vector2(scrollX, scrollY)
+        val tileGroup = tileGroups[tileView] ?: return before
+        val center = map3d?.mapPosition(tileGroup.tileView)
+            ?: Vector2(tileGroup.x + tileGroup.width / 2, tileGroup.y + tileGroup.width / 2)
+        val bounds = (worldScreen.stage.viewport as com.unciv.ui.screens.basescreen.SafeAreaViewport).drawingBounds
+        val x = center.x + (bounds.x + bounds.width / 2 - target.x) / scaleX
+        val y = center.y + (bounds.y + bounds.height / 2 - target.y) / scaleY
+        scrollTo(x, maxY - y, false)
+        return before
+    }
+
+    fun restoreScroll(position: Vector2) {
+        scrollTo(position.x, position.y, false)
+    }
+
     /** For minimap drags: only scrolls, unlike [setCenterPosition] nothing is selected or highlighted */
     fun panTo(position: HexCoord, immediately: Boolean = true) {
         val tileGroup = tileGroups.values.firstOrNull { it.tileView.position() == position } ?: return
@@ -962,6 +1035,7 @@ class WorldMapHolder(
     }
 
     fun removeUnitActionOverlay() {
+        pendingBusyMove = null
         for (overlay in unitActionOverlays)
             overlay.remove()
         unitActionOverlays.clear()
@@ -1061,6 +1135,9 @@ class WorldMapHolder(
         return if (isPlateTapMeantForTile(unit.getUnit(), tile)) null else label
     }
 
-    override fun act(delta: Float) = super.act(delta)
+    override fun act(delta: Float) {
+        super.act(delta)
+        if (isFlinging || isPanning || isZooming()) lastMapMotionAt = System.currentTimeMillis()
+    }
     override fun clear() = super.clear()
 }

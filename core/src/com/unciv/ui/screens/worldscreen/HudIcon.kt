@@ -82,14 +82,13 @@ class HudIcon(icon: Actor, mark: String? = null, progress: Float? = null, isCall
     }
 
     /** A thin ring of short straight strokes, filled clockwise from the top. All strokes come from one texture: one batch, nothing allocated. */
-    private class ProgressRing(private val progress: Float) : Actor() {
+    internal class ProgressRing(private val progress: Float, private val thickness: Float = 3.5f) : Actor() {
         private val dot: TextureRegion = ImageGetter.getWhiteDotDrawable().region
         private val done = BaseScreen.skinStrings.getNamedColor("good", Color.CYAN)
         private val left = Color(1f, 1f, 1f, 0.25f)
 
         override fun draw(batch: Batch, parentAlpha: Float) {
             val radius = width / 2
-            val thickness = 3.5f
             val length = MathUtils.PI2 * radius / strokes + 0.5f
             val filled = MathUtils.round(progress.coerceIn(0f, 1f) * strokes)
             for (i in 0 until strokes) {

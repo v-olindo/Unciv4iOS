@@ -159,6 +159,10 @@ class GameSettings {
     var alternateUnitCycleOrder = false
     var singleTapMove = false
     var longTapMove = true
+    /** A unit at work, fortified, asleep or automated is only moved after a yes, see [com.unciv.logic.map.mapunit.BusyWork] */
+    var confirmBusyUnitMoves = GUI.isTouchPlatform
+    /** Improvements are chosen on a sheet over the map instead of on a page of their own */
+    var improvementSheet = GUI.isTouchPlatform
     var orderTradeOffersByAmount = true
     var confirmNextTurn = false
     var notificationsLogMaxTurns = 5

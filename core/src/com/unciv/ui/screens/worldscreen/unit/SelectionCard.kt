@@ -9,6 +9,8 @@ import com.badlogic.gdx.scenes.scene2d.Touchable
 import com.badlogic.gdx.scenes.scene2d.ui.Label
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.utils.Align
+import com.unciv.Constants
+import com.unciv.logic.map.mapunit.BusyWork
 import com.unciv.models.ruleset.unique.UniqueType
 import com.unciv.models.translations.tr
 import com.unciv.ui.components.extensions.toLabel
@@ -154,6 +156,13 @@ internal class SelectionCard(private val unitTable: UnitTable) : Table() {
 
     /** What the unit is doing without being told again */
     internal fun statusWord(unit: MapUnitView): String? = when {
+        // Work goes on whatever else the worker was told, so it is said first
+        BusyWork.of(unit.getUnit())?.kind == BusyWork.Kind.Working -> BusyWork.of(unit.getUnit())!!.run {
+            // "Building Remove Forest" is no English: those say what they are doing by themselves
+            (if (improvement!!.startsWith(Constants.remove) || improvement == Constants.repair) improvement else "Building [$improvement]")
+                .tr(hideIcons = true, hideStats = true) +
+                if (turnsLeft > 0) " · ${turnsLeft.tr()} ${(if (turnsLeft == 1) "turn" else "turns").tr()}" else ""
+        }
         unit.getUnit().isFortified() || unit.getUnit().isGuarding() -> {
             val percent = unit.getUnit().getFortificationTurns() * 20
             if (percent > 0) "{Fortified} +$percent%".tr() else "Fortified".tr()
@@ -246,7 +255,7 @@ internal class SelectionCard(private val unitTable: UnitTable) : Table() {
     private fun getPortrait(): Actor = when (content.kind) {
         Kind.Spy -> ImageGetter.getImage("OtherIcons/Spy_White")
         // The icon brings its own health bar
-        else -> Table().apply { unitTable.selectedUnit?.let { add(UnitIconGroup(it, 30f)) } }
+        else -> Table().apply { unitTable.selectedUnit?.let { add(UnitIconGroup(it, 30f, showWorkTurns = false)) } }
     }
 
     /** Name on top, numbers below it. The rest goes beside the name, or after the numbers where that is full */
