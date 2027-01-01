@@ -106,6 +106,16 @@ def front_of(strip):
     return name if name in table()[1] else None
 
 
+def light_of(a):
+    """Models made in Blender say how each corner is painted, but not what of that is the paint and what wear or shade from one part to the next, which materials keep:
+    that is how much brighter or darker a corner is than most of the same kind"""
+    bright = a["col"] @ np.array((0.3, 0.6, 0.1))
+    kind = np.array([f"{s} {k}" for s, k in zip(a["strip"], a["slot"])])
+    usual = np.ones(len(bright))
+    for k in np.unique(kind): usual[kind == k] = np.median(bright[kind == k])
+    return np.repeat(np.clip(bright / np.maximum(usual, 1e-3), 0.7, 1.3)[:, None], 3, 1)
+
+
 def assign(name, a):
     """Adds place (top and rows in the atlas), col2, slot2 and matter for each vertex"""
     strips, found, _ = table()

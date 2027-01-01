@@ -40,7 +40,7 @@ for name, make in wonders.MODELS.items(): add(name, make)
 for name, make in palaces.MODELS.items(): add(name, make)
 for name, make in national.MODELS.items(): add(name, make)
 # Towns of the first era, instead of what the others have for it
-FIRST = {**first.MODELS, **strong.MODELS, **square.MODELS, **town.MODELS, **classical.MODELS}
+FIRST = {**first.MODELS, **strong.MODELS, **square.MODELS, **town.MODELS, **(classical.MODELS if classical.SHIPPED else {})}
 for name, make in FIRST.items(): add(name, make)
 # What is built of something else in a later age without being shaped otherwise: the same model again, as materials are told apart by the age in its name
 # From era 6 on most of a centre is the blocks of common/, which a house of the culture's own would take the place of: so only some of them.
@@ -77,7 +77,19 @@ def strip_heights():
     return {name: known.get(name, 32) for name, _ in textures.STRIPS}
 
 
+@functools.lru_cache(None)
+def modelled():
+    """Those made in Blender, by studio/*.py: they take the place of the older ones of the same name"""
+    import studio_meshes
+    return studio_meshes.load()
+
+
 def make(name, far=False, rays=96):
+    if name in modelled():
+        a = {k: v.copy() for k, v in modelled()[name][1 if far else 0].items()}
+        if "light" not in a: a["light"] = materials.light_of(a)
+        materials.assign(name, a)
+        return a
     m = mesh.Model(strip_heights(), far, seed=zlib.crc32(name.encode()) & 0xFFFF)
     MODELS[name](m)
     assert m.tri, f"{name} has nothing to show {'from afar' if far else 'near by'}"
@@ -149,7 +161,7 @@ def main():
     else:
         places, height, _ = textures.build(png)
         assert all(places[n][1] == h for n, h in strip_heights().items())
-    with ProcessPoolExecutor(4) as pool: results = list(pool.map(_one, sorted(MODELS), chunksize=4))
+    with ProcessPoolExecutor(4) as pool: results = list(pool.map(_one, sorted(set(MODELS) | {n for n in modelled() if not n.startswith("works/")}), chunksize=4))
     body = [struct.pack(">HH", len(places), len(results))]
     def text(s): return struct.pack(">H", len(s.encode())) + s.encode()
     for name, (top, h) in places.items(): body.append(text(name) + struct.pack(">ff", (top + 0.75) / height, (top + h - 0.75) / height))

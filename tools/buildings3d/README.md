@@ -26,6 +26,30 @@ The part of a wall that goes into the ground is a face of its own near by (`Mode
 Houses named `@0` have thatch, which the game colours as straw and not as tiles (`CityBuilder.put`).
 Whatever is inside `if m.fine:` is left out of the version for far away.
 
+
+## Modelled in Blender: `studio/`
+
+New buildings are modelled in Blender, not written as vertices. What is there replaces the older model of the same name.
+
+```bash
+python3.13 -m venv bl && bl/bin/pip install bpy numpy scipy pillow trimesh embreex     # bpy 5.3.1, 430 MB
+cd tools/buildings3d/studio && ../../../bl/bin/python celtic.py                       # builds, bakes, writes meshes/celtic.npz and celtic.blend: a minute
+bl/bin/python celtic.py -p folder -o palace,gate                                      # pictures of some: high-poly, game model, its wires, from afar
+python build.py --models && python build_works.py                                     # as before, needs no Blender
+```
+
+| File | |
+|---|---|
+| `craft.py` | operations of a modeller: bevel, boolean, solidify, lathe, crooked poles, displacement, painting of corners, single stalks. `L(high, near, far)` picks by level |
+| `timber.py` | parts: thatch in courses, daub, doorways, palisades, stores, hurdles, racks, people, banners |
+| `celtic.py`, one for each family | the buildings. A function builds its scene at three levels: HIGH to bake from and to look at, NEAR and FAR for the game |
+| `slots.py` | Principled materials by name, each bound to a strip, a colour and a slot of the game, which `tools/materials3d` can go on replacing |
+| `export.py` | the one exporter: unwraps, lets Cycles bake the sky each corner sees from the high-poly, cuts at the edges of strips |
+| `look.py`, `family.py` | pictures; what every family does when it is run |
+| `*.blend` | all models of a family with their parts, to open in Blender. Not in the app |
+
+Single stalks of thatch are for pictures only: baked from, they made roofs nearly black.
+
 ## How true the wonders are
 
 No photographs were used. 31 of the 40 had their proportions compared with published dimensions (December 2026, secondary sources found by web search, which differ by a few per cent among themselves). Where a model is off by more than about 15%, it says so:
