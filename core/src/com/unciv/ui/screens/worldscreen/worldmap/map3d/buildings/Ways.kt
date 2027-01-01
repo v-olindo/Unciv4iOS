@@ -379,7 +379,10 @@ internal class Ways(private val grid: HexGrid3D, private val field: TerrainField
     }
 
     /** A railway from one side to another: straight over a bridge, and else as wide a curve as there is room for, the same all along. All that leave over one side begin as one track. */
-    private fun arc(tile: Int, from: Int, to: Int): Strand {
+    private fun arc(tile: Int, from: Int, to: Int) = Strand(tile, from, to, true, arcPoints(tile, from, to)).also { raise(it) }
+
+    /** Without heights */
+    private fun arcPoints(tile: Int, from: Int, to: Int): FloatArray {
         val fromX = NEIGHBOR_X[from] / 2
         val fromZ = NEIGHBOR_Z[from] / 2
         val toX = NEIGHBOR_X[to] / 2
@@ -409,7 +412,7 @@ internal class Ways(private val grid: HexGrid3D, private val field: TerrainField
             hypot(sideX, sideZ).let { sideX /= it; sideZ /= it }
             put(points, i, dirX * along + sideX * aside, dirZ * along + sideZ * aside, dirX * cos(turned) + sideX * sin(turned), dirZ * cos(turned) + sideZ * sin(turned))
         }
-        return Strand(tile, from, to, true, points).also { raise(it) }
+        return points
     }
 
     /** @param isTight Close to the middle of the tile, so that all roads of a junction meet there in one place */
@@ -593,10 +596,8 @@ internal class Ways(private val grid: HexGrid3D, private val field: TerrainField
             })
             // From one side to the next one it does not go by there, but cuts the corner
             for ((from, to) in pairs(if (isRail) rails else roads)) if (routes.none { it.first == from && it.second == to || it.first == to && it.second == from }) {
-                val cutX = (NEIGHBOR_X[from] / 2 + NEIGHBOR_X[to] / 2 + 2 * x) / 4
-                val cutZ = (NEIGHBOR_Z[from] / 2 + NEIGHBOR_Z[to] / 2 + 2 * z) / 4
                 val others = found.toList()
-                found.add(Strand(tile, from, to, isRail, trace(tile, from, to, cutX, cutZ, HALF_STEPS)).also { strand -> grade(strand, others.mapNotNull { nearest(strand, it) }.distinctBy { it.first }) })
+                found.add(Strand(tile, from, to, isRail, arcPoints(tile, from, to)).also { strand -> grade(strand, others.mapNotNull { nearest(strand, it) }.distinctBy { it.first }) })
             }
         }
         if (found.isEmpty()) found.add(besideSummit(tile, relief))
