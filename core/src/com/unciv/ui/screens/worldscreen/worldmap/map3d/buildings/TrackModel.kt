@@ -154,10 +154,10 @@ internal class TrackModel(private val out: WayPieces, private val era: Int) {
 
     /** What lies along both sides and on a road that meets no other
      *  @param width 1 for a whole one
-     *  @param isFree Whether nothing else lies at a place: no railway, no yard */
-    fun road(strand: Ways.Strand, surface: Surface, width: Float, isFree: (Float, Float) -> Boolean): Sequence<Unit> = sequence {
+     *  @param isFree Whether nothing else lies at a place: no railway, no yard. [isEdgeFree]: the same for its kerbs, which are left out where others join */
+    fun road(strand: Ways.Strand, surface: Surface, width: Float, isFree: (Float, Float) -> Boolean, isEdgeFree: (Float, Float) -> Boolean = isFree): Sequence<Unit> = sequence {
         val route = TrackWork.Route(strand)
-        for (side in intArrayOf(-1, 1)) { kerb(route, side * EDGE * width, side < 0, surface, isFree); yield(Unit) }
+        for (side in intArrayOf(-1, 1)) { kerb(route, side * EDGE * width, side < 0, surface, isEdgeFree); yield(Unit) }
         if (surface == Surface.Dirt) earth(route, width, isFree)
         if (surface == Surface.Slabs) for (step in slabs(route, 0f, route.length, isFree)) yield(step)
         posts(route, surface, isFree)

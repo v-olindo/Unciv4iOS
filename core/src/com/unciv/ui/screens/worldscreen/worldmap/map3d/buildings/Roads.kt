@@ -57,6 +57,8 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
                 if (isEndDead) turningPlace(strand, strand.size - 1, isTrack)
             }
         }
+        // Before the door of something large, room for all who come there
+        if (roads.isNotEmpty()) ways.groundOf(tile)?.let { ground -> if (roads.any { it.from < 0 && hypot(it.x(0) - ground.meetingX, it.z(0) - ground.meetingZ) < 0.01f }) patch(tile, ground.meetingX, ground.meetingZ, roads[0].y(0), 1.25f, GRAVEL) }
         if (!isBroken) for (side in 0 until 6) if (ways.isRoad(tile, side)) roads.firstOrNull { it.from == side || it.to == side }?.let { changeSurface(it, side) }
         if (tracks.size > 1) trackWork(tracks)
         if (tracks.size > 1 && !isBroken) for ((n, side) in (0 until 6).filter { ways.isRail(tile, it) }.withIndex()) furnish(tracks.first { it.from == side || it.to == side }, side, n == 0)
@@ -90,9 +92,21 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
             model.pave(List(FORECOURT_STEPS + 1) { forecourtAt(gate, it, 0f) }, ground.height(tile, gate.x, gate.z), gate.dx, gate.dz, { x, z -> lanes.none { CityPlan.laneDistance(it, x, z) < KERB + 0.022f } }) { false }
             yield(Unit)
         }
-        if (roads.isEmpty()) return@sequence
-        val fork = if (plan != null || roads.count { it.from >= 0 && it.to >= 0 } < 2 || roads.flatMap { listOf(it.from, it.to) }.distinct().size < 3) null else RoadFork(roads, KERB)
         fun kindOf(material: String) = when (material) { "stoneroad" -> TrackModel.Surface.Slabs; "asphalt" -> TrackModel.Surface.Asphalt; else -> TrackModel.Surface.Dirt }
+        if (roads.isEmpty()) return@sequence
+        pieces.paint = surface(false, roads.all { isLeftover(it) }, tile).second
+        // Around the ground of something large they come together: there only the first of them is laid
+        val ground = if (plan == null) ways.groundOf(tile) else null
+        if (ground != null && roads.any { it.from < 0 && it.to >= 0 }) {
+            val kind = kindOf(surface(false, false, tile).first)
+            fun isBeside(others: List<Ways.Strand>, x: Float, z: Float, distance: Float) = others.any { CityPlan.laneDistance(linesOf(it), x, z) < distance }
+            fun fromDoor(x: Float, z: Float) = hypot(x - ground.meetingX, z - ground.meetingZ)
+            for ((n, road) in roads.withIndex()) for (step in model.road(road, kind, 1f, { x, z -> isFree(x, z) && !isBeside(roads.subList(0, n), x, z, KERB * 0.9f) && (kind != TrackModel.Surface.Slabs || fromDoor(x, z) > DOOR) },
+                { x, z -> isFree(x, z) && fromDoor(x, z) > DOOR + 0.01f && !isBeside(roads - road, x, z, KERB - 0.008f) && !isBeside(roads.subList(0, n), x, z, KERB + 0.012f) })) yield(step)
+            if (kind == TrackModel.Surface.Slabs) model.pave(List(16) { (it * PI.toFloat() / 8).let { angle -> floatArrayOf(ground.meetingX + cos(angle) * DOOR, ground.meetingZ + sin(angle) * DOOR) } }, roads[0].y(0), (ground.meetingX - ground.x) / (ground.radius + Ground.BESIDE), (ground.meetingZ - ground.z) / (ground.radius + Ground.BESIDE), { _, _ -> true }) { false }
+            return@sequence
+        }
+        val fork = if (plan != null || roads.count { it.from >= 0 && it.to >= 0 } < 2 || roads.flatMap { listOf(it.from, it.to) }.distinct().size < 3) null else RoadFork(roads, KERB)
         pieces.paint = surface(false, roads.all { isLeftover(it) }, tile).second
         if (fork != null) for (step in model.fork(fork, roads, kindOf(surface(false, false, tile).first), ::isFree)) yield(step)
         else for (road in roads) isLeftover(road).let { isTrack ->
@@ -124,13 +138,24 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
         for (side in 0 until 6) {
             if (!ways.isRail(tile, side) && !ways.isRoad(tile, side)) continue
             val strands = ways.intoCity(tile, side, startOf(ring, plan, side))
-            if (side in Ways.stations(plan.railSides)) strands.first { it.isRail }.let { track -> Ways.terminus(side, track.y(0)).let { put(tile, "halt", it.x, it.z, it.y, it.turn, SCALE) } }
             for (strand in strands) embank(strand)
             // To a station leads a street of the town
             for (strand in strands) if (strand.isRail || !ways.isRail(tile, side)) ribbon(strand, isStartSoft = false, isEndSoft = false)
-            for (strand in strands) if (strand.isRail) buffer(strand)
+            for (strand in strands) if (strand.isRail && strand.from < 0) buffer(strand)
             bridge(tile, side)
         }
+        val rails = ways.townRails(tile)
+        val tracks = ways.beds(tile).filter { it.isRail }
+        // As high as the track beside it
+        fun levelAt(x: Float, z: Float): Float {
+            var least = 9f
+            var y = 0f
+            for (track in tracks) for (i in 0 until track.size) hypot(track.x(i) - x, track.z(i) - z).let { if (it < least) { least = it; y = track.y(i) } }
+            return y
+        }
+        for (it in rails.stations) put(tile, "halt", it.x, it.z, levelAt(it.x, it.z), it.turn, SCALE)
+        for ((x, z, dx, dz) in rails.platforms) put(tile, "platform", x, z, levelAt(x, z), atan2(-dz, dx), SCALE)
+        for ((x, z, dx, dz) in rails.crossings) put(tile, "footway", x, z, levelAt(x, z) + FURNITURE, atan2(-dz, dx), GAUGE)
     }
 
     private fun hasForecourt(tile: Int, gate: TownRing.Gate, plan: CityPlan) = gate.side !in plan.railSides && (gate.side < 0 || ways.bridge(tile, gate.side) == null)
@@ -688,6 +713,8 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
     companion object {
         private const val OVERLAP = 0.003f
         private const val FORECOURT_STEPS = 10
+        /** Radius of the place before the door of something large */
+        private const val DOOR = 0.15f
         /** Length over which one kind of road turns into another */
         private const val CHANGE = 0.34f
         /** Length over which a road that just stops wears out */

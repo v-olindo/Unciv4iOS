@@ -165,7 +165,7 @@ internal class Map3DScene private constructor(
     private val atmosphere = own(Atmosphere(grid, field))
     private val fumes = own(Fumes())
     private val landmarks = own(Landmarks(grid, field))
-    private val ways = Ways(grid, field, { field.held.isRoadPillaged(grid.tileMap.tileList[it]) }) { if (fog.isExplored(it)) TileDecorator.kindOf(tileViews[it]) else WayKind.None }
+    private val ways = Ways(grid, field, { field.held.isRoadPillaged(grid.tileMap.tileList[it]) }, { tile -> tileViews[tile].owningCity()?.let { CityBuilder.isWalled(it) } == true }) { if (fog.isExplored(it)) TileDecorator.kindOf(tileViews[it]) else WayKind.None }
     private val earthworks = Earthworks(grid)
     private val traffic = Traffic(grid)
     val hasShadowMap get() = shadowMap != null
@@ -651,6 +651,9 @@ internal class Map3DScene private constructor(
     /** Railways and roads with rails, sleepers and stones, for the tiles that are close by */
     private val closeWays = own(CloseWays(decorator::waysKey, decorator::modelWays))
     private val closeTiles = ArrayList<FloatArray>()
+
+    /** Whether nobody should stand at a place in a city because trains pass or stop there */
+    fun isOnRailway(city: Int, x: Float, z: Float) = ways.isOnRailway(city, x, z, 0.10f)
 
     /** @return whether there is more to come */
     private fun updateCloseWays(camera: Map3DCamera, zoom: Float, isOff: Boolean): Boolean {

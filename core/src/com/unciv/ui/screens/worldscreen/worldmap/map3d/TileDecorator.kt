@@ -9,6 +9,7 @@ import com.unciv.models.metadata.GameSettings
 import com.unciv.ui.components.tilegroups.TileSetStrings
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D.Companion.CORNER_X
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D.Companion.CORNER_Z
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Ground
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.TrackModel
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.WayPieces
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Eras
@@ -556,15 +557,22 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         return town
     }
 
+    /** What stands alone on a tile with ground of its own, such as a wonder outside of its city: trees, fields and roads keep off it, see [Ground]. To be set before anything is built. */
+    var groundOf: (tile: Int) -> Ground?
+        get() = ways.groundOf
+        set(value) { ways.groundOf = value }
+
     /** What is to be kept free on a tile: the walls of a town next to it, and the ways through this tile and those around it */
     private suspend fun SequenceScope<ChunkScenery?>.clearingOn(view: TileView): Clearing {
         val index = grid.indexOf(view)
         val clearing = Clearing()
         for (strand in ways.strands(index)) clearing.add(strand, 0f, 0f)
+        groundOf(index)?.let { clearing.add(it.x, it.z, it.radius) }
         ways.station(index)?.let { s -> for (i in -1..1) clearing.add(s.x + cos(s.turn) * 0.11f * i, s.z - sin(s.turn) * 0.11f * i, 0.10f) }
         for (k in 0 until 6) {
             val beside = neighborView(view, k) ?: continue
             val there = grid.indexOf(beside)
+            groundOf(there)?.let { clearing.add(it.x + HexGrid3D.NEIGHBOR_X[k], it.z + HexGrid3D.NEIGHBOR_Z[k], it.radius) }
             if (beside.isCityCenter()) {
                 for (strand in ways.beds(there)) clearing.add(strand, HexGrid3D.NEIGHBOR_X[k], HexGrid3D.NEIGHBOR_Z[k])
                 if (CityBuilder.isWalled(beside.owningCity()!!)) townOn(beside).ring?.let { clearing.add(it, HexGrid3D.NEIGHBOR_X[k], HexGrid3D.NEIGHBOR_Z[k]) }

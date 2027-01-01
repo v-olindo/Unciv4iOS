@@ -50,6 +50,19 @@ object ContinuityProbe {
 
     fun gates(plan: CityPlan) = plan.ring.gates.map { Gate(it.x, it.z, it.dx, it.dz, it.side, it.isMain) }
 
+    /** x and z of a road and its directions, from one side of a tile to the door of something that stands there on a round ground of its own */
+    fun roadAround(x: Float, z: Float, radius: Float, door: Float, side: Int): Curve {
+        val points = Ground(x, z, radius, x + kotlin.math.cos(door) * radius, z + kotlin.math.sin(door) * radius).road(side)
+        return Curve(side, -1, List(points.size / Ways.STRIDE) { floatArrayOf(points[it * Ways.STRIDE], points[it * Ways.STRIDE + 1], points[it * Ways.STRIDE + 2], points[it * Ways.STRIDE + 3]) })
+    }
+
+    /** What becomes of railways that come into a town over these sides: lines that run through as x and z of their points, the sides of those that end there, and its stations and platforms as x and z */
+    class Arrival(val through: List<Line>, val ends: List<Int>, val stations: List<FloatArray>, val platforms: List<FloatArray>)
+    fun arrival(sides: List<Int>, isWalled: Boolean) = TownRails(sides, isWalled).run {
+        Arrival(through.map { (a, b) -> TownRails.lineOf(a, b).let { line -> Line(List(line.size / Ways.STRIDE) { floatArrayOf(line[it * Ways.STRIDE], line[it * Ways.STRIDE + 1]) }, false) } }, ends,
+            stations.map { floatArrayOf(it.x, it.z, it.turn) }, platforms)
+    }
+
     /** What may grow and be sown on the tile next to a walled town, on a grid all over it. [side]: which of the town's neighbours it is */
     fun besideTown(plan: CityPlan, side: Int): Land {
         val clearing = Clearing()

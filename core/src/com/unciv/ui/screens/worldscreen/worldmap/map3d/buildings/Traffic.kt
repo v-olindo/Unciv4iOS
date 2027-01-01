@@ -251,7 +251,7 @@ internal class Traffic(private val grid: HexGrid3D) {
             val strand = if (back >= 0 && out >= 0) ways.through(tile, back, out, isRail) ?: return null
             else {
                 val side = max(back, out)
-                if (ways.kind(tile) == WayKind.City) ways.intoCity(tile, side, 0.45f).firstOrNull { it.isRail == isRail && it.to == side }
+                if (ways.kind(tile) == WayKind.City) ways.outOfCity(tile, side, isRail)
                 else ways.strands(tile).firstOrNull { it.isRail == isRail && it.from < 0 && it.to == side }
             } ?: return null
             // Those that end on a tile are laid outwards

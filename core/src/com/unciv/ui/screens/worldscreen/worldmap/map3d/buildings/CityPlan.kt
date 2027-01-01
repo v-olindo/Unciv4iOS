@@ -207,7 +207,16 @@ class CityPlan(
     /** Where the avenue begins, along the city's own direction */
     val frontOfSquare = centreZ + centre.depth / 2 - 0.05f
     /** Roads through the city, from the square in the middle to the edge of the tile */
-    private val roads = if (isWalled) emptyList() else RoadPaths.paths(roadSides, ::squareEdge)
+    internal val rails = TownRails(railSides, isWalled)
+    private val roads = if (isWalled) emptyList() else RoadPaths.paths(roadSides.filter { rails.throughOf(it) == null }, ::squareEdge) +
+        rails.through.map { (a, b) -> TownRails.lineOf(a, b).let { line -> List(line.size / Ways.STRIDE) { floatArrayOf(line[it * Ways.STRIDE], line[it * Ways.STRIDE + 1]) } } } + rails.crossings.map { toStation(it) }
+
+    /** A street from the square to where a line runs past it */
+    private fun toStation(crossing: FloatArray): List<FloatArray> {
+        val length = lengthOf(crossing[0], crossing[1])
+        val near = min(squareEdge(atan2(crossing[1], crossing[0])) / length, 0.8f)
+        return List(4) { mix(near, 0.96f, it / 3f).let { at -> floatArrayOf(crossing[0] * at, crossing[1] * at) } }
+    }
     /** The same within walls, by side. The one from the front is the avenue. */
     private val streetSides = if (isWalled) roadSides.filter { it != FRONT || it in railSides } else emptyList()
     private val streets = streetSides.map { RoadPaths.paths(listOf(it), ::squareEdge) }
@@ -394,6 +403,8 @@ class CityPlan(
 
     /** Nobody walks there */
     fun isRailway(lane: List<FloatArray>) = lane !in paths && railSides.any { lengthOf(lane.last()[0] - NEIGHBOR_X[it] / 2, lane.last()[1] - NEIGHBOR_Z[it] / 2) < 0.02f }
+    /** Streets from the square to stations beside lines that run through */
+    val stationStreets get() = rails.crossings.map { toStation(it) }
 
     private fun isNearLane(lane: List<FloatArray>, x: Float, z: Float, distance: Float) = laneDistance(lane, x, z) < LANE / 2 + distance
 

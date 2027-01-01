@@ -552,7 +552,7 @@ internal class Map3DView(
         val city = tileGroups[tile].tileView.owningCity()
         val out = if (isShip) 1.25f else if (city != null && CityBuilder.isWalled(city)) 1.20f else 1f
         return GARRISON_POSTS.firstOrNull { post ->
-            floatArrayOf(0f, -0.22f, 0.22f).all { isFit(tile, isShip, post.x * out + it, post.y * out) }
+            floatArrayOf(0f, -0.22f, 0.22f).all { isFit(tile, isShip, post.x * out + it, post.y * out) && !scene.isOnRailway(tile, post.x * out + it * 0.8f, post.y * out) }
         }.let { Vector2(it ?: GARRISON_POSTS[0]).scl(if (it == null) 1f else out) }
     }
 

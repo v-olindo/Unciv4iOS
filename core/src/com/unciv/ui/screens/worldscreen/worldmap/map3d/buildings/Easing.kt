@@ -119,22 +119,7 @@ internal class Easing(private val beside: (tile: Int, side: Int) -> Int, private
                 ends[n * 6 + 2] = dx; ends[n * 6 + 3] = dz
                 ends[n * 6 + 4] = -dz * bend * way; ends[n * 6 + 5] = dx * bend * way
             }
-            var first = 1f
-            var last = 1f
-            var least = Float.MAX_VALUE
-            for (n in 0 until PACES * PACES) {
-                val a = 0.4f + n / PACES * 0.2f
-                val b = 0.4f + n % PACES * 0.2f
-                var most = 0f
-                for (i in 0..STEPS) {
-                    follow(ends, a, b, i / STEPS.toFloat(), place)
-                    val speed = hypot(place[2], place[3])
-                    most = max(most, abs(place[2] * place[5] - place[3] * place[4]) / max(1e-4f, speed * speed * speed))
-                    if (most >= least) break
-                }
-                // Of those that are as good, the more even one
-                if (most < least - 0.001f) { least = most; first = a; last = b }
-            }
+            val (first, last) = paces(ends, place)
             val points = FloatArray((STEPS + 1) * Ways.STRIDE)
             fun put(i: Int, x: Float, z: Float, dx: Float, dz: Float) {
                 val at = i * Ways.STRIDE
@@ -150,6 +135,40 @@ internal class Easing(private val beside: (tile: Int, side: Int) -> Int, private
                 put(i, place[0], place[1], place[2], place[3])
             }
             return points
+        }
+
+        /** The same between any two places. [ends]: x, z, the direction and how it is bent there, for the first and the last. */
+        fun between(ends: FloatArray, steps: Int): FloatArray {
+            val place = FloatArray(6)
+            val (first, last) = paces(ends, place, hypot(ends[6] - ends[0], ends[7] - ends[1]).coerceAtMost(1f))
+            val points = FloatArray((steps + 1) * Ways.STRIDE)
+            for (i in 0..steps) {
+                follow(ends, first, last, i / steps.toFloat(), place)
+                val length = hypot(place[2], place[3]).coerceAtLeast(1e-4f)
+                for (k in 0..1) { points[i * Ways.STRIDE + k] = place[k]; points[i * Ways.STRIDE + 2 + k] = place[2 + k] / length }
+            }
+            return points
+        }
+
+        /** How fast to run through its ends for the curve that is bent least. @param size Of the whole, if it is smaller than a tile: else it would make a loop */
+        private fun paces(ends: FloatArray, place: FloatArray, size: Float = 1f): Pair<Float, Float> {
+            var first = 1f
+            var last = 1f
+            var least = Float.MAX_VALUE
+            for (n in 0 until PACES * PACES) {
+                val a = (0.4f + n / PACES * 0.2f) * size
+                val b = (0.4f + n % PACES * 0.2f) * size
+                var most = 0f
+                for (i in 0..STEPS) {
+                    follow(ends, a, b, i / STEPS.toFloat(), place)
+                    val speed = hypot(place[2], place[3])
+                    most = max(most, abs(place[2] * place[5] - place[3] * place[4]) / max(1e-4f, speed * speed * speed))
+                    if (most >= least) break
+                }
+                // Of those that are as good, the more even one
+                if (most < least - 0.001f) { least = most; first = a; last = b }
+            }
+            return first to last
         }
 
         /** Place, first and second derivative of the curve of the fifth degree with these ends. [first], [last]: how fast it is run through there */

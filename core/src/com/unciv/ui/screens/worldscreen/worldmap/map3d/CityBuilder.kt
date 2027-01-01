@@ -133,7 +133,7 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         val newWonder = work?.takeIf { wonders.size < WONDER_X.size }?.let { Wonders.model(it) }
         val newCivic = work?.let { wanted -> CIVIC.firstOrNull { (_, names) -> wanted in names && names.none { it in owned } } }?.first
         if (town == null) {
-            for (side in Ways.stations(railSides)) Ways.terminus(side).let { plan.reserve(it.x, it.z, it.turn, 0.36f, 0.19f) }
+            for (it in plan.rails.stations) plan.reserve(it.x, it.z, it.turn, 0.36f, 0.19f)
             val wonderSites = plan.wonderSites(wonders.size + (if (newWonder != null) 1 else 0))
             yield(null)
             val civic = ArrayList<Pair<Prefab, FloatArray>>()
@@ -718,7 +718,8 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
             if (near < 0.95f) ground.lane(site.tile, (0..5).map { mix(near, far, it / 5f).let { at -> floatArrayOf(other.x * at, other.z * at) } }, street, if (other.side >= 0) 0.056f else 0.036f, worn, if (other.side >= 0) 1f else 0f, if (other.side >= 0) 1f else 0f)
         }
         // To the stations
-        for (side in plan.railSides) {
+        for (lane in plan.stationStreets) ground.lane(site.tile, lane, street, 0.056f, worn, 1f, 1f)
+        for (side in plan.rails.ends) {
             val near = plan.squareEdge(atan2(HexGrid3D.NEIGHBOR_Z[side], HexGrid3D.NEIGHBOR_X[side]))
             if (near < Ways.RAIL_END - 0.05f) ground.lane(site.tile, listOf(near, Ways.RAIL_END - 0.01f).map { floatArrayOf(HexGrid3D.NEIGHBOR_X[side] / HexGrid3D.SQRT3 * it, HexGrid3D.NEIGHBOR_Z[side] / HexGrid3D.SQRT3 * it) }, street, 0.056f, worn, 1f, 0.3f)
         }
