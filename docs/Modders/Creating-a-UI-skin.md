@@ -100,6 +100,7 @@ These shapes are used all over Unciv and can be replaced to make a lot of UI ele
 | LoadGameScreen/ | Header | roundedEdgeRectangleSmall | |
 | LoadGameScreen/ | SavesPanel | roundedEdgeRectangleSmall | |
 | MainMenuScreen/ | Background | null | |
+| MainMenuScreen/ | MenuButtonPrimary | skin.roundedEdgeRectangleMid | |
 | MainMenuScreen/ | MenuButtonPrimary | strings.roundedEdgeRectangleSmall | |
 | MainMenuScreen/ | Version | roundedEdgeRectangle | |
 | MapEditor/MapEditorToolsDrawer/ | Handle | null | |
@@ -210,6 +211,7 @@ These shapes are used all over Unciv and can be replaced to make a lot of UI ele
 | WorldScreen/CityButton/ | IconTableBorder | roundedEdgeRectangleMidBorder | |
 | WorldScreen/CityButton/ | InfluenceBar | null | |
 | WorldScreen/CityButton/ | RebaseMark | roundedEdgeRectangleSmall | |
+| WorldScreen/HudIcon/ | Mark | skin.roundedEdgeRectangleSmall | |
 | WorldScreen/HudIcon/ | Mark | strings.roundedEdgeRectangleSmall | |
 | WorldScreen/Minimap/ | Background | null | |
 | WorldScreen/Minimap/ | Border | null | |
