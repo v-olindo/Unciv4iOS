@@ -15,6 +15,7 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.round
 import kotlin.math.sin
+import kotlin.math.sqrt
 
 /** Draws [Ways] as textured ribbons, with what belongs to them: bridges, stations, buffer stops and level crossings */
 internal class Roads(private val ground: GroundBatch, private val buildings: BuildingBatch, private val grid: HexGrid3D, private val ways: Ways, private val era: Int, private val culture: String) {
@@ -71,16 +72,63 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
         return ways.kind(beside) != WayKind.City && ways.roadSides(strand.tile).size == 1 && ways.roadSides(beside).size == 1
     }
 
-    /** @param startAt How far from the middle its streets begin, by direction */
-    fun addToCity(tile: Int, startAt: (Float) -> Float) {
+    /** Roads up to the gate, or to the square of a town without walls; railways up to their station */
+    fun addToCity(tile: Int, plan: CityPlan, ring: TownRing?) {
+        if (ring != null) for (gate in ring.gates) if (gate.side !in plan.railSides && (gate.side < 0 || ways.bridge(tile, gate.side) == null)) forecourt(tile, gate)
         for (side in 0 until 6) {
             if (!ways.isRail(tile, side) && !ways.isRoad(tile, side)) continue
-            val strands = ways.intoCity(tile, side, startAt(atan2(NEIGHBOR_Z[side], NEIGHBOR_X[side])))
+            // Within walls it goes on as a street
+            val gate = ring?.gateOf(side)
+            val strands = ways.intoCity(tile, side, if (gate != null) hypot(gate.x, gate.z) else plan.squareEdge(atan2(NEIGHBOR_Z[side], NEIGHBOR_X[side])))
+            if (ways.isRail(tile, side)) strands.first { it.isRail }.let { track -> Ways.terminus(side, track.y(0)).let { put(tile, "halt", it.x, it.z, it.y, it.turn, SCALE) } }
             for (strand in strands) embank(strand)
-            for (strand in strands) ribbon(strand, isStartSoft = false, isEndSoft = false)
+            // To a station leads a street of the town
+            for (strand in strands) if (strand.isRail || !ways.isRail(tile, side)) ribbon(strand, isStartSoft = false, isEndSoft = false)
             for (strand in strands) if (strand.isRail) buffer(strand)
             bridge(tile, side)
         }
+    }
+
+    /** Where carts wait before a gate the ground is worn, or paved, wider than the road that comes in there. It reaches right up to the wall. */
+    private fun forecourt(tile: Int, gate: TownRing.Gate) {
+        val hasRoad = gate.side >= 0
+        val (material, paint) = surface(false, !hasRoad, tile)
+        val (fill, tint) = fillOf(material, paint)
+        val wide = if (hasRoad) 0.150f else 0.105f
+        val deep = if (hasRoad) 0.215f else 0.150f
+        if (!ground.hasRoomFor(FORECOURT_STEPS * 30)) return
+        fun at(n: Int, more: Float): FloatArray {
+            val angle = PI.toFloat() * n / FORECOURT_STEPS
+            val along = -cos(angle) * (wide + more)
+            // Flat sides, so that it is as wide as the gate at the wall
+            val out = sqrt(sin(angle)) * (deep + more) - 0.01f
+            return floatArrayOf(gate.x + gate.dz * along + gate.dx * out, gate.z - gate.dx * along + gate.dz * out)
+        }
+        val y = ground.height(tile, gate.x, gate.z)
+        for (n in 0 until FORECOURT_STEPS) {
+            val a = at(n, 0f)
+            val b = at(n + 1, 0f)
+            ground.area(tile, floatArrayOf(gate.x - gate.dx * 0.01f, a[0], b[0]), floatArrayOf(gate.z - gate.dz * 0.01f, a[1], b[1]), floatArrayOf(y - 1f, y - 1f, y - 1f), fill, AREA_STRIP, tint, 0.0042f)
+        }
+        val strip = Prefabs.strip("dirt")
+        var first = -1
+        for (n in 0..FORECOURT_STEPS) for (c in 0..1) {
+            // Over the edge of the stones, as earth is carried onto them
+            val place = at(n, if (c == 0) -0.012f else 0.060f)
+            val id = ground.vertex(tile, place[0], place[1], strip, n * 0.05f, 0.3f + 0.2f * c, GRAVEL, if (c == 0) 1f else 0f, 0.0044f)
+            if (first < 0) first = id
+        }
+        for (n in 0 until FORECOURT_STEPS) {
+            val a = first + n * 2
+            ground.nearTriangle(a, a + 1, a + 2)
+            ground.nearTriangle(a + 1, a + 3, a + 2)
+        }
+    }
+
+    /** For a place without a direction: stones, or earth */
+    private fun fillOf(material: String, paint: Paint) = when (material) {
+        "stoneroad" -> Prefabs.strip("paving") to Paint(paint.r * 0.93f, paint.g * 0.915f, paint.b * 0.895f)
+        else -> Prefabs.strip("dirt") to Paint(paint.r * 0.98f, paint.g * 0.99f, paint.b * 1.0f)
     }
 
     private fun ribbon(strand: Ways.Strand, isStartSoft: Boolean, isEndSoft: Boolean, holes: List<Int> = emptyList(), isStartDead: Boolean = false, isEndDead: Boolean = false, isTrack: Boolean = false,
@@ -124,8 +172,9 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
                 if (i == 0 && c == 0) first = id
             }
         }
-        // Bridges have a surface of their own
-        for (i in 0 until strand.size - 1) if ((part == null || i >= part.first && i < part.last) && (!strand.isOnBridge(i) || !strand.isOnBridge(i + 1)) && !(strand.isInTunnel(i) && strand.isInTunnel(i + 1))) for (c in 0 until columns - 1) {
+        // Bridges have a surface of their own, but the land may swallow the end of one
+        fun isOnDeck(i: Int) = strand.isOnBridge(i) && ground.height(strand.tile, strand.x(i), strand.z(i)) < strand.y(i) + 0.004f
+        for (i in 0 until strand.size - 1) if ((part == null || i >= part.first && i < part.last) && (!isOnDeck(i) || !isOnDeck(i + 1)) && !(strand.isInTunnel(i) && strand.isInTunnel(i + 1))) for (c in 0 until columns - 1) {
             val a = first + i * columns + c
             ground.nearTriangle(a, a + 1, a + columns)
             ground.nearTriangle(a + 1, a + columns + 1, a + columns)
@@ -191,11 +240,7 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
         if (!ground.hasRoomFor(kerbs.size * 40)) return
         fun lift(x: Float, z: Float, y: Float) = max(0f, y - ground.height(tile, x, z)) + 0.0045f
         // What is inside has no direction: stones, or earth
-        val (fill, tint) = when (material) {
-            "stoneroad" -> Prefabs.strip("paving") to Paint(paint.r * 0.93f, paint.g * 0.915f, paint.b * 0.895f)
-            "road" -> Prefabs.strip("dirt") to Paint(paint.r * 1.03f, paint.g * 1.05f, paint.b * 1.07f)
-            else -> null to paint
-        }
+        val (fill, tint) = if (material == "asphalt") null to paint else fillOf(material, paint)
         fun inner(kerb: RoadFork.Kerb, by: Float) = floatArrayOf(kerb.x - kerb.nx * by, kerb.z - kerb.nz * by, kerb.y)
         // A mouth is open up to its middle, so nothing is taken from there
         val rim = kerbs.map { inner(it, if (it.isMouth) 0f else RIM) }
@@ -506,6 +551,7 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
 
     companion object {
         private const val OVERLAP = 0.003f
+        private const val FORECOURT_STEPS = 10
         /** Length over which a road that just stops wears out */
         private const val WORN = 0.48f
         /** Corners of a turning place, and what part of a road's surface has no lines */

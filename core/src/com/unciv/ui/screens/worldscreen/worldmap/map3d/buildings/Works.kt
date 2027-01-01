@@ -23,6 +23,8 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
     private val random get() = site.random
     /** Where something else will stand. Fields and fences stay away. */
     var isKeptOut: (Float, Float) -> Boolean = { _, _ -> false }
+    /** Where walls and roads are */
+    var clearing = Clearing()
     /** What is on another tile, as far as the player knows */
     var improvementOf: (tile: Int) -> String? = { null }
     /** Places on the roads through this tile */
@@ -217,7 +219,7 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
         val tile = country.tileAt(site.x + localX, site.z + localZ)
         if (tile < 0 || tile != site.tile && !isOpen(tile)) return Float.NaN
         val height = ground(localX, localZ)
-        return if (height > 0.03f && site.sample.river > 0.62f && !isKeptOut(localX, localZ)) height else Float.NaN
+        return if (height > 0.03f && site.sample.river > 0.62f && !isKeptOut(localX, localZ) && clearing.isClearOfWalls(localX, localZ)) height else Float.NaN
     }
     /** Draw less where it is hardly missed: Economy quality */
     var isSparing = false
@@ -259,7 +261,7 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
 
     /** The nearest place where something does not stand on a road, for what is large perhaps not in full size. Null if there is none. */
     private fun makeRoom(prefab: Prefab, localX: Float, localZ: Float, scale: Float, turn: Float): FloatArray? {
-        if (roads.isEmpty()) return IN_PLACE
+        if (roads.isEmpty() && clearing.isEmpty) return IN_PLACE
         for (share in SHARES) {
             val halfWidth = prefab.width * scale * share / 2
             val halfDepth = prefab.depth * scale * share / 2
@@ -271,7 +273,7 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
                 val z = localZ + moveZ
                 if (step > 0 && (hypot(x, z) + min(halfWidth, halfDepth) > 0.84f || !isFree(x, z))) continue
                 val box = boxOf(prefab, x, z, scale * share, turn)
-                if (roads.any { box.touches(it[0], it[1], 0.075f) }) continue
+                if (roads.any { box.touches(it[0], it[1], 0.075f) } || !clearing.isClear(box)) continue
                 // Not into each other either
                 if (step > 0 && taken.any { it.touches(x, z, min(halfWidth, halfDepth)) }) continue
                 return floatArrayOf(moveX, moveZ, share)
@@ -402,7 +404,7 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
         val middleX = (x0 + x1) / 2
         val middleZ = (z0 + z1) / 2
         val y = (ground(x0, z0) + ground(x1, z1)) / 2
-        if (y < 0.02f || site.sample.river < 0.5f || isKeptOut(middleX, middleZ) || isOnRoad(middleX, middleZ, 0.15f)) return
+        if (y < 0.02f || site.sample.river < 0.5f || isKeptOut(middleX, middleZ) || isOnRoad(middleX, middleZ, 0.15f) || !clearing.isClearOfWalls(x0, z0) || !clearing.isClearOfWalls(x1, z1)) return
         buildings.add(model(name), site.x + middleX, y, site.z + middleZ, atan2(-(z1 - z0), x1 - x0), tints, hypot(x1 - x0, z1 - z0) / PIECE_LENGTH, height, height, isSmall)
     }
 

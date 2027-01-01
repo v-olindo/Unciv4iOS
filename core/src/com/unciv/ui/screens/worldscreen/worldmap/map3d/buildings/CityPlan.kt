@@ -3,6 +3,8 @@ package com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.AmountAt
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.CityBuilder
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D.Companion.NEIGHBOR_X
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D.Companion.NEIGHBOR_Z
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.TestAt
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.lengthOf
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.mix
@@ -25,7 +27,8 @@ import kotlin.random.Random
  *  @param houses Sizes of the plans to choose from, small and rural ones first
  *  @param bend How far streets stray from straight lines
  *  @param isWalled Walls keep a city together. Without them it frays: lanes run out into the country with a house here and there, each with its garden.
- *  @param roadSides Sides of the tile that roads lead to. In a city without walls they go on as streets.
+ *  @param roadSides Sides of the tile that roads lead to. They go on as streets, through a gate each if there are walls.
+ *  @param railSides Those of them over which a railway comes: it needs more room
  *  @param density How much further out than usual the largest houses stand, in world units
  *  @param character What sets this city apart from others
  *  @param cost How much people would rather not live at a place, in world units further from the centre. [NOWHERE] or more: nobody does.
@@ -34,8 +37,8 @@ import kotlin.random.Random
  */
 class CityPlan(
     private val random: Random, private val population: Int, private val centre: Size, private val centreZ: Float, houses: List<Size>, private val bend: Float, private val turn: Float,
-    private val isWalled: Boolean = true, roadSides: List<Int> = emptyList(), private val density: Float = 0f, private val character: CityCharacter? = null, private val cost: AmountAt = AmountAt { _, _ -> 0f },
-    private val crowding: Float = 1f, private val isLand: TestAt
+    private val isWalled: Boolean = true, private val roadSides: List<Int> = emptyList(), private val density: Float = 0f, private val character: CityCharacter? = null, private val cost: AmountAt = AmountAt { _, _ -> 0f },
+    private val crowding: Float = 1f, val railSides: List<Int> = emptyList(), private val isLand: TestAt
 ) {
     class Size(val name: String, val width: Float, val depth: Float)
 
@@ -205,6 +208,21 @@ class CityPlan(
     val frontOfSquare = centreZ + centre.depth / 2 - 0.05f
     /** Roads through the city, from the square in the middle to the edge of the tile */
     private val roads = if (isWalled) emptyList() else RoadPaths.paths(roadSides, ::squareEdge)
+    /** The same within walls, by side. The one from the front is the avenue. */
+    private val streetSides = if (isWalled) roadSides.filter { it != FRONT || it in railSides } else emptyList()
+    private val streets = streetSides.map { RoadPaths.paths(listOf(it), ::squareEdge) }
+    /** Direction in which the avenue leaves the town, 0 towards the viewer: to the road if one comes in from there, and clear of a railway */
+    private val way = if (FRONT in railSides) (if (turn < 0f) -1 else 1) * max(abs(turn), BESIDE_RAILWAY) else if (FRONT in roadSides) 0f else turn
+    val isAvenueBent get() = way != turn
+
+    /** From the square to the edge of the tile, x and z of each point */
+    val avenue: List<FloatArray> = if (!isAvenueBent) List(9) { mix(frontOfSquare, 0.98f, it / 8f).let { v -> floatArrayOf(v * sin(turn), v * cos(turn)) } } else {
+        val x = frontOfSquare * sin(turn)
+        val z = frontOfSquare * cos(turn)
+        val straight = frontOfSquare + 0.27f
+        List(7) { (it / 6f).let { t -> floatArrayOf((1 - t) * (1 - t) * x + 2 * t * (1 - t) * (x + 0.09f * sin(turn)) + t * t * straight * sin(way), (1 - t) * (1 - t) * z + 2 * t * (1 - t) * (z + 0.09f) + t * t * straight * cos(way)) } } +
+            List(4) { mix(straight, 0.98f, (it + 1) / 4f).let { at -> floatArrayOf(at * sin(way), at * cos(way)) } }
+    }
 
     /** How far the square around the landmark reaches in a direction */
     fun squareEdge(angle: Float): Float {
@@ -216,9 +234,12 @@ class CityPlan(
     private fun isFree(x: Float, z: Float, radius: Float, centreMargin: Float = 0.015f): Boolean {
         if (centreBox.touches(x, z, radius + centreMargin) || isMuster(x, z, radius)) return false
         // The avenue
-        val u = x * cos(turn) - z * sin(turn)
-        val v = x * sin(turn) + z * cos(turn)
-        if (v > 0f && abs(u) < radius + AVENUE / 2) return false
+        if (isAvenueBent) { if (laneDistance(avenue, x, z) < radius + AVENUE / 2) return false } else {
+            val u = x * cos(turn) - z * sin(turn)
+            val v = x * sin(turn) + z * cos(turn)
+            if (v > 0f && abs(u) < radius + AVENUE / 2) return false
+        }
+        for (i in streets.indices) for (street in streets[i]) if (laneDistance(street, x, z) < radius + if (streetSides[i] in railSides) RAIL_ROOM else STREET_ROOM) return false
         return taken.none { it.touches(x, z, radius) } && roads.none { laneDistance(it, x, z) < RoadPaths.HALF_WIDTH * 0.8f + radius }
     }
 
@@ -371,13 +392,16 @@ class CityPlan(
         }
     }
 
+    /** Nobody walks there */
+    fun isRailway(lane: List<FloatArray>) = lane !in paths && railSides.any { lengthOf(lane.last()[0] - NEIGHBOR_X[it] / 2, lane.last()[1] - NEIGHBOR_Z[it] / 2) < 0.02f }
+
     private fun isNearLane(lane: List<FloatArray>, x: Float, z: Float, distance: Float) = laneDistance(lane, x, z) < LANE / 2 + distance
 
 
     private val built by lazy { lots.map { it.box } + taken + centreBox }
 
     /** Whether none of the [lanes] comes near */
-    fun isOffRoad(x: Float, z: Float, distance: Float) = lanes.none { isNearLane(it, x, z, distance) }
+    fun isOffRoad(x: Float, z: Float, distance: Float) = lanes.none { isNearLane(it, x, z, distance) } && streets.indices.none { i -> streets[i].any { isNearLane(it, x, z, distance + if (streetSides[i] in railSides) 0.06f else 0.08f) } } && !(isWalled && isAvenueBent && isNearLane(avenue, x, z, distance + 0.08f))
 
     /** How far it is from here to where people walk: next to a building, public place or lane */
     fun awayFromPeople(x: Float, z: Float) = min(built.minOf { it.distance(x, z) }, lanes.minOfOrNull { laneDistance(it, x, z) - LANE * 0.2f } ?: Float.MAX_VALUE)
@@ -525,9 +549,14 @@ class CityPlan(
      *  Corners of the city walls, x and z of each: the shortest way around everything, without very short stretches. The gate goes between the
      *  last and the first, where the avenue leaves the city.
      */
-    fun wallCorners(): List<FloatArray> {
-        val gateX = sin(turn)
-        val gateZ = cos(turn)
+    fun wallCorners(): List<FloatArray> = ring.corners
+
+    /** To be asked for when everything has its place */
+    internal val ring by lazy { enclose() }
+
+    private fun enclose(): TownRing {
+        val gateX = sin(way)
+        val gateZ = cos(way)
         val points = ArrayList<FloatArray>()
         for (lot in lots) points.addAll(Box(lot.x, lot.z, lot.turn, lot.house.width * lot.scaleX / 2, lot.house.depth * lot.scaleZ / 2).corners())
         for (box in taken) points.addAll(box.corners())
@@ -542,6 +571,15 @@ class CityPlan(
         // The front is wide enough for the gate
         val front = points.filter { abs(it[0] * gateZ - it[1] * gateX) < 0.28f }.maxOf { it[0] * gateX + it[1] * gateZ }
         for (side in intArrayOf(-1, 1)) points.add(floatArrayOf(gateX * front + gateZ * GATE_HALF_WIDTH * side, gateZ * front - gateX * GATE_HALF_WIDTH * side))
+        // So it is where a road comes in, and the wall turns to face it
+        val houses = points.toList()
+        for (side in streetSides) {
+            val dx = NEIGHBOR_X[side] / HexGrid3D.SQRT3
+            val dz = NEIGHBOR_Z[side] / HexGrid3D.SQRT3
+            val near = houses.filter { abs(it[0] * dz - it[1] * dx) < 0.24f && it[0] * dx + it[1] * dz > 0f }.maxOfOrNull { it[0] * dx + it[1] * dz } ?: 0.35f
+            val reach = min(houses.maxOf { it[0] * dx + it[1] * dz }, near + 0.24f)
+            for (way in intArrayOf(-1, 1)) points.add(floatArrayOf(dx * reach + dz * GATE_HALF_WIDTH * way, dz * reach - dx * GATE_HALF_WIDTH * way))
+        }
 
         // Convex hull, by walking around it
         points.sortWith(compareBy({ it[0] }, { it[1] }))
@@ -584,7 +622,41 @@ class CityPlan(
             val toSide = to[0] * gateZ - to[1] * gateX
             fromSide * toSide <= 0f && (from[0] + to[0]) * gateX + (from[1] + to[1]) * gateZ > 0f
         } ?: 0
-        return hull.indices.map { hull[(gate + 1 + it) % hull.size] }
+        val corners = hull.indices.map { hull[(gate + 1 + it) % hull.size] }
+        val gates = ArrayList<TownRing.Gate>()
+        fun length(i: Int) = lengthOf(corners[(i + 1) % corners.size][0] - corners[i][0], corners[(i + 1) % corners.size][1] - corners[i][1])
+        fun addGate(i: Int, wish: Float, side: Int, isMain: Boolean) {
+            val a = corners[i]
+            val b = corners[(i + 1) % corners.size]
+            val length = length(i)
+            val room = min(0.5f, GATE_ROOM / length)
+            val share = wish.coerceIn(room, 1 - room)
+            // Two cannot stand in each other
+            if (gates.any { it.stretch == i && abs(it.share - share) * length < 2 * GATE_ROOM }) return
+            var dx = (b[1] - a[1]) / length
+            var dz = -(b[0] - a[0]) / length
+            if (dx * (a[0] + b[0]) + dz * (a[1] + b[1]) < 0f) { dx = -dx; dz = -dz }
+            gates.add(TownRing.Gate(i, share, mix(a[0], b[0], share), mix(a[1], b[1], share), dx, dz, side, isMain))
+        }
+        /** Where the way out in some direction crosses the walls: number of the stretch, and where on it */
+        fun crossing(dx: Float, dz: Float): Pair<Int, Float> {
+            for (i in corners.indices) {
+                val a = corners[i]
+                val b = corners[(i + 1) % corners.size]
+                val from = a[0] * dz - a[1] * dx
+                val to = b[0] * dz - b[1] * dx
+                if (from * to > 0f || from == to) continue
+                val t = from / (from - to)
+                if (mix(a[0], b[0], t) * dx + mix(a[1], b[1], t) * dz > 0f) return i to t
+            }
+            return corners.size - 1 to 0.5f
+        }
+        addGate(corners.size - 1, crossing(gateX, gateZ).let { if (it.first == corners.size - 1) it.second else 0.5f }, if (FRONT in roadSides && FRONT !in railSides) FRONT else -1, true)
+        for (side in streetSides) crossing(NEIGHBOR_X[side], NEIGHBOR_Z[side]).let { addGate(it.first, it.second, side, false) }
+        // The longest of the others have gates too, if the city is one of many gates
+        val open = corners.indices.filter { i -> gates.none { it.stretch == i } && length(i) > 2 * GATE_ROOM + 0.20f }.sortedByDescending(::length)
+        for (i in open.take(max(0, (character?.sideGates ?: 0) - streetSides.size))) addGate(i, 0.5f, -1, false)
+        return TownRing(corners, gates)
     }
 
     /** Where the lines from a through b and from c through d cross, beyond b and d */
@@ -640,5 +712,14 @@ class CityPlan(
         private const val MAX_WALL_SHIFT = 0.16f
         private const val SHORTEST_WALL = 0.29f
         private const val GATE_HALF_WIDTH = 0.17f
+        /** Of a wall, to each side of the middle of a gate */
+        private const val GATE_ROOM = 0.16f
+        /** From the middle of a street, or of a railway, to the houses */
+        private const val STREET_ROOM = 0.070f
+        private const val RAIL_ROOM = 0.095f
+        /** The side of the tile that looks at the viewer */
+        const val FRONT = 4
+        /** Radians: from a railway that comes in from the front to the avenue */
+        private const val BESIDE_RAILWAY = 0.56f
     }
 }

@@ -400,7 +400,12 @@ internal class GroundBatch(private val field: TerrainField, private val grid: He
             }
             for (across in LANE_ACROSS) {
                 val side = (across - 0.5f) * 2 * halfWidth
-                vertex(tile, point[0] - dz / length * side, point[1] + dx / length * side, strip, u, across, paint, if (isSoft && (across == 0f || across == 1f)) 0f else alpha, 0.003f + lift)
+                val x = point[0] - dz / length * side
+                val z = point[1] + dx / length * side
+                val cover = if (isSoft && (across == 0f || across == 1f)) 0f else alpha
+                // Tracks go on over the edge of their tile
+                if (isBeaten) vertexAnywhere(tile, x, z, strip, u, across, paint, cover, 0.003f + lift, isLevel = true)
+                else vertex(tile, x, z, strip, u, across, paint, cover, 0.003f + lift)
             }
         }
         for (i in 0 until points.size - 1) for (c in 0 until 3) {
