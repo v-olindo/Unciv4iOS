@@ -282,7 +282,7 @@ def sahel(p, ground):
         c, kind = (i + 0.5) * BAY, [0, 1, 2, 1][i % 4]
         if ground and kind == 0:
             w.hole(c - 0.45, c + 0.45, 0, 1.85)
-            w.frame(c - 0.45, c + 0.45, 0, 1.85, 0.10, OAK, 0.02)
+            w.frame(c - 0.45, c + 0.45, 0, 1.85, 0.12, OAK, 0.09)
             w.leaf(c - 0.45, c + 0.45, 0.02, 1.85, -0.18, OAK * 1.2, 3)
         elif not ground and kind == 0:      # Moorish window of Djenne and Timbuktu: a pair of small arches in a board
             board(p, c - 0.42, c + 0.42, 0.80, 1.72, 0.05, 0.1, None, True, 0.6, 0.0, 0.8, OAK * 1.3)
@@ -296,7 +296,7 @@ def sahel(p, ground):
             for x in np.arange(0.75, p.w, 0.75):
                 if y < 2 and abs(x / BAY - np.round(x / BAY)) * BAY > 0.4: continue
                 p.strand((x, y, 0.62), (x + 0.02, y + 0.03, -0.1), 0.055, 0.060, OAK * 1.25 * p.tone(0.15), 0.0, 0.85, 8)
-                p.strand((x, y, 0.62), (x, y + 0.0005, 0.622), 0.055, 0.001, PALE_OAK * 1.2, 0.0, 0.85, 8)
+                p.strand((x, y, 0.62), (x, y + 0.0005, 0.622), 0.055, 0.001, OAK * 0.55, 0.0, 0.85, 8)
 
 
 @pattern("front_sahel_upper", rows=32, columns=512, tiles_up=False)
@@ -318,7 +318,7 @@ def framed(p, q, ground):
             w.hole(c - 1.05, c + 1.05, 0, 2.30)
             if i % 4 == 0:      # roller shutter
                 for k in range(14): p.block(c - 1.05, c + 1.05, k * 0.165, k * 0.165 + 0.155, -0.06, 0.05, chamfer=0.02, tone=np.array(((0.10, 0.19, 0.22), (0.25, 0.25, 0.24), (0.20, 0.07, 0.04)))[i // 4 % 3], mask=0.0, rough=0.6, step=0.4)
-            p.block(c - 1.15, c + 1.15, 2.30, 2.55, 0.10, 0.2, chamfer=0.01, tone=p.rng.uniform((0.08, 0.10, 0.12), (0.50, 0.40, 0.30)), mask=0.0, rough=0.7, step=0.3)
+            p.block(c - 1.15, c + 1.15, 2.30, 2.55, 0.10, 0.2, chamfer=0.01, tone=np.array(((0.06, 0.13, 0.22), (0.45, 0.40, 0.30), (0.30, 0.055, 0.035), (0.05, 0.16, 0.10)))[i // 2 % 4], mask=0.0, rough=0.7, step=0.3)
         elif kind in (0, 1) or ground:
             w.hole(c - 0.50, c + 0.50, 0.95, 2.05)
             for s in (-1, 1): board(p, *sorted((c + s * 0.03, c + s * 0.48)), 0.97, 2.03, -0.06, 0.04, None, True, 0.3, 0.0, 0.6, (np.array((0.10, 0.18, 0.13)), np.array((0.24, 0.17, 0.11)))[i % 2])
