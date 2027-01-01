@@ -31,12 +31,13 @@ class CityCharacterTest {
     }
 
     @Test
-    fun `palaces of the first era stay in the first era`() {
+    fun `palaces of the first two eras stay in their era`() {
         val cultures = listOf("Mediterranean", "NorthEurope", "EastEurope", "Egypt", "NearEast", "EastAsia", "SouthAsia", "Steppe", "SubSaharan", "America", "NorthAmerica", "Mesoamerica", "Andes", "Oceania")
         for (culture in cultures) {
             assertEquals("$culture/palace@0", CityProbe.palace(culture, 0))
-            // The New World of the settlers has none of its own before the Industrial era
-            for (era in 1..6) if (culture != "America" || era > 3) assertTrue("$culture, era $era", !CityProbe.palace(culture, era)!!.endsWith("@0"))
+            assertEquals("$culture/palace@=1", CityProbe.palace(culture, 1))
+            // The New World of the settlers has none of its own between the Classical and the Industrial era
+            for (era in 2..6) if (culture != "America" || era > 3) assertTrue("$culture, era $era", CityProbe.palace(culture, era)!!.let { !it.endsWith("@0") && "@=" !in it })
         }
     }
 

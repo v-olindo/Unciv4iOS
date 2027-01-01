@@ -320,7 +320,7 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
             ))
         }
         // From afar small things are gone, and a baked shadow would stay behind as a stain
-        buildings.add(prefab, site.x + localX, y, site.z + localZ, turn, if (own === tints && prefab.name.endsWith("@0")) thatched else own, scale, isSmall = isSmall, isCasting = !isSmall)
+        buildings.add(prefab, site.x + localX, y, site.z + localZ, turn, if (own === tints && CulturalModels.isOfOneEra(prefab)) thatched else own, scale, isSmall = isSmall, isCasting = !isSmall)
     }
 
     /** The first things on a new site: pegs and cords, timber and stone, and those who dig */
@@ -393,7 +393,7 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
 
     /** A house like those in the city */
     fun house(plan: String, localX: Float, localZ: Float, turn: Float, scale: Float = 1.55f) =
-        place(CulturalModels(culture, era)[plan]!!, localX, localZ, scale, turn, if (era == 0 || era == 1 && culture == "NorthEurope") thatched else tints)
+        CulturalModels(culture, era)[plan]!!.let { place(it, localX, localZ, scale, turn, if (era == 0 || CulturalModels.isOfOneEra(it)) thatched else tints) }
     /** The oldest houses have straw on them, whatever the colour of the roofs that came later */
     private val thatched get() = Tints(tints.paints[1], STRAW, tints.paints[3], tints.paints[4])
 
@@ -500,13 +500,13 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
         // One patch only: blended ground is dearer than anything standing on it
         yard(0f, -0.02f, 0.60f, "spoil", ore.towards(dirty, 0.86f).shade(1.04f))
         // Each age by what is seen of it from far away: rings of pale rock, straw cones in a row, wheels, a tall engine house, a red tower
-        val isPitted = !isBrine && (era == 0 || era == 2)
-        if (era == 0 && !isBrine) firstMine(own)
+        val isPitted = !isBrine && era in 0..2
+        if (era < 2 && !isBrine) firstMine(own)
         else put(name, 0f, if (isPitted) -0.28f else -0.12f, if (isBrine) 2.05f else if (isPitted) 1.7f else if (era in 1..5) 2.5f else 2.2f, site.between(-0.12f, 0.12f), own)
-        if (isPitted) for ((i, at) in (if (era == 0) PITS else SEAM).withIndex()) {
+        if (isPitted) for ((i, at) in (if (era < 2) PITS else SEAM).withIndex()) {
             val x = at.first + site.between(-0.04f, 0.04f)
             val z = at.second + site.between(-0.04f, 0.04f)
-            if (hypot(x, z) > 0.16f && !isOnRoad(x, z, 0.14f) && (era > 0 || taken.none { it.touches(x, z, 0.06f) })) put("shaft", x, z, if (i % 3 == 0) 1.55f else 1.3f, site.angle(), own)
+            if (hypot(x, z) > 0.16f && !isOnRoad(x, z, 0.14f) && (era > 1 || taken.none { it.touches(x, z, 0.06f) })) put("shaft", x, z, if (i % 3 == 0) 1.55f else 1.3f, site.angle(), own)
         }
         if (era < 5) for (side in intArrayOf(-1, 1)) put("stumps", side * site.between(0.56f, 0.70f), site.between(-0.10f, 0.34f), 1.3f, site.angle(), isSmall = true)
         if (era in 1..4) put("logs", site.between(-0.50f, -0.40f), 0.34f, 1.0f, site.between(-0.5f, 0.5f), isSmall = true)
@@ -639,7 +639,7 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
             put("lodge", 0f, -0.22f, 2.1f, 0f)
             enclosure(0f, -0.16f, 0.66f, 0.82f * PI.toFloat(), 2.18f * PI.toFloat())
             put("racks", 0.36f, 0.12f, 1.7f, -0.5f)
-            house(if (era == 0) "cottage" else "house", -0.42f, 0.08f, 0.6f, 1.35f)
+            house(if (era < 2) "cottage" else "house", -0.42f, 0.08f, 0.6f, 1.35f)
         } else if (isWhole) put("lodge", 0f, -0.24f, 1.7f, 0f)
         else if (name.contains('@')) put("lodge", -0.12f, -0.32f, 1.7f, 0.2f)
         else {
@@ -675,10 +675,10 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
 
     private fun tradingPost() {
         val side = if (site.chance(0.5f)) 1f else -1f
-        yard(0f, -0.14f, if (era == 0) 0.56f else 0.44f, "dirt", DUST.shade(0.92f))
+        yard(0f, -0.14f, if (era < 2) 0.56f else 0.44f, "dirt", DUST.shade(0.92f))
         // Later there are so many of them side by side that they may not all be the same
         if (era >= 6) put(when (kind) { 0 -> "market"; 1 -> "retail"; else -> "post" }, 0.06f * side, -0.18f, 1.6f, site.between(-0.5f, 0.5f))
-        else put("post", if (era == 0) 0f else 0.06f * side, -0.22f, if (era == 0) 2.1f else 1.6f, site.between(-0.12f, 0.12f))
+        else put("post", if (era < 2) 0f else 0.06f * side, -0.22f, if (era < 2) 2.1f else 1.6f, site.between(-0.12f, 0.12f))
         if (era == 0) {
             house("cottage", -0.56f * side, -0.06f, 0.5f * side, 1.4f)
             house("cottage", 0.54f * side, 0.04f, -0.5f * side, 1.3f)
@@ -687,8 +687,8 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
             put("racks", 0.26f * side, 0.24f, 1.4f, 0.3f)
         }
         if (era in 1..5) {
-            house(if (era < 3) "house" else "row", -0.44f * side, -0.26f, 0.35f * side, 1.35f)
-            house("house", 0.48f * side, -0.20f, -0.4f * side, 1.3f)
+            house(if (era < 2) "cottage" else if (era < 3) "house" else "row", (if (era < 2) -0.54f else -0.44f) * side, -0.26f, 0.35f * side, 1.35f)
+            house(if (era < 2) "cottage" else "house", (if (era < 2) 0.56f else 0.48f) * side, -0.20f, -0.4f * side, 1.3f)
             Fields(site, this, ground, country).gardens(0.3f)
         }
         if (era < 5) {

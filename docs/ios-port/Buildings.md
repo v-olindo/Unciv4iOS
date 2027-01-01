@@ -10,14 +10,14 @@ Made by `tools/buildings3d` (see its README). Pictures: `screenshots/buildings/`
 
 | | Models | Triangles near by, before | State |
 |---|---|---|---|
-| Houses, 6 plans in each of 14 cultures | 181 | 42 to 448 | **first era done**; later eras not. They fill every city of every later era: next |
-| Walls, towers, gates | 51 | 76 to 954 | **first era done** |
-| Palaces | 23 | 250 to 3,002 | **first era done** |
-| Farms, pastures, camps, mines, quarries | part of 384 | 10 to 2,396 | **first era done**, also forts and building sites |
+| Houses, 6 plans in each of 14 cultures | 181 | 42 to 448 | **first and Classical era done**; later eras not |
+| Walls, towers, gates | 51 | 76 to 954 | **first and Classical era done** |
+| Palaces | 23 | 250 to 3,002 | **first and Classical era done** |
+| Farms, pastures, camps, mines, quarries | part of 384 | 10 to 2,396 | **first and Classical era done**, also forts and building sites; the fields themselves not |
 | Plantations, lumber mills, trading posts, fishing boats | part of 384 | 10 to 2,143 | of the first era only boats, weirs, carts, logs; rows of plants and the stalls of the trading post are old |
 | Squares, wells, shrines, stalls, towers in the town | 56 | 24 to 2,289 | **first era done** |
 | Scaffold and supplies | 20 (all that moves or comes and goes in a city) | 20 to 286 | **done for eras 0 to 4** |
-| Temples, markets, libraries, granaries, monuments | 73 | 24 to 1,057 | granary and monument of the first era; **the rest not** |
+| Temples, markets, libraries, granaries, monuments | 73 | 24 to 1,057 | granary and monument of the first era; market, library, granary and temple of the Classical era; **the rest not** |
 | World and national wonders | 40 | 649 to 5,690 | another session |
 
 The first era is what every game begins with, and most of what the owner has seen close up.
@@ -31,6 +31,7 @@ The first era is what every game begins with, and most of what the owner has see
 | Something being built | [pairs](screenshots/buildings/building-sites.jpg) |
 | Improvements | [1](screenshots/buildings/land-1.jpg), [2](screenshots/buildings/land-2.jpg) |
 | From the usual distance | [pairs](screenshots/buildings/usual-view.jpg) |
+| London and Moscow made lighter since | [pairs](screenshots/buildings/first-era-lighter.jpg) |
 | Turntables | [palaces](screenshots/buildings/palaces.gif), [houses](screenshots/buildings/houses.gif), [gates](screenshots/buildings/gates.gif), [yards](screenshots/buildings/yards.gif), [the land](screenshots/buildings/countryside.gif) |
 
 Turntables are ray-traced by `preview.py` with the game's textures and light. They show the models, not the game: it has its own shadows and haze.
@@ -109,6 +110,10 @@ The first version was judged too empty, its cultures too much alike, its palaces
 - **By culture:** the colour of thatch (`THATCHES`), of the ground (`FIRST_GROUND`), streets of logs in eastern Europe; tiled houses in Italy, only round houses in Britain, halls on earth beds in China, only logs under boards in Russia (`town.py`).
 - **Palaces:** scale 1.5 instead of 1.3, 30% higher, on a stage of what the culture builds with (`podium@0`), unless the palace has its own; banners as in later eras.
 
+London and Moscow were brown on brown. Ground, thatch and boards of northern and eastern Europe and of North America are lighter since (`FIRST_GROUND`, `THATCHES`): mean L* of the town at zoom 1 from 42 to 54 in London and from 40 to 55 in Moscow.
+
+**A mistake, and its repair.** Between ff00b0f and bb22a71 every later era showed the palace of the first era, stretched: `CulturalModels.own` took `@0` for any era. `CityCharacterTest` now asks for the palace of every culture in every era.
+
 ## What a town of the first era no longer has
 
 Paved squares, carpets in the nation's colours, a white podium, marble arches, domes and obelisks of later times. The ground is trodden earth. In `CityBuilder` all of this hangs on `era == 0`.
@@ -153,6 +158,93 @@ Triangles of each model, near by / far away:
 America/barn@0 2,110 / 81; America/byre@0 1,839 / 101; America/fold@0 1,317 / 97; America/lodge@0 4,268 / 141; Andes/barn@0 2,439 / 103; Andes/byre@0 1,595 / 107; Andes/fold@0 1,122 / 109; EastAsia/barn@0 1,805 / 192; EastAsia/byre@0 1,545 / 107; EastAsia/fold@0 1,349 / 95; EastEurope/barn@0 2,518 / 165; EastEurope/byre@0 1,822 / 101; EastEurope/fold@0 1,348 / 97; Egypt/barn@0 2,109 / 95; Egypt/byre@0 1,524 / 107; Egypt/fold@0 1,069 / 109; Mediterranean/barn@0 2,303 / 158; Mediterranean/byre@0 1,562 / 107; Mediterranean/fold@0 1,122 / 109; Mesoamerica/barn@0 1,933 / 213; Mesoamerica/byre@0 1,449 / 101; Mesoamerica/fold@0 1,724 / 133; Mesoamerica/lodge@0 2,752 / 129; NearEast/barn@0 2,094 / 94; NearEast/byre@0 1,556 / 107; NearEast/fold@0 1,069 / 109; NorthAmerica/barn@0 1,234 / 73; NorthAmerica/byre@0 1,399 / 101; NorthAmerica/fold@0 1,348 / 97; NorthAmerica/lodge@0 3,287 / 105; NorthEurope/barn@0 2,062 / 242; NorthEurope/byre@0 1,409 / 101; NorthEurope/fold@0 1,331 / 95; Oceania/barn@0 2,022 / 233; Oceania/byre@0 1,438 / 101; Oceania/fold@0 1,721 / 133; Oceania/lodge@0 2,789 / 129; SouthAsia/barn@0 2,237 / 282; SouthAsia/byre@0 1,581 / 107; SouthAsia/fold@0 1,336 / 95; SouthAsia/lodge@0 2,795 / 129; Steppe/barn@0 1,328 / 97; Steppe/fold@0 1,403 / 97; Steppe/lodge@0 3,499 / 185; SubSaharan/barn@0 2,122 / 265; SubSaharan/byre@0 1,563 / 107; SubSaharan/fold@0 1,879 / 133; SubSaharan/lodge@0 2,761 / 129; barn@0 2,062 / 242; byre@0 1,425 / 101; catch@0 822 / 76; diggings@0 1,860 / 200; fisher@0 600 / 96; fold@0 1,332 / 95; fort@0 4,758 / 365; haystack@0 196 / 50; lodge@0 4,344 / 141; logs@0 467 / 112; material@0 814 / 243; mine@0 3,486 / 248; quarry@0 4,302 / 348; racks@0 405 / 2; shaft@0 773 / 36; stooks@0 657 / 100; threshing@0 1,017 / 20; trough@0 99 / 18; wagon@0 298 / 10; well@0 683 / 220.
 
 America/monument@0 1,149 / 489; Andes/monument@0 779 / 65; EastAsia/monument@0 779 / 65; Egypt/monument@0 960 / 73; Mesoamerica/monument@0 779 / 65; NearEast/monument@0 779 / 65; NorthAmerica/monument@0 1,851 / 80; Oceania/monument@0 1,851 / 80; SouthAsia/monument@0 779 / 65; SubSaharan/monument@0 1,851 / 80; common/granary@0 3,240 / 244; common/monument@0 1,327 / 199; touch/bazaar@0 1,663 / 113; touch/fountain@0 1,198 / 225; touch/garden@0 1,812 / 261; touch/graveyard@0 957 / 177; touch/park@0 1,788 / 261; touch/shrine@0 957 / 177; touch/stage@0 1,327 / 199; touch/stalls@0 1,663 / 113; touch/watchtower@0 1,113 / 100; touch/well@0 1,198 / 225; life/scaffold 494 / 24; life/pile 739 / 167; life/pegs 291 / 84.
+
+</details>
+
+## The second era: Classical
+
+| | |
+|---|---|
+| Capitals with walls, 14 cultures, closest zoom | [1](screenshots/buildings/classical-1.jpg), [2](screenshots/buildings/classical-2.jpg), [3](screenshots/buildings/classical-3.jpg) |
+| From the usual distance (zoom 1) | [pairs](screenshots/buildings/classical-usual-view.jpg) |
+| Towns without walls or palace, with market, library, granary and temple | [eight](screenshots/buildings/classical-towns.jpg) |
+| The land | [pairs](screenshots/buildings/classical-land.jpg) |
+| Turntables | [palaces](screenshots/buildings/classical-palaces.gif), [houses](screenshots/buildings/classical-houses.gif), [temples](screenshots/buildings/classical-temples.gif) |
+
+`tools/buildings3d/classical.py`. A `Kit` says how a culture builds (walls, roof, trim, bands, beams, what stands in a yard); plans, walls, halls, farms and forts are made from it, and what makes a culture known is modelled for it alone: atrium house and insula, long house and round house, white tower houses of the Nile, iwan court, watchtower of the Han, town houses with horseshoe gables, houses on stepped feet, compounds around patios, kancha. Palaces and temples are composed one by one. The Steppe, the Haudenosaunee and Oceania keep the houses of the first era and get walls, palace, temple and market.
+
+**Names.** `what@=1` is for era 1 alone, so the Middle Ages and everything later look as they did. Looked up first (`CulturalModels`, `WorkModels`).
+
+**What goes with it in `CityBuilder`** (`isEarly`, eras 0 and 1): houses closer together, yards, palaces on a ground of their own in place of white podium and carpets. Stones in the streets only in the Mediterranean; grass between the houses where it rains (`GREEN_TOWNS`); no paved avenue and no marble fountain in `SIMPLE_TOWNS`. Ground by culture in `CLASSICAL_GROUND`.
+
+**The land.** Farmstead, stable, fort and trading post for eleven cultures. Mine, quarry, camp, folds, stacks and wells of the first era stay in use for one era more (`WorkModels.KEPT`): the work was still done by hand, and the older models that stood there were much poorer.
+
+### Can it be read
+
+The rule of `PBR-materials.md` ("Towns that can be read"): roof at least L* 38, street 42, and the two apart by 10 in L* or 15 in CIE76. One patch of 20 x 16 pixels each, closest zoom, Balanced, in the simulator:
+
+| | Roof L* | Street L* | Apart, L* | CIE76 |
+|---|---|---|---|---|
+| Rome | 40 | 69 | 29 | 40 |
+| Beijing | 48 (22 in the first draft) | 58 | 11 | 36 |
+| London | 62 | 44 | 18 | 19 |
+| Moscow | 67 | 47 | 21 | 26 |
+| Persepolis | 64 | 54 | 10 | 17 |
+| Thebes | 69 | 58 | 11 | 14 |
+
+A patch says little about a whole town, and the patches were chosen by hand on open ground and on a large roof. The other eight were only looked at.
+
+### Next to Mount Fuji
+
+| | Strong | Weak |
+|---|---|---|
+| Towns | Full; each of the 14 known by its plan, roofs, walls and ground, also from afar | Streets still wander: no grid in a Roman or a Chinese town |
+| Houses | Galleries, shops with awnings, atrium with its pool, things lying on flat roofs | Cottage, house and villa share three plans across the cultures with a kit; only materials, roofs and details differ there |
+| Palaces | The best of it: each a place with courts, people and banners | From the usual distance less of the nation's colour than before, when whole roofs and carpets were painted in it: now only banners and hangings. The hall in Beijing is grey as the houses around it, known by size and terraces |
+| Walls | Stones, beams in the stone, putlogs, bands of paint | Towers at equal distance, all of one culture alike |
+| Temples | Thirteen in place of a chapel for four peoples and a mosque in the Classical era | The Mediterranean one is the old model |
+| The land | Forts and trading posts can be told apart by culture | Fields, plantations and the lumber mill are the old ones and now clearly the weakest thing beside a town |
+
+### What they are modelled after
+
+Form, size and colour only, as above. *In italics what no source was found for.*
+
+- **Rome.** Insulae with shops below and flats above, balconies at Ostia, at most some 70 Roman feet; atrium with the roofs sloping inwards to a pool, peristyle with a garden behind it. *Measures and look of the walls.* [Insula](https://en.wikipedia.org/wiki/Insula_(Roman)), [Smarthistory, insula](https://smarthistory.org/roman-domestic-architecture-insula), [Smarthistory, domus](https://smarthistory.org/roman-domestic-architecture-domus), [Pompeii](https://pompeiisites.org/en/pompeii-map/analysis/roman-housing/)
+- **Northern Europe.** Wall of beams and stone (murus gallicus) at Bibracte and Manching, houses of posts of 40 to 100 m2 and long houses, thatch. Temple: a square room with a walk around it, in Gaul and Britain. *The gate.* [Penn Museum](https://www.penn.museum/sites/expedition/?p=6907), [Oppidum of Manching](https://en.wikipedia.org/wiki/Oppidum_of_Manching), [Romano-Celtic temple](https://en.wikipedia.org/wiki/Romano-Celtic_temple)
+- **Eastern Europe.** Fortified and open settlements of the Zarubintsy culture with houses on and in the ground. Sanctuary: Peryn, a post in the middle of a round ditch with fires; *it is of the 10th century, far later, and that it was a sanctuary is disputed. White walls and blue trim, the smaller idols around.* [Zarubintsy](https://en.wikipedia.org/wiki/Zarubintsy_culture), [Peryn](https://en.wikipedia.org/wiki/Peryn)
+- **Egypt.** Tower houses of mud brick at Karanis, with beams between the courses and small high windows. *Palace and chapel after temples with pylons, from general knowledge.* [UCL](https://www.ucl.ac.uk/museums-static/digitalegypt/karanis/house.html), [Kelsey Museum](https://exhibitions.kelsey.lsa.umich.edu/galleries/Exhibits/Karanis83/KaranisExcavation/domesticlife2.html)
+- **Persia.** The Apadana: a square hall of six by six columns, porches on three sides, towers at the corners, a double stair up the terrace. Houses with a vaulted hall open to a court (iwan), as at Ashur and Hatra, and a main room under a barrel vault, as at Seleucia. Temple: a dome on four arches; *those known are Sasanian, later than this era. Battlements in steps and glazed bands.* [Apadana](https://en.wikipedia.org/wiki/Apadana), [Iwan](https://en.wikipedia.org/wiki/Iwan), [Parthian art](https://www.worldhistory.org/Parthian_Art/), [Iranica on the čahārṭāq](https://www.iranicaonline.org/articles/cahartaq/cahartaq-i-in-pre-islamic-iran/)
+- **China.** Models from Han tombs: towers in storeys with eaves on brackets, galleries, lattice, walled courts. Weiyang palace on platforms of beaten earth; free-standing gate towers (que). *Grey tiles, white walls, and the round upper room of the temple, after later tales of a bright hall.* [The Met](https://www.metmuseum.org/art/collection/search/49517), [UMMA](https://umma.umich.edu/objects/model-of-a-four-storied-pavilion-1993-1-71-4/), [Weiyang Palace](https://en.wikipedia.org/wiki/Weiyang_Palace), [Que](https://en.wikipedia.org/wiki/Que_(tower))
+- **India.** Towns with walls and large gates, houses of several storeys, horseshoe arches on the reliefs of Sanchi and Bharhut. Temple: the stupa of Sanchi with terrace, railing, four gates of three beams, and three parasols. [Ancient Indian architecture](https://en.wikipedia.org/wiki/Ancient_Indian_architecture), [Rhys Davids](https://www.ibiblio.org/britishraj/RhysDavids/chapter05.html), [Sanchi](https://en.wikipedia.org/wiki/Sanchi)
+- **Steppe.** Ivolga, a walled town of the Xiongnu; the hall of mud walls with Chinese tiles near Abakan. *Cairn with streamers and standing stones.* [Ivolga](https://www.ancient-history-sites.com/?p=169879), [the hall](https://historicmysteries.com/?p=33626)
+- **Aksum.** Walls of stone and mud with beams between, set back in turns, rounded beam ends at the openings, stepped feet of stone, palaces of at most two storeys; round or plain houses with thatch around them. Temple: Yeha, dressed stone without mortar behind six square pillars. [The Met](https://www.metmuseum.org/essays/monumental-architecture-and-stelae-of-the-aksumite-empire), [Dungur](https://en.wikipedia.org/wiki/Dungur), [Yeha, UNESCO](https://whc.unesco.org/en/tentativelists/6477)
+- **Mesoamerica.** Teotihuacan: compounds for many families around patios behind one thick wall, paintings, platforms of slope and panel. *That the roofs were flat and the stucco red.* [The Met](https://www.metmuseum.org/essays/teotihuacan), [Talud-tablero](https://en.wikipedia.org/wiki/Talud-tablero)
+- **Andes.** Moche: platforms of adobe with painted reliefs. *Their order of colours; the houses follow the Inca yard of several one-room houses, which is later.* [Huaca de la Luna](https://en.wikipedia.org/wiki/Huaca_de_la_Luna), [Archaeology Magazine](https://archaeology.org/issues/september-october-2017/features/peru-panamarca-moche/)
+- **Oceania.** Hawaiian temples: terraces of stone, tower of poles under white cloth, images of wood, altar. *The row of stone figures before the palace follows Rapa Nui, from general knowledge.* [National Park Service](https://www.nps.gov/parkhistory/online_books/kona/history7q.htm), [Heiau](https://en.wikipedia.org/wiki/Heiau)
+- **America, Haudenosaunee.** *From general knowledge: a colonial town of boards and brick; for the Haudenosaunee a house on a mound and a daubed palisade, which belong to the Mississippi and not to them.* This one is a liberty and should go if it disturbs.
+
+### Triangles, near by / far away
+
+| | cottage | house | courtyard | villa | row | tenement | wall | tower | gate | palace | temple | market | library | granary |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Mediterranean | 418 / 32 | 731 / 72 | 1,266 / 146 | 852 / 136 | 1,336 / 138 | 1,057 / 84 | 1,042 / 20 | 910 / 44 | 2,302 / 142 | 5,534 / 622 | as before | 2,512 / 116 | 932 / 108 | 1,131 / 84 |
+| NorthEurope | 1,083 / 53 | 2,159 / 72 | 2,955 / 145 | 2,340 / 148 | 2,248 / 179 | 1,707 / 42 | 1,422 / 20 | 1,562 / 94 | 3,345 / 246 | 12,325 / 384 | 1,461 / 169 | 3,404 / 124 | 2,038 / 108 | 2,422 / 84 |
+| EastEurope | 686 / 32 | 1,232 / 72 | 2,378 / 410 | 1,489 / 148 | 1,704 / 120 | 834 / 72 | 788 / 24 | 1,606 / 94 | 3,406 / 246 | 5,176 / 666 | 2,899 / 577 | 2,859 / 124 | 1,181 / 116 | 1,700 / 84 |
+| Egypt | 676 / 44 | 954 / 96 | 2,105 / 264 | 1,225 / 166 | 1,618 / 174 | 1,466 / 114 | 330 / 24 | 502 / 52 | 1,411 / 166 | 3,779 / 448 | 939 / 214 | 2,909 / 136 | 1,203 / 120 | 1,562 / 108 |
+| NearEast | 711 / 44 | 998 / 96 | 1,885 / 278 | 769 / 94 | 1,590 / 174 | 1,354 / 106 | 440 / 24 | 640 / 52 | 1,567 / 166 | 7,401 / 988 | 1,402 / 315 | 2,932 / 136 | 1,191 / 128 | 1,627 / 108 |
+| EastAsia | 545 / 32 | 956 / 72 | 1,892 / 239 | 1,185 / 148 | 1,787 / 138 | 1,955 / 161 | 538 / 24 | 639 / 66 | 1,656 / 190 | 4,074 / 406 | 1,817 / 196 | 2,701 / 124 | 1,059 / 108 | 1,389 / 84 |
+| SouthAsia | 779 / 78 | 1,198 / 68 | 2,259 / 233 | 1,380 / 138 | 3,272 / 352 | 1,753 / 174 | 452 / 24 | 871 / 70 | 2,021 / 198 | 7,637 / 699 | 2,613 / 448 | 2,920 / 122 | 1,192 / 114 | 1,634 / 80 |
+| Steppe | as before | as before | as before | as before | as before | as before | 324 / 24 | 545 / 86 | 1,440 / 230 | 6,157 / 579 | 2,383 / 289 | 3,184 / 144 | as before | as before |
+| SubSaharan | 1,721 / 100 | 1,572 / 96 | 2,849 / 275 | 1,031 / 82 | 2,347 / 197 | 2,119 / 106 | 1,041 / 20 | 1,039 / 44 | 2,503 / 142 | 9,202 / 557 | 592 / 140 | 3,187 / 136 | 1,516 / 120 | 2,130 / 108 |
+| America | 564 / 32 | 959 / 72 | 2,042 / 231 | 1,202 / 148 | 1,923 / 130 | 992 / 60 | 1,054 / 20 | 895 / 50 | 2,097 / 154 | 4,149 / 467 | 991 / 123 | 2,711 / 116 | 1,319 / 116 | 1,328 / 84 |
+| NorthAmerica | as before | as before | as before | as before | as before | as before | 1,355 / 54 | 1,122 / 100 | 2,862 / 336 | 4,335 / 430 | 1,127 / 201 | 2,559 / 32 | as before | as before |
+| Mesoamerica | 594 / 62 | 921 / 132 | 2,424 / 480 | 1,010 / 166 | 1,583 / 256 | 1,095 / 126 | 413 / 28 | 428 / 52 | 1,152 / 162 | 4,860 / 610 | 892 / 188 | 2,709 / 154 | 1,093 / 138 | 1,530 / 144 |
+| Andes | 710 / 32 | 1,260 / 72 | 2,612 / 158 | 1,423 / 106 | 2,105 / 130 | 736 / 58 | 409 / 28 | 481 / 52 | 1,265 / 162 | 3,996 / 240 | 1,072 / 108 | 2,881 / 124 | 1,155 / 108 | 1,754 / 84 |
+| Oceania | as before | as before | as before | as before | as before | as before | 1,414 / 46 | 1,131 / 100 | 2,862 / 336 | 7,942 / 1078 | 1,063 / 455 | 2,363 / 72 | as before | as before |
+
+<details><summary>The land</summary>
+
+America/barn@=1 1,450 / 64; America/byre@=1 1,311 / 96; America/fort@=1 3,411 / 416; America/post@=1 2,711 / 116; Andes/barn@=1 1,593 / 64; Andes/byre@=1 1,474 / 96; Andes/fort@=1 4,311 / 364; Andes/post@=1 2,881 / 124; EastAsia/barn@=1 1,377 / 64; EastAsia/byre@=1 1,294 / 96; EastAsia/fort@=1 3,465 / 452; EastAsia/post@=1 2,701 / 124; EastEurope/barn@=1 1,627 / 64; EastEurope/byre@=1 1,473 / 96; EastEurope/fort@=1 5,352 / 564; EastEurope/post@=1 2,859 / 124; Egypt/barn@=1 1,495 / 88; Egypt/byre@=1 1,455 / 108; Egypt/fort@=1 3,426 / 392; Egypt/post@=1 2,909 / 136; Mediterranean/barn@=1 1,121 / 64; Mediterranean/byre@=1 1,133 / 96; Mediterranean/fort@=1 3,071 / 320; Mediterranean/post@=1 2,512 / 116; Mesoamerica/barn@=1 1,314 / 124; Mesoamerica/byre@=1 1,326 / 126; Mesoamerica/fort@=1 3,152 / 454; Mesoamerica/post@=1 2,709 / 154; NearEast/barn@=1 1,534 / 88; NearEast/byre@=1 1,457 / 108; NearEast/fort@=1 3,374 / 392; NearEast/post@=1 2,932 / 136; NorthAmerica/post@=1 2,559 / 32; NorthEurope/barn@=1 2,313 / 64; NorthEurope/byre@=1 1,880 / 96; NorthEurope/fort@=1 4,595 / 428; NorthEurope/post@=1 3,404 / 124; Oceania/post@=1 2,363 / 72; SouthAsia/barn@=1 1,608 / 60; SouthAsia/byre@=1 1,442 / 94; SouthAsia/fort@=1 4,712 / 462; SouthAsia/post@=1 2,920 / 122; Steppe/fort@=1 4,603 / 564; Steppe/post@=1 3,184 / 144; SubSaharan/barn@=1 2,011 / 88; SubSaharan/byre@=1 1,734 / 108; SubSaharan/fort@=1 3,650 / 356; SubSaharan/post@=1 3,187 / 136.
 
 </details>
 
