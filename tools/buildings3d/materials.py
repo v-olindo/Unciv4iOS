@@ -108,9 +108,9 @@ def assign(name, a):
         if what + "@" + since in first_era() and strip == "rock" and s != mesh.WALL: continue
         # but what is pale, as walls are, gets their relief under its own colour
         painted = what + "@" + since in first_era() and strip == "plaster" and s != mesh.WALL
-        if painted and (c.max() < 0.85 or not what.startswith(FORTS + HALLS)): continue
+        if painted and (c.max() < 0.45 or not what.startswith(FORTS + HALLS)): continue
         # Painted in a colour on purpose, or another metal than the culture's ornaments
-        if s == mesh.PLAIN and strip in ("plaster", "marble", "ashlar") and c.max() - c.min() > 0.45 * c.max(): continue
+        if not painted and s == mesh.PLAIN and strip in ("plaster", "marble", "ashlar") and c.max() - c.min() > 0.45 * c.max(): continue
         if strip == "metal" and c[0] - c[2] < 0.3: continue
         keeps = strip in mesh.STOREYS and (what.startswith("palace") or culture == "common") and strip.partition("_")[0] in FRONTS
         if keeps: material = wanted(culture, era, "hall_front") or front_of(strip)

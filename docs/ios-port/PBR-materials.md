@@ -12,7 +12,7 @@ Before and after, at the closest zoom, drawn 2.6 times as large: Rome, England, 
 | Medieval | [before](screenshots/pbr/six-era2-before.jpg) | [after](screenshots/pbr/six-era2-after.jpg) |
 | Modern | [before](screenshots/pbr/six-era5-before.jpg) | [after](screenshots/pbr/six-era5-after.jpg) |
 
-At the usual zoom, all six, above before, below after: [first](screenshots/pbr/default-era0.jpg), [medieval](screenshots/pbr/default-era2.jpg), [modern](screenshots/pbr/default-era5.jpg). Going around: [glazed tiles in China](screenshots/pbr/around-china.gif), [gilding in Russia](screenshots/pbr/around-russia.gif). Also: [all materials of the first stage at three times of day](screenshots/pbr/materials.jpg).
+At the usual zoom, all six, above before, below after: [first](screenshots/pbr/default-era0.jpg), [medieval](screenshots/pbr/default-era2.jpg), [modern](screenshots/pbr/default-era5.jpg). **What glints**, the camera going all the way around, a modern age: [glazed tiles in China](screenshots/pbr/around-china.gif), [sheet metal and gilding in Russia](screenshots/pbr/around-russia.gif). Also: [eight materials at three times of day](screenshots/pbr/materials.jpg).
 
 ![Medieval towns with materials](screenshots/pbr/six-era2-after.jpg)
 
@@ -129,6 +129,8 @@ The first version was physically right and looked dull. What was found:
 
 **The rule**, checked by `tools/materials3d/legibility.py` for each culture and age, from the baked patches under the game's light: a roof has at least L* 38, a street 42, a wall 38; roof and wall, and roof and street, differ by 10 in L* or by 15 in colour and brightness together (CIE76). Streets, and only they, are made darker or brighter until that is so; the factor is in `Materials.txt`. **One case fails: thatch on daub in the first era of northern Europe**, which really are of nearly one colour.
 
+Thatch is drawn half way between what was measured, mostly grey and old, and straw a year old (`STRAW`).
+
 ## Patterns
 
 Names and defaults are in `PATTERNS` in `tools/materials3d/format.py`; lengths in metres.
@@ -166,7 +168,7 @@ Materials with the same pattern and measures share a place, except glossy ones (
 
 The mask is why there is no separate channel for metal: one number does for both.
 
-Each corner of a mesh says how rough and whether metallic its material is, in the byte of the normal that was free. So many materials share a pattern and cost nothing. The vertex stays at 24 bytes, and the packs of models have both looks: 2,386 KB -> 2,538 (`Buildings.bin`), 1,424 -> 1,531 (`Works.bin`).
+Each corner of a mesh says how rough and whether metallic its material is, in the byte of the normal that was free. So many materials share a pattern and cost nothing. The vertex stays at 24 bytes, and the packs of models have both looks: 5,082 KB -> 5,434 (`Buildings.bin`), 2,597 -> 2,758 (`Works.bin`).
 
 **What is drawn larger than it is**, as most of it would be lost between two texels: joints at least 0.55 texels wide and deep, rail heads 1.5, slopes of the relief 1.5 times as steep (`legible` in `bake.py`, `RELIEF` in `maps.py`).
 
@@ -177,7 +179,7 @@ Each corner of a mesh says how rough and whether metallic its material is, in th
 `MaterialShader.physical`. For each pixel:
 
 - **Diffuse**, less what is mirrored, so that no more light leaves than arrives.
-- **The sun's highlight:** GGX in the cheap form that folds Fresnel and shadowing into the divisor (Zioma, "Optimizing PBR for Mobile", in [Moving Mobile Graphics](https://developer.arm.com/community/arm-community-blogs/b/mobile-graphics-and-gaming-blog/posts/moving-mobile-graphics), SIGGRAPH 2015). One sun and one direction of view for the whole picture, so the half vector is the same for all pixels.
+- **The sun's highlight:** GGX in the cheap form that folds Fresnel and shadowing into the divisor (Zioma, "Optimizing PBR for Mobile", in [Moving Mobile Graphics](https://developer.arm.com/community/arm-community-blogs/b/mobile-graphics-and-gaming-blog/posts/moving-mobile-graphics), SIGGRAPH 2015). One sun and one direction of view for the whole picture, so the half vector is the same for all pixels. **Not physical: smooth things mirror three times the sun they should** (roughness under 0.45, fading out to 0.75). Glaze mirrors 4% of the light, and on a tile four texels wide a true glint is lost within its pixel. As sun and camera stand still on the map, a roof glints if it happens to face the right way, and the others do not; units and the camera's way around new cities and wonders show more of it.
 - **What is mirrored otherwise:** sky, horizon and ground as a formula, blurred by roughness, weighted by Karis's fit ([Physically Based Shading on Mobile](https://www.unrealengine.com/en-US/blog/physically-based-shading-on-mobile), 2014). No cube map: it would be one more texture, and there is only one sky.
 - **Hollows** keep light from the sky away, and the sun too unless it looks straight into them (known as micro shadowing).
 - **Relief** by derivatives (`GL_OES_standard_derivatives`, in the strings of the app's library), as the vertex has no room for a tangent. Without the extension everything stays flat.
@@ -205,7 +207,7 @@ One atlas for colour and one for relief, with all smaller copies:
 
 MetalANGLE in the app contains `GL_KHR_texture_compression_astc_ldr` (found in its strings; **not yet seen working on a phone**), and the sim's Mesa has it. Where it is missing, or textures of 8192 are, or they are refused, the game keeps the old shading and the old atlas.
 
-**Room for patches:** @@ROWS@@ For the classical group that is more than enough.
+**Room for patches:** 54 patches for 135 materials take 4,176 of 8,192 rows. The other 4,016 hold some 80 patches more. For the classical group that is more than enough.
 
 ## Cost
 
@@ -240,10 +242,13 @@ physicallybased.info, api.physicallybased.info and en.wikipedia.org answer. Refu
 
 Beside Mount Fuji, the yardstick:
 
-- **Strong:** roofs of tegula and imbrex, laid stone and basalt streets have relief that answers to the light, at the size a phone shows. Stone, tile, thatch and steel no longer look alike. Everything comes from modelled geometry and can be made again.
-- **Weak:** the buildings under the materials are as simple as before: flat walls, straight eaves, no thickness in door and window openings. Fuji is good because its *shape* is right; here only the surface is. That needs the graphics session.
-- **Weak:** fronts of houses are small and mostly in the shade, as the sun stands behind them. Their new modelling hardly shows.
-- **Weak:** the palace, its podium (`common/podium`), touches, wonders and everything from era 4 on still have the old look and now stand beside converted things.
-- **Weak:** roofs repeat their pattern every 16 m, which shows on long ones. Two or three variants of the most used roofs would help.
-- **Weak:** only colours of physicallybased.info's entries are measured ones. The stones are estimates until the classical group has measured them from photographs.
+- **Strong:** each culture and age has stone, roofs and streets of its own, and roofs, walls and streets can be told apart. Basalt in Rome, cobbles and timber frames in England, silvered shingles in Russia, tube tiles in China.
+- **Strong:** glazed tile, sheet metal and gilding answer to the light; stone and thatch do not.
+- **Weak:** three cultures (Egypt, the Near East, the south of the Sahara) still have the old look. The classical session has written its notes, no materials yet.
+- **Weak:** wonders, many touches, squares of sand, yards and the cloth of palaces keep their old paint. It fits in, but it has no relief.
+- **Weak:** ponds and fountains do not glint: water in towns is still a painted face. Wet streets, puddles and glass are not done.
+- **Weak:** fronts of houses are in the shade, as the sun stands behind them, and small. Their modelling hardly shows.
+- **Weak:** roofs repeat their pattern every 16 m, which shows on long ones.
+- **Weak:** where the old thatch of China or the Maya was a pure gold, the new one is paler. Truer, but less of a picture.
+- **Weak:** only colours of physicallybased.info's entries are measured values. Others come from photographs, their brightness is often an estimate; each material's notes say which.
 - **Not seen:** any of it on a phone.
