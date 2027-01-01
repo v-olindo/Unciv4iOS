@@ -6,9 +6,7 @@
    "road_plain": "common-earth-yard"
   },
   "4": {
-   "rail_ballast": "common-ballast",
-   "rail_sleeper": "rail-sleeper-timber",
-   "rail_steel": "rail-steel-plain"
+   "rail_ballast": "common-ballast"
   }
  }
 }

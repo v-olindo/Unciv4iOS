@@ -366,11 +366,13 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
         val tile = tracks[0].tile
         for (track in tracks) ballast(track, work)
         val strip = stripOf("rails")
-        val timber = Materials.of(culture, era, "rail_sleeper")
-        val steel = Materials.of(culture, era, "rail_steel")
-        fun point(x: Float, z: Float, y: Float, u: Float, v: Float, lift: Float, of: Prefabs.Strip = strip): Int {
+        // The baked track has its sleepers elsewhere
+        val isBaked = strip !== Prefabs.strip("rails")
+        val sleeperFrom = if (isBaked) 0.27f else SLEEPER_FROM
+        val sleeperWide = if (isBaked) 0.46f else SLEEPER_WIDE
+        fun point(x: Float, z: Float, y: Float, u: Float, v: Float, lift: Float): Int {
             val land = ground.height(tile, x, z)
-            return ground.vertex(tile, x, z, of, u, v, PAINT, 1f, max(y, land) - land + lift)
+            return ground.vertex(tile, x, z, strip, u, v, PAINT, 1f, max(y, land) - land + lift)
         }
         // Where a track has none beside it, it is like any other
         for (bed in work.plain) for (c in 1 until RAIL_PLACES.size) bed(bed, { if (it == 0) RAIL_PLACES[c - 1] else RAIL_PLACES[c] }, RAIL_ACROSS[c - 1], RAIL_ACROSS[c], c == 1, c == RAIL_PLACES.size - 1, tile, strip)
@@ -378,18 +380,15 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
         for ((n, it) in work.single().withIndex()) {
             if (!ground.hasRoomFor(4)) return
             // One out of the texture, whichever; only its middle, so that it can be as long as it needs to be
-            val u = (n % 8 + SLEEPER_FROM) / SLEEPERS
-            // Of a strip of boards one board, its grain along the sleeper's length
-            val board = (n % 8 + 0.08f) / BOARDS
-            val half = TrackWork.PITCH * SLEEPER_WIDE / 2
+            val u = (n % 8 + sleeperFrom) / SLEEPERS
+            val half = TrackWork.PITCH * sleeperWide / 2
             var first = 0
             for (c in 0..3) {
                 val along = if (c < 2) -half else half
                 val aside = if (c % 2 == 0) -it.left else it.right
                 val x = it.x + it.dx * along - it.dz * aside
                 val z = it.z + it.dz * along + it.dx * aside
-                val id = if (timber != null) point(x, z, it.y, n * 0.17f + if (c % 2 == 0) 0f else 0.06f, board + if (c < 2) 0f else 0.84f / BOARDS, 0.009f, timber)
-                    else point(x, z, it.y, u + if (c < 2) 0f else SLEEPER_WIDE / SLEEPERS, if (c % 2 == 0) 0.36f else 0.64f, 0.009f)
+                val id = point(x, z, it.y, u + if (c < 2) 0f else sleeperWide / SLEEPERS, if (c % 2 == 0) 0.36f else 0.64f, 0.009f)
                 if (c == 0) first = id
             }
             ground.nearTriangle(first, first + 1, first + 2)
@@ -410,8 +409,8 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
                 if (i > 0) u += hypot(x - rail.points[i * 4 - 4], z - rail.points[i * 4 - 3]) * 0.6f
                 val half = RAIL_SPAN * 0.1446f * rail.points[i * 4 + 3]
                 // The flank that is in the shade is part of the texture: always on the same side of the track
-                val id = point(x + dz * half, z - dx * half, rail.points[i * 4 + 2], u, if (steel != null) 0.4f else RAIL_TOP - RAIL_SPAN, 0.011f, steel ?: strip)
-                point(x - dz * half, z + dx * half, rail.points[i * 4 + 2], u, if (steel != null) 0.6f else RAIL_TOP + RAIL_SPAN, 0.011f, steel ?: strip)
+                val id = point(x + dz * half, z - dx * half, rail.points[i * 4 + 2], u, RAIL_TOP - RAIL_SPAN, 0.011f)
+                point(x - dz * half, z + dx * half, rail.points[i * 4 + 2], u, RAIL_TOP + RAIL_SPAN, 0.011f)
                 if (before >= 0) {
                     ground.nearTriangle(before, before + 1, id)
                     ground.nearTriangle(before + 1, id + 1, id)
@@ -705,8 +704,6 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
         private const val PATCH = 11
         /** In one repeat of the atlas */
         private const val SLEEPERS = 64f
-        /** Above each other in the material of sleepers, see rail-sleeper-timber.json */
-        private const val BOARDS = 8f
         private const val SCALE = 1.35f
         /** From the middle of a track to a signal */
         private const val SIGNAL_BESIDE = 0.125f

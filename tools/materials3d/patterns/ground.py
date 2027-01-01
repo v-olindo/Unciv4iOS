@@ -87,14 +87,14 @@ def rail_track(p, q):
     def fouled(x, y):
         share = q["dust"] * np.clip(1.5 - np.abs(y - mid) / (q["gauge"] * 0.62) + 0.25 * p.noise(x, y, 1.2, 41, 2), 0, 1)
         return (p.second * (1 + (dust - 1) * share[:, None]))
-    p.bed(-0.02, step=0.04, bumps=0.01, cell=0.10, height=bank, rough=0.95, color=lambda x, y: fouled(x, y) * 0.7)
+    p.bed(-0.02, step=0.04, bumps=0.01, cell=0.10, height=bank, rough=0.95, color=lambda x, y: fouled(x, y) * (0.9 if q["sleeper"] == "timber" else 0.7))
     n = max(1, round(p.w / q["sleeperSpacing"]))
     s = p.w / n
     p.pebbles(int(p.w * p.h / 0.06 ** 2 * 0.9), 0.062, lambda k: p.rng.uniform(0, p.h, k), 0.8, tone=fouled, z=lambda x, y: bank(x, y) + 0.01, mask=0.0, rough=0.9, spread=0.30)
-    wood = np.array((0.062, 0.052, 0.044)) if q["sleeper"] == "timber" else np.array((0.36, 0.35, 0.33))
+    wood = np.array((0.070, 0.050, 0.036)) if q["sleeper"] == "timber" else np.array((0.36, 0.35, 0.33))
     for i in range(n):
         x = (i + 0.5) * s + p.rng.normal(0, 0.01)
-        p.board(x - q["sleeperWidth"] / 2, x + q["sleeperWidth"] / 2, mid - q["sleeperLength"] / 2 + p.rng.normal(0, 0.02), mid + q["sleeperLength"] / 2, 0.07, 0.15, None, True, 1.0, 0.0, 0.85, wood * p.tone(0.22 if q["sleeper"] == "timber" else 0.09, 0.04 if q["sleeper"] == "timber" else 0.01))
+        p.board(x - q["sleeperWidth"] / 2, x + q["sleeperWidth"] / 2, mid - q["sleeperLength"] / 2 + p.rng.normal(0, 0.02), mid + q["sleeperLength"] / 2, 0.07, 0.15, None, True, 1.0, 0.0, 0.85, wood * p.tone(0.12 if q["sleeper"] == "timber" else 0.09, 0.04 if q["sleeper"] == "timber" else 0.01))
     rust = np.array((0.105, 0.042, 0.020))
     for side in (-1, 1):
         y = mid + side * (q["gauge"] / 2 + q["railHead"] / 2)

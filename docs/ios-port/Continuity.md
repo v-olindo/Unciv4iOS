@@ -57,7 +57,7 @@ Tests: `ContinuityTest` (all 57 combinations of two to six arms; 720 walled town
 
 - **Modelled with bpy**, `tools/tracks3d`: switch stand and motor, two buffer stops, two level crossings, semaphore and colour light. Curves with the profile of a rail, bevel, array, displace and boolean modifiers; occlusion baked by Cycles; decimated for far away. 64 KB, `Tracks.bin`.
 - **Assembled while the game runs, in Kotlin:** rails, sleepers, ballast, kerbs, forecourts, paths. They have to follow hills, rivers and 57 shapes. They are flat strips with textures of the existing atlas, which is *not* made in Blender.
-- The PBR session will give ballast, sleeper, rail steel and plain road baked in Blender, as roles `rail_ballast`, `rail_sleeper`, `rail_steel`, `road_plain`. When `claude/pbr-foundation` is merged, `Roads.trackWork`, `ballast`, `fillOf` and `crossroads` should ask for them, and `tools/tracks3d/build.py` has to be run again, as the format of models differs there.
+- With PBR materials on, track, ballast and roads are patches baked from Blender models. Sleepers and rails of a junction are cut out of the patch of the track itself, so that both have one colour; where they are in it is in `Roads.trackWork`. Whoever changes the pattern `rail_track` has to keep sleepers 0.65 m apart and the rails where they are.
 
 ## Sources
 
