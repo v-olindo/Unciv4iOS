@@ -8,6 +8,8 @@ import numpy as np
 import cultures
 import houses
 import citylife
+import first
+import strong
 import mesh
 import modern
 import national
@@ -33,6 +35,9 @@ for name, make in modern.MODELS.items(): add(name, make)
 for name, make in wonders.MODELS.items(): add(name, make)
 for name, make in palaces.MODELS.items(): add(name, make)
 for name, make in national.MODELS.items(): add(name, make)
+# Towns of the first era, instead of what the others have for it
+FIRST = {**first.MODELS, **strong.MODELS}
+for name, make in FIRST.items(): add(name, make)
 # Those of works.py and land.py go into a file of their own: build_works.py
 for name, make in touches.MODELS.items(): add(name, make)
 for name, make in citylife.MODELS.items(): add(name, make)
@@ -40,6 +45,9 @@ for name, make in citylife.MODELS.items(): add(name, make)
 
 def TINTS_FOR_PREVIEW(name):
     """Wall and roof colours, much like in CityBuilder.kt"""
+    if name in FIRST:
+        walls = {"NearEast": (1.0, 0.90, 0.74), "Egypt": (1.0, 0.94, 0.82), "EastEurope": (0.94, 0.78, 0.60), "SubSaharan": (1.0, 0.84, 0.68)}
+        return (walls.get(name.split("/")[0], (1.0, 0.94, 0.84)), (0.84, 0.71, 0.50))
     return {
         "NearEast": ((1.0, 0.88, 0.68),), "Egypt": ((1.0, 0.90, 0.74),), "NorthEurope": ((1.0, 0.95, 0.84), (0.74, 0.46, 0.36)), "EastEurope": ((0.86, 0.68, 0.48), (0.62, 0.52, 0.44)),
         "EastAsia": ((1.0, 0.96, 0.88), (0.52, 0.56, 0.62)), "SouthAsia": ((1.0, 0.86, 0.66), (0.88, 0.54, 0.36)), "Oceania": ((0.9, 0.78, 0.58), (0.92, 0.78, 0.54)),
@@ -59,8 +67,9 @@ def make(name, far=False, rays=96):
     m = mesh.Model(strip_heights(), far, seed=zlib.crc32(name.encode()) & 0xFFFF)
     MODELS[name](m)
     a = m.arrays()
-    if "/palace" in name and not name.startswith("touch/"): palaces.crown(a)
+    if "/palace" in name and name not in FIRST and not name.startswith("touch/"): palaces.crown(a)
     a["ao"] = mesh.occlusion(a, rays)
+    if not far and name in FIRST: a = mesh.follow_shade(a, rays)
     if name.startswith("life/part-"): a["ao"][:] = 0.95    # they move, so no side of them is always in the shade
     return a
 
