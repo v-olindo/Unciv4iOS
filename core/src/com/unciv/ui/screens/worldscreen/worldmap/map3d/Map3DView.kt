@@ -2516,7 +2516,8 @@ internal class Map3DView(
         }
         // Out of proportion on the map, to be seen. On the way in they grow more slowly than the world around them, to come nearer to fitting it:
         // beside a city seen from close by, soldiers must not be as tall as its houses are high.
-        val newUnitScale = USUAL_UNIT_SCALE * zoom.coerceAtLeast(0.5f).pow(if (zoom < 1f) -0.35f else -0.95f)
+        // From [UNITS_GROW_ZOOM] on they do grow on the screen, or going closer would never show more of them. They stay smaller against the land than at that zoom.
+        val newUnitScale = USUAL_UNIT_SCALE * zoom.coerceIn(0.5f, UNITS_GROW_ZOOM).pow(if (zoom < 1f) -0.35f else -0.95f) * (zoom / UNITS_GROW_ZOOM).coerceAtLeast(1f).pow(-0.30f)
         if (newUnitScale != unitScale) {
             unitScale = newUnitScale
             areSpritesStale = true
@@ -4018,10 +4019,16 @@ internal class Map3DView(
     private fun gatherCrowd(isAnimating: Boolean) {
         val crowd = scene.crowd
         val zoom = mapHolder.scaleX
-        val inView = if (zoom < CROWD_BELOW_ZOOM || zoom >= BIG_CROWD_BELOW_ZOOM) 0 else figures.count { it.model != null && it.alpha > 0f && camera.isVisible(it.x, it.z, 1f) }
+        var units = 0
+        var people = 0
+        if (zoom >= CROWD_BELOW_ZOOM && zoom < BIG_CROWD_BELOW_ZOOM) for (figure in figures) if (figure.model != null && figure.alpha > 0f && camera.isVisible(figure.x, figure.z, 1f)) {
+            units++
+            people += figure.formation.size
+        }
         // Not back and forth with every unit that comes into view
-        isCrowded = inView > (if (isCrowded) CROWDED * 3 / 4 else CROWDED)
-        if (zoom >= CROWD_BELOW_ZOOM && !isCrowded || closeUp != null || areUnitsHidden) {
+        isCrowded = units > (if (isCrowded) CROWDED * 3 / 4 else CROWDED)
+        isGathered = isCrowded || people > (if (isGathered) GATHERED_PEOPLE * 3 / 4 else GATHERED_PEOPLE)
+        if (zoom >= CROWD_BELOW_ZOOM && !isGathered || closeUp != null || areUnitsHidden) {
             crowd.clear()
             rounds.reset()
             areFiguresNew = true
@@ -4034,8 +4041,8 @@ internal class Map3DView(
         val isFarther = zoom < (if (isCrowdFarther) FARTHER_BELOW_ZOOM + 0.05f else FARTHER_BELOW_ZOOM)
         if (isFarther != isCrowdFarther) areFiguresNew = true
         isCrowdFarther = isFarther
-        if (areFiguresNew || isMoved || isCrowded != wasCrowded || isCrowded || farness > 0f || !isCameraMoving && crowd.hasHoles) assembleCrowd()
-        wasCrowded = isCrowded
+        if (areFiguresNew || isMoved || isGathered != wasGathered || isGathered || farness > 0f || !isCameraMoving && crowd.hasHoles) assembleCrowd()
+        wasGathered = isGathered
 
         val isStill = settings.map3dQuality == GameSettings.Map3DQuality.Economy
         // Those who stand about take turns: nobody needs to breathe at sixty frames per second. When something else happens there are fewer.
@@ -4086,7 +4093,7 @@ internal class Map3DView(
     private val crowdNumbers = com.badlogic.gdx.utils.IntArray()
     private var nextInCrowd = 0
     private var lastInTurn = -1
-    private var wasCrowded = false
+    private var wasGathered = false
 
     /** Decides who belongs to the crowd */
     private fun assembleCrowd() {
@@ -4137,6 +4144,8 @@ internal class Map3DView(
     }
 
     private var isCrowded = false
+    /** So many people that those without details are drawn at once. Unlike [isCrowded] it takes no details from anybody. */
+    private var isGathered = false
     /** Everybody in it has the simpler shape, or is about to get it */
     private var isCrowdFarther = false
     /** Since the crowd was last gathered, others have come, or some could not join it yet */
@@ -4912,6 +4921,8 @@ internal class Map3DView(
         private const val CROWDED_DETAIL = 60_000
         /** So many units in view are a crowd at the usual zoom, too. One by one, each takes a draw call or several, and as many again for the shadow map. */
         private const val CROWDED = 28
+        /** So many people at the usual zoom share a draw call, apart from those in detail */
+        private const val GATHERED_PEOPLE = 32
         /** World units around the view for which there is a crowd already */
         private const val CROWD_MARGIN = 0.7f
         /** How often those who stand about are posed, and how many of them in that time while there is more to do */
@@ -4950,6 +4961,7 @@ internal class Map3DView(
         private const val GIANT_HEIGHT = 1.9f
         private const val SPRITE_FLAG_HEIGHT = 0.95f
         private const val USUAL_UNIT_SCALE = 0.80f
+        private const val UNITS_GROW_ZOOM = 2f
         private const val UNIT_SPRITE_SCALE = 1.45f
         private const val SPRITE_ASIDE = 0.55f
         private const val MAX_REST_HEADING = 50f

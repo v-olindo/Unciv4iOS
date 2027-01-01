@@ -1,10 +1,12 @@
 """Units of the Classical era. See units.py."""
 import armour
+import early
 import kit
 import mounts
 import props
-from cultures import CULTURES, IRON
+from cultures import CULTURES, IRON, dress
 from figure import NATION1, NATION2, PLAIN, RIDERS, SQUAD, WHOLE, Figure
+from geometry import Leather
 from rigs import ARCHER, BALLISTA, CATAPULT, ELEPHANT, HUMANOID, LANCER
 
 STEEL, MAIL = armour.STEEL, armour.DARK_STEEL
@@ -20,21 +22,31 @@ def _none(f): pass
 
 _BRONZE_SCALES, _LEATHER, _IRON_SCALES = _scales((0.74, 0.55, 0.28), kit.WHITE, NATION1), _scales((0.44, 0.31, 0.21), kit.WHITE, NATION1), _scales(MAIL, kit.WHITE, NATION1)
 
+_MAIL = lambda f: armour.mail_shirt(f, kit.Metal((0.62, 0.63, 0.66)))
+
+
+def _feathered(f):
+    if early.who() == 1: kit.short_hair(f, (0.20, 0.13, 0.09))
+    else:
+        early.montefortino(f)
+        early.feathers(f)
+
+
 ARMS = {
-    '': (_LEATHER, armour.cap_helmet, props.straight_sword, lambda f: kit.round_shield(f, 0.31)),
+    '': (_LEATHER, armour.cap_helmet, early.war_sword, lambda f: kit.round_shield(f, 0.31)),
     '-Egypt': (armour.linen_corslet, armour.nemes, armour.khopesh, kit.cowhide_shield),
-    '-EastAsia': (_LEATHER, lambda f: kit.crested_helmet(f, kit.BRONZE, kit.WHITE, NATION2), lambda f: props.straight_sword(f, STEEL, length=0.66), kit.tall_shield),
-    '-Mediterranean': (armour.mail_shirt, armour.gallic_helmet, props.straight_sword, armour.oval_shield),
+    '-EastAsia': (_LEATHER, lambda f: kit.crested_helmet(f, kit.BRONZE, kit.WHITE, NATION2), lambda f: early.war_sword(f, 0.70), kit.tall_shield),
+    '-Mediterranean': (_MAIL, _feathered, early.war_sword, early.scutum),
     '-Mesoamerica': (armour.quilted_armour, lambda f: kit.feather_band(f, kit.WHITE, NATION2), armour.macuahuitl, armour.feather_shield),
     '-SubSaharan': (_LEATHER, lambda f: kit.head_wrap(f, kit.WHITE, NATION2), armour.leaf_sword, armour.oval_shield),
-    '-NorthEurope': (armour.mail_shirt, armour.spangen_helmet, lambda f: props.straight_sword(f, STEEL, length=0.68), armour.oval_shield),
+    '-NorthEurope': (_MAIL, armour.spangen_helmet, lambda f: early.war_sword(f, 0.72), armour.oval_shield),
     '-NearEast': (_BRONZE_SCALES, armour.conical_helmet, armour.khopesh, lambda f: kit.round_shield(f, 0.32)),
     '-Steppe': (_IRON_SCALES, armour.pointed_fur_hat, props.curved_sabre, lambda f: kit.round_shield(f, 0.27)),
     '-SouthAsia': (_LEATHER, lambda f: armour.turban(f, kit.WHITE, NATION2), armour.leaf_sword, lambda f: kit.round_shield(f, 0.31)),
     '-Andes': (armour.quilted_armour, armour.wool_cap, armour.star_mace, armour.square_shield),
-    '-EastEurope': (armour.mail_shirt, armour.spangen_helmet, lambda f: props.straight_sword(f, STEEL, length=0.66), lambda f: kit.round_shield(f, 0.33)),
+    '-EastEurope': (_MAIL, armour.spangen_helmet, lambda f: early.war_sword(f, 0.70), lambda f: kit.round_shield(f, 0.33)),
     '-Oceania': (_none, armour.fibre_helmet, armour.tooth_club, _none),
-    '-America': (_LEATHER, armour.felt_hat, lambda f: props.straight_sword(f, STEEL), lambda f: kit.round_shield(f, 0.31)),
+    '-America': (_LEATHER, armour.felt_hat, lambda f: early.war_sword(f), lambda f: kit.round_shield(f, 0.31)),
     '-NorthAmerica': (armour.slat_armour, armour.standing_feathers, armour.ball_club, lambda f: kit.round_shield(f, 0.27)),
 }
 
@@ -42,8 +54,10 @@ ARMS = {
 def swordsman(culture):
     """Heavy foot of the Iron Age, with the blade the culture is known for"""
     f = Figure(HUMANOID)
-    CULTURES[culture].dress(f)
+    f.gear = 1.12
+    dress(culture, f, 'spearman')
     for part in ARMS[culture]: part(f)
+    early.scabbard(f)
     return f, SQUAD
 
 
@@ -64,16 +78,20 @@ COATS = {'-NearEast': mounts.GREY, '-Steppe': mounts.DUN, '-SubSaharan': mounts.
 
 
 def horseman(culture):
-    """Light cavalry without stirrups: spear, helmet, no shield"""
+    """Light cavalry without stirrups: spear, helmet, small round shield"""
     f = Figure(LANCER, 0.86)
     f.broadside = True
     mounts.horse(f, COATS.get(culture, mounts.BAY))
     mounts.saddle_cloth(f, kit.WHITE, NATION1, kit.WHITE, NATION2)
     mounts.bridle(f)
+    early.breast_strap(f)
     p = mounts.rider(f)
-    CULTURES[culture].dress(p)
+    p.gear = 1.10
+    dress(culture, p, 'spearman')
+    if culture in ('-Mediterranean', '-NorthEurope', '-EastEurope'): ARMS[culture][0](p)
     ARMS[culture][1](p)
-    armour.long_spear(p, IRON, 0.86, 0.60)
+    early.war_spear(p, IRON, 0.90, 0.60)
+    early.parma(p)
     return f, RIDERS
 
 
@@ -186,8 +204,13 @@ def _crew(f, people):
 def catapult():
     f = Figure(CATAPULT, 1.0)
     f.broadside = True
-    mounts.catapult(f)
-    _crew(f, mounts.crew(f))
+    early.onager(f)
+    for p in mounts.crew(f):
+        kit.body(p, (0.76, 0.56, 0.42), kit.WHITE, NATION1, shoes=kit.LEATHER)
+        kit.tunic(p, kit.WHITE, 0.38, NATION1, trim=kit.WHITE, trim_team=NATION2)
+        kit.scale_vest(p, Leather((0.52, 0.34, 0.20)), kit.LEATHER)
+        kit.belt(p, kit.LEATHER)
+        armour.cap_helmet(p, kit.BRONZE)
     return f, WHOLE
 
 
