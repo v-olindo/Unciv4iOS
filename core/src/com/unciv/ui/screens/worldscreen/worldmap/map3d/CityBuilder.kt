@@ -201,7 +201,7 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
             val back = centreZ - character.squareDepth / 2 + centre.depth * centreScale / 2 + 0.01f
             put(centre, back * sin(turn) - centreZ * sin(turn), centreZ + (back - centreZ) * cos(turn), turn, plain, centreScale, centreScale * 1.10f)
         } else if (hasPrecinct) {
-            if (!isFirst) precinct(precinct, centreZ, turn, first, second, plan.isAvenueBent)
+            if (!isFirst) precinct(precinct, centreZ, turn, first, second, plan.isAvenueBent, if (isWalled) plan.ring.gates.first { it.isMain }.let { lengthOf(it.x, it.z) } - 0.03f else 0.70f)
             val x = palaceV * sin(turn)
             val z = centreZ + palaceV * cos(turn)
             val steps = if (podium == null) null else if (isFirst) put(podium, x, z, turn, plain, centreScale) else put(podium, x, z, turn, plain, (palaceWidth + PODIUM_RIM) / podium.width, PODIUM_HEIGHT / podium.height, (palaceDepth + PODIUM_RIM) / podium.depth)
@@ -406,7 +406,7 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
     }
 
     /** Pale stone around the palace with an edge in the nation's colours, which also run along the main street */
-    private fun precinct(size: CityPlan.Size, centreZ: Float, turn: Float, first: Paint, second: Paint, isStreetBent: Boolean) {
+    private fun precinct(size: CityPlan.Size, centreZ: Float, turn: Float, first: Paint, second: Paint, isStreetBent: Boolean, reach: Float) {
         val s = sin(turn)
         val c = cos(turn)
         fun at(u: Float, v: Float) = floatArrayOf(u * c + v * s, centreZ - u * s + v * c)
@@ -432,8 +432,8 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
             band(at(side * (halfWidth - 0.032f), -halfDepth), at(side * (halfWidth - 0.032f), halfDepth - 0.032f), 0.012f, secondCloth, 0.015f)
             band(at(side * (halfWidth - 0.032f), halfDepth - 0.032f), at(side * 0.075f, halfDepth - 0.032f), 0.012f, secondCloth, 0.015f)
         }
-        // From the stairs to the gate, or the water
-        val gate = if (isStreetBent) halfDepth + 0.07f else (0.70f - centreZ) / c
+        // From the stairs to the gate, and not out of it, or the water
+        val gate = if (isStreetBent) halfDepth + 0.07f else (min(0.70f, reach) - centreZ) / c
         var end = halfDepth
         while (end < gate && at(0f, end + 0.05f).let { isLand(it[0], it[1]) }) end += 0.02f
         band(at(0f, halfDepth - FORECOURT + 0.02f), at(0f, end), 0.036f, firstCloth, 0.015f)

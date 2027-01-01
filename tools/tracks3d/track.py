@@ -25,13 +25,15 @@ ROLES = {
     "rail_steel": ("metal", (0.66, 0.68, 0.72), 0.3, 1), "rail_rust": ("metal", (0.60, 0.42, 0.33), 0.8, 0), "rail_iron": ("metal", (0.40, 0.33, 0.30), 0.75, 0),
     "road_paved": ("rock", (0.90, 0.85, 0.77), 0.9, 0), "road_kerb": ("rock", (0.80, 0.76, 0.70), 0.9, 0), "road_plain": ("dirt", (0.86, 0.80, 0.72), 1.0, 0), "road_pebble": ("rock", (0.92, 0.88, 0.80), 0.95, 0),
 }
+# Those with a material that serves all cultures. The stone of roads is another one in each: that stays the strip.
+SHARED = ("rail_ballast", "rail_sleeper", "rail_sleeper@6", "rail_steel", "road_plain")
 # A road of earth has the same picture as the flat one, lying the same way: it is 0.23 wide there
 EARTH = (48 / 512 / 0.23, 1 / 0.23)
 
 
 def role(name, shade=1.0):
     strip, color, roughness, metallic = ROLES[name]
-    return paint(strip, tuple(c * shade for c in color), roughness, metallic)
+    return paint(strip, tuple(c * shade for c in color), roughness, metallic, role=name.partition("@")[0] if name in SHARED else None)
 
 
 def earth(y=0.0, shade=1.0):

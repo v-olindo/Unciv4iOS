@@ -77,10 +77,11 @@ def occlusion(whole):
 
 def arrays(whole, light):
     mesh = whole.data
-    pos, nor, uv, col, strip, ao, tri, known = [], [], [], [], [], [], [], {}
+    pos, nor, uv, col, strip, roles, ao, tri, known = [], [], [], [], [], [], [], [], {}
     for face in mesh.polygons:
         kind, color, *lay = mesh.materials[face.material_index].name.split("|")
-        lay = [float(x) for x in lay[0].split(",")] if lay else None
+        use = lay[1] or None
+        lay = [float(x) for x in lay[0].split(",")] if lay[0] else None
         color = tuple(float(c) for c in color.split(",")[:3])
         n = face.normal
         corners = []
@@ -96,11 +97,11 @@ def arrays(whole, light):
             if key not in known:
                 known[key] = len(pos)
                 # Blender's (x, y, z) is the game's (x, z up, -y)
-                pos.append((p.x, p.z, -p.y)); nor.append((m.x, m.z, -m.y)); uv.append((u * ALONG + 1, min(1, max(0, 0.5 + v * ACROSS * 0.5)))); col.append(color); strip.append(kind); ao.append([])
+                pos.append((p.x, p.z, -p.y)); nor.append((m.x, m.z, -m.y)); uv.append((u * ALONG + 1, min(1, max(0, 0.5 + v * ACROSS * 0.5)))); col.append(color); strip.append(kind); roles.append(use); ao.append([])
             ao[known[key]].append(light[loop])
             corners.append(known[key])
         tri.append(corners)
-    return dict(pos=np.array(pos, float), nor=np.array(nor, float), uv=np.array(uv, float), col=np.array(col, float), slot=np.zeros(len(pos), np.int32), strip=strip, tri=np.array(tri, np.int64),
+    return dict(pos=np.array(pos, float), nor=np.array(nor, float), uv=np.array(uv, float), col=np.array(col, float), slot=np.zeros(len(pos), np.int32), strip=strip, role=roles, tri=np.array(tri, np.int64),
                 ao=np.clip(0.25 + 0.75 * np.array([np.mean(a) for a in ao]), 0, 1))
 
 
@@ -184,7 +185,10 @@ def main():
         near, far = make(name, False), make(name, True)
         for it in (near, far):
             # Where a session's packer wants to know the materials of tools/materials3d
-            if hasattr(buildings, "materials"): buildings.materials.assign(title(name), it)
+            # the age is part of the name it asks for
+            if hasattr(buildings, "materials"):
+                it["light"] = buildings.materials.light_of(it)
+                buildings.materials.assign(title(name) + ("" if "@" in name else "@4" if name.startswith("track/") else "@1"), it)
         p = near["pos"]
         shapes = zlib.compress(buildings.pack(near, places, height) + buildings.pack(far, places, height), 9)
         body.append(text(title(name)) + struct.pack(">5fI", p[:, 0].min(), p[:, 0].max(), p[:, 2].min(), p[:, 2].max(), p[:, 1].max(), len(shapes)) + shapes)
