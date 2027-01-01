@@ -9,7 +9,6 @@ import com.badlogic.gdx.graphics.VertexAttribute
 import com.badlogic.gdx.graphics.VertexAttributes.Usage
 import com.badlogic.gdx.utils.BufferUtils
 import com.badlogic.gdx.utils.Disposable
-import com.unciv.utils.Log
 import java.io.BufferedInputStream
 import java.io.ByteArrayInputStream
 import java.io.DataInputStream
@@ -23,7 +22,7 @@ import kotlin.math.max
  *  A world wonder modelled in Blender by tools/wonders3d, with the maps baked from its fine model. Positions are relative to the middle of its foot.
  *  Simpler versions without maps are among the other buildings, as "wonder/Name": for the view from afar, while it is being built, and where there are no such textures.
  */
-internal class Monument private constructor(val name: String, private val packed: List<ByteArray>) {
+internal class Monument private constructor(val name: String) {
     /** One level of detail. See `pack_level` in tools/wonders3d/export.py. */
     class Level(val x: ShortArray, val y: ShortArray, val z: ShortArray, val u: ShortArray, val v: ShortArray, val normals: Array<ByteArray>, val metal: ByteArray,
         /** 255 for what is built, less where the ground of the wonder runs out into that of the city */
@@ -32,7 +31,7 @@ internal class Monument private constructor(val name: String, private val packed
     /** Triangles that are there from one stage to another: 1 to 4 while it is being built, [DONE] when it is finished */
     class Part(val from: Int, val to: Int, val first: Int, val count: Int)
 
-    fun level(level: Int) = DataInputStream(BufferedInputStream(InflaterInputStream(ByteArrayInputStream(packed[level])), 16384)).use {
+    fun level(level: Int) = DataInputStream(BufferedInputStream(InflaterInputStream(ByteArrayInputStream(packed(level))), 16384)).use {
         val vertices = it.readUnsignedShort()
         val triangles = it.readUnsignedShort()
         fun differences(count: Int): ShortArray {
@@ -42,6 +41,18 @@ internal class Monument private constructor(val name: String, private val packed
         fun bytes() = ByteArray(vertices).also { bytes -> it.readFully(bytes) }
         Level(differences(vertices), differences(vertices), differences(vertices), differences(vertices), differences(vertices), Array(3) { bytes() }, bytes(), bytes(), differences(triangles * 3),
             List(it.readUnsignedByte()) { _ -> Part(it.readUnsignedByte(), it.readUnsignedByte(), it.readUnsignedShort(), it.readUnsignedShort()) })
+    }
+
+    /** Read whenever it is needed: it is seldom, and there are forty wonders */
+    private fun packed(level: Int): ByteArray = DataInputStream(BufferedInputStream(Gdx.files.internal("$FOLDER/$name.bin").read(), 16384)).use {
+        require(it.readInt() == MAGIC) { "Not a wonder" }
+        for (i in 0 until 6) it.readFloat() // its bounds, which those among the buildings have as well
+        require(level < it.readUnsignedByte()) { "$name has no level $level" }
+        for (i in 0 until level) {
+            var left = it.readInt()
+            while (left > 0) left -= it.skipBytes(left).also { done -> check(done > 0) { "$name.bin ends too soon" } }
+        }
+        ByteArray(it.readInt()).also { bytes -> it.readFully(bytes) }
     }
 
     /** Its two pictures, from the largest copy that is no larger than [side] on */
@@ -108,18 +119,7 @@ internal class Monument private constructor(val name: String, private val packed
         /** `null` for those that have none, like all of mods */
         @Synchronized
         fun of(name: String): Monument? = known.getOrPut(name) {
-            val file = Gdx.files.internal("$FOLDER/$name.bin")
-            if (!file.exists() || !Gdx.files.internal("$FOLDER/$name.tex").exists()) return@getOrPut null
-            try {
-                DataInputStream(BufferedInputStream(file.read(), 16384)).use {
-                    require(it.readInt() == MAGIC) { "Not a wonder" }
-                    for (i in 0 until 6) it.readFloat() // its bounds, which those among the buildings have as well
-                    Monument(name, List(it.readUnsignedByte()) { _ -> ByteArray(it.readInt()).also { bytes -> it.readFully(bytes) } })
-                }
-            } catch (ex: Exception) {
-                Log.error("Could not read the model of $name", ex)
-                null
-            }
+            if (Gdx.files.internal("$FOLDER/$name.bin").exists() && Gdx.files.internal("$FOLDER/$name.tex").exists()) Monument(name) else null
         }
 
         /** Set once the 3D map is there: whether to draw them with their pictures. Else those among the buildings are shown from near as well. */
