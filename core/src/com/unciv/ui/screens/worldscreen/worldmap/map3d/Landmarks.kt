@@ -266,26 +266,67 @@ internal class Landmarks(private val grid: HexGrid3D, private val field: Terrain
                 val y = max(0f, site.ground(plant.x, plant.z)) + plant.y
                 val turn = site.angle()
                 val s = plant.size
+                // The wind bends all of them equally far, which would lay small ones flat
+                fun calm(paint: Paint) = Paint(paint.r, paint.g, paint.b, paint.sway * min(1f, s * 3.5f), isLeafy = true)
                 when (plant.kind) {
-                    0 -> props.conifer(x, y, z, s, Flora.PINE, turn)
-                    1 -> props.conifer(x, y, z, s, Flora.COLD_PINE, turn)
-                    2 -> props.poplar(x, y, z, s, ASPEN, turn, random)
-                    3 -> props.poplar(x, y, z, s, GOLDEN_ASPEN, turn, random)
-                    4 -> props.broadleaf(x, y, z, s, Flora.OAK, turn, random)
-                    5 -> props.broadleaf(x, y, z, s, if (site.chance(0.3f)) Flora.JUNGLE_LIGHT else Flora.JUNGLE, turn, random)
-                    6 -> details.bush(x, y, z, s, SCRUB, random)
-                    7 -> props.umbrellaPine(x, y, z, s, DESERT_OAK, turn, random)
-                    8 -> details.tuft(x, y, z, s, SPINIFEX, null, random)
+                    0 -> props.conifer(x, y, z, s, calm(Flora.PINE), turn)
+                    1 -> props.conifer(x, y, z, s, calm(Flora.COLD_PINE), turn)
+                    2 -> props.poplar(x, y, z, s, calm(ASPEN), turn, random)
+                    3 -> props.poplar(x, y, z, s, calm(GOLDEN_ASPEN), turn, random)
+                    4 -> props.broadleaf(x, y, z, s, calm(Flora.OAK), turn, random)
+                    5 -> props.broadleaf(x, y, z, s, calm(if (site.chance(0.3f)) Flora.JUNGLE_LIGHT else Flora.JUNGLE), turn, random)
+                    6 -> details.bush(x, y, z, s, calm(SCRUB), random)
+                    7 -> props.umbrellaPine(x, y, z, s, calm(DESERT_OAK), turn, random)
+                    8 -> details.tuft(x, y, z, s, calm(SPINIFEX), null, random)
                     9 -> props.palm(x, y, z, s, turn)
-                    10 -> props.broadleaf(x, y, z, s, CHERRY, turn, random)
+                    10 -> props.broadleaf(x, y, z, s, calm(CHERRY), turn, random)
                     11 -> details.boulder(x, y, z, s, Flora.STONE, random)
-                    12 -> details.reeds(x, y, z, s, Flora.REED)
-                    13 -> details.tuft(x, y, z, s, Flora.LIME, null, random)
+                    18 -> details.boulder(x, y, z, s, RED_STONE.shade(site.between(0.85f, 1.15f)), random)
+                    19 -> details.boulder(x, y, z, s, PALE_STONE.shade(site.between(0.85f, 1.1f)), random)
+                    12 -> details.reeds(x, y, z, s, calm(Flora.REED))
+                    13 -> details.tuft(x, y, z, s, calm(Flora.LIME), null, random)
+                    14 -> shrine(props, x, y, z, s)
+                    15 -> {
+                        // The mouth of a mine, in a frame of timber
+                        details.box(x, y - s * 0.6f, z + s * 0.15f, s * 1.1f, s * 1.35f, s * 0.5f, 0f, CityBuilder.TIMBER)
+                        details.box(x, y - s * 0.6f, z + s * 0.42f, s * 0.72f, s * 1.05f, s * 0.04f, 0f, DARK)
+                    }
+                    16 -> monastery(props, x, y, z, s)
+                    17 -> props.house(x, y, z, s, site.between(-0.25f, 0.25f), WHITEWASH.shade(site.between(0.90f, 1.02f)), CityBuilder.TERRACOTTA.shade(site.between(0.85f, 1.1f)))
                 }
             }
         }
 
+        /** A small white temple on a walled terrace */
+        private fun shrine(props: PropBuilder, x: Float, y: Float, z: Float, size: Float) {
+            for (side in intArrayOf(-1, 1)) {
+                props.box(x, y, z + side * size * 0.56f, size * 1.15f, size * 0.12f, size * 0.05f, 0f, WHITEWASH)
+                props.box(x + side * size * 0.56f, y, z, size * 0.05f, size * 0.12f, size * 1.15f, 0f, WHITEWASH)
+            }
+            props.box(x, y, z, size * 0.55f, size * 0.36f, size * 0.45f, 0f, WHITEWASH)
+            props.box(x, y, z + size * 0.23f, size * 0.14f, size * 0.24f, size * 0.01f, 0f, DARK)
+            props.frustum(x, y + size * 0.36f, z, size * 0.80f, size * 0.68f, size * 0.16f, size * 0.10f, size * 0.30f, 0f, Paint(0.66f, 0.30f, 0.19f))
+            props.cone(x, y + size * 0.64f, z, size * 0.03f, 0f, size * 0.22f, 5, CityBuilder.GOLD)
+        }
+
+        /** A court behind high walls, with a church, a tower and cypresses */
+        private fun monastery(props: PropBuilder, x: Float, y: Float, z: Float, size: Float) {
+            val stone = Paint(0.78f, 0.62f, 0.46f)
+            for (side in intArrayOf(-1, 1)) {
+                props.box(x, y - 0.04f, z + side * size * 0.70f, size * 2f, size * 0.55f + 0.04f, size * 0.12f, 0f, stone)
+                props.box(x + side * size * 0.95f, y - 0.04f, z, size * 0.12f, size * 0.55f + 0.04f, size * 1.4f, 0f, stone.shade(0.95f))
+            }
+            props.house(x - size * 0.15f, y, z, size * 0.95f, 0f, stone.shade(1.1f), CityBuilder.TERRACOTTA)
+            props.box(x + size * 0.58f, y, z - size * 0.25f, size * 0.26f, size * 1.25f, size * 0.26f, 0f, stone.shade(1.14f))
+            props.frustum(x + size * 0.58f, y + size * 1.25f, z - size * 0.25f, size * 0.30f, size * 0.30f, 0f, 0f, size * 0.20f, 0f, CityBuilder.TERRACOTTA)
+            for (i in 0..3) props.conifer(x - size * (1.25f + 0.28f * (i % 2)), y - 0.005f, z + size * (0.45f - 0.34f * i), size * 1.0f, Flora.PINE, i.toFloat())
+        }
+
         private const val SHADOW_POSTS = 11
+        private val RED_STONE = Paint(0.60f, 0.42f, 0.32f)
+        private val PALE_STONE = Paint(0.74f, 0.69f, 0.60f)
+        private val WHITEWASH = Paint(0.90f, 0.87f, 0.80f)
+        private val DARK = Paint(0.09f, 0.07f, 0.06f)
         private val ASPEN = Paint(0.40f, 0.50f, 0.20f, 0.8f, isLeafy = true)
         private val GOLDEN_ASPEN = Paint(0.72f, 0.58f, 0.16f, 0.8f, isLeafy = true)
         private val DESERT_OAK = Paint(0.32f, 0.36f, 0.23f, 0.7f, isLeafy = true)

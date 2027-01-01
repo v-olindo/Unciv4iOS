@@ -13,6 +13,7 @@ scripts/map3d-camera.sh /tmp/w/scene.txt /tmp/w/moment.orders
 
 - `places.py`: one function for each. It gives a map of heights, `carve` (what is taken off or added along the surface: beds, columns, caves, ledges), `surface` (colour, what it is made of, gloss or glow), where it ends, and its plants.
 - `sculpt.py`: noise, water that erodes, talus that settles, the solid as a distance volume cut into even triangles however steep it is, light from the sky and the (fixed) sun by ray casting, and simplification that keeps edges of shape and of colour.
+- `medals.py`: the round pictures on the card, cut from what `moment.orders` has photographed.
 - `build.py`: levels of detail and the file. 26,000 triangles from close by, 5,200 at the usual distance, 900 from high above (see `CLOSE_POINTS` and `USUAL_POINTS` in `Landmarks.kt`). 24 bytes a vertex. No textures.
 
 A new one: a function in `places.py`, an entry in `MODELS`, `build.py <name>`. The game takes the file by the wonder's name; without one it falls back to `NaturalWonders.kt`, and for wonders of mods to their sprite.

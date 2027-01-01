@@ -531,6 +531,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
             when (view.naturalWonder) {
                 "Old Faithful" -> Stirring.Kind.Geyser
                 "Krakatoa" -> Stirring.Kind.Volcano
+                "Sri Pada" -> Stirring.Kind.Mist
                 "Fountain of Youth" -> Stirring.Kind.Spring
                 "Great Barrier Reef" -> Stirring.Kind.Reef
                 else -> null

@@ -19,11 +19,11 @@ Fourteen can occur: ten in *Vanilla*, those and four more in *Gods & Kings*. Mou
 | Barringer Crater | **done** | a ring of the ground's own few points, with boulders like dice |
 | El Dorado | | a stepped pyramid of boxes, six boxes as houses |
 | Fountain of Youth | | rocks like split logs, the water is three flat strips |
-| Cerro de Potosi | | a smooth brown cone |
-| Sri Pada | | a smooth cone with the pilgrims' steps as white dice |
-| Krakatoa | | a smooth cone with orange stains |
-| Mount Fuji | | a cone, too steep, snow with a soft edge |
-| Mount Sinai | | the best of the cones: crags, but like crumpled paper |
+| Cerro de Potosi | **done** | a smooth brown cone |
+| Sri Pada | **done** | a smooth cone with the pilgrims' steps as white dice |
+| Krakatoa | **done** | a smooth cone with orange stains |
+| Mount Fuji | **done** | a cone, too steep, snow with a soft edge |
+| Mount Sinai | **done** | the best of the cones: crags, but like crumpled paper |
 | Old Faithful | | a flat lump; the steam is good |
 | Great Barrier Reef | | coloured blots in a small spot of the sea |
 
@@ -70,13 +70,38 @@ Read for form, colour and setting only. No photograph is in this repository, and
 - **In the model:** all of that. The land sinks below the plain in its middle (`Relief.Crater`), as deep as the sea allows; the rim is three times as high as it is, or there would be nothing to see from the side.
 - Sources: [Wikipedia](https://en.wikipedia.org/wiki/Meteor_Crater), [NASA Earth Observatory](https://earthobservatory.nasa.gov/images/2267/meteor-crater-arizona), [JPL](https://www.jpl.nasa.gov/images/pia03490-meteor-crater-az/), [Commons](https://commons.wikimedia.org/wiki/Category:Barringer_Crater).
 
-### Notes for the next ones
+### Mount Fuji
 
-Begun, not modelled yet. "Seen" means in photographs on Commons.
+- **Form:** 3,776 m; a cone with a long hollow sweep, ever steeper towards a blunt top with a crater 500 m wide and its rim of eight peaks; on its southeastern side the hole of the eruption of 1707 (Hoei).
+- **What makes it recognisable:** that line, and snow that reaches down in tongues between ribs of dark red cinders (seen).
+- **In the model:** steeper than it is, as all mountains of this map; the Hoei crater towards the player; fir woods below, cherries at the foot.
+- Sources: [Wikipedia](https://en.wikipedia.org/wiki/Mount_Fuji), [Commons](https://commons.wikimedia.org/wiki/Mount_Fuji).
 
-- **Sri Pada**: a wooded shoulder that carries a steep, rounded cone with bands of bare rock, not a needle; a walled terrace with the shrine on top (seen). [Commons](https://commons.wikimedia.org/wiki/Category:Adam%27s_Peak).
-- **Cerro de Potosi**: a wide, even cone in brown, ochre and rust, scarred by terraces and spoil heaps (seen). [Commons](https://commons.wikimedia.org/wiki/Category:Cerro_Rico).
-- **Mount Sinai**: red-brown granite, a blocky summit over slopes of rubble, with a path (seen). [Commons](https://commons.wikimedia.org/wiki/Category:Mount_Sinai).
+### Krakatoa
+
+- **Form:** after Anak Krakatau as it was before its flank fell into the sea in 2018: 333 to 338 m high, an even cone of dark cinders on an island of lava flows, green on one side.
+- **What makes it recognisable:** black cone, smoke, glow (seen).
+- **In the model:** four tongues of old lava down to the sea, one still glowing and slowly pulsing, sulphur around the mouth, a black shore, palms and jungle in the lee. Smoke comes from `Atmosphere` as before.
+- Sources: [Anak Krakatoa](https://en.wikipedia.org/wiki/Anak_Krakatoa), [Nature Communications 2021](https://eprints.whiterose.ac.uk/174118/1/s41467-021-22610-5.pdf), [Commons](https://commons.wikimedia.org/wiki/Category:Anak_Krakatoa).
+
+### Sri Pada
+
+- **Form:** a steep, rounded cone with walls of bare rock on the shoulder of a wooded mountain (seen); 2,243 m.
+- **In the model:** banded walls with green on the ledges, jungle around the foot with mist in it, the pilgrims' steps winding up, the shrine on its walled terrace.
+- Sources: [Wikipedia](https://en.wikipedia.org/wiki/Adam%27s_Peak), [Commons](https://commons.wikimedia.org/wiki/Category:Adam%27s_Peak).
+
+### Cerro de Potosi
+
+- **Form:** 4,782 m, a wide, even cone, mostly bare; the altered core of a volcano. Its red comes from silica with iron. More than 600 mines at its height around 1600.
+- **What makes it recognisable:** colour and evenness, scars and pale heaps of spoil (seen).
+- **In the model:** rust, ochre and rose in bands, seventeen mouths of mines with fans of spoil below them, traces of roads, a smaller hill at its side.
+- Sources: [Wikipedia](https://en.wikipedia.org/wiki/Cerro_Rico), [NASA Earth Observatory](https://earthobservatory.nasa.gov/images/151059/potosi-and-cerro-rico), [USGS](https://pubs.usgs.gov/publication/70018674), [Commons](https://commons.wikimedia.org/wiki/Category:Cerro_Rico).
+
+### Mount Sinai
+
+- **Form:** a blocky summit of red-brown granite above slopes of rubble, cut by joints into towers and slabs (seen). 2,285 m; alkaline granite. The steeper way up has 3,750 steps and starts behind Saint Catherine's Monastery of the 6th century.
+- **In the model:** two sizes of blocks in rows, rounded by skins that have come off, rubble between them, the monks' steps, the monastery at its foot.
+- Sources: [Wikipedia](https://en.wikipedia.org/wiki/Mount_Sinai), [Commons](https://commons.wikimedia.org/wiki/Category:Mount_Sinai).
 
 ## What they cost
 
@@ -84,9 +109,14 @@ Begun, not modelled yet. "Seen" means in photographs on Commons.
 |---|---|---|---|---|---|
 | Uluru | 25,999 / 5,200 / 899 | 204 | 110 KB / 463 KB | 269 KB | 0 |
 | Grand Mesa | 25,997 / 5,179 / 899 | 689 | 107 KB / 460 KB | 284 KB | 0 |
-| Mount Kailash | 26,000 / 5,193 / 900 | 56 | 107 KB / 459 KB | 286 KB | 0 |
-| Rock of Gibraltar | 25,999 / 5,191 / 891 | 374 | 107 KB / 462 KB | 281 KB | 0 |
+| Mount Kailash | 25,999 / 5,200 / 899 | 55 | 108 KB / 460 KB | 291 KB | 0 |
+| Rock of Gibraltar | 25,999 / 5,196 / 897 | 378 | 108 KB / 462 KB | 281 KB | 0 |
 | Barringer Crater | 26,000 / 5,197 / 898 | 210 | 109 KB / 463 KB | 277 KB | 0 |
+| Mount Fuji | 25,999 / 5,200 / 899 | 393 | 108 KB / 462 KB | 272 KB | 0 |
+| Krakatoa | 25,999 / 5,200 / 899 | 73 | 108 KB / 463 KB | 267 KB | 0 |
+| Sri Pada | 26,000 / 5,198 / 900 | 591 | 108 KB / 461 KB | 283 KB | 0 |
+| Cerro de Potosi | 25,999 / 5,200 / 899 | 101 | 108 KB / 461 KB | 273 KB | 0 |
+| Mount Sinai | 26,000 / 5,196 / 896 | 111 | 106 KB / 459 KB | 279 KB | 0 |
 
 - Measured with both in view, everything drawn, old models against new (Balanced, landscape): usual view 159,113 to 169,340 triangles and 40 to 42 draw calls; at zoom 2.2 216,525 to 226,752 and 36 to 38. All meshes on the GPU: 14,175 to 14,478 KB, plants included; each close level adds what the table says while it is there.
 - **The benchmark's two games have neither of these two**, so its budgets say nothing about them yet. They have Krakatoa, Old Faithful, Mount Kailash, Barringer Crater, Fountain of Youth and Sri Pada, so those count.
@@ -99,12 +129,18 @@ Begun, not modelled yet. "Seen" means in photographs on Commons.
 
 - The camera takes a wonder's size from its model and shows as much as fits into what the card leaves free, in landscape between the notch and the card, upright above the card. The middle of that room no longer counts the notch.
 - Each model names the side it looks best from (`look`), where the camera comes to rest. All are seen from the southwest, as the sun stands in the west and faces that look south have only the light of the sky. If a mountain is in the way there, the camera still goes elsewhere.
+- The medal on the card is a picture of the wonder ([all](screenshots/wonders/medals.jpg)), made by `tools/landmarks3d/medals.py` from the sim: 20 to 28 KB each in the app, 350 KB of texture while the card is open and none after.
 
 ## Strong and weak
 
 - **Uluru.** Strong: outline, coves and furrows; its edge on the sand. Weak: the red of its plain ends with its tile, as the neighbours are ordinary desert or plains, and the honeycomb patches are hardly seen.
 - **Grand Mesa.** Strong: the layers, the wooded top with its lakes. Weak: at the usual distance the lakes are only specks of blue; the shale at its foot is a little soft; one sees a hill-sized table, not a mountain 60 km long.
-- **Mount Kailash.** Strong: stripes and pyramid. Weak: the brown apron ends with its tile like a rug, and its lower mountains are small beside those of the map.
-- **Rock of Gibraltar.** Strong: the outline, the lit wall, the scrub. Weak: the ledges of the wall are a little regular; the sand slopes in the back are hardly ever seen.
+- **Mount Kailash.** Strong: after a second attempt a dark pyramid with clear edges, few fine bands, the cleft and a cap of snow. Weak: the brown apron ends with its tile like a rug.
+- **Rock of Gibraltar.** Strong: the outline, the lit wall, the sharp crest, scrub in thickets, a village at its foot. Weak: the ledges of the wall are a little regular; there is no harbour; the sand slopes in the back are hardly ever seen.
 - **Barringer Crater.** Strong: at every distance. Weak: seen from low down the rim looks more like a bowl set on the land than a hole in it.
+- **Mount Fuji.** Strong: at every distance. Weak: bare up to half its height, where there should be a belt of thinner wood.
+- **Krakatoa.** Strong: the glow, cone and lava ([moving](screenshots/wonders/krakatoa.gif)). Weak: its shore is cut off a little hard where there is no surf.
+- **Sri Pada.** Strong: the cone with its shrine in the mist. Weak: the steps are hard to follow.
+- **Cerro de Potosi.** Strong: colour, spoil, mines. Weak: from the usual view it is a brown mound; there is little else to know it by, as in life.
+- **Mount Sinai.** Strong: granite that looks like granite. Weak: the summit is more of a spike than the real one; the monastery is simple.
 - **Around them:** ordinary hills next to them have a few large, smooth facets of grey rock, and now look coarser than the wonder. That is the graphics session's.

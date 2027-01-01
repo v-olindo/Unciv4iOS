@@ -193,7 +193,7 @@ class MomentContent(
                     count = if (moment.number > 1) moment.number to "cities".tr() else null, sound = UncivSound.MomentCityFounded)
                 MomentKind.NaturalWonderFound -> {
                     val terrain = ruleset.terrains[name]
-                    MomentContent("Natural wonder discovered".tr(), title, emblem("OtherIcons/Terrains"),
+                    MomentContent("Natural wonder discovered".tr(), title, LandmarkMedal.of(name, artSize + 24f) ?: emblem("OtherIcons/Terrains"),
                         listOfNotNull(terrain?.let { Stats().apply { add(it) }.toString() }?.takeIf { it.isNotBlank() }) +
                             terrain?.uniqueObjects.orEmpty().filterNot { it.isHiddenToUsers() }.take(3).map { it.getDisplayText().tr() },
                         button = show, sound = UncivSound.Chimes)

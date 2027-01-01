@@ -16,7 +16,7 @@ import java.io.File
 /** The models of natural wonders that tools/landmarks3d makes */
 @RunWith(GdxTestRunner::class)
 class LandmarksTest {
-    private val names = File("Models3D/Landmarks").listFiles()!!.map { it.nameWithoutExtension }.sorted()
+    private val names = File("Models3D/Landmarks").listFiles()!!.filter { it.extension == "bin" }.map { it.nameWithoutExtension }.sorted()
 
     @Test
     fun `each belongs to a natural wonder and can be read`() {
