@@ -1,0 +1,106 @@
+{
+ "id": "eu-slate",
+ "name": "Slate roofs of Wales and Angers",
+ "cultures": [
+  "NorthEurope",
+  "America"
+ ],
+ "eras": [
+  3,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.19,
+   0.186,
+   0.19
+  ],
+  "srgb": "#797779"
+ },
+ "roughness": 0.6,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "slates",
+  "params": {},
+  "enlarge": 1.5,
+  "smallest": 0.22
+ },
+ "weathering": [
+  {
+   "kind": "moss",
+   "where": "north",
+   "amount": 0.15,
+   "color": {
+    "linear": [
+     0.075,
+     0.082,
+     0.018
+    ],
+    "srgb": "#4D5124"
+   }
+  },
+  {
+   "kind": "soot",
+   "where": "streaks",
+   "amount": 0.15,
+   "color": {
+    "linear": [
+     0.03,
+     0.029,
+     0.028
+    ],
+    "srgb": "#30302F"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05,
+  "palette": [
+   {
+    "linear": [
+     0.19,
+     0.186,
+     0.19
+    ],
+    "srgb": "#797779"
+   },
+   {
+    "linear": [
+     0.15,
+     0.13,
+     0.145
+    ],
+    "srgb": "#6C656A"
+   },
+   {
+    "linear": [
+     0.11,
+     0.125,
+     0.115
+    ],
+    "srgb": "#5D635F"
+   }
+  ]
+ },
+ "uses": [
+  "roof",
+  "cladding"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Slate_industry_in_Wales",
+  "https://en.wikipedia.org/wiki/Mansard_roof",
+  "https://dioramaplan.blogspot.com/2017/07/uk-slate-sizes.html (search summary): Duchess 24 x 12, Countess 20 x 10, Lady 16 x 8 in",
+  "https://museum.wales/collections/online/object/618dd0d2-e7d8-318f-b7c4-950fe9a33bdc (search summary): names from 1738",
+  "https://www.welshslate.com/roofing/architects-and-specifiers/battening-and-holing-gauges/ (search summary): gauge = (length - headlap) / 2",
+  "https://source.thenbs.com/product/welsh-slate-ffestiniog-blue-grey-natural-roofing-slate/5XB9f9Sc9L9TYybrekDLAR/84fkrb3W9JnTSkTRPvJABs (search summary): 5.5, 7 and 9 mm",
+  "https://commons.wikimedia.org/wiki/File:Eglwys_S_Baglan_Llanfaglan_St_Baglan's_Church_-_geograph.org.uk_-_961274.jpg",
+  "https://commons.wikimedia.org/wiki/File:St_Illtyd's_Church,_Oxwich_(5152).jpg",
+  "https://commons.wikimedia.org/wiki/File:Haussman_paris_immeuble.JPG",
+  "https://commons.wikimedia.org/wiki/File:H%C3%B4tel_Gouthi%C3%A8re_01.jpg"
+ ],
+ "notes": "Midway between the median and the brightest fifth of what was measured: the median contains the shade in joints, gaps and grain, which the modelled patch makes itself. Blue-grey, purple, green. Base colour: Three roofs: .168 .165 .165, .141 .133 .107 with lichen, Paris mansard .053 .063 .078. Welsh value set between clean slate and the lichen-covered median."
+}

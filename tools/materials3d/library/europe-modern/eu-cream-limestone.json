@@ -1,0 +1,94 @@
+{
+ "id": "eu-cream-limestone",
+ "name": "Cream limestone of Paris and Bath",
+ "cultures": [
+  "NorthEurope"
+ ],
+ "eras": [
+  3,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.46,
+   0.385,
+   0.29
+  ],
+  "srgb": "#B5A793"
+ },
+ "secondColor": {
+  "linear": [
+   0.44,
+   0.38,
+   0.29
+  ],
+  "srgb": "#B1A693"
+ },
+ "roughness": 0.88,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "ashlar",
+  "params": {
+   "course": 0.45,
+   "length": 0.95,
+   "joint": 0.004,
+   "jointDepth": 0.012,
+   "chamfer": 0.008,
+   "tooling": 0.25
+  },
+  "enlarge": 1.3,
+  "smallest": 0.45
+ },
+ "weathering": [
+  {
+   "kind": "soot",
+   "where": "down",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.03,
+     0.029,
+     0.028
+    ],
+    "srgb": "#30302F"
+   }
+  },
+  {
+   "kind": "soot",
+   "where": "streaks",
+   "amount": 0.2,
+   "color": {
+    "linear": [
+     0.03,
+     0.029,
+     0.028
+    ],
+    "srgb": "#30302F"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05
+ },
+ "uses": [
+  "wall",
+  "trim",
+  "column",
+  "bridge"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Lutetian_limestone",
+  "https://en.wikipedia.org/wiki/Bath_stone",
+  "https://www.culture.gouv.fr/nous-connaitre/Decouvrir-le-ministere/histoire-du-ministere/l-histoire-du-ministere/Les-ministres/andre-malraux-1959-1969 (search summary): cleaning campaign of the main buildings of Paris",
+  "https://archive.spectator.co.uk/article/27th-july-1962/6/paris-goes-clean (search summary)",
+  "https://commons.wikimedia.org/wiki/File:Calles_y_edificios_parisinos_16.jpg",
+  "https://commons.wikimedia.org/wiki/File:Facade_Saint-Nicolas-du-Chardonnet_Paris.jpg",
+  "https://commons.wikimedia.org/wiki/File:2023-09-15_Bath_Royal_Crescent_02.jpg",
+  "https://commons.wikimedia.org/wiki/File:1_to_30_Royal_Crescent_20130408_312.JPG"
+ ],
+ "notes": "Base colour: Paris apartment house in shade .275 .216 .162, scaled by about 1.7; Saint-Nicolas in full sun is overexposed (.913 .687 .474) and agrees in hue only. Bath: .533 .392 .223 in sun, lowered; greyed base course .392 .386 .371."
+}

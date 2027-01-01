@@ -1,0 +1,67 @@
+{
+ "id": "common-glass-clear",
+ "name": "Window glass",
+ "cultures": [
+  "common"
+ ],
+ "eras": [
+  4,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.035,
+   0.037,
+   0.035
+  ],
+  "srgb": "#353635"
+ },
+ "secondColor": {
+  "linear": [
+   0.45,
+   0.45,
+   0.42
+  ],
+  "srgb": "#B3B3AD"
+ },
+ "roughness": 0.08,
+ "metallic": 0,
+ "ior": 1.5,
+ "reference": "Glass",
+ "pattern": {
+  "generator": "glass",
+  "params": {},
+  "enlarge": 1.0
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "streaks",
+   "amount": 0.1,
+   "color": {
+    "linear": [
+     0.1,
+     0.075,
+     0.05
+    ],
+    "srgb": "#594D3F"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05
+ },
+ "uses": [
+  "window",
+  "cladding"
+ ],
+ "sources": [
+  "https://camdocs.camden.gov.uk/CMWebDrawer/Record/5272377/file/document (search summary)",
+  "https://en.wikipedia.org/wiki/The_Crystal_Palace",
+  "https://api.physicallybased.info/materials"
+ ],
+ "notes": "Opaque stand-in for glass: dark, and as bright as what it mirrors. At right angles real panes reflect 0.08, the shader 0.04. Base colour: Base colour stands for the dark room behind (estimate). Reflectance: clear 6 mm pane 0.08, transmittance 0.88 (Pilkington datasheet, search summary). A single opaque surface needs ior 1.79 to give 0.08; if both faces are drawn use 1.52."
+}

@@ -1,0 +1,99 @@
+{
+ "id": "common-cement-render",
+ "name": "Cement render",
+ "cultures": [
+  "common"
+ ],
+ "eras": [
+  4,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.5,
+   0.48,
+   0.44
+  ],
+  "srgb": "#BCB8B1"
+ },
+ "roughness": 0.92,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "plaster",
+  "params": {},
+  "enlarge": 1.0
+ },
+ "weathering": [
+  {
+   "kind": "soot",
+   "where": "streaks",
+   "amount": 0.25,
+   "color": {
+    "linear": [
+     0.03,
+     0.029,
+     0.028
+    ],
+    "srgb": "#30302F"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.1,
+     0.075,
+     0.05
+    ],
+    "srgb": "#594D3F"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05,
+  "palette": [
+   {
+    "linear": [
+     0.5,
+     0.48,
+     0.44
+    ],
+    "srgb": "#BCB8B1"
+   },
+   {
+    "linear": [
+     0.72,
+     0.71,
+     0.68
+    ],
+    "srgb": "#DDDBD7"
+   },
+   {
+    "linear": [
+     0.33,
+     0.315,
+     0.285
+    ],
+    "srgb": "#9B9891"
+   }
+  ]
+ },
+ "uses": [
+  "wall"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Portland_cement",
+  "https://en.wikipedia.org/wiki/Concrete_block",
+  "https://www.osti.gov/biblio/817626 (search summary)",
+  "https://commons.wikimedia.org/wiki/File:Entree_gebouw_A_Radio_Kootwijk.jpg",
+  "https://commons.wikimedia.org/wiki/File:Ancienne_station_service_sur_la_D306_%C3%A0_Saclay_1er_juin_2013_-_3.jpg",
+  "https://commons.wikimedia.org/wiki/File:2015_Madeira_Pana_(170).JPG"
+ ],
+ "notes": "Base colour: Pale smooth concrete/rendered wall of Radio Kootwijk in overcast light .565 .558 .539 as hue; brightness is a range from bare grey cement to white paint (reasoning). Block: one pale wall .651 .624 .584 (bright exposure) and one shaded wall .130 .117 .089; set to about 0.32."
+}

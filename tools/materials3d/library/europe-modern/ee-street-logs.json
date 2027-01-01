@@ -1,0 +1,95 @@
+{
+ "id": "ee-street-logs",
+ "name": "Street of split logs and planks (Novgorod)",
+ "cultures": [
+  "EastEurope"
+ ],
+ "eras": [
+  0,
+  4
+ ],
+ "baseColor": {
+  "linear": [
+   0.192,
+   0.168,
+   0.127
+  ],
+  "srgb": "#797264"
+ },
+ "secondColor": {
+  "linear": [
+   0.126,
+   0.094,
+   0.061
+  ],
+  "srgb": "#635646"
+ },
+ "roughness": 0.9,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "planks",
+  "params": {
+   "width": 0.18,
+   "direction": "vertical"
+  },
+  "enlarge": 1.6,
+  "smallest": 0.18
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "patches",
+   "amount": 0.5,
+   "color": {
+    "linear": [
+     0.1,
+     0.075,
+     0.05
+    ],
+    "srgb": "#594D3F"
+   }
+  },
+  {
+   "kind": "wetness",
+   "where": "patches",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.119,
+     0.097,
+     0.073
+    ],
+    "srgb": "#61584C"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05
+ },
+ "uses": [
+  "street",
+  "bridge",
+  "harbour"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Corduroy_road",
+  "https://core-prod.cambridgecore.org/core/services/aop-cambridge-core/content/view/C12C9F43F537B9E5E15A17D186CF2AC1/S0392192100304564a.pdf/modern-methods-in-archeology-the-novgorod-excavations.pdf",
+  "https://archive.archaeology.org/0011/abstracts/russia.html",
+  "https://gulfnews.com/world/oceania/in-novgorod-history-grows-on-trees-1.1400773",
+  "https://archaeology.nsc.ru/en/publications/jr-aeae-en/09-37-1/annot-09/",
+  "https://en.wikipedia.org/wiki/Biskupin",
+  "https://www.gazeta.ru/science/news/752395.shtml (search summary)",
+  "https://www.livelib.ru/work/1002459348/quotes-ya-poslal-tebe-berestu-valentin-yanin (search summary)",
+  "https://commons.wikimedia.org/wiki/File:%D0%93%D0%B0%D1%82%D1%8C_%D0%BF%D0%BE%D1%81%D0%BB%D0%B5_%D0%BC%D0%BE%D1%81%D1%82%D0%B0_%D1%87%D0%B5%D1%80%D0%B5%D0%B7_%D1%80._%D0%A2%D0%BE%D0%BC%D0%BD%D0%B0._-_panoramio.jpg",
+  "https://commons.wikimedia.org/wiki/File:2020-08-23_13-49-30_%D0%BF%D0%B5%D1%80%D0%B5%D1%85%D0%BE%D0%B4_%D0%9C%D0%B0%D0%BB%D0%B0%D1%8F_%D0%9B%D0%B0%D1%81%D1%8C%D0%B2%D0%B0.jpg",
+  "https://commons.wikimedia.org/wiki/File:%D0%93%D0%B0%D1%82%D1%8C_%D0%BD%D0%B0_%D0%BD%D0%B5%D1%84%D1%82%D0%B5%D0%BF%D1%80%D0%BE%D0%B2%D0%BE%D0%B4%D0%B5_%5E1_-_panoramio.jpg",
+  "https://commons.wikimedia.org/wiki/File:%D0%97%D0%B0%D0%B1%D1%80%D0%BE%D1%88%D0%B5%D0%BD%D0%BD%D1%8B%D0%B9_%D0%B4%D0%BE%D0%BC_-_panoramio_(11).jpg",
+  "https://commons.wikimedia.org/wiki/File:%D0%9A%D1%83%D0%B7%D0%BD%D1%8F_%D0%B7_%D1%81._%D0%97%D0%B0%D0%BB%D1%8E%D1%82%D1%82%D1%8F.jpg",
+  "https://commons.wikimedia.org/wiki/File:2026-07_Biskupin_(21).jpg"
+ ],
+ "notes": "Logs lie across the street; the lane has to be turned by a quarter for that. Base colour: Hue: mean of the measured medians, each scaled to equal luminance. Luminance set to 0.170: estimate for grey weathered softwood with trodden mud; pictures give 0.11-0.24 uncalibrated. The light/dark spread is an estimate guided by the 20% lightest and darkest pixels, which also contain shadow, gaps and noise."
+}

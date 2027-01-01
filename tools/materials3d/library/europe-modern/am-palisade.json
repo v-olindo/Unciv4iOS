@@ -1,0 +1,72 @@
+{
+ "id": "am-palisade",
+ "name": "Upright logs of a palisade",
+ "cultures": [
+  "America",
+  "NorthAmerica"
+ ],
+ "eras": [
+  0,
+  4
+ ],
+ "baseColor": {
+  "linear": [
+   0.13,
+   0.1,
+   0.08
+  ],
+  "srgb": "#655950"
+ },
+ "secondColor": {
+  "linear": [
+   0.01,
+   0.01,
+   0.01
+  ],
+  "srgb": "#191919"
+ },
+ "roughness": 0.93,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "planks",
+  "params": {
+   "width": 0.18,
+   "direction": "vertical"
+  },
+  "enlarge": 1.6,
+  "smallest": 0.18
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.4,
+   "color": {
+    "linear": [
+     0.1,
+     0.075,
+     0.05
+    ],
+    "srgb": "#594D3F"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05
+ },
+ "uses": [
+  "fortification",
+  "wall"
+ ],
+ "sources": [
+  "https://historicjamestowne.org/archaeology/map-of-discoveries/the-barracks/ (search summary)",
+  "https://historicjamestowne.org/archaeology/map-of-discoveries/palisades/ (search summary)",
+  "https://historicjamestowne.org/archaeology/projects/reconstructing-james-fort/ (search summary)",
+  "https://commons.wikimedia.org/wiki/File:Fort_at_Jamestown_settlement,_Virginia.jpg"
+ ],
+ "notes": "Flat boards stand in for the trunks; round ones are geometry. Base colour: One box on a shaded palisade in a reconstruction; raised only slightly for grey weathered wood (reasoned)"
+}

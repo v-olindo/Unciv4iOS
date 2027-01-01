@@ -1,0 +1,108 @@
+{
+ "id": "steppe-felt",
+ "name": "Felt of gers, undyed, roped",
+ "cultures": [
+  "Steppe"
+ ],
+ "eras": [
+  0,
+  5
+ ],
+ "baseColor": {
+  "linear": [
+   0.45,
+   0.375,
+   0.305
+  ],
+  "srgb": "#B3A596"
+ },
+ "secondColor": {
+  "linear": [
+   0.06,
+   0.045,
+   0.032
+  ],
+  "srgb": "#453C32"
+ },
+ "roughness": 0.97,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "felt_cover",
+  "params": {},
+  "enlarge": 1.0
+ },
+ "weathering": [
+  {
+   "kind": "soot",
+   "where": "top",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.03,
+     0.029,
+     0.028
+    ],
+    "srgb": "#30302F"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.1,
+     0.075,
+     0.05
+    ],
+    "srgb": "#594D3F"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05,
+  "palette": [
+   {
+    "linear": [
+     0.45,
+     0.375,
+     0.305
+    ],
+    "srgb": "#B3A596"
+   },
+   {
+    "linear": [
+     0.68,
+     0.65,
+     0.59
+    ],
+    "srgb": "#D7D3CA"
+   },
+   {
+    "linear": [
+     0.3,
+     0.24,
+     0.19
+    ],
+    "srgb": "#958679"
+   }
+  ]
+ },
+ "uses": [
+  "roof",
+  "wall"
+ ],
+ "sources": [
+  "https://depts.washington.edu/silkroad/texts/rubruck.html (search summary)",
+  "https://en.wikipedia.org/wiki/Yurt",
+  "https://en.wikipedia.org/wiki/Architecture_of_Mongolia",
+  "https://mongoliabusiness.mn/?p=3407 (search summary)",
+  "https://commons.wikimedia.org/wiki/File:China,_nach_Kalgan._Nomadenlager,_drei_Maenner_und_ein_Junge_vor_einer_Jurte.jpg",
+  "https://commons.wikimedia.org/wiki/File:Kazakhs_people.jpg"
+ ],
+ "notes": "Rubruck (1253): white felt, often coated with chalk, clay or bone to be whiter; sometimes black. Base colour: Estimate: hue between the 1913 autochrome (pinkish, highlights nearly clipped) and a sunlit Kazakh yurt (warm); brightness put at 0.3-0.5, usual for raw off-white wool. Light = whitened felt, dark = brown or smoked felt."
+}

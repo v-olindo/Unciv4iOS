@@ -1,0 +1,2249 @@
+[
+ {
+  "id": "machine-brick",
+  "name": "Machine-made brick of mills, factories, warehouses, Art Deco blocks (red; buff and sooted variants)",
+  "cultures": [
+   "shared"
+  ],
+  "eras": [
+   4,
+   5,
+   6,
+   7
+  ],
+  "uses": [
+   "wall",
+   "chimney",
+   "bridge",
+   "fortification"
+  ],
+  "baseColor": [
+   0.215,
+   0.085,
+   0.062
+  ],
+  "light": [
+   0.3,
+   0.14,
+   0.1
+  ],
+  "dark": [
+   0.12,
+   0.045,
+   0.033
+  ],
+  "roughness": 0.88,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "brick-bond",
+   "metres": {
+    "unitWidth": 0.215,
+    "unitHeight": 0.065,
+    "unitDepth": 0.1025,
+    "joint": 0.01,
+    "courseHeight": 0.075
+   },
+   "irregularity": "machine regular: straight arrises, courses level; colour varies mildly brick by brick (Royal Mill photograph)",
+   "relief": "estimate: joint 0.002-0.005 recessed"
+  },
+  "joint": {
+   "what": "lime or cement mortar, sooted grey",
+   "baseColor": [
+    0.17,
+    0.15,
+    0.13
+   ],
+   "status": "estimate"
+  },
+  "weathering": "estimate: coal towns eras 4-6: soot blackens whole walls, darkest under sills, cornices and wherever rain does not wash; cleaned to bright red or buff from era 6-7. White efflorescence streaks below parapets.",
+  "basis": "Median hue of two patches of Royal Mill, Manchester (0.231 .087 .068 and .175 .072 .054), agrees with physicallybased Brick .262 .095 .061; set between them. Third patch (4506) is in deep shade with sandstone in it: hue only. Buff: ratio 1:0.79:0.46 from two patches of an underexposed photo of London stock brick, lifted to luminance about 0.19 (estimate). Sooted: estimate, no measurement.",
+  "measured": [
+   {
+    "file": "File:Ancoats- Royal Mill 4507.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:Ancoats-_Royal_Mill_4507.JPG",
+    "licence": "CC BY-SA 3.0 / CC BY-SA 2.5 / CC BY-SA 2.0 / CC BY-SA 1.0 / GFDL",
+    "author": "Clem Rutter, Rochester, Kent.",
+    "part": [
+     0.05,
+     0.6,
+     0.28,
+     0.72
+    ],
+    "linear": [
+     0.231,
+     0.087,
+     0.068
+    ],
+    "light": "overcast"
+   },
+   {
+    "file": "File:Ancoats- Royal Mill 4506.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:Ancoats-_Royal_Mill_4506.JPG",
+    "licence": "CC BY-SA 3.0 / CC BY-SA 2.5 / CC BY-SA 2.0 / CC BY-SA 1.0 / GFDL",
+    "author": "Clem Rutter, Rochester, Kent.",
+    "part": [
+     0.52,
+     0.62,
+     0.57,
+     0.66
+    ],
+    "linear": [
+     0.06,
+     0.034,
+     0.028
+    ],
+    "light": "overcast"
+   },
+   {
+    "file": "File:Ancoats- Royal Mill 4507.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:Ancoats-_Royal_Mill_4507.JPG",
+    "licence": "CC BY-SA 3.0 / CC BY-SA 2.5 / CC BY-SA 2.0 / CC BY-SA 1.0 / GFDL",
+    "author": "Clem Rutter, Rochester, Kent.",
+    "part": [
+     0.7,
+     0.74,
+     0.95,
+     0.9
+    ],
+    "linear": [
+     0.175,
+     0.072,
+     0.054
+    ],
+    "light": "overcast"
+   },
+   {
+    "file": "File:London stock brick (bridge).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:London_stock_brick_(bridge).jpg",
+    "licence": "CC BY-SA 3.0",
+    "author": "Alex.muller",
+    "part": [
+     0.75,
+     0.68,
+     0.9,
+     0.84
+    ],
+    "linear": [
+     0.078,
+     0.063,
+     0.036
+    ],
+    "light": "overcast"
+   },
+   {
+    "file": "File:London stock brick (bridge).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:London_stock_brick_(bridge).jpg",
+    "licence": "CC BY-SA 3.0",
+    "author": "Alex.muller",
+    "part": [
+     0.35,
+     0.42,
+     0.6,
+     0.5
+    ],
+    "linear": [
+     0.068,
+     0.051,
+     0.028
+    ],
+    "light": "overcast"
+   }
+  ],
+  "sources": [
+   "https://api.physicallybased.info/materials",
+   "https://www.designingbuildings.co.uk/wiki/Brick_sizes (search summary)",
+   "https://en.wikipedia.org/wiki/Brick"
+  ],
+  "confidence": "high",
+  "notes": "US modular brick 0.194x0.057x0.092 m (same source). Names with a Wikipedia mention: London stock (yellow), Chicago common (buff yellow, salmon to deep red), Cream City (light yellow, Milwaukee). At phone scale the course pattern is below a pixel: keep only tone variation and trim bands.",
+  "buildUp": {
+   "units": "0.215 x 0.065 x 0.1025 (source, UK metric, since c.1965-70; earlier sizes varied; use the same for era 4 as estimate); tolerance estimate 0.002-0.003; sharp arrises, flat face",
+   "laying": "estimate: English or common bond with headers in load-bearing walls of eras 4-5; stretcher bond, half-brick shift, in cavity and veneer walls of eras 6-7. Repeat of stretcher bond 0.225 x 0.075 (source, search summary)",
+   "fixing": "mortar",
+   "joints": "0.010 wide (source); flush to 0.005 recessed (estimate)",
+   "profile": "not applicable",
+   "wear": "estimate: soft buff bricks spall at the base and at parapets; joints recess 0.005-0.01; cracks step through joints (seen in London photo)",
+   "realGeometry": "sandstone or terracotta bands and sills (seen at Royal Mill), piers between windows, segmental window heads, parapet, corner tower, chimney"
+  },
+  "variants": [
+   {
+    "id": "buff",
+    "baseColor": [
+     0.24,
+     0.19,
+     0.11
+    ],
+    "light": [
+     0.34,
+     0.28,
+     0.18
+    ],
+    "dark": [
+     0.13,
+     0.1,
+     0.06
+    ],
+    "status": "hue measured, brightness estimate"
+   },
+   {
+    "id": "sooted",
+    "baseColor": [
+     0.05,
+     0.042,
+     0.036
+    ],
+    "light": [
+     0.1,
+     0.075,
+     0.06
+    ],
+    "dark": [
+     0.02,
+     0.018,
+     0.016
+    ],
+    "roughness": 0.95,
+    "eras": [
+     4,
+     5,
+     6
+    ],
+    "status": "estimate"
+   }
+  ]
+ },
+ {
+  "id": "blue-engineering-brick",
+  "name": "Staffordshire blue / engineering brick",
+  "cultures": [
+   "shared"
+  ],
+  "eras": [
+   4,
+   5,
+   6
+  ],
+  "uses": [
+   "wall",
+   "plinth",
+   "bridge",
+   "harbour",
+   "paving"
+  ],
+  "baseColor": [
+   0.085,
+   0.083,
+   0.085
+  ],
+  "light": [
+   0.17,
+   0.165,
+   0.16
+  ],
+  "dark": [
+   0.045,
+   0.045,
+   0.048
+  ],
+  "roughness": 0.55,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "english-bond",
+   "metres": {
+    "unitWidth": 0.215,
+    "unitHeight": 0.065,
+    "unitDepth": 0.1025,
+    "joint": 0.01
+   },
+   "irregularity": "very regular; some units purple-brown",
+   "relief": "estimate: 0.002-0.004"
+  },
+  "joint": {
+   "what": "cement mortar, grey",
+   "baseColor": [
+    0.22,
+    0.21,
+    0.19
+   ],
+   "status": "estimate"
+  },
+  "weathering": "Hard and dense, water absorption under 4.5% for class A (https://en.wikipedia.org/wiki/Staffordshire_blue_brick). estimate: stays sharp; white lime streaks at joints, green algae at wet feet.",
+  "basis": "Single Doulton brick in even light .060 .061 .065; wall in Birmingham .250 .235 .220 in haze, hence too light; blue steps .33 .36 .33 is sheen on a worn floor. Base set near the brick, hue neutral: 'blue' is a blue-black to purple grey, not a saturated blue.",
+  "measured": [
+   {
+    "file": "File:H Doulton Rowley Regis brick.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:H_Doulton_Rowley_Regis_brick.jpg",
+    "licence": "CC BY-SA 3.0",
+    "author": "Andy Mabbett",
+    "part": [
+     0.12,
+     0.55,
+     0.38,
+     0.85
+    ],
+    "linear": [
+     0.06,
+     0.061,
+     0.065
+    ],
+    "light": "even"
+   },
+   {
+    "file": "File:Blue brick steps.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blue_brick_steps.jpg",
+    "licence": "CC BY-SA 3.0 / GFDL",
+    "author": "Original uploader was Oosoom at en.wikipedia",
+    "part": [
+     0.45,
+     0.28,
+     0.62,
+     0.34
+    ],
+    "linear": [
+     0.328,
+     0.356,
+     0.332
+    ],
+    "light": "even"
+   },
+   {
+    "file": "File:Blue brick side wall, Oozells Street, Birmingham.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blue_brick_side_wall,_Oozells_Street,_Birmingham.jpg",
+    "licence": "CC BY 3.0",
+    "author": "Rcsprinter123",
+    "part": [
+     0.39,
+     0.55,
+     0.455,
+     0.7
+    ],
+    "linear": [
+     0.25,
+     0.235,
+     0.22
+    ],
+    "light": "overcast, hazy"
+   }
+  ],
+  "sources": [
+   "https://en.wikipedia.org/wiki/Staffordshire_blue_brick",
+   "https://en.wikipedia.org/wiki/Engineering_brick",
+   "https://www.designingbuildings.co.uk/wiki/Brick_sizes (search summary)"
+  ],
+  "confidence": "medium",
+  "notes": "Made from red Etruria marl fired hot in a low-oxygen kiln; key date 1851 (Hamblet works). Britain foremost; elsewhere use sparingly for viaducts, canals, plinths, copings.",
+  "buildUp": {
+   "units": "0.215 x 0.065 x 0.1025 as machine-brick (source for the format, not for this brick); sharp arrises, smooth slightly glossy skin",
+   "laying": "estimate: English bond, rings of headers in arches",
+   "fixing": "cement mortar",
+   "joints": "0.010 (format source); flush (estimate)",
+   "profile": "not applicable",
+   "wear": "estimate: chipped arrises show red-brown inside",
+   "realGeometry": "bullnosed copings, arch rings, buttress piers of viaducts, tunnel portals"
+  }
+ },
+ {
+  "id": "glazed-terracotta",
+  "name": "Glazed architectural terracotta, faience and white glazed brick",
+  "cultures": [
+   "shared"
+  ],
+  "eras": [
+   4,
+   5
+  ],
+  "uses": [
+   "wall",
+   "trim",
+   "market",
+   "station"
+  ],
+  "baseColor": [
+   0.66,
+   0.62,
+   0.5
+  ],
+  "light": [
+   0.78,
+   0.75,
+   0.66
+  ],
+  "dark": [
+   0.5,
+   0.46,
+   0.34
+  ],
+  "roughness": 0.25,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "ashlar-blocks",
+   "metres": {
+    "unitWidth": 0.6,
+    "unitHeight": 0.3,
+    "joint": 0.006,
+    "status": "estimate"
+   },
+   "irregularity": "blocks nearly identical; slight tone steps between blocks (seen)",
+   "relief": "flat field; ornament in high relief at crest and cornice (seen)"
+  },
+  "joint": {
+   "what": "fine mortar, grey cream",
+   "baseColor": [
+    0.4,
+    0.37,
+    0.3
+   ],
+   "status": "estimate"
+  },
+  "weathering": "estimate: rain washes it clean, grime only in joints and under ledges; crazing, rust stains and lost chips from corroding anchors after 50+ years.",
+  "basis": "Two patches of one building in warm sun (.745 .701 .515, .694 .644 .451); brightness lowered a little and yellow reduced for the sunlight. One building only.",
+  "measured": [
+   {
+    "file": "File:Three Sisters Fixed.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Three_Sisters_Fixed.jpg",
+    "licence": "CC BY-SA 3.0 / GFDL",
+    "author": "Burnhamandroot",
+    "part": [
+     0.35,
+     0.28,
+     0.7,
+     0.34
+    ],
+    "linear": [
+     0.745,
+     0.701,
+     0.515
+    ],
+    "light": "sun"
+   },
+   {
+    "file": "File:Three Sisters Fixed.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Three_Sisters_Fixed.jpg",
+    "licence": "CC BY-SA 3.0 / GFDL",
+    "author": "Burnhamandroot",
+    "part": [
+     0.2,
+     0.53,
+     0.45,
+     0.6
+    ],
+    "linear": [
+     0.694,
+     0.644,
+     0.451
+    ],
+    "light": "sun"
+   }
+  ],
+  "sources": [
+   "https://en.wikipedia.org/wiki/Glazed_architectural_terra-cotta"
+  ],
+  "confidence": "medium",
+  "notes": "'Terracotta revival' 1880s to 1930s. Woolworth Building and Wrigley Building. White glazed brick also lines light wells (estimate). Anachronism before about 1880 and as new work after the 1930s.",
+  "buildUp": {
+   "units": "estimate: 0.60 x 0.30 x 0.10; hollow blocks open at the back with internal webs (source: Wikipedia), slightly pillowed edge",
+   "laying": "estimate: stack or half shift, as ashlar",
+   "fixing": "mortar, metal anchors (estimate)",
+   "joints": "estimate: 0.006, flush",
+   "profile": "not applicable",
+   "wear": "estimate: glaze chips at edges, blocks crack at anchors",
+   "realGeometry": "stepped or scrolled crest on the parapet, cornice, window surrounds (seen)"
+  },
+  "variants": [
+   {
+    "id": "oxblood",
+    "baseColor": [
+     0.16,
+     0.025,
+     0.02
+    ],
+    "roughness": 0.2,
+    "status": "estimate; oxblood (sang de boeuf) tiles of London Underground stations, https://en.wikipedia.org/wiki/Glazed_architectural_terra-cotta"
+   },
+   {
+    "id": "green",
+    "baseColor": [
+     0.05,
+     0.16,
+     0.12
+    ],
+    "roughness": 0.2,
+    "status": "estimate after Maastricht photo, seen not measured"
+   }
+  ]
+ },
+ {
+  "id": "cement-render",
+  "name": "Portland cement render / stucco, and the bare concrete block behind it",
+  "cultures": [
+   "shared"
+  ],
+  "eras": [
+   4,
+   5,
+   6,
+   7
+  ],
+  "uses": [
+   "wall"
+  ],
+  "baseColor": [
+   0.5,
+   0.48,
+   0.44
+  ],
+  "light": [
+   0.7,
+   0.68,
+   0.64
+  ],
+  "dark": [
+   0.28,
+   0.265,
+   0.235
+  ],
+  "roughness": 0.92,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "smooth-render",
+   "metres": {
+    "dayJointSpacing": 3.0,
+    "grain": 0.002,
+    "status": "estimate"
+   },
+   "irregularity": "faint trowel clouds, hairline cracks from window corners",
+   "relief": "estimate: 0.001-0.003"
+  },
+  "joint": null,
+  "weathering": "estimate: grey run-off streaks below sills and parapets, damp dark foot 0.3-0.6 m, patches of newer paint; algae on shaded side.",
+  "basis": "Pale smooth concrete/rendered wall of Radio Kootwijk in overcast light .565 .558 .539 as hue; brightness is a range from bare grey cement to white paint (reasoning). Block: one pale wall .651 .624 .584 (bright exposure) and one shaded wall .130 .117 .089; set to about 0.32.",
+  "measured": [
+   {
+    "file": "File:Entree gebouw A Radio Kootwijk.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Entree_gebouw_A_Radio_Kootwijk.jpg",
+    "licence": "public domain",
+    "author": "Apdency",
+    "part": [
+     0.05,
+     0.05,
+     0.15,
+     0.4
+    ],
+    "linear": [
+     0.565,
+     0.558,
+     0.539
+    ],
+    "light": "overcast"
+   },
+   {
+    "file": "File:Ancienne station service sur la D306 à Saclay 1er juin 2013 - 3.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Ancienne_station_service_sur_la_D306_%C3%A0_Saclay_1er_juin_2013_-_3.jpg",
+    "licence": "CC BY-SA 3.0 / GFDL",
+    "author": "Lionel Allorge",
+    "part": [
+     0.18,
+     0.3,
+     0.62,
+     0.85
+    ],
+    "linear": [
+     0.651,
+     0.624,
+     0.584
+    ],
+    "light": "even"
+   },
+   {
+    "file": "File:2015 Madeira Pana (170).JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:2015_Madeira_Pana_(170).JPG",
+    "licence": "CC BY-SA 4.0",
+    "author": "Mattes",
+    "part": [
+     0.2,
+     0.25,
+     0.38,
+     0.5
+    ],
+    "linear": [
+     0.13,
+     0.117,
+     0.089
+    ],
+    "light": "shade"
+   }
+  ],
+  "sources": [
+   "https://en.wikipedia.org/wiki/Portland_cement",
+   "https://en.wikipedia.org/wiki/Concrete_block",
+   "https://www.osti.gov/biblio/817626 (search summary)"
+  ],
+  "confidence": "medium",
+  "notes": "Portland cement patented 1824, so cement render belongs from era 4; lime render is another material. White walls of Modernism = this, painted (estimate). Kootwijk is filed on Commons as an undressed concrete building: used here as proxy.",
+  "buildUp": {
+   "units": "render coat estimate: 0.015-0.025 thick; block 0.390 x 0.190 x 0.190 (Canada, Australia, NZ) or 0.440 x 0.215 x 0.100 (UK, Ireland), US nominal 16 x 8 in less 3/8 in (source: Wikipedia Concrete block)",
+   "laying": "block: half shift, stretcher bond (seen)",
+   "fixing": "mortar; render keyed to the wall",
+   "joints": "block 0.0095-0.010 (US 3/8 in, source), flush; render none",
+   "profile": "not applicable",
+   "wear": "estimate: render falls off in plates at foot and parapet and shows block or brick",
+   "realGeometry": "parapet coping, sills, flat canopy; block garden walls"
+  },
+  "variants": [
+   {
+    "id": "bare-block",
+    "eras": [
+     5,
+     6,
+     7
+    ],
+    "baseColor": [
+     0.33,
+     0.315,
+     0.285
+    ],
+    "light": [
+     0.46,
+     0.44,
+     0.41
+    ],
+    "dark": [
+     0.17,
+     0.155,
+     0.13
+    ],
+    "roughness": 0.95,
+    "pattern": {
+     "kind": "running-bond",
+     "metres": {
+      "unitWidth": 0.39,
+      "unitHeight": 0.19,
+      "joint": 0.0095
+     }
+    },
+    "joint": {
+     "what": "cement mortar",
+     "baseColor": [
+      0.37,
+      0.35,
+      0.32
+     ]
+    }
+   },
+   {
+    "id": "white-painted",
+    "eras": [
+     5,
+     6,
+     7
+    ],
+    "baseColor": [
+     0.72,
+     0.71,
+     0.68
+    ],
+    "status": "estimate"
+   }
+  ]
+ },
+ {
+  "id": "board-marked-concrete",
+  "name": "In-situ concrete: board-marked Brutalism, and mass concrete of dams, quays and bunkers",
+  "cultures": [
+   "shared"
+  ],
+  "eras": [
+   5,
+   6,
+   7
+  ],
+  "uses": [
+   "wall",
+   "fortification",
+   "harbour",
+   "bridge",
+   "dam"
+  ],
+  "baseColor": [
+   0.28,
+   0.27,
+   0.24
+  ],
+  "light": [
+   0.45,
+   0.43,
+   0.38
+  ],
+  "dark": [
+   0.12,
+   0.115,
+   0.095
+  ],
+  "roughness": 0.9,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "board-marks",
+   "metres": {
+    "boardWidth": 0.1,
+    "boardLength": 2.4,
+    "liftHeight": 1.5,
+    "tieHoleSpacing": 0.9,
+    "status": "estimate"
+   },
+   "irregularity": "each board a slightly different tone; stronger dark line at every pour lift",
+   "relief": "estimate: boards 0.002-0.005, lift groove 0.01-0.02"
+  },
+  "joint": {
+   "what": "lift line, darker",
+   "baseColor": [
+    0.15,
+    0.14,
+    0.12
+   ],
+   "status": "estimate"
+  },
+  "weathering": "Seen: brown-black streaks under ledges and slab edges, soffits nearly black (Woolwich, Barbican); dams paler with a dark wet band at the foot (Choshi). Concrete loses albedo with weathering and soiling, and rain lowers it by 0.23 on average until dry (https://www.osti.gov/biblio/817626, search summary). Era 6 new: use light; era 7: use base to dark.",
+  "basis": "Five photographs: .250 .242 .287 (overcast, bluish), .246 .275 .270, .462 .423 .347, .125 .114 .070 (shade), dam .571 .610 .533 (bright exposure). Hue neutral to slightly warm. Brightness: concrete around 0.3 (MIT CSHub pavement value, search summary); physicallybased Concrete .51 is clean and new.",
+  "measured": [
+   {
+    "file": "File:Choshi Dam.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Choshi_Dam.jpg",
+    "licence": "CC BY 3.0",
+    "author": "ccfarmer",
+    "part": [
+     0.62,
+     0.35,
+     0.85,
+     0.55
+    ],
+    "linear": [
+     0.571,
+     0.61,
+     0.533
+    ],
+    "light": "bright overcast"
+   },
+   {
+    "file": "File:Jatiyo Sangsad Bhaban Close view.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Jatiyo_Sangsad_Bhaban_Close_view.jpg",
+    "licence": "CC BY 2.0",
+    "author": "Flickr user Justintravels",
+    "part": [
+     0.62,
+     0.3,
+     0.68,
+     0.6
+    ],
+    "linear": [
+     0.246,
+     0.275,
+     0.27
+    ],
+    "light": "sun, thin cloud"
+   },
+   {
+    "file": "File:2017-Woolwich Polytechnic 02.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:2017-Woolwich_Polytechnic_02.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Kleon3",
+    "part": [
+     0.45,
+     0.61,
+     0.7,
+     0.65
+    ],
+    "linear": [
+     0.125,
+     0.114,
+     0.07
+    ],
+    "light": "open shade"
+   },
+   {
+    "file": "File:(20241103) FU Berlin 04.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:(20241103)_FU_Berlin_04.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Roy Zuo",
+    "part": [
+     0.53,
+     0.3,
+     0.62,
+     0.7
+    ],
+    "linear": [
+     0.25,
+     0.242,
+     0.287
+    ],
+    "light": "overcast"
+   },
+   {
+    "file": "File:Beech Street EC2 (8134588384).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Beech_Street_EC2_(8134588384).jpg",
+    "licence": "public domain",
+    "author": "Maggie Jones from London, England",
+    "part": [
+     0.4,
+     0.45,
+     0.47,
+     0.52
+    ],
+    "linear": [
+     0.462,
+     0.423,
+     0.347
+    ],
+    "light": "overcast"
+   }
+  ],
+  "sources": [
+   "https://api.physicallybased.info/materials",
+   "https://cshub.mit.edu/wp-content/uploads/2023/01/Albedo-1113_0-1.pdf (search summary)",
+   "https://www.osti.gov/biblio/817626 (search summary)"
+  ],
+  "confidence": "medium",
+  "notes": "Beech Street and FU Berlin faces are smooth-shuttered, not board-marked: used for colour only. Dhaka assembly: horizontal pale strips divide the concrete (seen). Bunkers from about era 5; no source read for their form.",
+  "buildUp": {
+   "units": "estimate: board 0.075-0.15 wide, 2-4 long; lifts 1.2-1.5 in buildings, 1.5-2 in dams",
+   "laying": "estimate: boards vertical in lifts, or horizontal courses",
+   "fixing": "cast in place",
+   "joints": "estimate: lift lines 0.01-0.02 wide and deep",
+   "profile": "not applicable",
+   "wear": "estimate: rust-stained spalls at edges where steel is near the surface; streaks from every horizontal ledge",
+   "realGeometry": "slab edges, projecting stair and lift towers, bridges between blocks, deep window reveals, battered dam face with piers and walkway (seen)"
+  },
+  "variants": [
+   {
+    "id": "mass-concrete",
+    "uses": [
+     "dam",
+     "harbour",
+     "fortification",
+     "runway"
+    ],
+    "baseColor": [
+     0.34,
+     0.335,
+     0.295
+    ],
+    "light": [
+     0.5,
+     0.49,
+     0.44
+    ],
+    "dark": [
+     0.16,
+     0.155,
+     0.13
+    ],
+    "pattern": {
+     "kind": "lift-lines",
+     "metres": {
+      "liftHeight": 1.5,
+      "blockWidth": 15,
+      "status": "estimate"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "id": "precast-panel",
+  "name": "Precast large-panel wall (khrushchyovka, Plattenbau)",
+  "cultures": [
+   "shared"
+  ],
+  "eras": [
+   6,
+   7
+  ],
+  "uses": [
+   "wall"
+  ],
+  "baseColor": [
+   0.27,
+   0.255,
+   0.22
+  ],
+  "light": [
+   0.42,
+   0.4,
+   0.35
+  ],
+  "dark": [
+   0.15,
+   0.14,
+   0.12
+  ],
+  "roughness": 0.92,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "panel-grid",
+   "metres": {
+    "unitWidth": 3.2,
+    "unitHeight": 2.8,
+    "joint": 0.02,
+    "paintedJointBand": 0.12
+   },
+   "irregularity": "grid exact; one tone per panel, single panels repainted; one window per panel (seen)",
+   "relief": "estimate: joint 0.01-0.02; exposed aggregate 0.005"
+  },
+  "joint": {
+   "what": "mortar/mastic joint, overpainted in a pale or dark band",
+   "baseColor": [
+    0.42,
+    0.41,
+    0.38
+   ],
+   "status": "band seen in Akatyevo and Posad photos, colour estimate"
+  },
+  "weathering": "estimate: joints streak first, patched with broad smears of sealant; dirt below windows; balconies glazed in many different ways (seen). Era 7: many get insulation and coloured render.",
+  "basis": "Patches of three 1-464 houses: .250 .262 .283 (winter haze), .205 .181 .117 (warm aggregate), .283 .246 .216 (pinkish, partly foliage). Mean hue warm grey, brightness as weathered concrete.",
+  "measured": [
+   {
+    "file": "File:- panoramio (2847).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:-_panoramio_(2847).jpg",
+    "licence": "CC BY 3.0",
+    "author": "vadim4",
+    "part": [
+     0.665,
+     0.52,
+     0.7,
+     0.55
+    ],
+    "linear": [
+     0.25,
+     0.262,
+     0.283
+    ],
+    "light": "haze"
+   },
+   {
+    "file": "File:Akatyevo, Moskovskaya oblast', Russia, 140478 - panoramio (13).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Akatyevo,_Moskovskaya_oblast',_Russia,_140478_-_panoramio_(13).jpg",
+    "licence": "CC BY 3.0",
+    "author": "dom24a",
+    "part": [
+     0.29,
+     0.5,
+     0.325,
+     0.55
+    ],
+    "linear": [
+     0.205,
+     0.181,
+     0.117
+    ],
+    "light": "open shade"
+   },
+   {
+    "file": "File:Berezniki, Perm Krai, Russia - panoramio (4).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Berezniki,_Perm_Krai,_Russia_-_panoramio_(4).jpg",
+    "licence": "CC BY 3.0",
+    "author": "prince13",
+    "part": [
+     0.11,
+     0.32,
+     0.14,
+     0.4
+    ],
+    "linear": [
+     0.283,
+     0.246,
+     0.216
+    ],
+    "light": "overcast"
+   }
+  ],
+  "sources": [
+   "https://en.wikipedia.org/wiki/WBS_70",
+   "https://en.wikipedia.org/wiki/Khrushchevka",
+   "https://wheki-dev.globalquakemodel.org/reports/report_55 (search summary)",
+   "https://gameasphalt.ru/en/1-335-planirovka-planirovka-kvartiry-hrushchevka-tipovye-serii-hrushchevok-osnovnye/ (search summary)"
+  ],
+  "confidence": "medium",
+  "notes": "Height 2.80 m and grid 6.0 x 6.0 m: WBS 70 (Wikipedia). Cross-wall span 2.7 or 3.6 m: series 1-464c; column step 2.6 and 3.2 m: series 1-335 (search summaries). Panel width itself is INFERRED from these, no source gives it. Ceiling of a khrushchyovka at least 2.5 m. Precast panel houses pioneered in Liverpool 1905 (Wikipedia Precast concrete) but common only in era 6.",
+  "buildUp": {
+   "units": "one room wide, one storey high: 2.6-3.6 x 2.7-2.8 (inferred), WBS 70 up to 6.0 wide (inferred from grid) x 2.80 (source); thickness estimate: 0.25-0.35 (early Magnitogorsk panel house: 0.300, source Wikipedia Khrushchevka); WBS 70 three layers with core insulation (source)",
+   "laying": "stack bond, all joints line up (seen)",
+   "fixing": "welded and grouted (search summary for 1-335)",
+   "joints": "estimate: 0.02 wide, 0.01-0.02 recessed or smeared flush",
+   "profile": "not applicable",
+   "wear": "estimate: corners chip, joint sealant fails, aggregate falls",
+   "realGeometry": "balcony stacks, roof parapet or thin eaves, lift and vent boxes on the roof, entrance canopies (seen)"
+  },
+  "variants": [
+   {
+    "id": "brick-tone-wbs70",
+    "baseColor": [
+     0.26,
+     0.12,
+     0.07
+    ],
+    "status": "estimate after WBS 70 photo: orange-brown fields in pale frames, seen not measured"
+   },
+   {
+    "id": "ceramic-tile-faced",
+    "baseColor": [
+     0.55,
+     0.53,
+     0.48
+    ],
+    "roughness": 0.5,
+    "status": "estimate; tile facing of series 1-515 named in Wikipedia Khrushchevka"
+   }
+  ]
+ },
+ {
+  "id": "window-glass-early",
+  "name": "Early sheet and plate glass: factory windows, glasshouses, shopfronts, ordinary windows",
+  "cultures": [
+   "shared"
+  ],
+  "eras": [
+   4,
+   5,
+   6,
+   7
+  ],
+  "uses": [
+   "window",
+   "roof",
+   "station",
+   "farm"
+  ],
+  "baseColor": [
+   0.03,
+   0.036,
+   0.034
+  ],
+  "light": [
+   0.09,
+   0.1,
+   0.095
+  ],
+  "dark": [
+   0.01,
+   0.012,
+   0.012
+  ],
+  "roughness": 0.08,
+  "metallic": 0,
+  "ior": 1.79,
+  "pattern": {
+   "kind": "small-pane-grid",
+   "metres": {
+    "paneWidth": 0.254,
+    "paneHeight": 1.245,
+    "bar": 0.03,
+    "factoryPaneWidth": 0.35,
+    "factoryPaneHeight": 0.45
+   },
+   "irregularity": "estimate: each pane tilted by 0.2-0.5 degrees and slightly wavy, so reflections break up",
+   "relief": "estimate: bar 0.02-0.03 proud"
+  },
+  "joint": {
+   "what": "painted timber or iron glazing bar",
+   "baseColor": [
+    0.45,
+    0.45,
+    0.42
+   ],
+   "status": "estimate"
+  },
+  "weathering": "estimate: factories: soot film raises roughness to 0.3-0.5, single panes replaced, whitewashed or broken; glasshouses: algae at the laps.",
+  "basis": "Base colour stands for the dark room behind (estimate). Reflectance: clear 6 mm pane 0.08, transmittance 0.88 (Pilkington datasheet, search summary). A single opaque surface needs ior 1.79 to give 0.08; if both faces are drawn use 1.52.",
+  "measured": [],
+  "sources": [
+   "https://camdocs.camden.gov.uk/CMWebDrawer/Record/5272377/file/document (search summary)",
+   "https://en.wikipedia.org/wiki/The_Crystal_Palace",
+   "https://api.physicallybased.info/materials"
+  ],
+  "confidence": "medium",
+  "notes": "Crystal Palace 1851: panes 10 x 49 in (0.254 x 1.245 m), then the largest sheet glass available from the maker; ridge-and-furrow roof. Large undivided panes before that are an anachronism. The exact Pilkington document among the search results was not identified with certainty.",
+  "buildUp": {
+   "units": "0.254 x 1.245 (source, Crystal Palace); ordinary factory pane estimate 0.3-0.4 x 0.4-0.5; thickness estimate 0.002-0.003",
+   "laying": "grid; roof panes overlap 0.01-0.02 (estimate)",
+   "fixing": "putty and sprigs (estimate)",
+   "joints": "glazing bars 0.02-0.03 (estimate)",
+   "profile": "ridge and furrow: bay 8 ft (2.44 m) wide, length to height 2.5:1 for the glazed slope triangle (source, Crystal Palace)",
+   "wear": "estimate: corner cracks, missing panes",
+   "realGeometry": "glasshouse ridges and bars, north-light saw-tooth roofs, deep window reveals"
+  }
+ },
+ {
+  "id": "curtain-wall-tinted",
+  "name": "Curtain wall of c.1950-80: tinted glass with opaque spandrels (bronze; green variant)",
+  "cultures": [
+   "shared"
+  ],
+  "eras": [
+   6,
+   7
+  ],
+  "uses": [
+   "wall",
+   "palace"
+  ],
+  "baseColor": [
+   0.03,
+   0.024,
+   0.017
+  ],
+  "light": [
+   0.16,
+   0.12,
+   0.065
+  ],
+  "dark": [
+   0.01,
+   0.009,
+   0.008
+  ],
+  "roughness": 0.05,
+  "metallic": 0,
+  "ior": 1.61,
+  "pattern": {
+   "kind": "mullion-grid",
+   "metres": {
+    "moduleWidth": 1.42,
+    "floorHeight": 3.65,
+    "spandrelHeight": 1.1,
+    "mullionWidth": 0.12
+   },
+   "irregularity": "exact grid; blinds, ceilings and lit lamps differ behind each pane, and reflections jump from pane to pane (seen)",
+   "relief": "Seagram mullion 0.15 deep; Lever House only 0.025 proud (both sourced)"
+  },
+  "joint": {
+   "what": "mullion and spandrel: dark bronze",
+   "baseColor": [
+    0.06,
+    0.05,
+    0.042
+   ],
+   "roughness": 0.45,
+   "status": "estimate; photograph shows blue sky reflection .168 .191 .270 on it, so no colour taken"
+  },
+  "weathering": "estimate: stays clean; bronze dulls to black-brown; sealant streaks. Failed panes replaced in a slightly different tint.",
+  "basis": "Base stands for dark interior seen through bronze glass (estimate). Body-tinted 6 mm glass: reflectance 0.05-0.06, transmittance 0.44-0.50 (Pilkington, search summary; colours of the rows not certain) gives ior 1.61 for one opaque surface. Whole facade averages .227 .227 .212 (Seagram) because of blinds and lit ceilings; Lever House .031 .065 .070.",
+  "measured": [
+   {
+    "file": "File:Edifício seagram (16162995259).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Edif%C3%ADcio_seagram_(16162995259).jpg",
+    "licence": "CC BY-SA 2.0",
+    "author": "Gabriel Fernandes from São Paulo, Brasil",
+    "part": [
+     0.05,
+     0.12,
+     0.95,
+     0.7
+    ],
+    "linear": [
+     0.227,
+     0.227,
+     0.212
+    ],
+    "light": "overcast"
+   },
+   {
+    "file": "File:Lever House Curtain wall.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Lever_House_Curtain_wall.jpg",
+    "licence": "CC BY-SA 2.0",
+    "author": "Seth Tisue from Boston, MA, USA. https://www.flickr.com/photos/tisue/",
+    "part": [
+     0.3,
+     0.45,
+     0.6,
+     0.7
+    ],
+    "linear": [
+     0.031,
+     0.065,
+     0.07
+    ],
+    "light": "sun"
+   },
+   {
+    "file": "File:Lever House Curtain wall.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Lever_House_Curtain_wall.jpg",
+    "licence": "CC BY-SA 2.0",
+    "author": "Seth Tisue from Boston, MA, USA. https://www.flickr.com/photos/tisue/",
+    "part": [
+     0.545,
+     0.465,
+     0.575,
+     0.49
+    ],
+    "linear": [
+     0.392,
+     0.509,
+     0.44
+    ],
+    "light": "sun"
+   }
+  ],
+  "sources": [
+   "https://en.wikipedia.org/wiki/Seagram_Building",
+   "https://en.wikipedia.org/wiki/Lever_House",
+   "https://www.copper.org/applications/architecture/arch_dhb/arch-details/wall_cladding/curtainwall.php (search summary)",
+   "https://camdocs.camden.gov.uk/CMWebDrawer/Record/5272377/file/document (search summary)"
+  ],
+  "confidence": "medium",
+  "notes": "Module: Wikipedia says bays of 30 ft (another author 28 ft) with five windows each = 1.7-1.8 m, but the measured photograph shows six lights between columns: 28 ft / 6 = 1.42 m, used here (derived). Floor height derived from the same photograph (floor = 2.56 modules). Lever House: floor 12 ft 4 in = 3.76 m, window panes 7 ft 2 in = 2.18 m, green panes with blue-green spandrels. Era 5 curtain walls are rare.",
+  "buildUp": {
+   "units": "bronze I-section mullion 4.5 x 6 in = 0.114 x 0.152, lengths of 26 ft = 7.9 m (sources); pane about 1.3 x 2.5 (derived from photo)",
+   "laying": "stack grid, no shift",
+   "fixing": "anchored to floor slabs; muntz metal spandrel plate 1/8 in = 0.003 (copper.org, search summary)",
+   "joints": "estimate: 0.01 gasket or sealant",
+   "profile": "I-section, 0.114 flange x 0.152 deep",
+   "wear": "estimate: single replaced panes, dull metal at street level",
+   "realGeometry": "flat roof with plant room, recessed glazed ground floor behind columns (seen), slab edge"
+  },
+  "variants": [
+   {
+    "id": "green-lever",
+    "baseColor": [
+     0.018,
+     0.042,
+     0.044
+    ],
+    "mullionColor": [
+     0.6,
+     0.58,
+     0.54
+    ],
+    "spandrelColor": [
+     0.3,
+     0.4,
+     0.35
+    ],
+    "status": "window hue measured; spandrel .392 .509 .440 measured in sun and lowered; mullion seen as pale metal, estimate"
+   }
+  ]
+ },
+ {
+  "id": "curtain-wall-coated",
+  "name": "Reflective coated and modern low-iron curtain wall",
+  "cultures": [
+   "shared"
+  ],
+  "eras": [
+   6,
+   7
+  ],
+  "uses": [
+   "wall",
+   "palace",
+   "station"
+  ],
+  "baseColor": [
+   0.035,
+   0.045,
+   0.05
+  ],
+  "light": [
+   0.06,
+   0.08,
+   0.09
+  ],
+  "dark": [
+   0.015,
+   0.02,
+   0.024
+  ],
+  "roughness": 0.03,
+  "metallic": 0,
+  "ior": 3.0,
+  "pattern": {
+   "kind": "glass-panel-grid",
+   "metres": {
+    "moduleWidth": 1.5,
+    "floorHeight": 3.8,
+    "joint": 0.02,
+    "status": "estimate"
+   },
+   "irregularity": "estimate: panes bow slightly (insulating units), so the mirrored skyline wobbles at each joint",
+   "relief": "estimate: 0-0.02 (structural glazing), fins possible"
+  },
+  "joint": {
+   "what": "black gasket/silicone joint",
+   "baseColor": [
+    0.02,
+    0.02,
+    0.02
+   ],
+   "status": "estimate"
+  },
+  "weathering": "estimate: self-clean look; no patina within the game's period.",
+  "basis": "Reflectance decides the look, not base colour. Exterior visible reflectance: stainless coated VS1-08 0.42; VRE-4423 insulating unit 0.25; laminated low-e VLE1-70 0.13 (Viracon pages, search summaries). Base .25 as ior 3.0 for one opaque surface; 0.42 needs ior 4.7, 0.13 needs 2.13. Tint of base: estimate.",
+  "measured": [],
+  "sources": [
+   "https://www.viracon.com/product/1-4--6mm-monolithic-vs1-08/41/ (search summary)",
+   "https://viracon.com/wp-content/uploads/2025/10/VRE-4423-Sell-Sheet_April_2025.pdf (search summary)",
+   "https://www.viracon.com/product/9-16--14mm-laminated-vle1-70/5181/ (search summary)",
+   "https://en.wikipedia.org/wiki/Curtain_wall_(architecture)",
+   "https://en.wikipedia.org/wiki/Low-iron_glass"
+  ],
+  "confidence": "medium",
+  "notes": "If ior above about 2.3 is awkward in the shader, set F0 directly: mirror 0.42, standard 0.25, neutral modern 0.13. Low-iron glass has about a tenth of the iron, so no green tint; for it use base .05 .05 .05 and F0 0.08-0.13. Green edge tint belongs to ordinary glass. When mirror glass first spread was not sourced (estimate: c.1965-85).",
+  "buildUp": {
+   "units": "insulating unit 1 in = 0.025 thick, spandrel 1/4 in = 0.006 (source: Wikipedia Curtain wall); pane estimate 1.5 x 3.8 or split at floor level",
+   "laying": "stack grid; unitized, panel by panel (source)",
+   "fixing": "anchored to slabs, gaskets between units (source)",
+   "joints": "estimate: 0.015-0.02",
+   "profile": "not applicable",
+   "wear": "estimate: none visible at this scale",
+   "realGeometry": "crown or screen above the roof, chamfered corners, podium, sunshades"
+  },
+  "variants": [
+   {
+    "id": "mirror-gold-or-silver",
+    "eras": [
+     6
+    ],
+    "f0": 0.42,
+    "ior": 4.7,
+    "baseColor": [
+     0.02,
+     0.02,
+     0.02
+    ],
+    "status": "f0 sourced (search summary), base estimate"
+   },
+   {
+    "id": "low-iron-neutral",
+    "eras": [
+     7
+    ],
+    "f0": 0.13,
+    "ior": 2.13,
+    "baseColor": [
+     0.05,
+     0.052,
+     0.052
+    ],
+    "status": "f0 sourced for a low-e laminate, base estimate"
+   }
+  ]
+ },
+ {
+  "id": "limestone-cladding",
+  "name": "Stone-clad skyscraper: Indiana limestone over a granite base",
+  "cultures": [
+   "shared"
+  ],
+  "eras": [
+   5,
+   6,
+   7
+  ],
+  "uses": [
+   "wall",
+   "palace",
+   "bank"
+  ],
+  "baseColor": [
+   0.42,
+   0.395,
+   0.335
+  ],
+  "light": [
+   0.55,
+   0.52,
+   0.45
+  ],
+  "dark": [
+   0.2,
+   0.19,
+   0.155
+  ],
+  "roughness": 0.88,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "ashlar-cladding",
+   "metres": {
+    "unitWidth": 1.2,
+    "unitHeight": 0.6,
+    "joint": 0.0095,
+    "pierWidth": 1.5,
+    "status": "joint from source, rest estimate"
+   },
+   "irregularity": "uniform buff or grey, little variation; reads as vertical piers between dark window strips (seen)",
+   "relief": "estimate: joints 0.003; piers 0.2-0.4 in front of spandrels"
+  },
+  "joint": {
+   "what": "pale mortar or sealant",
+   "baseColor": [
+    0.36,
+    0.34,
+    0.3
+   ],
+   "status": "estimate"
+  },
+  "weathering": "estimate: city soot darkens it to brown-grey within decades, darkest below setbacks and on sheltered faces; rain-washed edges stay pale.",
+  "basis": "Empire State Building piers: .117 .122 .091 and .109 .117 .089, building backlit by the sky, windows partly included, so only the hue (near neutral, slightly yellow) is used; the greenish cast was removed. Brightness by reasoning: most building stone 0.2-0.5, this is a pale one. Weakest base colour for brightness.",
+  "measured": [
+   {
+    "file": "File:Art Deco landmark is New York's historic Empire State Building.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Art_Deco_landmark_is_New_York's_historic_Empire_State_Building.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Oleg Yunakov",
+    "part": [
+     0.43,
+     0.6,
+     0.52,
+     0.66
+    ],
+    "linear": [
+     0.109,
+     0.117,
+     0.089
+    ],
+    "light": "thin cloud"
+   },
+   {
+    "file": "File:Art Deco landmark is New York's historic Empire State Building.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Art_Deco_landmark_is_New_York's_historic_Empire_State_Building.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Oleg Yunakov",
+    "part": [
+     0.472,
+     0.605,
+     0.498,
+     0.645
+    ],
+    "linear": [
+     0.117,
+     0.122,
+     0.091
+    ],
+    "light": "thin cloud"
+   }
+  ],
+  "sources": [
+   "https://en.wikipedia.org/wiki/Empire_State_Building",
+   "https://en.wikipedia.org/wiki/Indiana_limestone",
+   "https://iliai.com/?p=2291 (search summary)",
+   "https://masoncontractors.org/technical-talks/joints-in-stone-panel-veneer-systems (search summary)"
+  ],
+  "confidence": "low",
+  "notes": "Empire State Building: limestone panels, black granite around the street-level shopfronts, aluminium spandrels between floors, nickel-chrome steel mullions, ten million bricks behind. Trade colours: gray and buff. Modern stone veneer: same look, 0.03 thick panels (granite).",
+  "buildUp": {
+   "units": "thickness 2 in = 0.05 only with special grips, so normally thicker (ILI, search summary), estimate 0.10; face estimate 0.9-1.5 x 0.6-0.9",
+   "laying": "estimate: ashlar with half shift or stacked on piers",
+   "fixing": "metal anchors to the frame, brick backing",
+   "joints": "3/8 in = 0.0095 typical for stone panels (search summary), flush",
+   "profile": "not applicable",
+   "wear": "estimate: open joints, corner chips, rust stains at anchors",
+   "realGeometry": "setbacks, vertical piers, stepped crown, two- to five-storey granite or limestone base with tall entrance"
+  },
+  "variants": [
+   {
+    "id": "granite-base-black",
+    "baseColor": [
+     0.025,
+     0.025,
+     0.027
+    ],
+    "roughness": 0.18,
+    "status": "estimate; black granite cladding sourced for the Empire State Building"
+   },
+   {
+    "id": "granite-base-grey",
+    "baseColor": [
+     0.27,
+     0.26,
+     0.25
+    ],
+    "roughness": 0.6,
+    "status": "estimate"
+   }
+  ]
+ },
+ {
+  "id": "asphalt-shingle",
+  "name": "Asphalt shingles",
+  "cultures": [
+   "shared"
+  ],
+  "eras": [
+   5,
+   6,
+   7
+  ],
+  "uses": [
+   "roof"
+  ],
+  "baseColor": [
+   0.125,
+   0.122,
+   0.125
+  ],
+  "light": [
+   0.24,
+   0.23,
+   0.235
+  ],
+  "dark": [
+   0.05,
+   0.048,
+   0.052
+  ],
+  "roughness": 0.95,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "three-tab-courses",
+   "metres": {
+    "unitWidth": 0.305,
+    "unitHeight": 0.127,
+    "cutout": 0.01,
+    "strip": 0.914
+   },
+   "irregularity": "granules give fine speckle; tab-to-tab tone differs in 'architectural' shingles (seen)",
+   "relief": "estimate: 0.003-0.005 per course"
+  },
+  "joint": {
+   "what": "open cut-out, dark",
+   "baseColor": [
+    0.025,
+    0.025,
+    0.025
+   ],
+   "status": "seen dark, value estimate"
+  },
+  "weathering": "Faster wear along the eaves, granule loss baring black asphalt, curled and cracked tabs (photographs); algae streaks (copper added against algae, Wikipedia). Three-tab lasts 15-18 years, dimensional 24-30.",
+  "basis": "Grey: .195 .188 .209 and .209 .223 .246; brown: .195 .112 .089 in warm light. Brightness lowered because most dark roofing reflects only 5-20% (FEMP guide, search summary).",
+  "measured": [
+   {
+    "file": "File:Damaged shingles.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Damaged_shingles.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Sandul1234",
+    "part": [
+     0.62,
+     0.6,
+     0.95,
+     0.9
+    ],
+    "linear": [
+     0.195,
+     0.188,
+     0.209
+    ],
+    "light": "even"
+   },
+   {
+    "file": "File:Bitumenschindeln sj 01.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Bitumenschindeln_sj_01.jpg",
+    "licence": "CC BY-SA 3.0",
+    "author": "S. John, Elsterwerda",
+    "part": [
+     0.45,
+     0.4,
+     0.95,
+     0.7
+    ],
+    "linear": [
+     0.209,
+     0.223,
+     0.246
+    ],
+    "light": "even"
+   },
+   {
+    "file": "File:UIUC Arboretum 20070923 img 1927.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:UIUC_Arboretum_20070923_img_1927.jpg",
+    "licence": "CC BY 3.0 / GFDL",
+    "author": "Dori",
+    "part": [
+     0.25,
+     0.35,
+     0.75,
+     0.6
+    ],
+    "linear": [
+     0.195,
+     0.112,
+     0.089
+    ],
+    "light": "warm"
+   }
+  ],
+  "sources": [
+   "https://en.wikipedia.org/wiki/Asphalt_shingle",
+   "https://www.iko.com/blog/iko-shingle-dimensions/ (search summary)",
+   "https://webarchive.library.unt.edu/web/20120916152733/http://www.eere.energy.gov/femp/pdfs/coolroofguide.pdf (search summary)"
+  ],
+  "confidence": "high",
+  "notes": "First used 1903 (1901 in some accounts of the same article), general in parts of the US by 1911. America first; elsewhere rare before era 6. The European form can be hexagonal (Elsterwerda photo).",
+  "buildUp": {
+   "units": "strip 0.914 x 0.305 (36 x 12 in), exposure 0.127 (5 in) (sources); metric 1.00 x 0.337; tab 0.305 wide by division; thickness estimate 0.003-0.005",
+   "laying": "half-tab shift each course, overlap 0.178 (0.305-0.127)",
+   "fixing": "nails, self-sealing strip",
+   "joints": "cut-out estimate 0.006-0.010, open",
+   "profile": "flat",
+   "wear": "eaves and ridge first; whole tabs blow off",
+   "realGeometry": "folded ridge caps (source), eaves with gutter, metal flashing at chimneys"
+  },
+  "variants": [
+   {
+    "id": "brown",
+    "baseColor": [
+     0.13,
+     0.08,
+     0.062
+    ],
+    "status": "hue measured"
+   },
+   {
+    "id": "green",
+    "baseColor": [
+     0.06,
+     0.1,
+     0.075
+    ],
+    "status": "estimate, seen in a photograph, not measured"
+   }
+  ]
+ },
+ {
+  "id": "flat-roof",
+  "name": "Flat roof: mineral felt; gravel; white membrane; bare bitumen",
+  "cultures": [
+   "shared"
+  ],
+  "eras": [
+   4,
+   5,
+   6,
+   7
+  ],
+  "uses": [
+   "roof"
+  ],
+  "baseColor": [
+   0.19,
+   0.18,
+   0.165
+  ],
+  "light": [
+   0.3,
+   0.285,
+   0.26
+  ],
+  "dark": [
+   0.1,
+   0.095,
+   0.088
+  ],
+  "roughness": 0.95,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "roll-sheets",
+   "metres": {
+    "unitWidth": 1.0,
+    "unitHeight": 5.0,
+    "joint": 0.015,
+    "status": "estimate"
+   },
+   "irregularity": "sheet seams as uneven black tar lines, half-shifted sheets (seen)",
+   "relief": "estimate: 0.003-0.005 at seams"
+  },
+  "joint": {
+   "what": "bitumen squeezed out of the seam",
+   "baseColor": [
+    0.02,
+    0.02,
+    0.02
+   ],
+   "status": "seen black, value estimate"
+  },
+  "weathering": "Gravel shifts by wind, rain and feet and bares black tar (Wikipedia Flat roof). White membranes: 30-50% of reflectance lost in 3 years (ORNL paper, search summary). estimate: ponding leaves pale dried rings.",
+  "basis": "Felt: .392 .332 .283 and .352 .376 .397, both in sun, so halved in brightness; neutral hue. White: .651 .753 .823 under blue-grey sky, tint removed; light roofing reflects 55-90% (FEMP, search summary).",
+  "measured": [
+   {
+    "file": "File:Berlin Hausspatzen auf Dachpappe mit Schornstein.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Berlin_Hausspatzen_auf_Dachpappe_mit_Schornstein.jpg",
+    "licence": "CC BY 3.0",
+    "author": "Dirk Ingo Franke",
+    "part": [
+     0.6,
+     0.2,
+     0.95,
+     0.35
+    ],
+    "linear": [
+     0.392,
+     0.332,
+     0.283
+    ],
+    "light": "sun"
+   },
+   {
+    "file": "File:Berlin Hausspatzen auf Dachpappe.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Berlin_Hausspatzen_auf_Dachpappe.jpg",
+    "licence": "CC BY 3.0",
+    "author": "Dirk Ingo Franke",
+    "part": [
+     0.05,
+     0.1,
+     0.35,
+     0.3
+    ],
+    "linear": [
+     0.352,
+     0.376,
+     0.397
+    ],
+    "light": "sun"
+   },
+   {
+    "file": "File:1-2 Jiang’s Mansion.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:1-2_Jiang%E2%80%99s_Mansion.jpg",
+    "licence": "CC BY-SA 3.0",
+    "author": "Laohangzhou",
+    "part": [
+     0.15,
+     0.27,
+     0.7,
+     0.33
+    ],
+    "linear": [
+     0.651,
+     0.753,
+     0.823
+    ],
+    "light": "overcast"
+   }
+  ],
+  "sources": [
+   "https://en.wikipedia.org/wiki/Flat_roof",
+   "https://info.ornl.gov/sites/publications/files/Pub24436.pdf (search summary)",
+   "https://webarchive.library.unt.edu/web/20120916152733/http://www.eere.energy.gov/femp/pdfs/coolroofguide.pdf (search summary)"
+  ],
+  "confidence": "medium",
+  "notes": "From above, this is the most visible material of modern cities. Felt, bitumen flood coat and gravel is the traditional western build; EPDM, PVC, TPO sheets belong to eras 6-7. The white roof measured may be a painted or membrane roof, type not stated.",
+  "buildUp": {
+   "units": "estimate: roll 1.0 x 5-10 x 0.004; gravel 0.01-0.03 stones, 0.05 deep",
+   "laying": "sheets lapped estimate 0.08-0.10, half shift",
+   "fixing": "hot bitumen, three to four coats (source)",
+   "joints": "closed, tar line estimate 0.01-0.03 wide",
+   "profile": "flat, pitch under 10 degrees (source)",
+   "wear": "blisters, open seams, bald gravel",
+   "realGeometry": "parapet 0.3-1.0 high (estimate) with metal or stone coping, plant room, lift house, vents, water tank, air-conditioning units"
+  },
+  "variants": [
+   {
+    "id": "gravel",
+    "eras": [
+     4,
+     5,
+     6,
+     7
+    ],
+    "baseColor": [
+     0.26,
+     0.245,
+     0.22
+    ],
+    "status": "estimate"
+   },
+   {
+    "id": "white-membrane",
+    "eras": [
+     6,
+     7
+    ],
+    "baseColor": [
+     0.7,
+     0.7,
+     0.68
+    ],
+    "dark": [
+     0.42,
+     0.41,
+     0.38
+    ],
+    "roughness": 0.6
+   },
+   {
+    "id": "black-bitumen-or-epdm",
+    "baseColor": [
+     0.045,
+     0.045,
+     0.046
+    ],
+    "roughness": 0.7,
+    "status": "estimate"
+   }
+  ]
+ },
+ {
+  "id": "concrete-tile",
+  "name": "Concrete interlocking roof tiles",
+  "cultures": [
+   "shared"
+  ],
+  "eras": [
+   5,
+   6,
+   7
+  ],
+  "uses": [
+   "roof"
+  ],
+  "baseColor": [
+   0.16,
+   0.14,
+   0.13
+  ],
+  "light": [
+   0.28,
+   0.25,
+   0.225
+  ],
+  "dark": [
+   0.07,
+   0.06,
+   0.055
+  ],
+  "roughness": 0.9,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "double-roman-courses",
+   "metres": {
+    "unitWidth": 0.3,
+    "unitHeight": 0.345,
+    "tileLength": 0.42,
+    "roll": 0.04,
+    "status": "estimate"
+   },
+   "irregularity": "regular; coarse sand texture where the skin is worn (seen)",
+   "relief": "estimate: roll 0.03-0.045 high, course step 0.012"
+  },
+  "joint": {
+   "what": "open lap shadow",
+   "baseColor": [
+    0.03,
+    0.03,
+    0.03
+   ],
+   "status": "estimate"
+  },
+  "weathering": "Seen: thin coloured skin wears off to grey sandy concrete, yellow-green moss and lichen on upper faces. estimate: colour fades to grey in 20-40 years.",
+  "basis": "Grey-black tiles .165 .138 .141 and .314 .250 .223; red tiles .332 .102 .063, all overcast.",
+  "measured": [
+   {
+    "file": "File:Broken black roof tiles 1.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Broken_black_roof_tiles_1.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "W.carter",
+    "part": [
+     0.0,
+     0.6,
+     0.2,
+     0.9
+    ],
+    "linear": [
+     0.165,
+     0.138,
+     0.141
+    ],
+    "light": "overcast"
+   },
+   {
+    "file": "File:Broken red roof tiles 1.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Broken_red_roof_tiles_1.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "W.carter",
+    "part": [
+     0.15,
+     0.45,
+     0.6,
+     0.9
+    ],
+    "linear": [
+     0.332,
+     0.102,
+     0.063
+    ],
+    "light": "overcast"
+   },
+   {
+    "file": "File:Broken black roof tiles 2.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Broken_black_roof_tiles_2.jpg",
+    "licence": "CC0",
+    "author": "W.carter",
+    "part": [
+     0.55,
+     0.25,
+     0.7,
+     0.45
+    ],
+    "linear": [
+     0.314,
+     0.25,
+     0.223
+    ],
+    "light": "overcast"
+   }
+  ],
+  "sources": [
+   "https://en.wikipedia.org/wiki/Roof_tiles"
+  ],
+  "confidence": "medium",
+  "notes": "Distinguish from fired clay tiles: duller, thicker edge, single flat colour. Concrete tiles existed from the 1840s in Bavaria (Wikipedia Roof tiles) and spread internationally in the early 20th century (same article), so rare in era 5, common from era 6 (estimate).",
+  "buildUp": {
+   "units": "estimate: 0.42 x 0.33 x 0.012 (edge 0.02)",
+   "laying": "stacked columns, side interlock, head lap estimate 0.075",
+   "fixing": "nib over batten, some nailed (broken tiles show nibs)",
+   "joints": "open laps",
+   "profile": "estimate: waves as (x,z) m: (0,0) (.05,.04) (.10,.005) (.15,.005) (.20,.04) (.25,.005) (.30,0); S-shape seen",
+   "wear": "corner cracks, slipped tiles, moss at laps",
+   "realGeometry": "half-round ridge and hip tiles, verge, gutter"
+  },
+  "variants": [
+   {
+    "id": "red",
+    "baseColor": [
+     0.27,
+     0.092,
+     0.06
+    ],
+    "light": [
+     0.4,
+     0.17,
+     0.11
+    ],
+    "dark": [
+     0.12,
+     0.04,
+     0.028
+    ]
+   }
+  ]
+ },
+ {
+  "id": "painted-panel",
+  "name": "Smooth painted or factory-coloured panels: aluminium composite, fibre cement, container and tank paint",
+  "cultures": [
+   "shared"
+  ],
+  "eras": [
+   6,
+   7
+  ],
+  "uses": [
+   "wall",
+   "harbour",
+   "storage"
+  ],
+  "baseColor": [
+   0.62,
+   0.62,
+   0.6
+  ],
+  "light": [
+   0.78,
+   0.78,
+   0.76
+  ],
+  "dark": [
+   0.35,
+   0.35,
+   0.34
+  ],
+  "roughness": 0.4,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "panel-cassettes",
+   "metres": {
+    "unitWidth": 1.2,
+    "unitHeight": 2.4,
+    "joint": 0.012,
+    "status": "width and height within sheet range of fibre cement"
+   },
+   "irregularity": "flat, one colour; single panels slightly off in tone",
+   "relief": "estimate: open joint 0.01-0.03 deep; container corrugation 0.036 deep, pitch 0.28"
+  },
+  "joint": {
+   "what": "open shadow joint",
+   "baseColor": [
+    0.02,
+    0.02,
+    0.02
+   ],
+   "status": "estimate"
+  },
+  "weathering": "estimate: grime streaks from joints; container and tank paint chalks, scratches and rusts at edges and weld seams.",
+  "basis": "No measurement; colours are estimates for common paints. Dielectric paint over metal: metallic 0.",
+  "measured": [],
+  "sources": [
+   "https://en.wikipedia.org/wiki/Fiber_cement_siding"
+  ],
+  "confidence": "low",
+  "notes": "Sheet metals themselves belong to the metals cell; take only the paint from here.",
+  "buildUp": {
+   "units": "fibre cement sheet 2.4-3.0 x 0.9-1.2 x 0.0045-0.018; plank 0.13-0.30 wide (source: Wikipedia); aluminium composite estimate 0.004 thick",
+   "laying": "panels stacked or half shift; planks lapped like weatherboard",
+   "fixing": "screws, rivets or hidden rails (estimate)",
+   "joints": "estimate: 0.008-0.015 open",
+   "profile": "not applicable",
+   "wear": "estimate: corner breaks (fibre cement), dents and rust (containers, tanks)",
+   "realGeometry": "container stacks, cylindrical tanks with dome or floating roof, stairs"
+  },
+  "variants": [
+   {
+    "id": "container-oxide-red",
+    "baseColor": [
+     0.22,
+     0.05,
+     0.03
+    ],
+    "status": "estimate"
+   },
+   {
+    "id": "container-blue",
+    "baseColor": [
+     0.03,
+     0.08,
+     0.2
+    ],
+    "status": "estimate"
+   },
+   {
+    "id": "container-green",
+    "baseColor": [
+     0.03,
+     0.12,
+     0.07
+    ],
+    "status": "estimate"
+   },
+   {
+    "id": "tank-white",
+    "baseColor": [
+     0.75,
+     0.75,
+     0.73
+    ],
+    "status": "estimate"
+   },
+   {
+    "id": "dark-grey-cladding",
+    "baseColor": [
+     0.06,
+     0.062,
+     0.065
+    ],
+    "status": "estimate"
+   }
+  ]
+ },
+ {
+  "id": "solar-panel",
+  "name": "Photovoltaic panels",
+  "cultures": [
+   "shared"
+  ],
+  "eras": [
+   7
+  ],
+  "uses": [
+   "roof",
+   "farm"
+  ],
+  "baseColor": [
+   0.012,
+   0.016,
+   0.03
+  ],
+  "light": [
+   0.02,
+   0.03,
+   0.06
+  ],
+  "dark": [
+   0.006,
+   0.007,
+   0.01
+  ],
+  "roughness": 0.12,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "module-grid",
+   "metres": {
+    "unitWidth": 1.0,
+    "unitHeight": 1.7,
+    "cell": 0.16,
+    "frame": 0.035,
+    "status": "estimate"
+   },
+   "irregularity": "exact; neighbouring panels may reflect differently",
+   "relief": "estimate: 0.10 above the roof"
+  },
+  "joint": {
+   "what": "aluminium frame and white grid lines",
+   "baseColor": [
+    0.6,
+    0.6,
+    0.6
+   ],
+   "status": "seen pale, estimate"
+  },
+  "weathering": "estimate: dust film lightens the lower edge.",
+  "basis": "Array under blue sky .027 .041 .089 includes sky reflection and pale grid lines; lowered by half and made less blue. Older polycrystalline panels bluer, recent ones nearly black.",
+  "measured": [
+   {
+    "file": "File:2025-03-17 PV-Generator 2018 2021.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:2025-03-17_PV-Generator_2018_2021.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Michael32710",
+    "part": [
+     0.3,
+     0.55,
+     0.6,
+     0.75
+    ],
+    "linear": [
+     0.027,
+     0.041,
+     0.089
+    ],
+    "light": "sun, blue sky"
+   }
+  ],
+  "sources": [
+   "https://en.wikipedia.org/wiki/Solar_panel",
+   "https://en.wikipedia.org/wiki/Low-iron_glass"
+  ],
+  "confidence": "medium",
+  "notes": "Front glass is low-iron (Wikipedia). Growth in mass use falls in era 7; silicon cells from 1954.",
+  "buildUp": {
+   "units": "estimate: 1.0 x 1.7 x 0.035",
+   "laying": "edge to edge in rows",
+   "fixing": "rails and hooks over tiles (estimate)",
+   "joints": "estimate: 0.02",
+   "profile": "flat",
+   "wear": "estimate: dust, no visible wear",
+   "realGeometry": "tilted rows on flat roofs 0.3-1.0 high, flush fields on pitched roofs, ground arrays"
+  }
+ },
+ {
+  "id": "green-roof",
+  "name": "Extensive planted roof (sedum, grass)",
+  "cultures": [
+   "shared"
+  ],
+  "eras": [
+   6,
+   7
+  ],
+  "uses": [
+   "roof"
+  ],
+  "baseColor": [
+   0.115,
+   0.125,
+   0.032
+  ],
+  "light": [
+   0.22,
+   0.22,
+   0.07
+  ],
+  "dark": [
+   0.05,
+   0.06,
+   0.015
+  ],
+  "roughness": 1.0,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "vegetation-mat",
+   "metres": {
+    "patch": 0.5,
+    "gravelEdge": 0.3,
+    "status": "estimate"
+   },
+   "irregularity": "patches of green, yellow-olive and red-brown (seen)",
+   "relief": "estimate: 0.03-0.15"
+  },
+  "joint": {
+   "what": "gravel or paving edge strip",
+   "baseColor": [
+    0.27,
+    0.25,
+    0.22
+   ],
+   "status": "strip seen (Chicago), colour estimate"
+  },
+  "weathering": "estimate: green in spring, straw yellow to red in dry summers; bare patches.",
+  "basis": "Carport roof .279 .270 .050 (overcast), Chicago City Hall .156 .220 .015 (through haze/window); hue between them, blue raised; brightness of vegetation about 0.05-0.15 in visible light (reasoning).",
+  "measured": [
+   {
+    "file": "File:20080708 Chicago City Hall Green Roof.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:20080708_Chicago_City_Hall_Green_Roof.JPG",
+    "licence": "CC BY-SA 3.0 / GFDL",
+    "author": "TonyTheTiger",
+    "part": [
+     0.72,
+     0.42,
+     0.84,
+     0.56
+    ],
+    "linear": [
+     0.156,
+     0.22,
+     0.015
+    ],
+    "light": "haze"
+   },
+   {
+    "file": "File:Begrünter Carport im Hang in Tauberbischofsheim 3.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Begr%C3%BCnter_Carport_im_Hang_in_Tauberbischofsheim_3.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Triplec85",
+    "part": [
+     0.2,
+     0.385,
+     0.7,
+     0.41
+    ],
+    "linear": [
+     0.279,
+     0.27,
+     0.05
+    ],
+    "light": "overcast"
+   }
+  ],
+  "sources": [
+   "https://en.wikipedia.org/wiki/Green_roof"
+  ],
+  "confidence": "medium",
+  "notes": "Nordic sod roofs are older and belong to the other cells.",
+  "buildUp": {
+   "units": "substrate 0.02-0.127 deep for extensive roofs (source)",
+   "laying": "mat over drainage layer and membrane",
+   "fixing": "loose",
+   "joints": "none",
+   "profile": "flat or up to slight pitch",
+   "wear": "estimate: bare and mossy spots",
+   "realGeometry": "parapet or metal edge, gravel strip, roof garden beds and paths"
+  }
+ }
+]

@@ -1,0 +1,65 @@
+{
+ "id": "eu-tarred-pine",
+ "name": "Tarred pine of stave churches",
+ "cultures": [
+  "NorthEurope"
+ ],
+ "eras": [
+  2,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.042,
+   0.034,
+   0.029
+  ],
+  "srgb": "#3A3430"
+ },
+ "roughness": 0.65,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "planks",
+  "params": {
+   "width": 0.18,
+   "direction": "vertical"
+  },
+  "enlarge": 1.6,
+  "smallest": 0.18
+ },
+ "weathering": [
+  {
+   "kind": "bleaching",
+   "where": "edge",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.4,
+     0.38,
+     0.35
+    ],
+    "srgb": "#AAA6A0"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05
+ },
+ "uses": [
+  "wall",
+  "roof",
+  "door"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Borgund_Stave_Church",
+  "https://en.wikipedia.org/wiki/Stave_church",
+  "https://commons.wikimedia.org/wiki/File:Borgund_stave_church_2009.JPG",
+  "https://commons.wikimedia.org/wiki/File:2018_Borgund_Stave_Church.jpg",
+  "https://commons.wikimedia.org/wiki/File:Borgund_stavkirke_-_Norway_20220806_(52606509579).jpg"
+ ],
+ "notes": "The edges go silver. Without that it would be a black hole from afar. Base colour: Measured .030 .025 .023 (overcast, whole roof with shadows) and .044 .038 .041 (shade); raised slightly for self-shadowing."
+}

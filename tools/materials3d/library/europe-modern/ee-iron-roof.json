@@ -1,0 +1,109 @@
+{
+ "id": "ee-iron-roof",
+ "name": "Sheet iron in oil paint",
+ "cultures": [
+  "EastEurope",
+  "Steppe"
+ ],
+ "eras": [
+  3,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.08,
+   0.21,
+   0.16
+  ],
+  "srgb": "#507E6F"
+ },
+ "roughness": 0.45,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "sheet_seamed",
+  "params": {},
+  "enlarge": 1.3,
+  "smallest": 0.6
+ },
+ "weathering": [
+  {
+   "kind": "rust",
+   "where": "cavity",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.2,
+     0.085,
+     0.04
+    ],
+    "srgb": "#7C5238"
+   }
+  },
+  {
+   "kind": "rust",
+   "where": "patches",
+   "amount": 0.15,
+   "color": {
+    "linear": [
+     0.2,
+     0.085,
+     0.04
+    ],
+    "srgb": "#7C5238"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05,
+  "palette": [
+   {
+    "linear": [
+     0.08,
+     0.21,
+     0.16
+    ],
+    "srgb": "#507E6F"
+   },
+   {
+    "linear": [
+     0.18,
+     0.055,
+     0.035
+    ],
+    "srgb": "#764235"
+   },
+   {
+    "linear": [
+     0.235,
+     0.238,
+     0.242
+    ],
+    "srgb": "#858687"
+   },
+   {
+    "linear": [
+     0.184,
+     0.168,
+     0.162
+    ],
+    "srgb": "#777270"
+   }
+  ]
+ },
+ "uses": [
+  "roof"
+ ],
+ "sources": [
+  "https://www.fkr-spb.ru/upload/iblock/e7b/04wjlw99x5z5kenkorllhkar2n40dva2.pdf (search summary)",
+  "https://abakan.metallprofil.ru/upload/iblock/2e8/tehnologii_krovli.pdf (search summary)",
+  "https://commons.wikimedia.org/wiki/File:Alexandrov_gatehouse.JPG",
+  "https://commons.wikimedia.org/wiki/File:Abandoned_house_in_Olkhovka.%D0%97%D0%B0%D0%B1%D1%80%D0%BE%D1%88%D0%B5%D0%BD%D0%BD%D1%8B%D0%B9_%D0%B4%D0%BE%D0%BC_%D0%B2_%D0%9E%D0%BB%D1%8C%D1%85%D0%BE%D0%B2%D0%BA%D0%B5_-_panoramio.jpg",
+  "https://commons.wikimedia.org/wiki/File:Fragment_of_western_line_of_Trading_Rows_in_Suzdal.jpg",
+  "https://commons.wikimedia.org/wiki/File:Lignodomo_en_Irkutsk_002.jpg"
+ ],
+ "notes": "Green, red-brown, grey zinc, old brown-grey. Base colour: Green measured: .095/.296/.246 (overcast) and .087/.168/.117 (sun), averaged and lowered. metallic 0 because it is paint."
+}

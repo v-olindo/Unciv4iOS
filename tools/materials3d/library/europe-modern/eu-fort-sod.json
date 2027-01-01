@@ -1,0 +1,58 @@
+{
+ "id": "eu-fort-sod",
+ "name": "Grassed ramparts of star forts",
+ "cultures": [
+  "NorthEurope"
+ ],
+ "eras": [
+  3,
+  5
+ ],
+ "baseColor": {
+  "linear": [
+   0.085,
+   0.13,
+   0.03
+  ],
+  "srgb": "#526530"
+ },
+ "roughness": 1,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "packed_earth",
+  "params": {},
+  "enlarge": 1.0
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "patches",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.1,
+     0.075,
+     0.05
+    ],
+    "srgb": "#594D3F"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05
+ },
+ "uses": [
+  "fortification"
+ ],
+ "sources": [
+  "https://commons.wikimedia.org/wiki/Category:Aerial_photographs_of_Bourtange",
+  "https://en.wikipedia.org/wiki/Rampart_(fortification) (search summary): outer slope often faced with stone or brick",
+  "https://www.ensie.nl/index.php/monuments-in-noord-holland/defenses-in-naarden (search summary): Naarden double ring, six bastions, six ravelins; envelope of earth",
+  "https://commons.wikimedia.org/wiki/File:Luchtfoto_bourtange.jpg"
+ ],
+ "notes": "Grass; better taken from the ground of the map itself. Base colour: Bourtange from the air .109 .205 .015 in sun; the picture is strongly saturated, so green was reduced and blue raised."
+}

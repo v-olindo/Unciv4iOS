@@ -1,0 +1,73 @@
+{
+ "id": "eu-zinc-roof",
+ "name": "Zinc on battens (Paris)",
+ "cultures": [
+  "NorthEurope"
+ ],
+ "eras": [
+  4,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.28,
+   0.3,
+   0.32
+  ],
+  "srgb": "#909599"
+ },
+ "roughness": 0.55,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "sheet_seamed",
+  "params": {},
+  "enlarge": 1.3,
+  "smallest": 0.6
+ },
+ "weathering": [
+  {
+   "kind": "salt",
+   "where": "streaks",
+   "amount": 0.15,
+   "color": {
+    "linear": [
+     0.6,
+     0.59,
+     0.56
+    ],
+    "srgb": "#CBCAC5"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "cavity",
+   "amount": 0.25,
+   "color": {
+    "linear": [
+     0.1,
+     0.075,
+     0.05
+    ],
+    "srgb": "#594D3F"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05
+ },
+ "uses": [
+  "roof"
+ ],
+ "sources": [
+  "https://www.culture.gouv.fr/Media/Thematiques/Patrimoine-culturel-immateriel/Files/Fiches-inventaire-du-PCI/Les-savoir-faire-du-couvreur-zingueur-parisien (search summary): batten roofs spread from the Second Empire",
+  "https://www.vmzinc.com/getmedia/53fd3606-92a5-440e-9110-1377f96be36e/couv-tasseau-14-03-2022.doc (search summary): battens 650 mm apart (modern), 0.65 to 0.80 mm sheet",
+  "https://commons.wikimedia.org/wiki/File:Haussman_paris_immeuble.JPG",
+  "https://commons.wikimedia.org/wiki/File:H%C3%B4tel_Gouthi%C3%A8re_01.jpg",
+  "https://commons.wikimedia.org/wiki/File:Fameux_toits_en_zinc_de_Paris.jpg"
+ ],
+ "notes": "Ribs every 65 cm. Dull with carbonate, so not metallic. Base colour: Three roofs: .162 .195 .227, .242 .258 .287, .223 .279 .309, all tinted by the sky, so half of the blue was removed. Patina is a dull carbonate layer, hence metallic .2 instead of 1 (estimate); bare zinc is .808 .844 .865 metal in physicallybased."
+}

@@ -1,0 +1,1782 @@
+[
+ {
+  "id": "elm-bark-sheets",
+  "name": "Elm bark sheets held by poles (Haudenosaunee longhouse)",
+  "cultures": [
+   "NorthAmerica"
+  ],
+  "eras": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ],
+  "uses": [
+   "wall",
+   "roof",
+   "door"
+  ],
+  "baseColor": [
+   0.2,
+   0.175,
+   0.155
+  ],
+  "light": [
+   0.37,
+   0.33,
+   0.31
+  ],
+  "dark": [
+   0.085,
+   0.07,
+   0.06
+  ],
+  "roughness": 0.95,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "bark-sheets",
+   "metres": {
+    "unitWidth": 1.6,
+    "unitHeight": 1.4,
+    "overlap": 0.12,
+    "battenSpacing": 1.6,
+    "battenDiameter": 0.06
+   },
+   "irregularity": "Sheets differ in size by about 20 % (estimate); lower edges ragged; each sheet has its own grey or brown",
+   "relief": "furrows of the bark 0.005-0.015, sheet steps 0.01-0.02, batten poles 0.05-0.07 proud (estimates)"
+  },
+  "weathering": "New sheets brown to orange-brown; after a few years grey-brown, old ones light silver-grey with yellow and green lichen and split into strips (seen at the Ontario village reconstruction). Soot around smoke holes (estimate).",
+  "basis": "Median of hue from Ganondagan wall .168 .138 .107 and roof .28-.36; old bark neutral grey in three other pictures. Value set between wall and roof measured in overcast light; brown kept slightly below the wall's saturation.",
+  "measured": [
+   {
+    "file": "File:Ganondagan-house.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Ganondagan-house.jpg",
+    "licence": "CC BY-SA 4.0 / CC BY-SA 3.0 / CC BY-SA 2.5 / CC BY-SA 2.0 / CC BY-SA 1.0 / GFDL",
+    "author": "Dmadeo",
+    "part": [
+     0.62,
+     0.44,
+     0.69,
+     0.49
+    ],
+    "linear": [
+     0.168,
+     0.138,
+     0.107
+    ],
+    "light": "overcast"
+   },
+   {
+    "file": "File:Ganondagan-house.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Ganondagan-house.jpg",
+    "licence": "CC BY-SA 4.0 / CC BY-SA 3.0 / CC BY-SA 2.5 / CC BY-SA 2.0 / CC BY-SA 1.0 / GFDL",
+    "author": "Dmadeo",
+    "part": [
+     0.4,
+     0.23,
+     0.5,
+     0.27
+    ],
+    "linear": [
+     0.361,
+     0.319,
+     0.309
+    ],
+    "light": "overcast"
+   },
+   {
+    "file": "File:Ganondagan-house.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Ganondagan-house.jpg",
+    "licence": "CC BY-SA 4.0 / CC BY-SA 3.0 / CC BY-SA 2.5 / CC BY-SA 2.0 / CC BY-SA 1.0 / GFDL",
+    "author": "Dmadeo",
+    "part": [
+     0.12,
+     0.3,
+     0.19,
+     0.32
+    ],
+    "linear": [
+     0.279,
+     0.238,
+     0.231
+    ],
+    "light": "overcast"
+   },
+   {
+    "file": "File:Iroquoian Village, Ontario, Canada28.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:Iroquoian_Village,_Ontario,_Canada28.JPG",
+    "licence": "CC BY-SA 3.0",
+    "author": "Laslovarga",
+    "part": [
+     0.62,
+     0.45,
+     0.9,
+     0.62
+    ],
+    "linear": [
+     0.509,
+     0.503,
+     0.485
+    ],
+    "light": "sun, snow reflection, over-bright"
+   },
+   {
+    "file": "File:Iroquoian Village, Ontario, Canada30.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:Iroquoian_Village,_Ontario,_Canada30.JPG",
+    "licence": "CC BY-SA 3.0",
+    "author": "Laslovarga",
+    "part": [
+     0.62,
+     0.45,
+     0.9,
+     0.62
+    ],
+    "linear": [
+     0.479,
+     0.462,
+     0.44
+    ],
+    "light": "sun, snow reflection, over-bright"
+   },
+   {
+    "file": "File:Gibbs Museum of Pioneer and Dakotah life-Bark Lodge-01.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Gibbs_Museum_of_Pioneer_and_Dakotah_life-Bark_Lodge-01.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Myotus",
+    "part": [
+     0.1,
+     0.55,
+     0.3,
+     0.7
+    ],
+    "linear": [
+     0.27,
+     0.266,
+     0.266
+    ],
+    "light": "open shade (Dakota bark lodge, analogue)"
+   },
+   {
+    "file": "File:Lenape dwelling.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Lenape_dwelling.jpg",
+    "licence": "CC BY 2.0",
+    "author": "Allie_Caulfield from Germany",
+    "part": [
+     0.58,
+     0.6,
+     0.7,
+     0.72
+    ],
+    "linear": [
+     0.235,
+     0.22,
+     0.212
+    ],
+    "light": "sun (Lenape dwelling, analogue)"
+   },
+   {
+    "file": "File:Iroquois longhouse.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Iroquois_longhouse.jpg",
+    "licence": "CC BY-SA 3.0",
+    "author": "Jaro Nemčok",
+    "part": [
+     0.23,
+     0.55,
+     0.5,
+     0.75
+    ],
+    "linear": [
+     0.087,
+     0.037,
+     0.012
+    ],
+    "light": "museum lamps, warm: hue not reliable"
+   }
+  ],
+  "sources": [
+   "https://exhibitions.nysm.nysed.gov/iroquoisvillage/buildingmodel.html (search summary)",
+   "https://thecanadianencyclopedia.ca/en/article/longhouse (search summary)",
+   "https://search.library.wisc.edu/digital/ALNXBUTCEAWT4L8U/text/AQZX2K6IMOOBLU9A (search summary)",
+   "https://commons.wikimedia.org/wiki/File:Ganondagan-house.jpg"
+  ],
+  "confidence": "high",
+  "notes": "For houses of eras 0-2 use the brown to mid part, for old roofs the grey part. Peeled frame poles .30 .24 .19 (estimate from .296 .159 .080 in a warm print; old battens bleach to pale grey). Inner face orange-brown, e.g. .25 .13 .06 (estimate; only photographed under lamps). Huron-Wendat houses used cedar bark instead. Birchbark is Anishinaabe and other northern nations' material, not this one.",
+  "buildUp": {
+   "units": "1.5-1.8 m is the sheet length the New York State Museum's model guide assumes; height 1.2-1.5 m and thickness 0.006-0.015 m are estimates",
+   "laying": "Ganondagan: three courses on the wall, about five on the roof slope, each sheet about one batten bay wide, vertical joints in line, upper course over lower; grain direction is hard to see there, but runs upright at the Ontario village",
+   "fixing": "Sheets tied to the frame, second outer set of poles tied through to the inner frame (source); lashing of bark strips",
+   "joints": "Overlapped, no mortar; gaps up to 0.02 m in old sheets (estimate)",
+   "profile": "not found; sheet keeps a slight curl, edge lift 0.02-0.04 m (estimate)",
+   "wear": "Lower edges fray, sheets split along the grain into strips 0.1-0.25 m wide, corners curl, lichen on the shaded wall",
+   "realGeometry": "Outer pole battens, pole ends crossing 0.3-0.5 m above the ridge, smoke holes along the ridge with loose bark covers, gable porch of poles and bark"
+  }
+ },
+ {
+  "id": "village-palisade-poles",
+  "name": "Palisade of upright poles with bark and saplings",
+  "cultures": [
+   "NorthAmerica"
+  ],
+  "eras": [
+   0,
+   1,
+   2,
+   3
+  ],
+  "uses": [
+   "fortification",
+   "farm"
+  ],
+  "baseColor": [
+   0.2,
+   0.18,
+   0.16
+  ],
+  "light": [
+   0.42,
+   0.39,
+   0.35
+  ],
+  "dark": [
+   0.06,
+   0.05,
+   0.045
+  ],
+  "roughness": 0.92,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "vertical-round-logs",
+   "metres": {
+    "unitWidth": 0.2,
+    "unitHeight": 4.0,
+    "joint": 0.03
+   },
+   "irregularity": "Diameters 0.10-0.32 m, tops at different heights, some leaning",
+   "relief": "half round of each pole, 0.05-0.15"
+  },
+  "weathering": "Peeled poles grey within years, black at the ground, pale checks along the grain (estimate from photographs).",
+  "basis": "Hue and spread from two pictures of a modern grey palisade at Ottawa, pulled to the middle; picture processing is strong, so saturation was reduced.",
+  "measured": [
+   {
+    "file": "File:Aboriginal Experiences Victoria Island Ottawa (27033710148).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Aboriginal_Experiences_Victoria_Island_Ottawa_(27033710148).jpg",
+    "licence": "CC BY 2.0",
+    "author": "Michel Rathwell from Cornwall, Canada",
+    "part": [
+     0.45,
+     0.35,
+     0.75,
+     0.7
+    ],
+    "linear": [
+     0.117,
+     0.133,
+     0.13
+    ],
+    "light": "mixed, strong processing"
+   },
+   {
+    "file": "File:Aboriginal Experiences Victoria Island Ottawa (27033709138).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Aboriginal_Experiences_Victoria_Island_Ottawa_(27033709138).jpg",
+    "licence": "CC BY 2.0",
+    "author": "Michel Rathwell from Cornwall, Canada",
+    "part": [
+     0.68,
+     0.4,
+     0.95,
+     0.7
+    ],
+    "linear": [
+     0.25,
+     0.205,
+     0.168
+    ],
+    "light": "sun, strong processing"
+   }
+  ],
+  "sources": [
+   "https://en.wikipedia.org/wiki/Ganondagan_State_Historic_Site",
+   "https://rom.on.ca/en/node/7115 (search summary)",
+   "https://exhibitions.nysm.nysed.gov/iroquoisvillage/villagetwo.html (search summary)",
+   "https://muse.jhu.edu/books/9780817382018/9780817382018-14.pdf (search summary)"
+  ],
+  "confidence": "medium",
+  "notes": "Ganondagan 1669-70 (Galinée): poles 12 to 13 feet high, fastened together at the top. Royal Ontario Museum: about 6 m high and over 0.30 m thick at large Ontario villages. Cahokia's wall had bastions and large logs in a trench; white plaster on it was not confirmed by any source reached.",
+  "buildUp": {
+   "units": "3.7-4.0 m high (Galinée) up to 6 m; 0.10-0.32 m thick (0.30 from source, thin end estimate)",
+   "laying": "One or several rows upright in the ground",
+   "fixing": "Tied together at the top; saplings and sometimes bark sheets woven between (New York State Museum)",
+   "joints": "Open gaps 0-0.08 m (estimate)",
+   "profile": "round",
+   "wear": "Rots at ground level first, leans outward; bark falls off",
+   "realGeometry": "Uneven tops, second row behind, wood stacks as high as a man inside (Galinée), no stone, no crenellations; flanking bastions only from the 1660s in Haudenosaunee villages"
+  }
+ },
+ {
+  "id": "hewn-log-wall",
+  "name": "Squared log wall with clay or lime filling",
+  "cultures": [
+   "NorthAmerica"
+  ],
+  "eras": [
+   3,
+   4,
+   5
+  ],
+  "uses": [
+   "wall",
+   "farm"
+  ],
+  "baseColor": [
+   0.16,
+   0.135,
+   0.11
+  ],
+  "light": [
+   0.3,
+   0.26,
+   0.22
+  ],
+  "dark": [
+   0.07,
+   0.055,
+   0.045
+  ],
+  "roughness": 0.9,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "horizontal-logs",
+   "metres": {
+    "unitWidth": 6.0,
+    "unitHeight": 0.28,
+    "joint": 0.05
+   },
+   "irregularity": "Log heights vary 0.2-0.38 m; adze marks",
+   "relief": "filling set back 0.02-0.03; log faces uneven by 0.01 (estimates)"
+  },
+  "joint": {
+   "what": "clay or lime filling",
+   "baseColor": [
+    0.42,
+    0.38,
+    0.31
+   ],
+   "note": "estimate"
+  },
+  "weathering": "Brown when new, grey-brown in years, darker under the eaves, filling falls out in patches (estimate).",
+  "basis": "Estimate: same aged softwood/hardwood range as the measured bare cedar (.14-.28) and palisade, lowered because logs lie in shadow and hold dirt. Not measured on a Haudenosaunee log house: no colour photograph was reached.",
+  "measured": [],
+  "sources": [
+   "https://ecommons.cornell.edu/server/api/core/bitstreams/69710bac-a61c-47aa-a09c-437844b6e69b/content (search summary)",
+   "https://pc.gc.ca/apps/dfhd/page_nhs_eng.aspx?id=351 (search summary)",
+   "https://en.wikipedia.org/wiki/Ohsweken,_Ontario"
+  ],
+  "confidence": "medium",
+  "notes": "Seneca log buildings now at Letchworth date by tree rings to about 1800-1820 (Nancy Jemison, 'Buffalo Tom' Jemison, Caneadea Council House). Mohawk Chapel 1785: squared logs under planks. The Six Nations council met in a log building near Middleport c.1840-1865. Early log cabins still had bark roofs.",
+  "buildUp": {
+   "units": "log 5-8 x 0.2-0.38 x 0.15-0.2 m (estimates)",
+   "laying": "Horizontal courses, ends notched, log heights alternate at corners",
+   "fixing": "Corner notches, pegs at openings; filling of split wood and clay or lime",
+   "joints": "0.03-0.08 m, recessed 0.02-0.03 (estimates)",
+   "profile": "rectangular",
+   "wear": "Lowest log rots, filling drops out first, end grain checks",
+   "realGeometry": "Corner log ends, gable of boards, stone or brick chimney; split-log fences round the yard"
+  }
+ },
+ {
+  "id": "white-clapboard",
+  "name": "Painted clapboard (Mohawk Chapel, frame houses)",
+  "cultures": [
+   "NorthAmerica"
+  ],
+  "eras": [
+   4,
+   5,
+   6
+  ],
+  "uses": [
+   "wall",
+   "trim"
+  ],
+  "baseColor": [
+   0.68,
+   0.68,
+   0.66
+  ],
+  "light": [
+   0.8,
+   0.8,
+   0.78
+  ],
+  "dark": [
+   0.45,
+   0.45,
+   0.43
+  ],
+  "roughness": 0.55,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "weatherboard",
+   "metres": {
+    "unitWidth": 3.6,
+    "unitHeight": 0.13,
+    "joint": 0.002
+   },
+   "irregularity": "regular, slight waviness",
+   "relief": "board butt 0.012-0.02 (estimate)"
+  },
+  "weathering": "Chalks and dulls; grey streaks under sills; peels at the lowest boards and on the sunny side to grey wood (estimate).",
+  "basis": "Chapel measured .191 .223 .242 in shade against a bright sky: only says 'neutral white, no yellow'. Value is the usual aged white paint (estimate .6-.75).",
+  "measured": [
+   {
+    "file": "File:Mohawk Chapel front.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Mohawk_Chapel_front.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Ymblanter",
+    "part": [
+     0.46,
+     0.44,
+     0.53,
+     0.5
+    ],
+    "linear": [
+     0.191,
+     0.223,
+     0.242
+    ],
+    "light": "shade against bright sky, under-exposed"
+   }
+  ],
+  "sources": [
+   "https://en.wikipedia.org/wiki/Mohawk_Chapel",
+   "https://pc.gc.ca/apps/dfhd/page_nhs_eng.aspx?id=351 (search summary)"
+  ],
+  "confidence": "medium",
+  "notes": "Photographs of 1904 show the chapel's boards clearly darker than today: bare or buff, so white is certain only for the modern state. May share geometry with the America cell's clapboard.",
+  "buildUp": {
+   "units": "board 2.4-4.8 x 0.13 exposed (0.10-0.15) x 0.015-0.02 m (estimates; chapel photographs show this narrow spacing)",
+   "laying": "Horizontal, each overlapping the lower by 0.025-0.03 m, butts staggered",
+   "fixing": "Nails into studs or squared logs",
+   "joints": "butt joints 0.001-0.003 m",
+   "profile": "wedge: 0.018 at the lower edge, 0.008 at the upper (estimate)",
+   "wear": "Lower boards and butts peel first",
+   "realGeometry": "Corner boards 0.1-0.12 m, window casings, small square tower and shingled spire on the chapel"
+  }
+ },
+ {
+  "id": "bare-board-wall",
+  "name": "Unpainted vertical boards (Kahnawake, barns)",
+  "cultures": [
+   "NorthAmerica"
+  ],
+  "eras": [
+   3,
+   4,
+   5
+  ],
+  "uses": [
+   "wall",
+   "farm",
+   "door",
+   "harbour"
+  ],
+  "baseColor": [
+   0.17,
+   0.155,
+   0.14
+  ],
+  "light": [
+   0.3,
+   0.285,
+   0.265
+  ],
+  "dark": [
+   0.06,
+   0.05,
+   0.045
+  ],
+  "roughness": 0.9,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "vertical-boards",
+   "metres": {
+    "unitWidth": 0.24,
+    "unitHeight": 3.0,
+    "joint": 0.01
+   },
+   "irregularity": "board widths 0.18-0.32 m mixed",
+   "relief": "joint 0.01-0.02 or cover strip 0.02 proud (estimates)"
+  },
+  "weathering": "Turns from tan to grey in 2-5 years (estimate); black streaks from nails; darker at the foot.",
+  "basis": "Grey weathered wood taken from three pictures of bare cedar walls, a little darker; the Kahnawake pictures themselves are black and white and show dark walls with white window frames.",
+  "measured": [
+   {
+    "file": "File:Haida House UBC 01.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Haida_House_UBC_01.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Xicotencatl",
+    "part": [
+     0.52,
+     0.57,
+     0.59,
+     0.63
+    ],
+    "linear": [
+     0.143,
+     0.127,
+     0.138
+    ],
+    "light": "haze"
+   },
+   {
+    "file": "File:Kwakiutl pole UBC museum of anthropology.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Kwakiutl_pole_UBC_museum_of_anthropology.jpg",
+    "licence": "CC BY 2.0",
+    "author": "https://www.flickr.com/photos/quinet/",
+    "part": [
+     0.05,
+     0.45,
+     0.15,
+     0.6
+    ],
+    "linear": [
+     0.223,
+     0.195,
+     0.195
+    ],
+    "light": "overcast"
+   }
+  ],
+  "sources": [
+   "https://commons.wikimedia.org/wiki/File:Kahnawake_1910.jpg",
+   "https://commons.wikimedia.org/wiki/File:Maison_Kahnawake_1910.jpg",
+   "https://historicplaces.ca/en/rep-reg/place-lieu.aspx?id=8297 (search summary)"
+  ],
+  "confidence": "medium",
+  "notes": "Chiefswood's summer kitchen is board and batten. Also good for corn cribs (slatted, gaps 0.03-0.05 m, estimate) and canoe landings.",
+  "buildUp": {
+   "units": "board 2.4-3.6 x 0.18-0.32 x 0.025 m (estimates)",
+   "laying": "Upright side by side; cover strips 0.05 m wide on better walls",
+   "fixing": "Nails to cross rails",
+   "joints": "0.003-0.015 m",
+   "profile": "rectangular",
+   "wear": "Foot rots, edges cup, nail streaks",
+   "realGeometry": "White window frames, door boards, gable ends, rail fence of split logs"
+  }
+ },
+ {
+  "id": "wood-shingle-grey",
+  "name": "Weathered wood shingle roof",
+  "cultures": [
+   "NorthAmerica"
+  ],
+  "eras": [
+   3,
+   4,
+   5
+  ],
+  "uses": [
+   "roof"
+  ],
+  "baseColor": [
+   0.15,
+   0.135,
+   0.12
+  ],
+  "light": [
+   0.28,
+   0.26,
+   0.235
+  ],
+  "dark": [
+   0.06,
+   0.055,
+   0.045
+  ],
+  "roughness": 0.92,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "shingle-courses",
+   "metres": {
+    "unitWidth": 0.13,
+    "unitHeight": 0.13,
+    "joint": 0.005
+   },
+   "irregularity": "widths 0.08-0.2 m random",
+   "relief": "butts 0.008-0.012 (estimate)"
+  },
+  "weathering": "Brown-grey, blackish in valleys, moss to the north, curled old shingles (estimate).",
+  "basis": "Chiefswood roof .287 .258 .231 and .273 .242 .216 in bright sky light at a flat angle, halved for diffuse value because sky sheen raises it (estimate); hue kept, a little greyer.",
+  "measured": [
+   {
+    "file": "File:Chiefswood (2026).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Chiefswood_(2026).jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Magnolia677",
+    "part": [
+     0.57,
+     0.17,
+     0.68,
+     0.2
+    ],
+    "linear": [
+     0.287,
+     0.258,
+     0.231
+    ],
+    "light": "light overcast"
+   },
+   {
+    "file": "File:Chiefswood (2026).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Chiefswood_(2026).jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Magnolia677",
+    "part": [
+     0.635,
+     0.17,
+     0.645,
+     0.19
+    ],
+    "linear": [
+     0.273,
+     0.242,
+     0.216
+    ],
+    "light": "light overcast"
+   }
+  ],
+  "sources": [
+   "https://commons.wikimedia.org/wiki/File:Chiefswood_(2026).jpg",
+   "https://commons.wikimedia.org/wiki/File:Caughnawaga_Que_(BAnQ_2630003).jpg"
+  ],
+  "confidence": "medium",
+  "notes": "Kahnawake's street of stone houses carries the same small-unit roofs in a postcard of about 1900-1910.",
+  "buildUp": {
+   "units": "0.40-0.45 x 0.08-0.2 x 0.01 m (estimates)",
+   "laying": "Courses with 0.12-0.14 m exposed, joints shifted at least 0.04 m, three layers",
+   "fixing": "Nails to battens or boarding",
+   "joints": "0.003-0.008 m",
+   "profile": "wedge 0.010 to 0.003 m (estimate)",
+   "wear": "Curl and split, ridge board rots first",
+   "realGeometry": "Ridge board, eaves 0.3-0.5 m (Chiefswood: wide eaves on brackets), chimneys at gable ends"
+  }
+ },
+ {
+  "id": "cream-lime-stucco",
+  "name": "Cream stucco, hairline cracks and patches (Chiefswood)",
+  "cultures": [
+   "NorthAmerica"
+  ],
+  "eras": [
+   4,
+   5
+  ],
+  "uses": [
+   "wall",
+   "palace"
+  ],
+  "baseColor": [
+   0.5,
+   0.455,
+   0.37
+  ],
+  "light": [
+   0.6,
+   0.555,
+   0.455
+  ],
+  "dark": [
+   0.38,
+   0.34,
+   0.27
+  ],
+  "roughness": 0.9,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "smooth-plaster",
+   "metres": {
+    "unitWidth": 3.0,
+    "unitHeight": 3.0,
+    "joint": 0
+   },
+   "irregularity": "large soft patches, darker and lighter by 20 %",
+   "relief": "0.001-0.003"
+  },
+  "weathering": "Repairs show as lighter and greyer clouds; fine cracks; brown-grey at the foot.",
+  "basis": "Two parts measured in even light, .515 .474 .392 and .638 .584 .474; value set to the lower one because aged stucco reaches .45-.55 (estimate).",
+  "measured": [
+   {
+    "file": "File:Chiefswood (2026).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Chiefswood_(2026).jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Magnolia677",
+    "part": [
+     0.54,
+     0.42,
+     0.59,
+     0.56
+    ],
+    "linear": [
+     0.515,
+     0.474,
+     0.392
+    ],
+    "light": "light overcast"
+   },
+   {
+    "file": "File:Chiefswood (2026).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Chiefswood_(2026).jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Magnolia677",
+    "part": [
+     0.71,
+     0.42,
+     0.72,
+     0.5
+    ],
+    "linear": [
+     0.638,
+     0.584,
+     0.474
+    ],
+    "light": "light overcast"
+   },
+   {
+    "file": "File:Chiefswood (2026).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Chiefswood_(2026).jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Magnolia677",
+    "part": [
+     0.655,
+     0.45,
+     0.67,
+     0.56
+    ],
+    "linear": [
+     0.051,
+     0.082,
+     0.08
+    ],
+    "light": "light overcast"
+   }
+  ],
+  "sources": [
+   "https://parks.canada.ca/culture/designation/lieu-site/chiefswood (search summary)",
+   "https://amp.cbc.ca/lite/story/1.3466631 (search summary)",
+   "https://commons.wikimedia.org/wiki/File:Chiefswood_(2026).jpg"
+  ],
+  "confidence": "high",
+  "notes": "House of the Mohawk chief G. H. M. Johnson, 1853-56, Six Nations. Shutters measured .051 .082 .080: dark blue-green. Trim cream white about .68 .66 .58 (estimate). A rich family's house, not an ordinary one. 'Stucco' is read from the photograph; no text source reached names it.",
+  "buildUp": {
+   "units": "continuous coat, 0.02-0.03 m thick (estimate)",
+   "laying": "Coats, no courses",
+   "fixing": "On masonry or laths (not confirmed)",
+   "joints": "none; cracks under 0.002 m",
+   "profile": "flat",
+   "wear": "Cracks at openings, falls at the foot and under sills",
+   "realGeometry": "Wide bracketed eaves, shallow hipped roof, gabled middle bay, shutters, three to four buff brick chimneys"
+  }
+ },
+ {
+  "id": "buff-brick-ontario",
+  "name": "Buff ('white') brick of southern Ontario",
+  "cultures": [
+   "NorthAmerica"
+  ],
+  "eras": [
+   4,
+   5
+  ],
+  "uses": [
+   "wall",
+   "palace",
+   "trim"
+  ],
+  "baseColor": [
+   0.42,
+   0.33,
+   0.225
+  ],
+  "light": [
+   0.56,
+   0.45,
+   0.32
+  ],
+  "dark": [
+   0.29,
+   0.215,
+   0.14
+  ],
+  "roughness": 0.88,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "running-bond",
+   "metres": {
+    "unitWidth": 0.21,
+    "unitHeight": 0.065,
+    "joint": 0.01
+   },
+   "irregularity": "pale and honey bricks mixed, ±15 %",
+   "relief": "joint 0.002-0.004 (estimate)"
+  },
+  "joint": {
+   "what": "lime mortar",
+   "baseColor": [
+    0.5,
+    0.46,
+    0.38
+   ],
+   "note": "estimate"
+  },
+  "weathering": "Soot greys it from the top of chimneys; browns below sills (estimate).",
+  "basis": "Chiefswood chimney .497 .392 .279 in light from a pale sky, lowered by 15 % to the range of light stone (estimate).",
+  "measured": [
+   {
+    "file": "File:Chiefswood (2026).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Chiefswood_(2026).jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Magnolia677",
+    "part": [
+     0.508,
+     0.11,
+     0.525,
+     0.17
+    ],
+    "linear": [
+     0.497,
+     0.392,
+     0.279
+    ],
+    "light": "light overcast"
+   }
+  ],
+  "sources": [
+   "https://berkeleyprize.org/competition/essay/2010/winning-essays/gaskin-essay (search summary)",
+   "https://commons.wikimedia.org/wiki/File:Chiefswood_(2026).jpg"
+  ],
+  "confidence": "medium",
+  "notes": "Council House at Ohsweken, 1863-65: buff brick veneer, per the essay's summary; only one photograph of such brick at Six Nations was measured, and it is a chimney. Do not use red brick of residential schools as a sign of these nations.",
+  "buildUp": {
+   "units": "0.21 x 0.065 x 0.10 m (estimate; not found in a source for this building)",
+   "laying": "Running bond for a veneer (estimate)",
+   "fixing": "Lime mortar",
+   "joints": "0.008-0.012 m, flush to slightly recessed",
+   "profile": "-",
+   "wear": "Edges round, mortar washes out near chimney tops",
+   "realGeometry": "Plain gable roof, stone sill course, corbelled chimney heads"
+  }
+ },
+ {
+  "id": "grey-stone-rubble-kahnawake",
+  "name": "Grey stone rubble (Kahnawake mission and houses)",
+  "cultures": [
+   "NorthAmerica"
+  ],
+  "eras": [
+   3,
+   4,
+   5
+  ],
+  "uses": [
+   "wall",
+   "fortification",
+   "temple",
+   "farm"
+  ],
+  "baseColor": [
+   0.25,
+   0.24,
+   0.22
+  ],
+  "light": [
+   0.4,
+   0.385,
+   0.355
+  ],
+  "dark": [
+   0.12,
+   0.115,
+   0.105
+  ],
+  "roughness": 0.9,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "coursed-rubble",
+   "metres": {
+    "unitWidth": 0.35,
+    "unitHeight": 0.18,
+    "joint": 0.025
+   },
+   "irregularity": "sizes 0.1-0.6 m, roughly levelled courses, larger stones at the corners",
+   "relief": "0.01-0.03 (estimate)"
+  },
+  "joint": {
+   "what": "lime mortar",
+   "baseColor": [
+    0.45,
+    0.42,
+    0.36
+   ],
+   "note": "estimate"
+  },
+  "weathering": "Darkens and browns; mortar washed out; whitewash or plaster on street fronts of some houses (visible on the postcard).",
+  "basis": "Estimate from the grey limestone range (.2-.45): Kahnawake photographs are black and white (contrast of stones used for the spread). The comparison house at Montreal was too shaded to give a colour.",
+  "measured": [
+   {
+    "file": "File:Maison Saint-Gabriel - 37.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Maison_Saint-Gabriel_-_37.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Jeangagnon",
+    "part": [
+     0.03,
+     0.32,
+     0.05,
+     0.5
+    ],
+    "linear": [
+     0.053,
+     0.045,
+     0.02
+    ],
+    "light": "deep shade, green light"
+   }
+  ],
+  "sources": [
+   "https://www.historicplaces.ca/en/rep-reg/place-lieu.aspx?id=15069 (search summary)",
+   "https://uelac.org/education/QuebecResource/Chapters/Mohawks_of_Quebec.html (search summary)",
+   "https://commons.wikimedia.org/wiki/File:Caughnawaga_Que_(BAnQ_2630003).jpg"
+  ],
+  "confidence": "low",
+  "notes": "Mission residence by 1720, fort walls by 1725, present church mid-1840s (1845), dressed square blocks on the presbytery. Mixed mission and Mohawk architecture of one place, so use as accent for church, fort and a few houses. Rock type limestone is assumed, not confirmed.",
+  "buildUp": {
+   "units": "0.1-0.6 x 0.1-0.3 x 0.2-0.4 m, wall 0.6 m thick (estimates)",
+   "laying": "Rough courses, broken joints",
+   "fixing": "Lime mortar",
+   "joints": "0.01-0.05 m, flush to recessed 0.02",
+   "profile": "-",
+   "wear": "Mortar first, then corners",
+   "realGeometry": "Chimneys as part of the gable, squared corner stones, board-clad gables, small-paned white windows"
+  }
+ },
+ {
+  "id": "red-cedar-planks-weathered",
+  "name": "Weathered red cedar planks (Northwest Coast only)",
+  "cultures": [
+   "NorthAmerica"
+  ],
+  "eras": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "uses": [
+   "wall",
+   "roof",
+   "harbour"
+  ],
+  "baseColor": [
+   0.2,
+   0.18,
+   0.165
+  ],
+  "light": [
+   0.37,
+   0.345,
+   0.325
+  ],
+  "dark": [
+   0.09,
+   0.078,
+   0.07
+  ],
+  "roughness": 0.9,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "split-planks",
+   "metres": {
+    "unitWidth": 0.45,
+    "unitHeight": 3.3,
+    "joint": 0.02
+   },
+   "irregularity": "planks 0.25-0.9 m wide, edges slightly wavy",
+   "relief": "overlap step 0.03-0.08"
+  },
+  "weathering": "Red-brown when new, silver-grey when exposed, stays red-brown under the eaves; green at the foot in rain (seen at the Haida houses at UBC).",
+  "basis": "Three pictures in even light: .279 .254 .227, .242 .202 .181, .143 .127 .138; mean .22, slightly darker.",
+  "measured": [
+   {
+    "file": "File:Haida House exhibit (UBC).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Haida_House_exhibit_(UBC).jpg",
+    "licence": "CC BY-SA 3.0 / GFDL",
+    "author": "Leoboudv",
+    "part": [
+     0.62,
+     0.68,
+     0.78,
+     0.85
+    ],
+    "linear": [
+     0.279,
+     0.254,
+     0.227
+    ],
+    "light": "overcast"
+   },
+   {
+    "file": "File:Kwakiutl pole UBC museum of anthropology.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Kwakiutl_pole_UBC_museum_of_anthropology.jpg",
+    "licence": "CC BY 2.0",
+    "author": "https://www.flickr.com/photos/quinet/",
+    "part": [
+     0.7,
+     0.45,
+     0.85,
+     0.65
+    ],
+    "linear": [
+     0.242,
+     0.202,
+     0.181
+    ],
+    "light": "overcast"
+   },
+   {
+    "file": "File:Haida House UBC 01.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Haida_House_UBC_01.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Xicotencatl",
+    "part": [
+     0.52,
+     0.57,
+     0.59,
+     0.63
+    ],
+    "linear": [
+     0.143,
+     0.127,
+     0.138
+    ],
+    "light": "haze"
+   }
+  ],
+  "sources": [
+   "https://en.wikipedia.org/wiki/Plank_house",
+   "https://www.thecanadianencyclopedia.ca/en/article/plank-house (search summary)",
+   "https://commons.wikimedia.org/wiki/File:Haida_House_exhibit_(UBC).jpg"
+  ],
+  "confidence": "high",
+  "notes": "Haida: upright planks under a low gable with carved post; Coast Salish (the nations of Vancouver): shed roof and planks lying, tied between poles. For the city-state Vancouver; never on Haudenosaunee houses. Fresh cedar about .28 .15 .08 (estimate).",
+  "buildUp": {
+   "units": "Fraser 1808 (article says 1800): planks 3-4 inches (0.08-0.10 m) thick, walls 11 feet (3.35 m) high; widths are estimates",
+   "laying": "Each plank overlaps the next by 'a couple of inches' (0.05 m)",
+   "fixing": "Cedar ropes to uprights, so planks could be taken down; Haida planks set into grooved beams (estimate)",
+   "joints": "0-0.05 m",
+   "profile": "rectangular, split not sawn",
+   "wear": "Edges split, moss at the foot, roof planks slip",
+   "realGeometry": "Round beams 0.5-0.9 m thick standing 0.5-1 m out of the gable, corner posts, carved house post, roof board for smoke"
+  }
+ },
+ {
+  "id": "painted-cedar-front",
+  "name": "Painted house front in black, red and green or blue-green (Northwest Coast only)",
+  "cultures": [
+   "NorthAmerica"
+  ],
+  "eras": [
+   3,
+   4,
+   5,
+   6,
+   7
+  ],
+  "uses": [
+   "wall",
+   "palace",
+   "temple"
+  ],
+  "baseColor": [
+   0.6,
+   0.56,
+   0.5
+  ],
+  "light": [
+   0.72,
+   0.69,
+   0.63
+  ],
+  "dark": [
+   0.01,
+   0.009,
+   0.009
+  ],
+  "roughness": 0.7,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "painted-planks",
+   "metres": {
+    "unitWidth": 0.3,
+    "unitHeight": 4.0,
+    "joint": 0.005
+   },
+   "irregularity": "design spans the whole front, not one plank",
+   "relief": "board joints 0.003-0.005"
+  },
+  "weathering": "Colours dull and wash toward the wood; bare cedar greys between painted parts (estimate).",
+  "basis": "Alert Bay big house, picture with raised contrast: red .138 .025 .019, green .292 .301 .122, white .78-.99. Red and green greyed for the game: red .13 .032 .025, green .20 .215 .105, black .012.",
+  "measured": [
+   {
+    "file": "File:Big house near Alert Bay.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Big_house_near_Alert_Bay.jpg",
+    "licence": "CC BY-SA 3.0 / GFDL",
+    "author": "Owen Lloyd",
+    "part": [
+     0.156,
+     0.56,
+     0.195,
+     0.62
+    ],
+    "linear": [
+     0.138,
+     0.025,
+     0.019
+    ],
+    "light": "sun, contrast raised by the author"
+   },
+   {
+    "file": "File:Big house near Alert Bay.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Big_house_near_Alert_Bay.jpg",
+    "licence": "CC BY-SA 3.0 / GFDL",
+    "author": "Owen Lloyd",
+    "part": [
+     0.28,
+     0.58,
+     0.34,
+     0.63
+    ],
+    "linear": [
+     0.292,
+     0.301,
+     0.122
+    ],
+    "light": "sun, contrast raised by the author"
+   },
+   {
+    "file": "File:Big house near Alert Bay.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Big_house_near_Alert_Bay.jpg",
+    "licence": "CC BY-SA 3.0 / GFDL",
+    "author": "Owen Lloyd",
+    "part": [
+     0.47,
+     0.405,
+     0.55,
+     0.415
+    ],
+    "linear": [
+     0.168,
+     0.173,
+     0.105
+    ],
+    "light": "sun, contrast raised by the author"
+   }
+  ],
+  "sources": [
+   "https://commons.wikimedia.org/wiki/File:Big_house_near_Alert_Bay.jpg",
+   "https://historymuseum.ca/history-hall/plank-house-villages (search summary)"
+  ],
+  "confidence": "medium",
+  "notes": "Kwakwaka'wakw. Crests belong to families: do not copy a real design, and do not invent a fake 'totem' one; prefer plain colour bands. Blue-green was not measured on a house; the measured one is yellow-green. Older fronts were painted on bare wood without white ground (1890s drawing).",
+  "buildUp": {
+   "units": "boards 0.2-0.4 x 3-5 x 0.03-0.05 m (estimates)",
+   "laying": "Upright, edge to edge",
+   "fixing": "Nails (modern), ropes earlier",
+   "joints": "0.003-0.01 m",
+   "profile": "flat",
+   "wear": "Paint goes at the foot and board edges first",
+   "realGeometry": "Low wide gable, barge boards, central door, beam ends"
+  }
+ },
+ {
+  "id": "prairie-grass-thatch",
+  "name": "Grass thatch (Cahokia roofs, Shoshone grass and brush wickiup)",
+  "cultures": [
+   "NorthAmerica"
+  ],
+  "eras": [
+   0,
+   1,
+   2,
+   3
+  ],
+  "uses": [
+   "roof",
+   "wall",
+   "farm"
+  ],
+  "baseColor": [
+   0.24,
+   0.215,
+   0.185
+  ],
+  "light": [
+   0.45,
+   0.41,
+   0.36
+  ],
+  "dark": [
+   0.07,
+   0.06,
+   0.05
+  ],
+  "roughness": 0.97,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "loose-thatch",
+   "metres": {
+    "unitWidth": 0.1,
+    "unitHeight": 0.4,
+    "joint": 0
+   },
+   "irregularity": "bundles of stems, shaggy lower edges",
+   "relief": "0.03-0.08"
+  },
+  "weathering": "Straw-yellow in the first year (about .42 .34 .19, estimate), then grey-brown; moss on shaded slopes.",
+  "basis": "Three reconstructions: .258 .238 .223 (even light), .451 .392 .361 (sun), .144 .127 .120 (Shoshone brush house, sun with deep shadows); mean with low saturation.",
+  "measured": [
+   {
+    "file": "File:Monacan village hut-Natural Bridge State Park-palisade (30681885352).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Monacan_village_hut-Natural_Bridge_State_Park-palisade_(30681885352).jpg",
+    "licence": "CC BY 2.0",
+    "author": "vastateparksstaff",
+    "part": [
+     0.35,
+     0.5,
+     0.65,
+     0.75
+    ],
+    "linear": [
+     0.258,
+     0.238,
+     0.223
+    ],
+    "light": "open shade (Monacan, analogue for thatch)"
+   },
+   {
+    "file": "File:Spiro wattleanddaub HRoe 2005.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Spiro_wattleanddaub_HRoe_2005.jpg",
+    "licence": "CC BY-SA 3.0 / GFDL",
+    "author": "Heironymous Rowe ( talk )",
+    "part": [
+     0.4,
+     0.4,
+     0.7,
+     0.5
+    ],
+    "linear": [
+     0.451,
+     0.392,
+     0.361
+    ],
+    "light": "sun; only 330 px"
+   },
+   {
+    "file": "File:Replica Shoshone village at California Trail Interpretive Center grand opening (7339456764) (3).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Replica_Shoshone_village_at_California_Trail_Interpretive_Center_grand_opening_(7339456764)_(3).jpg",
+    "licence": "CC BY 2.0 / public domain",
+    "author": "BLM Nevada",
+    "part": [
+     0.58,
+     0.28,
+     0.7,
+     0.42
+    ],
+    "linear": [
+     0.144,
+     0.127,
+     0.12
+    ],
+    "light": "sun"
+   }
+  ],
+  "sources": [
+   "https://www.museum.state.il.us/RiverWeb/landings/Ambot/prehistory/mississippian/technology/fac-residence.html (search summary)",
+   "https://en.wikipedia.org/wiki/Cahokia",
+   "https://en.wikipedia.org/wiki/Wigwam",
+   "https://commons.wikimedia.org/wiki/File:Replica_Shoshone_village_at_California_Trail_Interpretive_Center_grand_opening_(7339456764)_(3).jpg"
+  ],
+  "confidence": "medium",
+  "notes": "Shoshone brush house: darker end, coarser. The Wikipedia text on grass-thatched wickiups describes the Chiricahua Apache, used only for the method.",
+  "buildUp": {
+   "units": "bundles 0.5-1.2 x 0.1-0.15 x 0.05-0.1 m; roof 0.15-0.3 m thick (estimates)",
+   "laying": "Rows from the eaves up, overlap two thirds (estimate)",
+   "fixing": "Tied to poles with cord",
+   "joints": "none",
+   "profile": "-",
+   "wear": "Lower edge frays, ridge opens first, hollows",
+   "realGeometry": "Steep hipped or gabled roof at Cahokia, dome 2-2.5 m high for the wickiup (source for Apache: 7 ft high, 8 ft wide), loose ridge cap"
+  }
+ },
+ {
+  "id": "mound-clay-and-packed-earth",
+  "name": "Mound clay, packed plaza and village ground",
+  "cultures": [
+   "NorthAmerica"
+  ],
+  "eras": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ],
+  "uses": [
+   "plaza",
+   "street",
+   "temple",
+   "farm"
+  ],
+  "baseColor": [
+   0.2,
+   0.145,
+   0.1
+  ],
+  "light": [
+   0.4,
+   0.32,
+   0.245
+  ],
+  "dark": [
+   0.07,
+   0.05,
+   0.036
+  ],
+  "roughness": 0.97,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "packed-earth",
+   "metres": {
+    "unitWidth": 2.5,
+    "unitHeight": 2.5,
+    "joint": 0
+   },
+   "irregularity": "soft patches, feet tracks, rain runnels on slopes",
+   "relief": "0.01-0.03"
+  },
+  "weathering": "Dark brown to black when wet, pale grey-tan when dry; grass creeps in from the edges; slopes slump.",
+  "basis": "Monks Mound .141 .082 .050 (dead growth and bare soil, colours strengthened by the photographer), Shoshone camp ground .70 .60 .54 (over-exposed dry silt); middle taken in the usual soil range .1-.3 (estimate).",
+  "measured": [
+   {
+    "file": "File:Aerial shot Monks Mound.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Aerial_shot_Monks_Mound.jpg",
+    "licence": "CC BY-SA 2.0",
+    "author": "Terry Robinson",
+    "part": [
+     0.45,
+     0.45,
+     0.75,
+     0.65
+    ],
+    "linear": [
+     0.141,
+     0.082,
+     0.05
+    ],
+    "light": "overcast, strong processing"
+   },
+   {
+    "file": "File:Replica Shoshone village at California Trail Interpretive Center grand opening (7339456764) (3).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Replica_Shoshone_village_at_California_Trail_Interpretive_Center_grand_opening_(7339456764)_(3).jpg",
+    "licence": "CC BY 2.0 / public domain",
+    "author": "BLM Nevada",
+    "part": [
+     0.55,
+     0.55,
+     0.9,
+     0.8
+    ],
+    "linear": [
+     0.701,
+     0.604,
+     0.539
+    ],
+    "light": "sun"
+   }
+  ],
+  "sources": [
+   "https://en.wikipedia.org/wiki/Cahokia",
+   "https://en.wikipedia.org/wiki/Monks_Mound",
+   "https://commons.wikimedia.org/wiki/File:Kahnawake_1910.jpg"
+  ],
+  "confidence": "medium",
+  "notes": "Monks Mound: layers of soil and clay of several kinds, carried in baskets; Grand Plaza levelled and filled, about 50 acres. A distinct colour of its final clay cap was not confirmed. For Haudenosaunee villages use the same earth, darker, with ash and wood chips. Kahnawake's streets were still unpaved about 1910.",
+  "buildUp": {
+   "units": "continuous",
+   "laying": "Basket loads in layers (source)",
+   "fixing": "-",
+   "joints": "-",
+   "profile": "Mound: terraces with straight sloped sides; slope about 30-35 degrees (estimate)",
+   "wear": "Runnels and slumps on slopes, ruts in paths",
+   "realGeometry": "Platform edges, log or earth steps on the ramp"
+  }
+ },
+ {
+  "id": "bison-hide-tipi",
+  "name": "Smoked bison hide cover (Eastern Shoshone tipi)",
+  "cultures": [
+   "NorthAmerica"
+  ],
+  "eras": [
+   2,
+   3,
+   4
+  ],
+  "uses": [
+   "wall",
+   "roof"
+  ],
+  "baseColor": [
+   0.45,
+   0.35,
+   0.245
+  ],
+  "light": [
+   0.6,
+   0.49,
+   0.36
+  ],
+  "dark": [
+   0.1,
+   0.075,
+   0.055
+  ],
+  "roughness": 0.85,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "sewn-hides",
+   "metres": {
+    "unitWidth": 1.6,
+    "unitHeight": 1.3,
+    "joint": 0.01
+   },
+   "irregularity": "patches of irregular outline, seams curved",
+   "relief": "seam 0.005-0.01"
+  },
+  "weathering": "New covers pale cream; smoke turns the upper third brown to black in a soft gradient; lower edge dirty (estimate).",
+  "basis": "Cheyenne model of 1860 in hide .571 .392 .246 and Kiowa designs on paper .730 .558 .407: hue mean, saturation reduced, value .35-.45 (estimate).",
+  "measured": [
+   {
+    "file": "File:Cheyenne model teepee 1860.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Cheyenne_model_teepee_1860.jpg",
+    "licence": "public domain",
+    "author": "Unknow Cheyenne artisan. Photo by John Bigelow Taylor. This model tipi, or a ver",
+    "part": [
+     0.4,
+     0.6,
+     0.6,
+     0.68
+    ],
+    "linear": [
+     0.571,
+     0.392,
+     0.246
+    ],
+    "light": "studio"
+   },
+   {
+    "file": "File:Kiowa tipis with designs.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Kiowa_tipis_with_designs.jpg",
+    "licence": "public domain",
+    "author": "Anonymous (Life time: Unknown)",
+    "part": [
+     0.1,
+     0.2,
+     0.3,
+     0.3
+    ],
+    "linear": [
+     0.73,
+     0.558,
+     0.407
+    ],
+    "light": "reproduction on paper"
+   }
+  ],
+  "sources": [
+   "https://en.wikipedia.org/wiki/Tipi",
+   "https://encyclopedia.com/humanities/encyclopedias-almanacs-transcripts-and-maps/eastern-shoshone (search summary)",
+   "https://plainshumanities.unl.edu/encyclopedia/doc/egp.arc.048.html (search summary)"
+  ],
+  "confidence": "medium",
+  "notes": "Only the Shoshone east of the Rockies; western Shoshone built brush houses. Both measured pieces are of other Plains nations. After the bison herds were destroyed (late 19th century) canvas, cream white .70 .67 .60 (estimate).",
+  "buildUp": {
+   "units": "13-16 hides for a tipi 15-16 ft (4.6-4.9 m) wide; 6-10 before the horse; poles 3.7-7.6 m",
+   "laying": "Half-round cover of sewn hides, closed in front",
+   "fixing": "Sinew seams, wooden pins up the front, pegs at the foot",
+   "joints": "seams 0.01 m",
+   "profile": "cone slightly tilted back",
+   "wear": "Smoke top, holes at pegs, patches",
+   "realGeometry": "Pole ends 0.6-1.5 m above the cover, two smoke flaps, oval door"
+  }
+ },
+ {
+  "id": "contemporary-grey-panel",
+  "name": "Grey metal or composite panels with pale soffit and dark glass",
+  "cultures": [
+   "NorthAmerica"
+  ],
+  "eras": [
+   7
+  ],
+  "uses": [
+   "wall",
+   "palace",
+   "market"
+  ],
+  "baseColor": [
+   0.3,
+   0.305,
+   0.32
+  ],
+  "light": [
+   0.37,
+   0.375,
+   0.39
+  ],
+  "dark": [
+   0.24,
+   0.245,
+   0.26
+  ],
+  "roughness": 0.45,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "horizontal-panels",
+   "metres": {
+    "unitWidth": 3.0,
+    "unitHeight": 0.3,
+    "joint": 0.01
+   },
+   "irregularity": "very regular",
+   "relief": "0.005-0.01"
+  },
+  "joint": {
+   "what": "shadow gap",
+   "baseColor": [
+    0.03,
+    0.03,
+    0.03
+   ]
+  },
+  "weathering": "Stays clean; light streaks under the roof edge (estimate).",
+  "basis": "Seneca Art & Culture Center .153 .165 .195 and .227 .235 .266 in bluish open shade; tint halved, value raised to a light grey coating (estimate). Treated as paint, so metallic 0. Pale soffit .55 .51 .44 (from .235 .212 .178 in shade, estimate).",
+  "measured": [
+   {
+    "file": "File:GanondaganVisitorsCenter.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:GanondaganVisitorsCenter.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "DanielPenfield",
+    "part": [
+     0.02,
+     0.42,
+     0.2,
+     0.55
+    ],
+    "linear": [
+     0.153,
+     0.165,
+     0.195
+    ],
+    "light": "open shade under blue sky, bluish"
+   },
+   {
+    "file": "File:GanondaganVisitorsCenter.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:GanondaganVisitorsCenter.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "DanielPenfield",
+    "part": [
+     0.52,
+     0.58,
+     0.7,
+     0.63
+    ],
+    "linear": [
+     0.227,
+     0.235,
+     0.266
+    ],
+    "light": "open shade under blue sky, bluish"
+   },
+   {
+    "file": "File:GanondaganVisitorsCenter.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:GanondaganVisitorsCenter.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "DanielPenfield",
+    "part": [
+     0.05,
+     0.24,
+     0.25,
+     0.33
+    ],
+    "linear": [
+     0.235,
+     0.212,
+     0.178
+    ],
+    "light": "open shade under blue sky, bluish"
+   },
+   {
+    "file": "File:Audain Art Museum exterior 2026.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Audain_Art_Museum_exterior_2026.jpg",
+    "licence": "CC BY 4.0",
+    "author": "Canmenwalker",
+    "part": [
+     0.28,
+     0.425,
+     0.33,
+     0.445
+    ],
+    "linear": [
+     0.004,
+     0.004,
+     0.007
+    ],
+    "light": "shade and sun patches"
+   }
+  ],
+  "sources": [
+   "https://commons.wikimedia.org/wiki/File:GanondaganVisitorsCenter.jpg",
+   "https://www.wallpaper.com/architecture/seneca-centre (search summary)",
+   "https://architizer.com/blog/?p=46613 (search summary)"
+  ],
+  "confidence": "medium",
+  "notes": "Ganondagan, 2015, François de Menil: one long low line. Panel material is not named in any source reached. Variant 'dark' .03 .03 .032, roughness .5: the black-painted metal of the Audain Art Museum (Whistler), which is a general art museum by Patkau Architects, not an Indigenous institution.",
+  "buildUp": {
+   "units": "3.0 x 0.25-0.35 m, 0.04 m deep (estimates from the photograph)",
+   "laying": "Horizontal, joints in line",
+   "fixing": "Hidden clips",
+   "joints": "0.008-0.012 m, dark shadow line",
+   "profile": "flat",
+   "wear": "Dents at the foot",
+   "realGeometry": "Roof edge running 40 m and more in one sloped line, deep overhang 2-3 m, glass wall with mullions about 1.2 m apart (estimates)"
+  }
+ },
+ {
+  "id": "contemporary-cedar-boards",
+  "name": "Oiled cedar boards and slats",
+  "cultures": [
+   "NorthAmerica"
+  ],
+  "eras": [
+   6,
+   7
+  ],
+  "uses": [
+   "wall",
+   "trim",
+   "door",
+   "palace"
+  ],
+  "baseColor": [
+   0.26,
+   0.155,
+   0.085
+  ],
+  "light": [
+   0.37,
+   0.245,
+   0.145
+  ],
+  "dark": [
+   0.13,
+   0.07,
+   0.035
+  ],
+  "roughness": 0.65,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "vertical-or-horizontal-boards",
+   "metres": {
+    "unitWidth": 0.14,
+    "unitHeight": 3.0,
+    "joint": 0.01
+   },
+   "irregularity": "board to board colour spread large, 30 %",
+   "relief": "0.01; slats 0.04 deep with 0.03-0.05 gaps"
+  },
+  "weathering": "Honey to red-brown under cover, silver-grey (.20 .18 .165) where rain and sun reach it within a few years (estimate).",
+  "basis": "Audain wood lining .153 .084 .027 and .038 .019 .010 (shade); hue taken, brightness set to oiled cedar (.15-.25, estimate), saturation reduced.",
+  "measured": [
+   {
+    "file": "File:Audain Art Museum exterior 2026.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Audain_Art_Museum_exterior_2026.jpg",
+    "licence": "CC BY 4.0",
+    "author": "Canmenwalker",
+    "part": [
+     0.7,
+     0.47,
+     0.78,
+     0.62
+    ],
+    "linear": [
+     0.153,
+     0.084,
+     0.027
+    ],
+    "light": "shade and sun patches"
+   },
+   {
+    "file": "File:Audain Art Museum exterior 2026.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Audain_Art_Museum_exterior_2026.jpg",
+    "licence": "CC BY 4.0",
+    "author": "Canmenwalker",
+    "part": [
+     0.55,
+     0.05,
+     0.68,
+     0.1
+    ],
+    "linear": [
+     0.038,
+     0.019,
+     0.01
+    ],
+    "light": "shade and sun patches"
+   }
+  ],
+  "sources": [
+   "https://www.formline.ca/projects/squamish-lilwat-cultural-centre/ (search summary)",
+   "https://www.naturallywood.com/project/squamish-lilwat-cultural-centre/ (search summary)",
+   "https://commons.wikimedia.org/wiki/File:Haida_Heritage_Centre.jpg"
+  ],
+  "confidence": "medium",
+  "notes": "Squamish Lil'wat Cultural Centre (Whistler): red cedar, paired glulam columns, glass walls, green roof. Haida Heritage Centre: fresh cedar fronts under low gables. The measured lining is on the Audain museum, wood kind not confirmed. Museum of Anthropology, Vancouver (1976): use shared concrete and glass; its concrete posts follow post-and-beam houses.",
+  "buildUp": {
+   "units": "2.4-4 x 0.09-0.14 x 0.02 m (estimates)",
+   "laying": "Upright boards or horizontal slats",
+   "fixing": "Hidden stainless screws",
+   "joints": "0.005-0.01 m; slats open",
+   "profile": "rectangular",
+   "wear": "Greys unevenly below the eaves line",
+   "realGeometry": "Glulam posts 0.3-0.6 m, log beams, deep eaves, glass between posts"
+  }
+ }
+]

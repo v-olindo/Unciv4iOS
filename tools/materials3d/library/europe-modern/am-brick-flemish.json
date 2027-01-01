@@ -1,0 +1,71 @@
+{
+ "id": "am-brick-flemish",
+ "name": "Colonial brick, Flemish bond with pale glazed headers",
+ "cultures": [
+  "America"
+ ],
+ "eras": [
+  2,
+  4
+ ],
+ "baseColor": {
+  "linear": [
+   0.23,
+   0.105,
+   0.085
+  ],
+  "srgb": "#845B52"
+ },
+ "secondColor": {
+  "linear": [
+   0.46,
+   0.44,
+   0.4
+  ],
+  "srgb": "#B5B1AA"
+ },
+ "roughness": 0.88,
+ "metallic": 0,
+ "ior": 1.5,
+ "reference": "Brick",
+ "pattern": {
+  "generator": "brick",
+  "params": {},
+  "enlarge": 4.0,
+  "smallest": 0.075
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.1,
+     0.075,
+     0.05
+    ],
+    "srgb": "#594D3F"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05
+ },
+ "uses": [
+  "wall"
+ ],
+ "sources": [
+  "https://www.buffaloah.com/a/DCTNRY/f/flemBond.html (search summary)",
+  "https://celebration.tcnj.edu/wp-content/uploads/sites/115/2020/05/Erin-Meyer.pdf (search summary)",
+  "https://www.slaveryandremembrance.org/Foundation/journal/Winter05-06/bricks.cfm (search summary)",
+  "https://api.physicallybased.info/materials (value as given in the brief)",
+  "https://commons.wikimedia.org/wiki/File:FrancisLandHouseFlemishBond.jpg",
+  "https://commons.wikimedia.org/wiki/File:120_Elfreth's_Alley.jpg",
+  "https://commons.wikimedia.org/wiki/File:114_E_Francis.jpg"
+ ],
+ "notes": "Base colour: Three walls: .25 .13 .12 (Virginia, brick faces), .26 .12 .13 (Philadelphia), .19 .11 .10 (Williamsburg, incl. headers and joints); physicallybased Brick .262 .095 .061 a little more saturated. Blue cast in the first two slightly removed."
+}

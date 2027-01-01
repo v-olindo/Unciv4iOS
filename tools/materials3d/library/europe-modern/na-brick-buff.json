@@ -1,0 +1,66 @@
+{
+ "id": "na-brick-buff",
+ "name": "Buff brick (Council House, Ohsweken)",
+ "cultures": [
+  "NorthAmerica"
+ ],
+ "eras": [
+  4,
+  6
+ ],
+ "baseColor": {
+  "linear": [
+   0.42,
+   0.33,
+   0.225
+  ],
+  "srgb": "#AD9B82"
+ },
+ "secondColor": {
+  "linear": [
+   0.5,
+   0.46,
+   0.38
+  ],
+  "srgb": "#BCB5A6"
+ },
+ "roughness": 0.88,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "brick",
+  "params": {},
+  "enlarge": 4.0,
+  "smallest": 0.075
+ },
+ "weathering": [
+  {
+   "kind": "soot",
+   "where": "streaks",
+   "amount": 0.15,
+   "color": {
+    "linear": [
+     0.03,
+     0.029,
+     0.028
+    ],
+    "srgb": "#30302F"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05
+ },
+ "uses": [
+  "wall",
+  "trim"
+ ],
+ "sources": [
+  "https://berkeleyprize.org/competition/essay/2010/winning-essays/gaskin-essay (search summary)",
+  "https://commons.wikimedia.org/wiki/File:Chiefswood_(2026).jpg"
+ ],
+ "notes": "Base colour: Chiefswood chimney .497 .392 .279 in light from a pale sky, lowered by 15 % to the range of light stone (estimate)."
+}

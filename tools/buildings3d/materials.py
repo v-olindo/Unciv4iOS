@@ -60,6 +60,16 @@ def role_of(strip, slot, what, era):
     return {"marble": "trim", "flutes": "column", "plaster": "wall_rich", "mudbrick": "wall_rich", "planks": "beam", "metal": "ornament", "paving": "plaza", "cobbles": "street"}.get(strip)
 
 
+# Palaces, and what stands in every culture, keep to what they are painted as: a brick palace is brick, whatever its people live in
+FRONTS = {"brick": "common-front-brick-", "stucco": "common-front-render-", "timbered": "eu-front-timbered-", "logs": "eu-front-logs"}
+
+
+def front_of(strip):
+    family, _, floor = strip.partition("_")
+    name = FRONTS.get(family, "") + ("" if family == "logs" else floor)
+    return name if name in table()[1] else None
+
+
 def assign(name, a):
     """Adds place (top and rows in the atlas), col2, slot2 and matter for each vertex"""
     strips, found, _ = table()
@@ -78,7 +88,8 @@ def assign(name, a):
         # Painted in a colour on purpose, or another metal than the culture's ornaments
         if s == mesh.PLAIN and strip in ("plaster", "marble", "ashlar") and c.max() - c.min() > 0.45 * c.max(): continue
         if strip == "metal" and c[0] - c[2] < 0.3: continue
-        material = wanted(culture, era, role)
+        keeps = strip in mesh.STOREYS and (what.startswith("palace") or culture == "common") and strip.partition("_")[0] in FRONTS
+        material = front_of(strip) if keeps else wanted(culture, era, role)
         if material is None: continue
         m = library()[material]
         if (strip in mesh.STOREYS) != m["pattern"]["generator"].startswith("front_"): continue

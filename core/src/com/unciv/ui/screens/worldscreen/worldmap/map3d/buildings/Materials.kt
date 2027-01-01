@@ -15,7 +15,10 @@ import com.unciv.utils.Log
  *  Written by tools/materials3d. While they are not [isOn], everything looks as it did before there were any.
  */
 internal object Materials {
-    private class Material(val strip: Prefabs.Strip, val eras: IntRange)
+    private class Material(val strip: Prefabs.Strip, val eras: IntRange) {
+        /** Factors on its colour, of which each house takes one */
+        var palette = emptyList<Paint>()
+    }
 
     private var height = 1f
     /** Strips of the old atlas, which these textures have as well */
@@ -83,6 +86,20 @@ internal object Materials {
         return null
     }
 
+    /**
+     *  One of the colours that [role] of a house comes in, as a factor on the usual one, or `null` if there is only that one
+     *  @param model Its name, such as America/house@4: what it is made of was decided when it was built, and not by the age it stands in now
+     *  @param chance Any number that stays the same for this house
+     */
+    fun colorOf(model: String, role: String, chance: Int): Paint? {
+        if (!isOn) return null
+        val era = model.substringAfter('@', "1").toIntOrNull() ?: 1
+        val palette = uses["${model.substringBefore('/')} $role"]?.lastOrNull { it.first <= era }?.second?.takeIf { era in it.eras }?.palette ?: return null
+        if (palette.isEmpty()) return null
+        // The first is the most common one
+        return palette.getOrElse(chance.mod(palette.size + 1)) { palette[0] }
+    }
+
     @Synchronized
     fun load() {
         if (materials.isNotEmpty() || !isThere) return
@@ -94,6 +111,7 @@ internal object Materials {
                 "strip" -> strips[words[1]] = strip(words[2].toFloat(), words[3].toFloat(), null, 0)
                 "material" -> materials[words[1]] =
                     Material(strip(words[2].toFloat(), words[3].toFloat(), Paint(words[4].toFloat(), words[5].toFloat(), words[6].toFloat()), words[7].toInt()), words[8].toInt()..words[9].toInt())
+                "palette" -> materials[words[1]]?.palette = words.drop(2).chunked(3) { (r, g, b) -> Paint(r.toFloat(), g.toFloat(), b.toFloat()) }
                 "use" -> materials[words[4]]?.let { uses.getOrPut("${words[1]} ${words[3]}") { ArrayList() }.add(words[2].toInt() to it) }
             }
         }

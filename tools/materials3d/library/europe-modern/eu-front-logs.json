@@ -1,0 +1,134 @@
+{
+ "id": "eu-front-logs",
+ "name": "Log house of pine trunks, painted window surrounds",
+ "cultures": [
+  "EastEurope",
+  "Steppe"
+ ],
+ "eras": [
+  0,
+  7
+ ],
+ "baseColor": {
+  "linear": [
+   0.265,
+   0.215,
+   0.172
+  ],
+  "srgb": "#8D8073"
+ },
+ "secondColor": {
+  "linear": [
+   0.05,
+   0.045,
+   0.025
+  ],
+  "srgb": "#3F3C2C"
+ },
+ "roughness": 0.88,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "front_logs",
+  "params": {},
+  "enlarge": 1.0
+ },
+ "weathering": [
+  {
+   "kind": "moss",
+   "where": "north",
+   "amount": 0.15,
+   "color": {
+    "linear": [
+     0.075,
+     0.082,
+     0.018
+    ],
+    "srgb": "#4D5124"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.4,
+   "color": {
+    "linear": [
+     0.1,
+     0.075,
+     0.05
+    ],
+    "srgb": "#594D3F"
+   }
+  },
+  {
+   "kind": "bleaching",
+   "where": "streaks",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.4,
+     0.38,
+     0.35
+    ],
+    "srgb": "#AAA6A0"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05,
+  "palette": [
+   {
+    "linear": [
+     0.265,
+     0.215,
+     0.172
+    ],
+    "srgb": "#8D8073"
+   },
+   {
+    "linear": [
+     0.21,
+     0.155,
+     0.11
+    ],
+    "srgb": "#7E6E5D"
+   },
+   {
+    "linear": [
+     0.27,
+     0.245,
+     0.22
+    ],
+    "srgb": "#8E8881"
+   },
+   {
+    "linear": [
+     0.11,
+     0.075,
+     0.052
+    ],
+    "srgb": "#5D4D40"
+   }
+  ]
+ },
+ "uses": [
+  "wall",
+  "wall_ground"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Kizhi_Pogost",
+  "https://en.wikipedia.org/wiki/Izba",
+  "https://en.wikipedia.org/wiki/Biskupin",
+  "https://aif.ru/dacha/12375 (search summary)",
+  "https://sobory.ru/lib/wooden-architecture-lectures/ (lecture 5, search summary)",
+  "https://commons.wikimedia.org/wiki/File:%D0%97%D0%B0%D0%B1%D1%80%D0%BE%D1%88%D0%B5%D0%BD%D0%BD%D1%8B%D0%B9_%D0%B4%D0%BE%D0%BC_-_panoramio_(11).jpg",
+  "https://commons.wikimedia.org/wiki/File:%D0%9A%D1%83%D0%B7%D0%BD%D1%8F_%D0%B7_%D1%81._%D0%97%D0%B0%D0%BB%D1%8E%D1%82%D1%82%D1%8F.jpg",
+  "https://commons.wikimedia.org/wiki/File:Abandoned_house_in_Olkhovka.%D0%97%D0%B0%D0%B1%D1%80%D0%BE%D1%88%D0%B5%D0%BD%D0%BD%D1%8B%D0%B9_%D0%B4%D0%BE%D0%BC_%D0%B2_%D0%9E%D0%BB%D1%8C%D1%85%D0%BE%D0%B2%D0%BA%D0%B5_-_panoramio.jpg",
+  "https://commons.wikimedia.org/wiki/File:An_Izba_in_Suzdal.jpg",
+  "https://commons.wikimedia.org/wiki/File:2026-07_Biskupin_(21).jpg"
+ ],
+ "notes": "Midway between the median and the brightest fifth of what was measured: the median contains the shade in joints, gaps and grain, which the modelled patch makes itself. Between sheltered walls (.15) and the bare logs of Biskupin (.29). Brown where eaves shelter it, nearly neutral grey where rain and sun reach it. Base colour: Brown: mean of three brown measurements (.095/.056/.038, .181/.112/.080, .175/.120/.067). light = grey Biskupin logs as measured. dark = between the 20% dark values of those pictures. Brightness kept as photographed: lies within estimated aged-wood albedo 0.05-0.30."
+}
