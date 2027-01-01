@@ -649,8 +649,8 @@ def round_shield(f, radius=0.30):
     def dome(r): return 0.034 * (1 - (r / radius) ** 2)
     def rings(rows, count=30): return [[(r * cos(2 * pi * i / count), r * sin(2 * pi * i / count), z) for i in range(count)] for r, z in rows]
     f.hold('foreL', smooth(skin(rings([(radius * k, dome(radius * k) + 0.008) for k in (0.97, 0.80, 0.55, 0.30)]))), scale(kit.WHITE, 0.84), NATION1, at)
-    f.hold('foreL', _facing(skin(rings([(radius * 0.98, -0.008), (radius * 0.4, 0.002), (radius * 0.05, 0.003)]), caps=False), (0, 0, 5)), kit.WOOD, at=at)
-    _behind(f, at, radius * 0.92, radius * 0.92, -0.006)
+    f.back_of(lambda: f.hold('foreL', _facing(skin(rings([(radius * 0.98, -0.008), (radius * 0.4, 0.002), (radius * 0.05, 0.003)]), caps=False), (0, 0, 5)), kit.WOOD, at=at))
+    f.back_of(lambda: _behind(f, at, radius * 0.92, radius * 0.92, -0.006))
     f.hold('foreL', _rim(rings([(radius * 0.940, 0.020), (radius * 0.975, 0.023), (radius * 1.015, 0.008), (radius * 1.015, -0.006), (radius * 0.97, -0.014)])), scale(kit.LEATHER, 0.95), at=at)
     for i in range(26):
         a = 2 * pi * i / 26

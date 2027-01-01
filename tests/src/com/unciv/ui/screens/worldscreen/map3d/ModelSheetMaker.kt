@@ -26,6 +26,7 @@ import javax.imageio.ImageIO
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
+import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
@@ -34,6 +35,8 @@ import kotlin.math.pow
  *  Not a test: draws all unit models as they are in the assets, each with all outfits, on sheets by era, to be looked at. Without a GPU, and without the patterns of materials.
  *
  *  `SHEETS_OUT=/absolute/folder [SHEETS_ONLY=part,of,names] [SHEETS_CLIP=walk:0.2] [SHEETS_SIZE=columns,rows,width,height] ./gradlew :tests:test --tests '*ModelSheetMaker*'`
+ *
+ *  With `SHEETS_TURN=24` it writes that many pictures of each model instead, turned all the way round, as `name-turn-00.png` and so on.
  */
 @RunWith(GdxTestRunner::class)
 class ModelSheetMaker {
@@ -88,6 +91,13 @@ class ModelSheetMaker {
                 Owner(nation, rgb(it.getOuterColor()), rgb(it.getInnerColor()), rgb(flag.first), rgb(flag.second))
             } }
         }
+        System.getenv("SHEETS_TURN")?.toInt()?.let { steps ->
+            files.parallelStream().forEach { file ->
+                val name = file.nameWithoutExtension()
+                for (i in 0 until steps) ImageIO.write(draw(file, clip[0], clip[1].toFloat(), width, height, synchronized(owners) { ownerOf(name) }, 360f * i / steps), "png", File(folder, "$name-turn-%02d.png".format(i)))
+            }
+            return
+        }
         for ((era, all) in files.groupBy { eraOf(it.nameWithoutExtension()) }.toSortedMap()) for ((page, some) in all.sortedBy { it.nameWithoutExtension() }.chunked(columns * rows).withIndex()) {
             val sheet = BufferedImage(columns * width, ceil(some.size / columns.toFloat()).toInt() * height + CAPTION, BufferedImage.TYPE_INT_RGB)
             val graphics = sheet.createGraphics()
@@ -111,7 +121,7 @@ class ModelSheetMaker {
 
     private class Point(val x: Float, val y: Float, val z: Float, val r: Float, val g: Float, val b: Float, /** On a flag, or negative */ val u: Float = -1f, val v: Float = 0f)
 
-    private fun draw(file: FileHandle, clip: String, seconds: Float, width: Int, height: Int, owner: Owner): BufferedImage {
+    private fun draw(file: FileHandle, clip: String, seconds: Float, width: Int, height: Int, owner: Owner, turn: Float? = null): BufferedImage {
         val data = PackedModel.load(file)
         val mesh = if (PackedModel.hasDetail(file)) PackedModel.loadDetail(file) else data.meshes[0]
         val bones = pose(data, clip, seconds)
@@ -120,10 +130,12 @@ class ModelSheetMaker {
         forEachVertex(mesh) { _, packed -> masks.add((packed ushr 24 and 0xFF) shr 3) }
         val outfits = if (masks.any { it != 0 && it != 7 }) listOf(1, 2, 4) else listOf(1)
         val isLong = data.nodes.any { it.id == "broadside" }
-        val view = Matrix4().rotate(Vector3.X, 18f).rotate(Vector3.Y, if (isLong) -62f else -24f)
+        val view = Matrix4().rotate(Vector3.X, 18f).rotate(Vector3.Y, (if (isLong) -62f else -24f) + (turn ?: 0f))
 
         val triangles = ArrayList<Array<Point>>()
         var offset = 0f
+        // Each turns on the spot then, and nothing may change its size meanwhile
+        val reach = if (turn == null) 0f else (0 until mesh.vertices.size / 7).filter { boneName(mesh, it, names) !in HIDDEN }.maxOf { hypot(mesh.vertices[it * 7], mesh.vertices[it * 7 + 2]) }.coerceAtMost(if (isLong) 9f else 0.42f)
         for (outfit in outfits) {
             val points = arrayOfNulls<Point>(mesh.vertices.size / 7)
             val at = Vector3()
@@ -134,7 +146,7 @@ class ModelSheetMaker {
             forEachVertex(mesh) { i, packed ->
                 val mask = (packed ushr 24 and 0xFF) shr 3
                 val first = packed and 0xFF
-                if (mask != 0 && mask and outfit == 0 || names[first] in setOf("flash", "smoke", "shot")) return@forEachVertex
+                if (mask != 0 && mask and outfit == 0 || names[first] in HIDDEN) return@forEachVertex
                 val second = packed ushr 8 and 0xFF
                 val weight = (packed ushr 16 and 0xFF) / 255f
                 val v = mesh.vertices
@@ -156,7 +168,7 @@ class ModelSheetMaker {
                 right = max(right, at.x)
             }
             val indices = mesh.parts[0].indices
-            val shift = if (outfit == 1) 0f else offset - left
+            val shift = if (turn != null) outfits.indexOf(outfit) * 2 * reach else if (outfit == 1) 0f else offset - left
             for (t in indices.indices step 3) {
                 val corners = Array(3) { points[indices[t + it].toInt() and 0xFFFF] }
                 if (corners.any { it == null }) continue
@@ -164,7 +176,7 @@ class ModelSheetMaker {
             }
             offset = right + shift + 0.03f
         }
-        return rasterize(triangles, width, height, owner)
+        return rasterize(triangles, width, height, owner, if (turn == null) null else -reach to (outfits.size * 2 - 1) * reach)
     }
 
     private inline fun forEachVertex(mesh: ModelMesh, action: (index: Int, packed: Int) -> Unit) {
@@ -193,12 +205,12 @@ class ModelSheetMaker {
         return data.nodes.first { it.id == "figure" }.parts[0].bones.let { map -> List(map.size) { Matrix4(placed[map.getKeyAt(it)]!!).mul(Matrix4(map.getValueAt(it)).inv()) } }
     }
 
-    private fun rasterize(triangles: List<Array<Point>>, width: Int, height: Int, owner: Owner): BufferedImage {
+    private fun rasterize(triangles: List<Array<Point>>, width: Int, height: Int, owner: Owner, across: Pair<Float, Float>? = null): BufferedImage {
         val image = BufferedImage(width, height, BufferedImage.TYPE_INT_RGB)
         val pixels = IntArray(width * height) { 0x6F8566 }
         val depth = FloatArray(width * height) { -Float.MAX_VALUE }
-        val left = triangles.minOf { t -> t.minOf { it.x } }
-        val right = triangles.maxOf { t -> t.maxOf { it.x } }
+        val left = across?.first ?: triangles.minOf { t -> t.minOf { it.x } }
+        val right = across?.second ?: triangles.maxOf { t -> t.maxOf { it.x } }
         val low = triangles.minOf { t -> t.minOf { it.y } }
         val high = triangles.maxOf { t -> t.maxOf { it.y } }
         val scale = min(width * 0.94f / (right - left), (height - 44) * 0.96f / (high - low))
@@ -239,5 +251,10 @@ class ModelSheetMaker {
         return image
     }
 
-    private companion object { const val CAPTION = 28 }
+    private fun boneName(mesh: ModelMesh, i: Int, names: List<String>) = names[java.lang.Float.floatToRawIntBits(mesh.vertices[i * 7 + 5]) and 0xFF]
+
+    private companion object {
+        const val CAPTION = 28
+        val HIDDEN = setOf("flash", "smoke", "shot")
+    }
 }

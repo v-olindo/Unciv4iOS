@@ -44,11 +44,14 @@ class FarShape private constructor(
     internal val flagPoints = (0 until vertexCount).filter { kinds[it * 4 + 2].toInt() == FLAG }.toIntArray()
 
     companion object {
-        /** @param passing bones of what only appears for a moment */
-        fun of(vertices: FloatArray, indices: ShortArray, passing: List<Int>, cell: Float = CELL): List<FarShape> {
+        /**
+         *  @param passing bones of what only appears for a moment
+         *  @param raised bones that hang down in the model but never on the map: arms. What faces down there, as the front of a shield does, is to be seen.
+         */
+        fun of(vertices: FloatArray, indices: ShortArray, passing: List<Int>, cell: Float = CELL, raised: List<Int> = emptyList()): List<FarShape> {
             val isDressedAlike = (0 until vertices.size / STRIDE).all { maskOf(vertices, it) == 0 }
-            if (isDressedAlike) return build(vertices, indices, passing, 1, cell).let { listOf(it, it, it) }
-            return List(3) { build(vertices, indices, passing, 1 shl it, cell) }
+            if (isDressedAlike) return build(vertices, indices, passing, raised, 1, cell).let { listOf(it, it, it) }
+            return List(3) { build(vertices, indices, passing, raised, 1 shl it, cell) }
         }
 
         private fun looks(vertices: FloatArray, vertex: Int, k: Int) = java.lang.Float.floatToRawIntBits(vertices[vertex * STRIDE + k])
@@ -57,7 +60,7 @@ class FarShape private constructor(
         fun hasFlag(vertices: FloatArray) = (0 until vertices.size / STRIDE).any { (looks(vertices, it, 5) ushr 24) and 7 == FLAG }
         private fun signedByte(value: Int, shift: Int) = (value shr shift).toByte() / 127f
 
-        private fun build(vertices: FloatArray, indices: ShortArray, passing: List<Int>, outfit: Int, cell: Float): FarShape {
+        private fun build(vertices: FloatArray, indices: ShortArray, passing: List<Int>, raised: List<Int>, outfit: Int, cell: Float): FarShape {
             val numbers = Numbers(vertices.size / STRIDE * 2)
             val sums = Array<FloatArray>()   // place, normal, colour, how many
             val firsts = IntArray()
@@ -110,7 +113,7 @@ class FarShape private constructor(
                 // What only appears for a moment is hidden in one point far away. A triangle that is half of that would then lie across the map.
                 val isFleeting = (looks(vertices, a, 5) and 0xFF) in passing
                 if ((looks(vertices, b, 5) and 0xFF) in passing != isFleeting || (looks(vertices, c, 5) and 0xFF) in passing != isFleeting) continue
-                if (!isFleeting && isFacingDown(vertices, a, b, c)) continue
+                if (!isFleeting && (looks(vertices, a, 5) and 0xFF) !in raised && isFacingDown(vertices, a, b, c)) continue
                 // Points on a flag say where on it they are, so none may move
                 val isFlag = (looks(vertices, a, 5) ushr 24) and 7 == FLAG
                 var i = group(a, isFlag)
