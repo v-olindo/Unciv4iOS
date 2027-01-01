@@ -169,7 +169,7 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         val wallPaints = style.walls.indices.map { shifted(style.walls[(it + character.mainColour) % style.walls.size], character.wallShift) }
         val plain = Tints(wallPaints[0], roofs[0], first, second)
         // What is there already and what is on its way: x, z and height
-        val tops = (wonders.map { Wonders.model(it)!! } + listOfNotNull(newWonder)).mapIndexed { i, model -> wonderSites[i].let { floatArrayOf(it[0], it[1], model.height * it[2] * Wonders.SCALE * Wonders.loft(model)) } }
+        val tops = (wonders.map { Wonders.model(it)!! } + listOfNotNull(newWonder)).mapIndexed { i, model -> wonderSites[i].let { floatArrayOf(it[0], it[1], model.height * it[2] * Wonders.scaleOf(model) * Wonders.loft(model)) } }
         for ((model, at, scale) in landmarks.placed) put(model, at[0], at[1], at[2], plain, scale, scale * (skyline(tops, at[0], at[1]) / (model.height * scale)).coerceIn(0.6f, 1f))
         for (canal in landmarks.canals) canal(canal)
         if (hasSquare) {
@@ -198,16 +198,20 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         for ((slot, wonder) in wonders.withIndex()) {
             val model = Wonders.model(wonder)!!
             val (x, z) = wonderSites[slot]
-            val size = wonderSites[slot][2] * Wonders.SCALE
+            val size = wonderSites[slot][2] * Wonders.scaleOf(model)
             quay(model, x, z, plain, size)
-            noteplace(wonder, wonderSites[slot], model.height * size * Wonders.loft(model), listOf(put(model, x, z, 0f, plain, size, size * Wonders.loft(model))))
+            val part = monument(wonder, model, x, z, plain, size, Monument.DONE)
+            noteplace(wonder, wonderSites[slot], model.height * size * Wonders.loft(model), listOf(part))
         }
         if (newWonder != null && details != null) {
             val (x, z) = wonderSites[wonders.size]
-            val size = wonderSites[wonders.size][2] * Wonders.SCALE
+            val size = wonderSites[wonders.size][2] * Wonders.scaleOf(newWonder)
             quay(newWonder, x, z, plain, size)
-            if (!details.isPeggedOut) put(newWonder, x, z, 0f, plain, size, size * Wonders.loft(newWonder), built = details.builtShare)
-            details.buildingSite(x, z, 0f, newWonder.width * size, newWonder.depth * size, newWonder.height * size * Wonders.loft(newWonder), hasCrane = true)
+            val unfinished = if (details.isPeggedOut) null else Wonders.unfinished(work!!, condition.progress)
+            // Those modelled stage by stage have their own scaffolds and cranes
+            if (unfinished != null) monument(work!!, unfinished, x, z, plain, size, condition.progress)
+            else if (!details.isPeggedOut) put(newWonder, x, z, 0f, plain, size, size * Wonders.loft(newWonder), built = details.builtShare)
+            if (unfinished == null) details.buildingSite(x, z, 0f, newWonder.width * size, newWonder.depth * size, newWonder.height * size * Wonders.loft(newWonder), hasCrane = true)
         }
         for ((model, at, scale) in landmarks.placed) if (model.name == "touch/chimneys") details?.chimney(at[0], at[1], model.height * scale, CityLife.Smoke.Stack)
         // Anything else is built somewhere in the town: at a house near the middle, on the side that is seen
@@ -278,6 +282,14 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         if ("bridge" in landmarks.names) bridge(plain)
         if ("ghats" in landmarks.names) bank()?.let { buildings.add(Prefabs["touch/ghats"]!!, site.x + it[0], 0.01f, site.z + it[1], it[2], plain, GHATS_SCALE) }
         if ("causeway" in landmarks.names) causeway(plain)
+    }
+
+    /** A world wonder, finished or not. From nearby it is drawn with its own pictures if it has any, see [Monuments]. */
+    private fun monument(wonder: String, model: Prefab, x: Float, z: Float, tints: Tints, size: Float, stage: Int): BuildingPlace.Part {
+        val monument = if (life != null && Monument.isOn) Monument.of(wonder) else null
+        val part = put(model, x, z, 0f, tints, size, size * Wonders.loft(Wonders.model(wonder)!!), hasNear = monument == null)
+        if (monument != null) life!!.monuments.add(MonumentSite(monument, stage, part.x, part.y, part.z, part.scaleX, part.scaleY) { localX, localZ -> site.ground(x + localX, z + localZ) })
+        return part
     }
 
     private fun noteplace(building: String, at: FloatArray, height: Float, parts: List<BuildingPlace.Part>) {
@@ -585,7 +597,8 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         val isDry = (-1..1).all { a -> (-1..1).all { b -> isLand(x + a * reachX, z + b * reachZ) } }
         val top = levelFor(x, z, reachX * 0.8f, reachZ * 0.8f, 0f) + 0.004f
         val foot = if (isDry) (-1..1).minOf { a -> (-1..1).minOf { b -> site.ground(x + a * reachX, z + b * reachZ) } } - 0.03f else QUAY_FOOT
-        if (isDry && top - foot < STEPPED_FROM) return
+        // The ground of some bends to the land by itself
+        if (isDry && (top - foot < STEPPED_FROM || Wonders.isMonument(model))) return
         val wall = Prefabs["common/podium"]!!
         buildings.add(wall, site.x + x, foot, site.z + z, 0f, tints, (reachX * 2 + QUAY_RIM) / wall.width, (top - foot) / wall.height, (reachZ * 2 + QUAY_RIM) / wall.depth)
     }
@@ -593,12 +606,12 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
     /** Of the culture that is being built */
     private var straw = STRAW
 
-    private fun put(prefab: Prefab, localX: Float, localZ: Float, turn: Float, tints: Tints, scaleX: Float = 1f, scaleY: Float = scaleX, scaleZ: Float = scaleX, standIn: Prefab? = null, built: Float = 1f, lift: Float = 0f): BuildingPlace.Part {
+    private fun put(prefab: Prefab, localX: Float, localZ: Float, turn: Float, tints: Tints, scaleX: Float = 1f, scaleY: Float = scaleX, scaleZ: Float = scaleX, standIn: Prefab? = null, built: Float = 1f, lift: Float = 0f, hasNear: Boolean = true): BuildingPlace.Part {
         val level = levelFor(localX, localZ, prefab.width * scaleX * 0.4f, prefab.depth * scaleZ * 0.4f, turn)
         buildings.rise = built
         // The colours of roof tiles are none for thatch
         val own = if (prefab.name.endsWith("@0")) tints.under(straw[((localX * 37 + localZ * 53) * 10).toInt().absoluteValue % straw.size]) else tints
-        buildings.add(prefab, site.x + localX, level + lift, site.z + localZ, turn, own, scaleX, scaleY, scaleZ, standIn = standIn)
+        buildings.add(prefab, site.x + localX, level + lift, site.z + localZ, turn, own, scaleX, scaleY, scaleZ, standIn = standIn, hasNear = hasNear)
         buildings.rise = 1f
         return BuildingPlace.Part(prefab, site.x + localX, level + lift, site.z + localZ, turn, scaleX, scaleY, scaleZ).also { life?.solids?.add(it) }
     }

@@ -852,6 +852,18 @@ All images in `Images.MapMarkers` are original, drawn by the scripts in `tools/m
 
 All images in `Images.Skin/Skins/Cartographer` and `android/assets/Theme` are original, drawn by the scripts in `tools/theme`.
 
+## World wonders
+
+The world wonders in `android/assets/Models3D/Wonders` are modelled by the scripts in `tools/wonders3d`. At the core of these are openly licensed scans and surveys of the real monuments, cut, cleaned, given other materials and baked anew;
+all around them, and how they look while they are being built, is original:
+
+- Statue of Liberty: the statue from [Statue Of Liberty](https://sketchfab.com/3d-models/84094e8d5e724b5c882cf576ca12e44e) by [gravityjack](https://sketchfab.com/gravityjack) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/))
+- Cristo Redentor: the statue from [Christ the redeemer, Rio de Janeiro](https://sketchfab.com/3d-models/635854a864204f4389ec92b79921cf58) by [archeomatique](https://sketchfab.com/archeomatique) ([CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/): not for sale)
+- Petra: front and cliff face from [Petra Treasury](https://sketchfab.com/3d-models/0851d747aa6b4fd5a61d29a730e41208) by [shacharweis](https://sketchfab.com/shacharweis) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/))
+- Machu Picchu: terraces and walls from [Machupicchu](https://sketchfab.com/3d-models/d59370ac4a444628b95081f5bb7bbd02) by the [Ministerio de Cultura del Perú](https://sketchfab.com/MinisteriodeCulturaPeru) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/))
+- Head of the Colossus: [Helios statue](https://sketchfab.com/3d-models/48a564cc64554bb9961eaad5216d2f2e) by [kolen](https://sketchfab.com/kolen), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); made by its author from photographs on Wikimedia Commons
+- Colossus: original, from the base mesh of [MakeHuman](https://github.com/makehumancommunity/makehuman) (CC0)
+
 ## Leader portraits
 
 The paintings in `android/assets/ExtraImages/LeaderIcons` and `LeaderFaces` are original, rendered by the scripts in `tools/portraits`. The sitters' heads start from the base mesh and

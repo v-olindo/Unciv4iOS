@@ -15,7 +15,7 @@ object Wonders {
     private const val PREFIX = "wonder/"
 
     /** Those that can be shown */
-    val names: Set<String> get() = Prefabs.names().filter { it.startsWith(PREFIX) }.map { it.removePrefix(PREFIX) }.toSet()
+    val names: Set<String> get() = Prefabs.names().filter { it.startsWith(PREFIX) && '#' !in it }.map { it.removePrefix(PREFIX) }.toSet()
 
     /** Whether a national wonder or other public building can be seen in the city that has it */
     fun isShownInCity(building: String) = CityBuilder.modelNamesOf(building).any { Prefabs["common/$it"] != null || Prefabs["Mediterranean/$it"] != null }
@@ -24,14 +24,21 @@ object Wonders {
     fun vertexCount(name: String) = model(name)!!.near.x.size
 
     /** How much larger they stand in a city than they are made, and how much higher than wide: they are looked down on, among towers */
-    internal const val SCALE = 1.15f
-    internal fun loft(model: Prefab) = if (model.height > TOWER_HEIGHT) 1.45f else 1.2f
+    private const val SCALE = 1.15f
+    /** Those of tools/wonders3d have their true proportions, and ground of their own that runs out into that of the city */
+    private const val MONUMENT_SCALE = 1.25f
+    internal fun scaleOf(model: Prefab) = if (isMonument(model)) MONUMENT_SCALE else SCALE
+    internal fun isMonument(model: Prefab) = Monument.exists(model.name.removePrefix(PREFIX).substringBefore('#'))
+    internal fun loft(model: Prefab) = if (isMonument(model)) 1f else if (model.height > TOWER_HEIGHT) 1.45f else 1.2f
     /** Of those that were built to be the highest */
     private const val TOWER_HEIGHT = 0.5f
     /** As it stands in a city, in world units */
-    fun heightOf(name: String) = model(name)?.let { it.height * SCALE * loft(it) }
+    fun heightOf(name: String) = model(name)?.let { it.height * scaleOf(it) * loft(it) }
 
     internal fun model(name: String): Prefab? = Prefabs[PREFIX + name]
+
+    /** What stands of it after so many quarters of the work, if it has models for that */
+    internal fun unfinished(name: String, quarters: Int): Prefab? = Prefabs["$PREFIX$name#$quarters"]
 
     /** Whether there is a model of it, for a city to show */
     fun canBeShown(building: String) = model(building) != null || isShownInCity(building)

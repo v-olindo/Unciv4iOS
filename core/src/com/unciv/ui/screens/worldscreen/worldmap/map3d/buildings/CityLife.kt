@@ -5,6 +5,7 @@ import com.badlogic.gdx.graphics.g2d.TextureRegion
 import com.badlogic.gdx.math.MathUtils
 import com.badlogic.gdx.math.Vector3
 import com.unciv.models.ruleset.Building
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.MonumentSite
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.BillboardBatch
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.BuildingPlace
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.Festivity
@@ -76,6 +77,8 @@ internal class CityLife(val tile: Int) {
     /** All that stands in the city, with a name or without, as one: a finger on a house does not mean what is behind it */
     val everything get() = BuildingPlace(0f, 0f, 0f, 0f, solids)
     val solids = ArrayList<BuildingPlace.Part>()
+    /** World wonders with pictures of their own, which are not in the mesh of the city for the view from nearby */
+    val monuments = ArrayList<MonumentSite>()
     /** Also one of [places], under whatever name this nation has for it */
     var palace: BuildingPlace? = null
     /** From the middle of the city, x and z of the houses that have burnt down, or are charred. A damaged city smokes from there. */

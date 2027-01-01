@@ -63,9 +63,10 @@ internal class BuildingBatch(private val shadows: ShadowCasters, private val has
      *  @param isSmall Not worth drawing from afar
      *  @param standIn Drawn from afar instead, in the same size
      */
-    /** @param slope Rises by this along its x, while all that is upright stays upright: for bridges */
-    fun add(prefab: Prefab, x: Float, y: Float, z: Float, turn: Float, tints: Tints, scaleX: Float = 1f, scaleY: Float = scaleX, scaleZ: Float = scaleX, isSmall: Boolean = false, isCasting: Boolean = true, standIn: Prefab? = null, slope: Float = 0f) {
-        if (hasDetails && !isDistant) near.copy(prefab.near, x, y, z, turn, tints, scaleX, scaleY, scaleZ, prefab.height * rise, slope)
+    /** @param hasNear `false` if something else shows it from nearby
+     *  @param slope Rises by this along its x, while all that is upright stays upright: for bridges */
+    fun add(prefab: Prefab, x: Float, y: Float, z: Float, turn: Float, tints: Tints, scaleX: Float = 1f, scaleY: Float = scaleX, scaleZ: Float = scaleX, isSmall: Boolean = false, isCasting: Boolean = true, standIn: Prefab? = null, slope: Float = 0f, hasNear: Boolean = true) {
+        if (hasDetails && !isDistant && hasNear) near.copy(prefab.near, x, y, z, turn, tints, scaleX, scaleY, scaleZ, prefab.height * rise, slope)
         if (standIn != null) {
             fun copyTo(output: Output, shape: Prefab.Shape) =
                 output.copy(shape, x, y, z, turn, tints, scaleX * prefab.width / standIn.width, scaleY * prefab.height / standIn.height, scaleZ * prefab.depth / standIn.depth, standIn.height * rise)

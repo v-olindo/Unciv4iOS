@@ -48,7 +48,7 @@ import kotlin.system.exitProcess
  *                                    (what follows +0.6 is sent off 0.6 seconds later)
  *                                    (0,1!1,1 is an order of the player's to the unit on the first tile: to go to the second one, or to attack whoever is there)
  *                                    (with JAVA_TOOL_OPTIONS=-Dunciv.recordStep=0.02 a second film, out-slow.gif, at half the speed)
- *      moment out.png 0 -1           (the card that tells of finding the natural wonder there, with the camera where it comes to rest)
+ *      moment out.png 0 -1           (the card that tells of finding the natural wonder there, with the camera where it comes to rest. With the name of a world wonder: of finishing it, in the city there)
  *      lens 2.5 0 0.1                (from now on the middle of the picture, or a place that far across and up from there, that many times as large)
  *      marching 0 -1 1.0 -1,-1>0,-1  (prints what the frames cost and allocate while they go)
  *      taps 0 -1 1.0                 (touches the map all over, and every city's name, with real touch events, and prints whether the right tile is selected)
@@ -245,7 +245,7 @@ object MapCamera {
                 }
                 "moment" -> {
                     goTo(words[2].toInt(), words[3].toInt(), 1f)
-                    openMoment(words[2].toInt(), words[3].toInt())
+                    openMoment(words[2].toInt(), words[3].toInt(), words.drop(4).joinToString(" ").ifEmpty { null })
                     val until = System.nanoTime() + 11_000_000_000L
                     while (System.nanoTime() < until) onGlThread { Gdx.graphics.requestRendering() }
                     do { for (i in 0 until 12) onGlThread { Gdx.graphics.requestRendering() } } while ("(0 to build)" !in stats())
@@ -368,9 +368,10 @@ object MapCamera {
         for (line in wrong) println("TAPS wrong: $line")
     }
 
-    private fun openMoment(column: Int, row: Int) = onGlThread {
+    private fun openMoment(column: Int, row: Int, wonder: String?) = onGlThread {
         val tile = world().gameInfo.tileMap.values.first { it.getColumn() == column && it.getRow() == row }
-        val moment = com.unciv.ui.screens.worldscreen.moments.Moment(com.unciv.ui.screens.worldscreen.moments.MomentKind.NaturalWonderFound, tile.naturalWonder!!, location = tile.position)
+        val moment = if (wonder != null) com.unciv.ui.screens.worldscreen.moments.Moment(com.unciv.ui.screens.worldscreen.moments.MomentKind.WonderBuilt, wonder, place = tile.getCity()!!.name, location = tile.position)
+            else com.unciv.ui.screens.worldscreen.moments.Moment(com.unciv.ui.screens.worldscreen.moments.MomentKind.NaturalWonderFound, tile.naturalWonder!!, location = tile.position)
         val queue = com.unciv.ui.screens.worldscreen.moments.MomentQueue(listOf(moment))
         Class.forName("com.unciv.ui.screens.worldscreen.moments.MomentPopup").declaredConstructors.first { it.parameterCount == 3 }.apply { isAccessible = true }
             .newInstance(world(), world().gameInfo.currentPlayerCiv, queue)

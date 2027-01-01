@@ -1,18 +1,18 @@
 # Built world wonders
 
-They stand inside the city that built them (up to four) and on the card when one is finished. This lists how each is made now, worst first, and is the order in which they are to be remodelled to the standard of Mount Fuji; the method is in [Natural-wonders.md](Natural-wonders.md#how-to-make-them).
+They stand inside the city that built them (up to four) and on the card when one is finished. This lists them worst first, which is the order in which they are remodelled to the standard of Mount Fuji.
 
-Now: 40 models, each a function in `tools/buildings3d/wonders.py` made of boxes, turned profiles and columns, with the shared materials of `Buildings.png`, baked shade, and one simpler version for far away. Together 95,723 triangles near and 31,177 far. No photographs were used for any of them; dimensions of most were checked (`tools/buildings3d/README.md`).
+At the start: 40 models, each a function in `tools/buildings3d/wonders.py` made of boxes, turned profiles and columns, with the shared materials of `Buildings.png`, baked shade, and one simpler version for far away. Together 95,723 triangles near and 31,177 far. No photographs were used for any of them; dimensions of most were checked (`tools/buildings3d/README.md`).
 
 Ranked from pictures of the previewer, not in the game, and by eye: what does not look like the monument comes before what is only plain. Pictures: [one](screenshots/wonders/built-before-1.jpg), [two](screenshots/wonders/built-before-2.jpg).
 
-| | Wonder | Triangles now: near / far | State | What is wrong |
+| | Wonder | Triangles of the old one: near / far | State | What is wrong |
 |---|---|---|---|---|
-| 1 | Statue of Liberty | 1,034 / 891 | | a tube for a robe, no face, a mitten for the tablet; folds, face and the stepped pedestal are what it is |
-| 2 | Cristo Redentor | 1,606 / 504 | | a peg with two planks; the hill is a green pudding |
-| 3 | Colossus | 649 / 419 | | a mannequin in trousers on a cake; no anatomy, no harbour |
-| 4 | Machu Picchu | 952 / 633 | | a square stepped lawn with three eggs behind it; the real one is a saddle between two peaks with terraces that follow the slope |
-| 5 | Petra | 1,600 / 792 | | a cut-out cliff with stretched stripes; the facade lies on the rock and is not cut into it |
+| 1 | Statue of Liberty | 1,034 / 891 | **done** | a tube for a robe, no face, a mitten for the tablet; folds, face and the stepped pedestal are what it is |
+| 2 | Cristo Redentor | 1,606 / 504 | **done** | a peg with two planks; the hill is a green pudding |
+| 3 | Colossus | 649 / 419 | **done** | a mannequin in trousers on a cake; no anatomy, no harbour |
+| 4 | Machu Picchu | 952 / 633 | **done** | a square stepped lawn with three eggs behind it; the real one is a saddle between two peaks with terraces that follow the slope |
+| 5 | Petra | 1,600 / 792 | **done** | a cut-out cliff with stretched stripes; the facade lies on the rock and is not cut into it |
 | 6 | Great Wall | 2,616 / 487 | | a staircase of boxes that hangs in the air, no ridge under it |
 | 7 | Statue of Zeus | 2,058 / 702 | | a robot on a throne, seen through a hole in the roof |
 | 8 | Terracotta Army | 5,387 / 1,101 | | pegs in five troughs, no heads to speak of, no battle order |
@@ -49,7 +49,49 @@ Ranked from pictures of the previewer, not in the game, and by eye: what does no
 | 39 | Big Ben | 1,656 / 917 | | good |
 | 40 | Eiffel Tower | 5,690 / 819 | | the best of them |
 
-Two kinds need two ways:
+## How they are made now
 
-- **Bodies and land** (statues, Machu Picchu, Petra, Great Wall, Stonehenge, the rock of Neuschwanstein): solids as distance volumes with `tools/landmarks3d/sculpt.py`, carved, baked and simplified, as the natural wonders are. Boxes cannot make them.
-- **Buildings of straight lines**: stay in `wonders.py`, with more relief, real proportions and a setting that does not end in a square slab.
+In Blender, by a script for each in `tools/wonders3d`: [how, and the rules](../../tools/wonders3d/README.md). In short:
+
+- **The real thing first.** Where somebody has scanned or surveyed the monument under an open licence, that is the core of the model. It is cut, cleaned, given materials and light of its own, and what it lacks is modelled: pedestal, rock, terraces, paths, the ground around it.
+- **Fine and simple.** The fine model (190,000 to 620,000 triangles) is baked with Cycles onto a simple one of up to 22,000: colour, roughness, metal, normals, how much sky and how much sun each place sees.
+- **It belongs where it stands.** No slab under it, no podium on a hill. Its own ground bends to the land and runs out into grass and paving in tongues, as the natural wonders do.
+- **It is seen being built**, a quarter of the work at a time, as it was or may have been built.
+
+## The five done so far
+
+What each looks like in reality, with measures and where they are from: [references](Built-wonders-references.md).
+
+| | The real thing in it | Modelled around it | How it is seen being built |
+|---|---|---|---|
+| **Statue of Liberty** | the statue: a model by gravityjack (CC BY), true down to the seams of the copper plates and the windows of the crown | Hunt's pedestal and the star of Fort Wood after the drawings of the Historic American Engineering Record (fort half as wide as it is), meadow, bushes, path | fort and foot of the pedestal with a derrick; pedestal in a scaffold; Eiffel's iron pylon with the first copper at its foot; copper up to the shoulders |
+| **Cristo Redentor** | the statue: photogrammetry by archeomatique (CC BY-NC) | pedestal of black granite, terrace with its prow, stairs, the summit of Corcovado with its woods | a terrace and a slab; a frame of concrete; the frame with its arms, the robe begun; robe up to the chest |
+| **Colossus** | nothing is left of it. MakeHuman's body (CC0) in a Hellenistic stance with an antique head of Helios (by kolen after photographs, CC BY), cloak by cloth simulation, rays after Rhodian coins | round base of white marble with garlands, quay | as Philo of Byzantium tells it: cast upwards limb by limb inside a bank of earth that grows with it, with a ramp winding up |
+| **Machu Picchu** | terraces, walls and 122 houses: survey model of Peru's Ministry of Culture (CC BY), a third steeper than true | ridge, jungle, Huayna Picchu; thatch on the 41 houses whose gables carry a ridge | the lower terraces; all terraces; the western houses; all houses. The roofs come last |
+| **Petra** | front and cliff face: photogrammetry by shacharweis (CC BY) | the rock behind, court of sand, steps, rubble, the dark inside | carved from the top down, as the Nabataeans did: a ledge with masons sinks down the face |
+
+### What they cost
+
+| | Fine, in Blender | Close (card, closest zoom) | Usual view | Simple, among the buildings: near / far | More while it is built: close / usual | Textures on the GPU, bytes: close / usual | File, bytes |
+|---|---|---|---|---|---|---|---|
+| Statue of Liberty | 484,955 | 15,780 | 4,055 | 1,573 / 773 | 4,114 / 1,484 | 1,252,576 / 313,000 | 367,999 + 1,252,583 |
+| Cristo Redentor | 616,809 | 14,621 | 4,113 | 1,754 / 300 | 3,343 / 1,415 | 1,252,576 / 313,000 | 336,801 + 1,252,583 |
+| Colossus | 187,194 | 19,397 | 3,853 | 1,819 / 400 | 4,156 / 1,597 | 1,252,576 / 313,000 | 463,754 + 1,252,583 |
+| Machu Picchu | 458,859 | 11,487 | 6,227 | 2,501 / 887 | 1,618 / 618 | 1,252,576 / 313,000 | 323,043 + 1,252,583 |
+| Petra | 602,904 | 14,661 | 4,609 | 2,491 / 847 | 1,860 / 460 | 1,252,576 / 313,000 | 317,163 + 1,252,583 |
+
+Each is one draw call, and one more in the shadow pass. What is off the screen is not loaded, and what has not been looked at for 600 frames is given up. Two cities that build the same wonder share its pictures.
+
+### Strong and weak
+
+Pictures: each in the game [before and after](screenshots/wonders/StatueofLiberty-game.jpg) (`<name>-game.jpg`) and [as a model](screenshots/wonders/StatueofLiberty-model.jpg) with wires, maps and stages (`<name>-model.jpg`); [all stages in cities](screenshots/wonders/built-1-stages.jpg); [beside Mount Fuji](screenshots/wonders/built-1-beside-fuji.jpg); [the usual zoom](screenshots/wonders/built-1-default-zoom.jpg).
+
+| | Strong | Weak |
+|---|---|---|
+| Statue of Liberty | pose, folds and face are the real ones; pedestal and fort after the measured drawings | the fort is half as wide as it is; the flame is small for its gold to be seen |
+| Cristo Redentor | the statue itself; the summit with its woods | the back of the scan was rough and is smoothed; the scan's author made it from images found online |
+| Colossus | bronze that shines and has gone brown in its folds; antique head; building it inside a bank of earth | invented where nothing is known, which is nearly everywhere; not astride a harbour, which some will expect |
+| Machu Picchu | every terrace and house where it is | so much of it that houses are a few pixels each; the jungle in front hides the lower terraces from the usual view |
+| Petra | the facade to its capitals; grows from the top down | the scan was made from images found online; sides and back are invented rock |
+
+For all of them: city banners and trees of the town may stand in front; nothing has been seen on a phone yet, only in the simulator.

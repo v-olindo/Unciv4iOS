@@ -164,6 +164,7 @@ internal class Map3DScene private constructor(
     private val atmosphere = own(Atmosphere(grid, field))
     private val fumes = own(Fumes())
     private val landmarks = own(Landmarks(grid, field))
+    private val monuments = own(Monuments()).also { Monument.switch(!isEconomical()) }
     private val ways = Ways(grid, field, { field.held.isRoadPillaged(grid.tileMap.tileList[it]) }) { if (fog.isExplored(it)) TileDecorator.kindOf(tileViews[it]) else WayKind.None }
     private val earthworks = Earthworks(grid)
     private val traffic = Traffic(grid)
@@ -694,7 +695,7 @@ internal class Map3DScene private constructor(
     private var isRoomDue = false
 
     /** Memory taken by all chunks on the GPU. libGDX keeps a copy of it outside of the GPU. */
-    val meshBytes get() = chunks.sumOf { it.bytes } + farMeshes.bytes + landmarks.bytes
+    val meshBytes get() = chunks.sumOf { it.bytes } + farMeshes.bytes + landmarks.bytes + monuments.meshBytes
 
     /** What [meshBytes] consists of, for the camera tool and for reports */
     fun describeMemory(): String {
@@ -751,6 +752,7 @@ internal class Map3DScene private constructor(
         for (chunk in chunks) chunk.free()
         farMeshes.clear()
         landmarks.trim()
+        monuments.trim()
         smallBuffer?.dispose()
         smallBuffer = null
         freeSpareBuffer()
@@ -795,7 +797,7 @@ internal class Map3DScene private constructor(
         fun Texture.bytes(hasMipmaps: Boolean) = width * height * 4L * (if (hasMipmaps) 4 else 3) / 3
         fun buffer(width: Int, height: Int) = width * height * 8L // colour and depth
         return listOf(fog.texture, paint.texture, shadowMask.texture, effects.texture).sumOf { it.bytes(false) } +
-            (groundTextures + listOfNotNull(buildingAtlas, detail, trees)).sumOf { it.bytes(true) } +
+            (groundTextures + listOfNotNull(buildingAtlas, detail, trees)).sumOf { it.bytes(true) } + monuments.textureBytes +
             (smallBuffer?.let { buffer(it.width, it.height) } ?: 0L) +
             (shadowMap?.takeIf { !it.isFreed }?.let { buffer(it.width.toInt(), it.height.toInt()) } ?: 0L)
     }
@@ -963,6 +965,7 @@ internal class Map3DScene private constructor(
         }
 
         if (hasScenery && landmarks.placed.isNotEmpty()) drawLandmarks(camera, time)
+        if (hasScenery && !isFarAway) drawMonuments(camera, time)
 
         val props = begin(shaders.prop, camera, time)
         setTileUniforms(props)
@@ -1298,6 +1301,7 @@ internal class Map3DScene private constructor(
         // Scenery has some of the shadows in its colours
         shadowMask.isContactOnly = shadowMap != null
         groundBuilder = createGroundBuilder()
+        Monument.switch(!isEconomical())
         works.abandon()
         for (chunk in chunks) {
             chunk.isSceneryStale = true
@@ -1355,6 +1359,9 @@ internal class Map3DScene private constructor(
         if (landmarks.placed.isNotEmpty()) forEachVisible(props) { chunk ->
             for (it in landmarks.placed) if (chunks[chunkOfTile[it.tile]] === chunk && chunk.scenery != null) landmarks.mesh(it, SHADOW_LANDMARK_POINTS).let { mesh -> render(mesh, props, 0, mesh.numIndices) }
         }
+        if (!isFarAway) forEachVisible(props) { chunk ->
+            forEachMonument(chunk) { site -> monuments.forEachPart(site, 0f) { mesh, first, count -> render(mesh, props, first, count) } }
+        }
         if (drawModels == null) return
         drawModels(begin(shaders.modelDepth!!))
         if (!crowd.isEmpty) drawCrowd(begin(shaders.crowdDepth!!))
@@ -1373,6 +1380,41 @@ internal class Map3DScene private constructor(
             }
         }
         landmarks.end()
+    }
+
+    /** Those of a chunk, if it is its detailed buildings that are drawn: the others have a simple version of each among them */
+    private inline fun forEachMonument(chunk: Chunk, action: (MonumentSite) -> Unit) {
+        val scenery = chunk.scenery ?: return
+        if (scenery.isFar || !scenery.areSimpleGone && (scenery.isOnlyDistant || chunk.isDistant || !chunk.isDetailed || scenery.areDetailsGone)) return
+        for (city in scenery.cities) for (site in city.monuments) action(site)
+    }
+
+    /** World wonders with pictures of their own */
+    private fun drawMonuments(camera: Map3DCamera, time: Float) {
+        monuments.tidy()
+        var shader: ShaderProgram? = null
+        for (i in visibleChunks.indices) forEachMonument(visibleChunks[nearestFirst[i]]) { site ->
+            val k = nearestFirst[i]
+            // Each has large pictures of its own: not for those of a chunk that are off the screen
+            if (!camera.isVisible(site.x + visibleOffsets[k], site.z, 0.6f)) return@forEachMonument
+            val now = shader ?: begin(shaders.monument, camera, time).also {
+                shader = it
+                stats.part = Part.Buildings
+                it.set("u_detail", 2)
+                Gdx.gl.glEnable(GL20.GL_CULL_FACE)
+                // Only for where their ground ends
+                Gdx.gl.glEnable(GL20.GL_BLEND)
+                Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA)
+            }
+            now.set("u_offsetX", visibleOffsets[k])
+            now.set("u_shadowShift", visibleOffsets[k])
+            now.set("u_rise", smoothStep(0f, 1f, visibleChunks[k].rise))
+            monuments.prepare(now, site, camera.pointsPerUnit)
+            monuments.forEachPart(site, camera.pointsPerUnit) { mesh, first, count -> render(mesh, now, first, count) }
+        }
+        if (shader == null) return
+        Gdx.gl.glDisable(GL20.GL_CULL_FACE)
+        Gdx.gl.glDisable(GL20.GL_BLEND)
     }
 
     /** Both kinds of buildings of a chunk, each only in the pixels where the other is not */

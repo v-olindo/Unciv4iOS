@@ -9,6 +9,7 @@ import cultures
 import houses
 import citylife
 import first
+import from_blender
 import square
 import strong
 import mesh
@@ -46,6 +47,11 @@ for name, make in citylife.MODELS.items():
     if name not in FIRST: add(name, make)
 
 
+# Wonders modelled in Blender, as far as they have got at each quarter of the work
+for name in from_blender.names():
+    if "#" in name: add("wonder/" + name, None)
+
+
 def TINTS_FOR_PREVIEW(name):
     """Wall and roof colours, much like in CityBuilder.kt"""
     if name in FIRST:
@@ -67,6 +73,7 @@ def strip_heights():
 
 
 def make(name, far=False, rays=96):
+    if name.startswith("wonder/") and name[7:] in from_blender.names(): return from_blender.arrays(name[7:], far)
     m = mesh.Model(strip_heights(), far, seed=zlib.crc32(name.encode()) & 0xFFFF)
     MODELS[name](m)
     assert m.tri, f"{name} has nothing to show {'from afar' if far else 'near by'}"

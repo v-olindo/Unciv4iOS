@@ -36,7 +36,7 @@ import java.io.File
  *      land 3 2 Farm Wheat           (improvement or -, resource or -, then road, rail, torn (up by enemies), pillaged; _ stands for a blank)
  *      land 3 3 Mine - building 2    (not finished yet: turns that are left; "laying 2": a road; after "pillaged": in repair)
  *      unit 0 1 Rome Warrior
- *      state 0 0 health=60 resisting festive puppet razed founder=Greece work=The_Great_Library done=70    (of a city; health in percent, done in production)
+ *      state 0 0 health=60 resisting festive puppet razed founder=Greece work=The_Great_Library done=70    (of a city; health in percent, done in production or, with a %, as part of it)
  *      trade Rome China              (one sends the other a luxury for gold)
  *      war Rome China
  *      player Rome                   (instead of a spectator)
@@ -96,7 +96,9 @@ class ShowcaseMaker {
             value("work")?.let {
                 cityConstructions.constructionQueue.clear()
                 cityConstructions.constructionQueue.add(it)
-                cityConstructions.inProgressConstructions[it] = (value("done") ?: "20").toInt()
+                cityConstructions.inProgressConstructions[it] = (value("done") ?: "20").let { done ->
+                    if (done.endsWith("%")) done.dropLast(1).toInt() * game.ruleset.buildings[it]!!.let { wonder -> if (wonder.cost > 0) wonder.cost else game.ruleset.technologies[wonder.requiredTech]!!.column!!.wonderCost } / 100 else done.toInt()
+                }
             }
         }
         for (line in lines) if (line[0] == "claim") tileAt(line)?.run {

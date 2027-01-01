@@ -2362,10 +2362,12 @@ internal class Map3DView(
         // A tower needs more room than a low hall, which would be lost in it
         val wonderHeight = if (slot < 0) 0f else Wonders.heightOf(wonder!!) ?: 0.5f
         val landmark = if (slot < 0) tileView.naturalWonder?.let { Landmark.of(it) } else null
-        val lift = if (landmark != null) landmark.top * 0.5f else if (slot >= 0) (wonderHeight * 0.5f + 0.24f).coerceAtMost(0.75f) else if (tileView.naturalWonder != null) 0.45f else 0.15f
+        // Those can be looked at from close by
+        val isMonument = slot >= 0 && Monument.exists(wonder!!)
+        val lift = if (landmark != null) landmark.top * 0.5f else if (isMonument) wonderHeight * 0.52f else if (slot >= 0) (wonderHeight * 0.5f + 0.24f).coerceAtMost(0.75f) else if (tileView.naturalWonder != null) 0.45f else 0.15f
         closeUp = CloseUp(
-            x, z, if (landmark != null) heightFor(landmark, raise, aside) else if (slot < 0) 3.0f else (0.95f + wonderHeight).coerceIn(1.35f, 2.0f), lift,
-            clearestDirection(tile, x, z, lift, from = if (slot < 0) 0.95f else 0.35f, aside, if (place == null) null else scene.cityLifeAt(tile), landmark?.let { it.look - ORBIT_REACH } ?: 0f), raise, aside, scene.groundHeight(tile, sample),
+            x, z, if (landmark != null) heightFor(landmark, raise, aside) else if (slot < 0) 3.0f else if (isMonument) (0.42f + wonderHeight * 1.1f).coerceIn(0.85f, 1.7f) else (0.95f + wonderHeight).coerceIn(1.35f, 2.0f), lift,
+            clearestDirection(tile, x, z, lift, from = if (slot < 0) 0.95f else 0.35f, aside, if (place == null) null else scene.cityLifeAt(tile), landmark?.let { it.look - ORBIT_REACH } ?: 0f, hasFront = isMonument), raise, aside, scene.groundHeight(tile, sample),
             tile, wonder.takeIf { slot >= 0 && place == null }
         )
         scene.wonderTile = if (slot >= 0) tile else -1
@@ -2395,10 +2397,13 @@ internal class Map3DView(
      *  @param aside See [startCloseUp]
      *  @param life For a wonder: the city around it. Nothing high is to stand right behind it, where the two would look like one, or before it.
      */
-    private fun clearestDirection(tile: Int, x: Float, z: Float, lift: Float, from: Float, aside: Float, life: CityLife? = null, /** From where it looks best */ preferred: Float = 0f): Float {
+    private fun clearestDirection(tile: Int, x: Float, z: Float, lift: Float, from: Float, aside: Float, life: CityLife? = null, /** From where it looks best */ preferred: Float = 0f,
+        /** Whether it has a face: then the camera comes to rest before it */ hasFront: Boolean = false): Float {
         // Beside a card it is not in the middle of the view, so it is seen from a little further around than the camera looks
         val skew = if (mapHolder.height > mapHolder.width) 0f
             else atan(-aside * mapHolder.width / mapHolder.height * 2 * MathUtils.sinDeg(Map3DCamera.FIELD_OF_VIEW / 2) / MathUtils.cosDeg(Map3DCamera.FIELD_OF_VIEW / 2) / MathUtils.cosDeg(Map3DCamera.CLOSE_UP_PITCH))
+        val preferred = if (hasFront) -ORBIT_REACH - skew + 0.18f else preferred
+        val aversion = if (hasFront) 2.5f else 0.15f
         val eye = scene.groundHeight(tile, sample) + lift
         val rise = MathUtils.sinDeg(Map3DCamera.CLOSE_UP_PITCH) / MathUtils.cosDeg(Map3DCamera.CLOSE_UP_PITCH)
         fun hiddenFrom(direction: Float): Float {
@@ -2446,7 +2451,7 @@ internal class Map3DView(
             val seen = direction + skew
             val hidden = hiddenFrom(seen - ORBIT_REACH) + hiddenFrom(seen) * 2 + hiddenFrom(seen + ORBIT_REACH)
             // Where it comes to rest counts most
-            val score = hidden + abs(direction - preferred) * 0.15f + inLine(seen - ORBIT_REACH) * 0.4f + inLine(seen) * 0.6f + inLine(seen + ORBIT_REACH) * 1.6f
+            val score = hidden + abs(direction - preferred) * aversion + inLine(seen - ORBIT_REACH) * 0.4f + inLine(seen) * 0.6f + inLine(seen + ORBIT_REACH) * 1.6f
             if (score < bestScore) {
                 bestScore = score
                 best = direction

@@ -56,6 +56,8 @@ class Map3DShaders(val isEconomical: Boolean, val hasShadowMap: Boolean) : Dispo
     val buildingFading = if (isEconomical) null else compile("fading building", BuildingShader.VERTEX, "#define FADING\n" + BuildingShader.FRAGMENT)
     /** Natural wonders, see [Landmarks] */
     val landmark by lazy { compile("landmark", LandmarkShader.VERTEX, LandmarkShader.FRAGMENT) }
+    /** World wonders with pictures of their own, see [Monuments] */
+    val monument by lazy { compile("monument", MonumentShader.VERTEX, MonumentShader.FRAGMENT) }
     val smoothing = compile("smoothing", SMOOTHING_VERTEX, SMOOTHING_FRAGMENT)
     val pavement = compile("pavement", "#define GROUND\n" + BuildingShader.VERTEX, "#define GROUND\n" + BuildingShader.FRAGMENT)
     // Seen from the sun, for the shadow map
@@ -69,6 +71,7 @@ class Map3DShaders(val isEconomical: Boolean, val hasShadowMap: Boolean) : Dispo
         for (ground in TerrainField.Ground.entries) for (isFar in listOf(true, false)) terrain(ground, isFar)
         farTerrain
         landmark
+        monument
         return compiled.size
     }
 
