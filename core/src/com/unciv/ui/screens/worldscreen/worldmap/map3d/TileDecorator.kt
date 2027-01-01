@@ -9,6 +9,8 @@ import com.unciv.models.metadata.GameSettings
 import com.unciv.ui.components.tilegroups.TileSetStrings
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D.Companion.CORNER_X
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D.Companion.CORNER_Z
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.TrackModel
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.WayPieces
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Eras
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.BuildingBatch
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.CityCondition
@@ -968,6 +970,24 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         // As good as those who own the land could build it, or on nobody's land those who built it
         val owner = view.getOwner()?.civName ?: grid.tileMap.tileList[grid.indexOf(view)].getRoadOwner()?.civName
         return Roads(ground, buildings, grid, ways, roadEra(view), CityBuilder.cultureOf(owner)).also { it.eraOf = { tile -> viewOf(tile)?.let(::roadEra) } }
+    }
+
+    /** See [CloseWays]: 0 if there are no ways on a tile, or nobody knows of them */
+    fun waysKey(tile: Int): Int {
+        val view = viewOf(tile) ?: return 0
+        if (!view.isExplored() && !view.isForceVisible() || ways.links(tile) == 0 || ways.isBroken(tile)) return 0
+        anyView = view
+        val town = if (view.isCityCenter()) towns[tile]?.first ?: return 0 else 0
+        return ((((ways.keyOf(tile).hashCode() * 31 + field.versionAt(tile)) * 31 + roadEra(view)) * 31 + town) * 31 + (0 until 6).sumOf { if (ways.isBroken(grid.neighbors[tile * 6 + it])) 1 shl it else 0 }) or 1
+    }
+
+    /** The ways of a tile as they are modelled for close views */
+    fun modelWays(tile: Int, isSimple: Boolean): Pair<WayPieces, Sequence<Unit>>? {
+        val view = viewOf(tile) ?: return null
+        anyView = view
+        val town = if (view.isCityCenter()) (towns[tile]?.second ?: return null) else null
+        val pieces = WayPieces(grid.x[tile], grid.z[tile], isSimple)
+        return pieces to roads(view).model(tile, TrackModel(pieces, roadEra(view)), pieces, town?.plan, town?.ring)
     }
 
     private fun roadEra(view: TileView): Int {

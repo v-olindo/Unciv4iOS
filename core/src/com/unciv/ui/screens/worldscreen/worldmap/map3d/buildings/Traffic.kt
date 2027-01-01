@@ -281,7 +281,7 @@ internal class Traffic(private val grid: HexGrid3D) {
 
     /** An engine and up to three cars, as many as the stretch has room for */
     private fun runTrain(line: FloatArray, home: Town, era: Int, seed: Int) {
-        val way = FloatArray(line.size / 5 * 3) { line[it / 3 * 5 + it % 3] + if (it % 3 == 1) 0.012f else 0f }
+        val way = FloatArray(line.size / 5 * 3) { line[it / 3 * 5 + it % 3] + if (it % 3 == 1) Roads.RAIL_LEVEL else 0f }
         val length = lengthOf(way, 0, way.size / 3)
         val cars = ((length - 1.0f) / CAR).toInt().coerceIn(0, 3)
         if (length < 1.2f) return

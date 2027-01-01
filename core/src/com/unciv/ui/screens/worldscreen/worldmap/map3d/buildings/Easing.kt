@@ -30,6 +30,8 @@ internal class Easing(private val beside: (tile: Int, side: Int) -> Int, private
         return if (isSameWay(sidesOf(tile), side, sidesOf(there), back)) 0f else (wish(tile, side) + wish(there, back)).coerceIn(-MOST, MOST)
     }
 
+    fun isOneLine(tile: Int, side: Int) = !isFixed(tile, side) && sidesOf(tile).size == 2 && sidesOf(beside(tile, side)).size == 2
+
     /** Whether what goes over an edge is bent to the same side before and behind it */
     private fun isSameWay(sides: List<Int>, side: Int, beyond: List<Int>, back: Int) =
         sides.sumOf { (if (it == side) 0f else simpleWish(it, side)).toDouble() } * beyond.sumOf { (if (it == back) 0f else simpleWish(it, back)).toDouble() } < -1e-6

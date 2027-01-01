@@ -144,6 +144,9 @@ internal class Ways(private val grid: HexGrid3D, private val field: TerrainField
     /** Before anybody has looked at the next tile */
     private fun planned(tile: Int) = if (isHilly(tile)) remember(tile, plans) { findStrands(tile) } else emptyList()
 
+    /** Whether a railway goes on over an edge as a single line, on both sides of it */
+    fun isOneLine(tile: Int, side: Int) = easing.isOneLine(tile, side)
+
     /** Two tunnels that end shortly before and begin again shortly behind the edge of a tile are one */
     private fun join(tile: Int, planned: List<Strand>) = planned.map { strand ->
         var points = strand.points

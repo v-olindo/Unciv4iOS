@@ -70,6 +70,45 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
         if (isBroken) for (strand in strands) wreck(strand)
     }
 
+    /** The same for close views, see [TrackModel]. What is torn up stays as it is. @param plan,ring Of the town that is there */
+    fun model(tile: Int, model: TrackModel, pieces: WayPieces, plan: CityPlan?, ring: TownRing?): Sequence<Unit> = sequence {
+        val strands = if (plan == null) ways.strands(tile) else (0 until 6).filter { ways.isRail(tile, it) || ways.isRoad(tile, it) }.flatMap { side ->
+            ways.intoCity(tile, side, startOf(ring, plan, side)).filter { it.isRail || !ways.isRail(tile, side) }
+        }
+        val tracks = strands.filter { it.isRail }
+        val roads = strands.filter { !it.isRail }
+        if (plan == null && tracks.isNotEmpty()) for (step in model.rails(tracks) { strand, isLast -> (if (isLast) strand.to else strand.from).let { it >= 0 && ways.isOneLine(tile, it) } }) yield(step)
+        if (plan != null) for (track in tracks) for (step in model.rails(listOf(track)) { _, _ -> false }) yield(step)
+        if (plan == null && tracks.size > 1) for (side in 0 until 6) if (ways.isRail(tile, side)) model.rods(tracks.first { it.from == side || it.to == side }.let { it }, tracks.first { it.from == side || it.to == side }.from == side)
+        // Yards, stations and crossings have a ground of their own
+        val ends = roads.flatMap { road -> listOf(0, road.size - 1).filter { ways.endsAlone(road, it) }.map { floatArrayOf(road.x(it), road.z(it), if (isLeftover(road)) Ways.TURNING * 0.6f else Ways.TURNING) } }
+        val station = ways.station(tile)
+        fun isFree(x: Float, z: Float) = ends.none { hypot(it[0] - x, it[1] - z) < it[2] } && (station == null || hypot(station.x - x, station.z - z) > 0.17f) &&
+            tracks.none { track -> CityPlan.laneDistance(linesOf(track), x, z) < 0.105f }
+        if (ring != null) for (gate in ring.gates) if (hasForecourt(tile, gate, plan!!) && surface(false, gate.side < 0, tile).first == "stoneroad") {
+            val lanes = roads.map { linesOf(it) }
+            model.pave(List(FORECOURT_STEPS + 1) { forecourtAt(gate, it, 0f) }, ground.height(tile, gate.x, gate.z), gate.dx, gate.dz, { x, z -> lanes.none { CityPlan.laneDistance(it, x, z) < KERB + 0.022f } }) { false }
+            yield(Unit)
+        }
+        if (roads.isEmpty()) return@sequence
+        val fork = if (plan != null || roads.count { it.from >= 0 && it.to >= 0 } < 2 || roads.flatMap { listOf(it.from, it.to) }.distinct().size < 3) null else RoadFork(roads, KERB)
+        fun kindOf(material: String) = when (material) { "stoneroad" -> TrackModel.Surface.Slabs; "asphalt" -> TrackModel.Surface.Asphalt; else -> TrackModel.Surface.Dirt }
+        pieces.paint = surface(false, roads.all { isLeftover(it) }, tile).second
+        if (fork != null) for (step in model.fork(fork, roads, kindOf(surface(false, false, tile).first), ::isFree)) yield(step)
+        else for (road in roads) isLeftover(road).let { isTrack ->
+            for (step in model.road(road, kindOf(surface(false, isTrack, tile).first), if (isTrack && era >= 4) 0.62f else 1f, ::isFree)) yield(step)
+        }
+    }
+
+    private fun linesOf(strand: Ways.Strand) = lines.getOrPut(strand) { List(strand.size) { floatArrayOf(strand.x(it), strand.z(it)) } }
+    private val lines = HashMap<Ways.Strand, List<FloatArray>>()
+
+    /** Where a road begins in a town, from its middle: at the gate, as it goes on as a street within walls, or else at the square */
+    private fun startOf(ring: TownRing?, plan: CityPlan, side: Int): Float {
+        val gate = ring?.gateOf(side)
+        return if (gate != null) hypot(gate.x, gate.z) else plan.squareEdge(atan2(NEIGHBOR_Z[side], NEIGHBOR_X[side]))
+    }
+
     /** A road that leads no farther than from one tile to the next. Nobody would lay asphalt for that. */
     private fun isLeftover(strand: Ways.Strand): Boolean {
         if (strand.from >= 0 && strand.to >= 0) return false
@@ -81,12 +120,10 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
 
     /** Roads up to the gate, or to the square of a town without walls; railways up to their station */
     fun addToCity(tile: Int, plan: CityPlan, ring: TownRing?) {
-        if (ring != null) for (gate in ring.gates) if (gate.side !in plan.railSides && (gate.side < 0 || ways.bridge(tile, gate.side) == null)) forecourt(tile, gate)
+        if (ring != null) for (gate in ring.gates) if (hasForecourt(tile, gate, plan)) forecourt(tile, gate)
         for (side in 0 until 6) {
             if (!ways.isRail(tile, side) && !ways.isRoad(tile, side)) continue
-            // Within walls it goes on as a street
-            val gate = ring?.gateOf(side)
-            val strands = ways.intoCity(tile, side, if (gate != null) hypot(gate.x, gate.z) else plan.squareEdge(atan2(NEIGHBOR_Z[side], NEIGHBOR_X[side])))
+            val strands = ways.intoCity(tile, side, startOf(ring, plan, side))
             if (side in Ways.stations(plan.railSides)) strands.first { it.isRail }.let { track -> Ways.terminus(side, track.y(0)).let { put(tile, "halt", it.x, it.z, it.y, it.turn, SCALE) } }
             for (strand in strands) embank(strand)
             // To a station leads a street of the town
@@ -96,21 +133,26 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
         }
     }
 
+    private fun hasForecourt(tile: Int, gate: TownRing.Gate, plan: CityPlan) = gate.side !in plan.railSides && (gate.side < 0 || ways.bridge(tile, gate.side) == null)
+
+    /** The outline of a forecourt, from one side of the gate to the other, [more] wider than it is paved */
+    private fun forecourtAt(gate: TownRing.Gate, n: Int, more: Float): FloatArray {
+        val wide = if (gate.side >= 0) 0.150f else 0.105f
+        val deep = if (gate.side >= 0) 0.215f else 0.150f
+        val angle = PI.toFloat() * n / FORECOURT_STEPS
+        val along = -cos(angle) * (wide + more)
+        // Flat sides, so that it is as wide as the gate at the wall
+        val out = sqrt(sin(angle)) * (deep + more) - 0.01f
+        return floatArrayOf(gate.x + gate.dz * along + gate.dx * out, gate.z - gate.dx * along + gate.dz * out)
+    }
+
     /** Where carts wait before a gate the ground is worn, or paved, wider than the road that comes in there. It reaches right up to the wall. */
     private fun forecourt(tile: Int, gate: TownRing.Gate) {
         val hasRoad = gate.side >= 0
         val (material, paint) = surface(false, !hasRoad, tile)
         val (fill, tint) = fillOf(material, paint)
-        val wide = if (hasRoad) 0.150f else 0.105f
-        val deep = if (hasRoad) 0.215f else 0.150f
         if (!ground.hasRoomFor(FORECOURT_STEPS * 30)) return
-        fun at(n: Int, more: Float): FloatArray {
-            val angle = PI.toFloat() * n / FORECOURT_STEPS
-            val along = -cos(angle) * (wide + more)
-            // Flat sides, so that it is as wide as the gate at the wall
-            val out = sqrt(sin(angle)) * (deep + more) - 0.01f
-            return floatArrayOf(gate.x + gate.dz * along + gate.dx * out, gate.z - gate.dx * along + gate.dz * out)
-        }
+        fun at(n: Int, more: Float) = forecourtAt(gate, n, more)
         val y = ground.height(tile, gate.x, gate.z)
         for (n in 0 until FORECOURT_STEPS) {
             val a = at(n, 0f)
@@ -447,7 +489,7 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
         val way = if (track.from == side) 1f else -1f
         val dx = track.dx(at) * way
         val dz = track.dz(at) * way
-        put(track.tile, "switch", track.x(at), track.z(at), track.y(at) + 0.008f, atan2(-dz, dx), GAUGE)
+        put(track.tile, "switch", track.x(at), track.z(at), track.y(at) + FURNITURE, atan2(-dz, dx), GAUGE)
         if (!hasSignal) return
         val x = track.x(at) - dx * 0.05f + dz * SIGNAL_BESIDE
         val z = track.z(at) - dz * 0.05f - dx * SIGNAL_BESIDE
@@ -618,7 +660,7 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
     }
 
     /** At the end of a track, looking along it from outside */
-    private fun buffer(strand: Ways.Strand) = put(strand.tile, "buffer", strand.x(0), strand.z(0), strand.y(0) + 0.008f, atan2(-strand.dz(0), strand.dx(0)), GAUGE)
+    private fun buffer(strand: Ways.Strand) = put(strand.tile, "buffer", strand.x(0), strand.z(0), strand.y(0) + FURNITURE, atan2(-strand.dz(0), strand.dx(0)), GAUGE)
 
     /** Drawn by one of the two tiles, or by the only one that is known */
     private fun bridge(tile: Int, side: Int) {
@@ -640,7 +682,7 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
             }
         }
         // Not where they run along each other
-        if (at > 1 && at < rail.size - 2) put(rail.tile, "crossing", rail.x(at), rail.z(at), rail.y(at) + 0.008f, atan2(-rail.dz(at), rail.dx(at)), GAUGE)
+        if (at > 1 && at < rail.size - 2) put(rail.tile, "crossing", rail.x(at), rail.z(at), rail.y(at) + FURNITURE, atan2(-rail.dz(at), rail.dx(at)), GAUGE)
     }
 
     companion object {
@@ -692,6 +734,9 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
         private const val SCALE = 1.35f
         /** From the middle of a track to a signal */
         private const val SIGNAL_BESIDE = 0.125f
+        /** Of the rails above the height of a way, as in tools/tracks3d/track.py; and where the ground of furniture modelled for them lies */
+        const val RAIL_LEVEL = 0.0225f
+        private const val FURNITURE = 0.0160f
         /** Of all that has to fit the rails */
         const val GAUGE = 1.6f
     }
