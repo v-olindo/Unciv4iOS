@@ -67,7 +67,15 @@ def strip_heights():
     return {name: known.get(name, 32) for name, _ in textures.STRIPS}
 
 
+@functools.lru_cache(None)
+def modelled():
+    """Those made in Blender, by studio/*.py: they take the place of the older ones of the same name"""
+    import studio_meshes
+    return studio_meshes.load()
+
+
 def make(name, far=False, rays=96):
+    if name in modelled(): return {k: v.copy() for k, v in modelled()[name][1 if far else 0].items()}
     m = mesh.Model(strip_heights(), far, seed=zlib.crc32(name.encode()) & 0xFFFF)
     MODELS[name](m)
     assert m.tri, f"{name} has nothing to show {'from afar' if far else 'near by'}"
