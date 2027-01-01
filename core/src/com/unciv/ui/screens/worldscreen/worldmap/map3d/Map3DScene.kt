@@ -1824,8 +1824,8 @@ internal class Map3DScene private constructor(
         /** From this size on rails are as wide as two pixels, and on with bolts and bevels; and how many triangles all of them may have */
         private const val CLOSE_WAYS_FROM_ZOOM = 2.3f
         private const val CLOSEST_WAYS_FROM_ZOOM = 4.2f
-        private const val CLOSE_WAYS_TRIANGLES = 120_000
-        private const val CLOSE_WAYS_TRIANGLES_FULL = 200_000
+        private const val CLOSE_WAYS_TRIANGLES = 90_000
+        private const val CLOSE_WAYS_TRIANGLES_FULL = 150_000
         private const val MESH_BUDGET_BYTES = 48L * 1024 * 1024
         /** Enough for all that is in view. In a hurry it goes on after the first picture. */
         private const val FIRST_SCENERY_NANOS = 3_000_000_000L

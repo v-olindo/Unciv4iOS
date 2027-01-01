@@ -16,7 +16,8 @@ sys.path.insert(0, os.path.join(HERE, "..", "buildings3d"))
 import build as buildings      # noqa: E402: its packer
 import textures                # noqa: E402: names of the strips
 import pieces                  # noqa: E402
-import track                   # noqa: E402,F401: adds its own to them
+import track                   # noqa: E402,F401: adds its own to them, as does
+import stations                # noqa: E402,F401
 
 # So many repeats of the atlas, and heights of a strip of 48 pixels, to a unit: as on buildings
 ALONG, ACROSS = 1.25, 13.3
@@ -106,8 +107,9 @@ def arrays(whole, light):
 
 
 # How much of a piece is left from farther away, where that is not as usual. What goes on from one piece to the next has to keep its ends.
-FEWER = {"track/rail": 1, "track/blade": 1, "track/guard": 1, "track/rods": 1, "track/chair": 0.30, "track/chair@6": 0.5, "track/joint": 0.25, "track/sleeper0": 0.35, "track/sleeper1": 0.35, "track/sleeper2": 0.35,
-         "track/sleeper0@6": 0.5, "track/bed0": 0.5, "track/bed1": 0.5, "road/kerb": 0.6, "road/verge": 0.6, "road/earth": 1, "road/edge@5": 0.6}
+FEWER = {"halt": 0.22, "halt@6": 0.35, "Mediterranean/halt": 0.22, "EastAsia/halt": 0.2, "NearEast/halt": 0.22,
+         "track/rail": 1, "track/blade": 1, "track/guard": 1, "track/rods": 1, "track/chair": 0.30, "track/chair@6": 0.5, "track/joint": 0.25, "track/sleeper0": 0.35, "track/sleeper1": 0.35, "track/sleeper2": 0.35,
+         "track/sleeper0@6": 0.5, "track/bed0": 0.3, "track/bed1": 0.3, "road/kerb": 0.5, "road/verge": 0.4, "road/earth": 1, "road/edge@5": 0.6}
 
 
 def undersides(whole):
@@ -153,7 +155,7 @@ def preview(names, path):
         scene.world.use_nodes = True
         scene.world.node_tree.nodes["Background"].inputs[0].default_value = (0.62, 0.74, 0.95, 1)
         scene.world.node_tree.nodes["Background"].inputs[1].default_value = 0.5
-        high = name.startswith("signal")
+        high = name.startswith("signal") or "halt" in name
         bpy.ops.object.camera_add(location=(0.12, -0.24, 0.20 if high else 0.17), rotation=(0.98 if high else 0.95, 0, 0.47))
         scene.camera = bpy.context.object
         scene.camera.data.lens = 62
@@ -172,6 +174,7 @@ def title(name): return name if name.startswith(("track/", "road/")) else "works
 
 def main():
     names = sorted(pieces.PIECES)
+    if "--only" in sys.argv: names = [n for n in names if sys.argv[sys.argv.index("--only") + 1] in n]
     if "--preview" in sys.argv: return preview(names, os.path.abspath(sys.argv[sys.argv.index("--preview") + 1]))
     places, top, heights = {}, 0, buildings.strip_heights()
     for name, _ in textures.STRIPS:
@@ -188,12 +191,12 @@ def main():
             # the age is part of the name it asks for
             if hasattr(buildings, "materials"):
                 it["light"] = buildings.materials.light_of(it)
-                buildings.materials.assign(title(name) + ("" if "@" in name else "@4" if name.startswith("track/") else "@1"), it)
+                buildings.materials.assign(title(name) + ("" if "@" in name else "@1" if name.startswith("road/") else "@4"), it)
         p = near["pos"]
         shapes = zlib.compress(buildings.pack(near, places, height) + buildings.pack(far, places, height), 9)
         body.append(text(title(name)) + struct.pack(">5fI", p[:, 0].min(), p[:, 0].max(), p[:, 2].min(), p[:, 2].max(), p[:, 1].max(), len(shapes)) + shapes)
         print(f"{name:14} {len(near['tri']):5} triangles near {len(far['tri']):5} far")
-    data = b"BLD2" + b"".join(body)
+    data = (b"BLD3" if hasattr(buildings, "materials") else b"BLD2") + b"".join(body)
     with open(os.path.join(buildings.ASSETS, "Tracks.bin"), "wb") as f: f.write(data)
     print(f"{len(names)} pieces, {len(data) / 1024:.0f} KB")
 

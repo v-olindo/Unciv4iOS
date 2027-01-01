@@ -204,7 +204,7 @@ internal class TrackModel(private val out: WayPieces, private val era: Int) {
         for (n in 0 until count) {
             route.goTo(from + (n + 0.5f) * length, side)
             if (route.isHidden || !isFree(route.x, route.z)) continue
-            out.bend(name, route, from + n * length, length / PIECE, side, isFlipped = !isLeft, lift = LIFT, begin = if (surface == Surface.Dirt) (from + n * length) * EARTH else 0f)
+            out.bend(name, route, from + n * length, length / PIECE, side, isFlipped = !isLeft, lift = LIFT, begin = if (surface == Surface.Dirt) (from + n * length) * max(1f, round(route.length * EARTH)) / route.length else 0f)
         }
     }
 
@@ -212,10 +212,12 @@ internal class TrackModel(private val out: WayPieces, private val era: Int) {
     private fun earth(route: TrackWork.Route, width: Float, isFree: (Float, Float) -> Boolean, lift: Float = 0f) {
         val count = max(1, round(route.length / PIECE).toInt())
         val length = route.length / count
+        // Whole ones, so that the picture goes on evenly on the next tile
+        val repeats = max(1f, round(route.length * EARTH)) / route.length
         for (n in 0 until count) {
             route.goTo((n + 0.5f) * length)
             if (route.isHidden || !isFree(route.x, route.z)) continue
-            out.bend("road/earth", route, n * length, length / PIECE, lift = LIFT + lift, width = width, begin = n * length * EARTH)
+            out.bend("road/earth", route, n * length, length / PIECE, lift = LIFT + lift, width = width, begin = n * length * repeats)
         }
     }
 

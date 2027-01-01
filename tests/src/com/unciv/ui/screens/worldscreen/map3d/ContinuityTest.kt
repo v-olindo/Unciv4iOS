@@ -190,6 +190,18 @@ class ContinuityTest {
     }
 
     @Test
+    fun `no wonder is built over a railway while there is room elsewhere`() {
+        var overlapping = 0
+        for (sides in (1 until 64).map { bits -> (0 until 6).filter { bits and (1 shl it) != 0 } }.filter { it.size < 4 }) for (seed in 1..3) {
+            val plan = CityPlan(Random(seed), 12, CityPlan.Size("centre", 0.5f, 0.48f), -0.12f, sizes.map { CityPlan.Size("house", it.first, it.second) }, 0.05f, 0f, isWalled = false, roadSides = sides, railSides = sides) { _, _ -> true }
+            val arrival = ContinuityProbe.arrival(sides, false)
+            for ((x, z, _) in arrival.stations) plan.reserve(x, z, 0f, 0.2f, 0.2f)
+            for ((x, z, size) in plan.wonderSites(2)) for (line in arrival.through) if (line.points.any { abs(it[0] - x) < 0.18f * size && abs(it[1] - z) < 0.17f * size }) overlapping++
+        }
+        assertEquals(0, overlapping)
+    }
+
+    @Test
     fun `roads go around the ground of a wonder to its door`() {
         for ((radius, off) in listOf(0.42f to 0.10f, 0.55f to 0.05f, 0.60f to 0f)) for (turn in 0 until 12) for (side in 0..5) {
             val door = turn * kotlin.math.PI.toFloat() / 6

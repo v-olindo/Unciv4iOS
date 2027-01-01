@@ -161,7 +161,7 @@ class CityPlan(
      */
     fun wonderSites(count: Int): List<FloatArray> {
         val usual = CityBuilder.WONDER_X.indices.map { floatArrayOf(CityBuilder.WONDER_X[it], CityBuilder.WONDER_Z[it], 1f) }
-        val isGood = usual.map { isDry(it[0], it[1], 0f, WONDER_WIDTH, WONDER_DEPTH) }
+        val isGood = usual.map { isDry(it[0], it[1], 0f, WONDER_WIDTH, WONDER_DEPTH) && isClearOfRails(it[0], it[1], WONDER_WIDTH, WONDER_DEPTH) }
         val sites = usual.take(count).toMutableList()
         for (i in 0 until count) if (isGood[i]) reserve(sites[i][0], sites[i][1], 0f, WONDER_WIDTH, WONDER_DEPTH)
         for (i in 0 until count) {
@@ -179,6 +179,15 @@ class CityPlan(
         }
         for ((x, z, _) in sites) reserve(x, z + (WONDER_DEPTH + WONDER_APRON) / 2, 0f, WONDER_WIDTH, WONDER_APRON)
         return sites
+    }
+
+    /** Whether no train runs or stops in a place */
+    private fun isClearOfRails(x: Float, z: Float, width: Float, depth: Float): Boolean {
+        fun isIn(px: Float, pz: Float, room: Float) = abs(px - x) < width / 2 + room && abs(pz - z) < depth / 2 + room
+        if (rails.stations.any { isIn(it.x, it.z, 0.10f) }) return false
+        for (side in rails.ends) for (i in 0..4) (mix(Ways.RAIL_END, HexGrid3D.HALF_ROW, i / 4f) / HexGrid3D.SQRT3).let { if (isIn(NEIGHBOR_X[side] * it, NEIGHBOR_Z[side] * it, 0.07f)) return false }
+        for ((a, b) in rails.through) TownRails.lineOf(a, b).let { line -> for (i in line.indices step Ways.STRIDE) if (isIn(line[i], line[i + 1], 0.07f)) return false }
+        return true
     }
 
     /** A strip along one of the streets that run away from the viewer, kept free of houses: for a canal
