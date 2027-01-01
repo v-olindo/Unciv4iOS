@@ -582,7 +582,9 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         val level = levelFor(localX, localZ, prefab.width * scaleX * 0.4f, prefab.depth * scaleZ * 0.4f, turn)
         buildings.rise = built
         // The colours of roof tiles are none for thatch
-        val own = if (prefab.name.endsWith("/house@0") || prefab.name.endsWith("/cottage@0")) tints.under(STRAW[((localX * 37 + localZ * 53) * 10).toInt().absoluteValue % STRAW.size]) else tints
+        val chance = ((localX * 37 + localZ * 53) * 10).toInt().absoluteValue
+        val straw = if (prefab.name.endsWith("/house@0") || prefab.name.endsWith("/cottage@0")) tints.under(STRAW[chance % STRAW.size]) else tints
+        val own = straw.colored(Materials.colorOf(prefab.name, "wall", chance), Materials.colorOf(prefab.name, "roof", chance / 7))
         buildings.add(prefab, site.x + localX, level + lift, site.z + localZ, turn, own, scaleX, scaleY, scaleZ, standIn = standIn)
         buildings.rise = 1f
         return BuildingPlace.Part(prefab, site.x + localX, level + lift, site.z + localZ, turn, scaleX, scaleY, scaleZ).also { life?.solids?.add(it) }

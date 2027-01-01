@@ -10,11 +10,11 @@
  ],
  "baseColor": {
   "linear": [
-   0.235,
-   0.205,
-   0.175
+   0.275,
+   0.24,
+   0.205
   ],
-  "srgb": "#857D74"
+  "srgb": "#8F867D"
  },
  "roughness": 0.95,
  "metallic": 0,
@@ -74,11 +74,11 @@
   "palette": [
    {
     "linear": [
-     0.235,
-     0.205,
-     0.175
+     0.275,
+     0.24,
+     0.205
     ],
-    "srgb": "#857D74"
+    "srgb": "#8F867D"
    },
    {
     "linear": [
@@ -114,5 +114,5 @@
   "https://commons.wikimedia.org/wiki/File:Lenape_dwelling.jpg",
   "https://commons.wikimedia.org/wiki/File:Iroquois_longhouse.jpg"
  ],
- "notes": "Between the brown of younger sheets and the grey of old ones. Base colour: Median of hue from Ganondagan wall .168 .138 .107 and roof .28-.36; old bark neutral grey in three other pictures. Value set between wall and roof measured in overcast light; brown kept slightly below the wall's saturation."
+ "notes": "Brighter than the medians below: those contain the shade in joints, gaps and grain, which the modelled patch makes itself. Between the brown of younger sheets and the grey of old ones. Base colour: Median of hue from Ganondagan wall .168 .138 .107 and roof .28-.36; old bark neutral grey in three other pictures. Value set between wall and roof measured in overcast light; brown kept slightly below the wall's saturation."
 }

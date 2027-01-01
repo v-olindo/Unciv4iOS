@@ -10,11 +10,11 @@
  ],
  "baseColor": {
   "linear": [
-   0.209,
-   0.199,
-   0.179
+   0.287,
+   0.262,
+   0.24
   ],
-  "srgb": "#7E7B75"
+  "srgb": "#928C86"
  },
  "secondColor": {
   "linear": [
@@ -81,5 +81,5 @@
   "https://commons.wikimedia.org/wiki/File:2026-07_Biskupin_(21).jpg",
   "https://commons.wikimedia.org/wiki/File:Missing_brick.JPG"
  ],
- "notes": "Base colour: Hue: mean of the measured medians, each scaled to equal luminance. Luminance set to 0.200: estimate for grey weathered softwood; the two pictures give 0.20 and 0.21. The light/dark spread is an estimate guided by the 20% lightest and darkest pixels, which also contain shadow, gaps and noise."
+ "notes": "Brighter than the medians below: those contain the shade in joints, gaps and grain, which the modelled patch makes itself. Biskupin: .287 .258 .238. Base colour: Hue: mean of the measured medians, each scaled to equal luminance. Luminance set to 0.200: estimate for grey weathered softwood; the two pictures give 0.20 and 0.21. The light/dark spread is an estimate guided by the 20% lightest and darkest pixels, which also contain shadow, gaps and noise."
 }

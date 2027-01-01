@@ -12,19 +12,19 @@
  ],
  "baseColor": {
   "linear": [
-   0.225,
-   0.203,
-   0.178
+   0.31,
+   0.28,
+   0.243
   ],
-  "srgb": "#827C75"
+  "srgb": "#979087"
  },
  "secondColor": {
   "linear": [
-   0.16,
-   0.125,
-   0.09
+   0.2,
+   0.165,
+   0.125
   ],
-  "srgb": "#6F6355"
+  "srgb": "#7C7163"
  },
  "roughness": 0.8,
  "metallic": 0,
@@ -36,7 +36,7 @@
    "sizeJitter": 1.0,
    "joint": 0.02
   },
-  "enlarge": 2.5,
+  "enlarge": 1.7,
   "smallest": 0.14
  },
  "weathering": [
@@ -89,5 +89,5 @@
   "https://commons.wikimedia.org/wiki/File:12-16_Elm_Hill_-_geograph.org.uk_-_2897949.jpg",
   "https://commons.wikimedia.org/wiki/File:Butser_Farm_Little_Woodbury.jpg"
  ],
- "notes": "In use from era 1; allowed from 0, because the game's model of that age stands until the next one. Pink, grey and brown stones side by side. Brightness between the two records (0.17 and 0.26). Base colour: Hue: mean of the measured medians, each scaled to equal luminance. Luminance set to 0.240: estimate, weathered mixed glacial stone 0.2-0.3; pictures 0.26 and 0.18. The light/dark spread is an estimate guided by the 20% lightest and darkest pixels, which also contain shadow, gaps and noise."
+ "notes": "In use from era 1; allowed from 0, because the game's model of that age stands until the next one. Brighter than the medians below: those contain the shade in joints, gaps and grain, which the modelled patch makes itself. Pink, grey and brown stones side by side. Brightness between the two records (0.17 and 0.26). Base colour: Hue: mean of the measured medians, each scaled to equal luminance. Luminance set to 0.240: estimate, weathered mixed glacial stone 0.2-0.3; pictures 0.26 and 0.18. The light/dark spread is an estimate guided by the 20% lightest and darkest pixels, which also contain shadow, gaps and noise."
 }

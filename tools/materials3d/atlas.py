@@ -119,6 +119,9 @@ def write_table(every, names, owners, places):
         p = places[bake.patch_id(m)]
         t = maps.tint_of(m["baseColor"]["linear"])
         lines.append("material %s %d %d %.4f %.4f %.4f %d %d %d" % (n, p["top"], p["rows"], *t, matter(m["metallic"], m["roughness"] / owner["roughness"]), *m["eras"]))
+        # Other colours of it, of which each house takes one: factors on its own
+        others = m.get("variation", {}).get("palette", [])
+        if others: lines.append("palette %s %s" % (n, " ".join("%.3f" % v for c in others for v in (np.array(c["linear"]) / m["baseColor"]["linear"]) ** 0.5)))
     import glob
     for path in sorted(glob.glob(os.path.join(fmt.ASSIGN, "*.json"))):
         for culture, eras in json.load(open(path, encoding="utf-8")).items():

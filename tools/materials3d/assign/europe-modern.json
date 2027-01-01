@@ -51,7 +51,6 @@
    "trim": "eu-portland"
   },
   "5": {
-   "street": "common-asphalt",
    "plaza": "common-setts-granite"
   }
  },
@@ -97,7 +96,6 @@
    "road_paved": "common-setts-granite"
   },
   "5": {
-   "street": "common-asphalt",
    "plaza": "common-setts-granite"
   }
  },
@@ -129,7 +127,6 @@
    "road_paved": "common-macadam"
   },
   "5": {
-   "street": "common-asphalt",
    "plaza": "common-setts-granite"
   }
  },
@@ -155,6 +152,9 @@
    "road": "common-street-earth",
    "road_paved": "common-macadam"
   },
+  "1": {
+   "fortification": "am-fieldstone"
+  },
   "2": {
    "wall": "common-front-brick-upper",
    "wall_ground": "common-front-brick-ground",
@@ -173,7 +173,6 @@
    "road_paved": "common-setts-granite"
   },
   "5": {
-   "street": "common-asphalt",
    "plaza": "common-setts-granite"
   }
  },
@@ -201,12 +200,11 @@
    "ridge": "am-shingles",
    "beam": "na-boards",
    "door": "na-boards",
-   "street": "common-macadam",
+   "street": "common-setts-granite",
    "road": "common-macadam",
    "road_paved": "common-macadam"
   },
   "5": {
-   "street": "common-asphalt",
    "plaza": "common-setts-granite"
   }
  },

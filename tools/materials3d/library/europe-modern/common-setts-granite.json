@@ -30,7 +30,7 @@
  "pattern": {
   "generator": "setts",
   "params": {},
-  "enlarge": 3.0,
+  "enlarge": 2.4,
   "smallest": 0.1
  },
  "weathering": [

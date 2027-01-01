@@ -11,11 +11,11 @@
  ],
  "baseColor": {
   "linear": [
-   0.195,
-   0.183,
-   0.172
+   0.24,
+   0.226,
+   0.212
   ],
-  "srgb": "#7A7773"
+  "srgb": "#86837F"
  },
  "roughness": 0.87,
  "metallic": 0,
@@ -62,11 +62,11 @@
   "palette": [
    {
     "linear": [
-     0.195,
-     0.183,
-     0.172
+     0.24,
+     0.226,
+     0.212
     ],
-    "srgb": "#7A7773"
+    "srgb": "#86837F"
    },
    {
     "linear": [
@@ -108,5 +108,5 @@
   "https://commons.wikimedia.org/wiki/File:Kishi_church_detail_roof_01.jpg",
   "https://commons.wikimedia.org/wiki/File:Bochka_Petropavlovskoi_chirch.JPG"
  ],
- "notes": "In use from era 1; allowed from 0, because the game's model of that age stands until the next one. Base colour: Weathered boards .314 .283 .275, Heuneburg roof .250 .246 .235, castle tower .423 .429 .468 in sun; hue 1.06 : 1 : 0.95."
+ "notes": "In use from era 1; allowed from 0, because the game's model of that age stands until the next one. Brighter than the medians below: those contain the shade in joints, gaps and grain, which the modelled patch makes itself. Base colour: Weathered boards .314 .283 .275, Heuneburg roof .250 .246 .235, castle tower .423 .429 .468 in sun; hue 1.06 : 1 : 0.95."
 }

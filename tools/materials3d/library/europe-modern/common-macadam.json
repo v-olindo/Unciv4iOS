@@ -10,11 +10,11 @@
  ],
  "baseColor": {
   "linear": [
-   0.291,
-   0.279,
-   0.262
+   0.225,
+   0.212,
+   0.195
   ],
-  "srgb": "#93908C"
+  "srgb": "#827F7A"
  },
  "secondColor": {
   "linear": [
@@ -64,5 +64,5 @@
   "https://commons.wikimedia.org/wiki/File:Lautertal_Engelrod_SCI_555520798_Track_SE.png",
   "https://commons.wikimedia.org/wiki/File:Macad%C3%A1n_cerca_de_Ot%C3%AD%C3%B1ar.jpg"
  ],
- "notes": "In use from era 4; allowed from 0, because the game's model of that age stands until the next one. Takes the patch of the earth road: two tracks, pale grey instead of brown. Base colour: Hue: measured pictures no. 1, each scaled to equal luminance. Luminance set to 0.280: estimate, crushed grey stone bound with its own dust; old photographs show it paler than the verge. Pictures 0.68 and 0.09. The light/dark spread is an estimate guided by the 20% lightest and darkest pixels, which also contain shadow, gaps and noise."
+ "notes": "In use from era 4; allowed from 0, because the game's model of that age stands until the next one. Darker than measured, for that was white limestone in the sun. Takes the patch of the earth road: two tracks, pale grey instead of brown. Base colour: Hue: measured pictures no. 1, each scaled to equal luminance. Luminance set to 0.280: estimate, crushed grey stone bound with its own dust; old photographs show it paler than the verge. Pictures 0.68 and 0.09. The light/dark spread is an estimate guided by the 20% lightest and darkest pixels, which also contain shadow, gaps and noise."
 }

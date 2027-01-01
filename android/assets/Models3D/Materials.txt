@@ -56,22 +56,250 @@ strip paddy 1920 32
 strip spoil 1952 32
 strip stoneroad 1984 32
 strip asphalt 2016 32
-material dirt-road 2048 48 0.6831 0.6083 0.5083 64 0 8
-material med-basalt-polygonal 2096 48 0.4378 0.4282 0.4183 64 1 3
-material med-front-ground 2144 32 1.0646 1.0247 0.9399 64 1 3
-material med-front-mud-ground 2176 32 0.7416 0.5986 0.4564 64 0 0
-material med-front-mud-upper 2208 32 0.7416 0.5986 0.4564 64 0 0
-material med-front-upper 2240 32 1.0646 1.0247 0.9399 64 1 3
-material med-gilded-bronze 2272 16 1.2583 1.0724 0.6831 192 1 8
-material med-limestone-ashlar 2288 48 0.9309 0.8756 0.7746 64 1 8
-material med-limewash 2336 32 1.0646 1.0247 0.9399 64 0 8
-material med-marble 2368 32 1.1106 1.0801 1.0328 64 1 8
-material med-mudbrick-plastered 2400 32 0.7416 0.5986 0.4564 64 0 3
-material med-oak-weathered 2432 32 0.5083 0.4183 0.3317 64 0 8
-material med-terracotta-tegula 2464 48 0.7746 0.5164 0.3830 64 1 3
-material med-thatch-reed 2512 48 0.8367 0.7071 0.5083 64 0 2
-material med-tuff-ashlar 2560 48 0.8165 0.7303 0.5986 64 0 3
-material rail-steel-timber 2608 48 0.9399 0.9247 0.9074 192 4 8
+material am-fieldstone 2048 48 0.6583 0.6191 0.5477 64 0 8
+material am-front-logs 2096 32 0.6124 0.5292 0.4435 64 0 4
+palette am-front-logs 1.000 1.000 1.000 0.943 0.991 1.050 0.760 0.772 0.797
+material am-palisade 2128 32 0.4655 0.4082 0.3651 64 0 4
+material am-shingles 2160 48 0.6055 0.5888 0.5583 64 0 8
+palette am-shingles 1.000 1.000 1.000 0.977 0.943 0.896 0.769 0.760 0.749
+material am-white-stone 2208 48 1.1106 1.1068 1.0646 64 0 8
+material common-asphalt-road 2256 32 0.4655 0.4619 0.4619 64 5 8
+material common-earth-yard 2288 48 0.6843 0.5888 0.5066 64 0 8
+material common-front-brick-ground 2336 32 0.6583 0.4041 0.3215 64 0 7
+palette common-front-brick-ground 1.000 1.000 1.000 1.127 1.675 1.796 0.920 0.931 0.984 1.074 1.195 1.205 0.877 1.107 1.205
+material common-front-brick-upper 2368 32 0.6583 0.4041 0.3215 64 0 7
+palette common-front-brick-upper 1.000 1.000 1.000 1.127 1.675 1.796 0.920 0.931 0.984 1.074 1.195 1.205 0.877 1.107 1.205
+material common-front-render-ground 2400 32 0.9129 0.8563 0.7416 64 3 7
+palette common-front-render-ground 1.000 1.000 1.000 1.020 0.953 0.718 0.917 0.917 0.937 1.095 1.066 0.905 0.775 0.929 1.044 0.938 0.707 0.696 1.077 1.118 1.206
+material common-front-render-upper 2432 32 0.9129 0.8563 0.7416 64 3 7
+palette common-front-render-upper 1.000 1.000 1.000 1.020 0.953 0.718 0.917 0.917 0.937 1.095 1.066 0.905 0.775 0.929 1.044 0.938 0.707 0.696 1.077 1.118 1.206
+material common-lead-zinc 2464 32 0.6325 0.6390 0.6390 64 1 8
+material common-macadam 2496 48 0.6124 0.5944 0.5701 64 0 8
+material common-planks-grey 2128 32 0.6916 0.6608 0.6325 61 0 8
+material common-rails-concrete 2544 48 0.9399 0.9247 0.9074 192 6 8
+material common-rails-timber 2592 48 0.9399 0.9247 0.9074 192 4 8
+material common-setts-granite 2640 48 0.6442 0.6468 0.6377 64 3 8
+material common-street-earth 2496 48 0.6843 0.5888 0.5066 67 0 8
+material dirt-road 2496 48 0.6831 0.6083 0.5083 66 0 8
+material ee-gilded-dome 2688 16 1.2910 1.1350 0.7153 192 0 8
+material ee-iron-roof 2464 32 0.3651 0.5916 0.5164 41 3 8
+palette ee-iron-roof 1.000 1.000 1.000 1.500 0.512 0.468 1.714 1.065 1.230 1.517 0.894 1.006
+material ee-limestone-white 2208 48 0.9309 0.9220 0.8708 91 0 8
+material ee-street-logs 2128 32 0.5657 0.5292 0.4601 62 0 4
+material eu-brick-gothic 2704 48 0.6455 0.4378 0.3416 64 1 4
+material eu-cobbles 2752 48 0.7188 0.6831 0.6364 64 0 4
+material eu-front-daub 2800 32 0.7416 0.6258 0.4916 64 0 1
+palette eu-front-daub 1.000 1.000 1.000 1.101 1.130 1.174 1.371 1.571 1.857 0.921 0.923 0.928
+material eu-front-logs 2832 32 0.6258 0.5477 0.4796 64 0 7
+palette eu-front-logs 1.000 1.000 1.000 0.945 0.928 0.893 1.072 1.167 1.263 0.684 0.645 0.614
+material eu-front-timbered-ground 2864 32 1.0954 1.0801 1.0408 64 0 4
+palette eu-front-timbered-ground 1.000 1.000 1.000 0.957 0.894 0.784 0.928 0.811 0.595 0.913 0.765 0.713 0.986 0.971 0.928
+material eu-front-timbered-upper 2896 32 1.0954 1.0801 1.0408 64 0 4
+palette eu-front-timbered-upper 1.000 1.000 1.000 0.957 0.894 0.784 0.928 0.811 0.595 0.913 0.765 0.713 0.986 0.971 0.928
+material eu-limestone-pale 2208 48 0.9309 0.8944 0.8062 91 1 8
+palette eu-limestone-pale 1.000 1.000 1.000 1.000 0.979 0.961 0.920 0.854 0.751 0.679 0.677 0.698
+material eu-limewash 2928 32 1.0954 1.0801 1.0408 64 0 8
+palette eu-limewash 1.000 1.000 1.000 0.928 0.811 0.595 0.913 0.765 0.713
+material eu-oak-shingles 2160 48 0.6325 0.6137 0.5944 60 0 8
+palette eu-oak-shingles 1.000 1.000 1.000 1.000 1.000 1.005 1.258 1.262 1.276 0.842 0.828 0.813
+material eu-oak-silver 2128 32 0.6646 0.6416 0.5986 58 0 8
+material eu-portland 2208 48 0.8660 0.8563 0.8114 91 3 8
+material eu-rubble-grey 2048 48 0.6390 0.6124 0.5583 64 0 5
+palette eu-rubble-grey 1.000 1.000 1.000 1.069 1.075 1.060 0.969 0.980 1.021 0.833 0.699 0.654
+material eu-slate 2960 48 0.5323 0.5260 0.5385 64 3 8
+palette eu-slate 1.000 1.000 1.000 0.939 0.885 0.913 0.804 0.868 0.813
+material eu-thatch 3008 48 0.5986 0.5292 0.4472 64 0 8
+material eu-tile-plain 3056 48 0.5986 0.4619 0.3958 64 1 8
+palette eu-tile-plain 1.000 1.000 1.000 1.034 0.948 0.893 0.792 0.839 0.893 0.964 1.046 1.031
+material med-basalt-polygonal 3104 48 0.4378 0.4282 0.4183 64 1 3
+material med-front-ground 3152 32 1.0646 1.0247 0.9399 64 1 3
+palette med-front-ground 1.000 1.000 1.000 0.955 0.864 0.727 0.907 0.724 0.599 1.015 1.024 1.064 0.857 0.777 0.673
+material med-front-mud-ground 2800 32 0.7416 0.5986 0.4564 64 0 0
+material med-front-mud-upper 3184 32 0.7416 0.5986 0.4564 64 0 0
+material med-front-upper 3216 32 1.0646 1.0247 0.9399 64 1 3
+palette med-front-upper 1.000 1.000 1.000 0.955 0.864 0.727 0.907 0.724 0.599 1.015 1.024 1.064 0.857 0.777 0.673
+material med-gilded-bronze 2688 16 1.2583 1.0724 0.6831 206 1 8
+material med-limestone-ashlar 2208 48 0.9309 0.8756 0.7746 87 1 8
+material med-limewash 2928 32 1.0646 1.0247 0.9399 63 0 8
+palette med-limewash 1.000 1.000 1.000 0.955 0.864 0.727 0.907 0.724 0.599 1.015 1.024 1.064 0.857 0.777 0.673
+material med-marble 3248 32 1.1106 1.0801 1.0328 64 1 8
+material med-mudbrick-plastered 3280 32 0.7416 0.5986 0.4564 64 0 3
+material med-oak-weathered 2128 32 0.5083 0.4183 0.3317 55 0 8
+material med-terracotta-tegula 3312 48 0.7746 0.5164 0.3830 64 1 3
+material med-thatch-reed 3008 48 0.8367 0.7071 0.5083 63 0 2
+material med-tuff-ashlar 3360 48 0.8165 0.7303 0.5986 64 0 3
+material na-boards 2128 32 0.5323 0.5083 0.4830 62 3 6
+material na-elm-bark 3408 48 0.6770 0.6325 0.5845 64 0 4
+palette na-elm-bark 1.000 1.000 1.000 0.953 0.990 1.024 0.763 0.707 0.644
+material na-packed-earth 2288 48 0.5774 0.4916 0.4082 64 0 8
+material na-palisade 2128 32 0.6708 0.6325 0.5916 63 0 4
+material na-stone-grey 2048 48 0.6455 0.6325 0.6055 63 0 6
+material steppe-felt 3456 32 0.8660 0.7906 0.7130 64 0 5
+palette steppe-felt 1.000 1.000 1.000 1.229 1.317 1.391 0.816 0.800 0.789
+material steppe-granite 2048 48 0.7746 0.7246 0.6390 61 0 8
+material steppe-larch 2128 32 0.6646 0.6028 0.5292 62 0 8
+material steppe-lime 2928 32 1.0954 1.0801 1.0408 65 0 8
+material steppe-rammed-earth 3280 32 0.7416 0.6455 0.5244 65 0 6
+material steppe-red-wash 2928 32 0.6831 0.3764 0.2887 65 0 5
+use NorthEurope 0 wall eu-front-daub
+use NorthEurope 0 wall_ground eu-front-daub
+use NorthEurope 0 wall_rich eu-limewash
+use NorthEurope 0 roof eu-thatch
+use NorthEurope 0 roof_rich eu-thatch
+use NorthEurope 0 ridge eu-thatch
+use NorthEurope 0 beam eu-oak-silver
+use NorthEurope 0 door eu-oak-silver
+use NorthEurope 0 trim eu-rubble-grey
+use NorthEurope 0 plinth eu-rubble-grey
+use NorthEurope 0 temple_wall eu-rubble-grey
+use NorthEurope 0 palace_wall eu-rubble-grey
+use NorthEurope 0 fortification eu-rubble-grey
+use NorthEurope 0 street common-street-earth
+use NorthEurope 0 plaza common-earth-yard
+use NorthEurope 0 road common-street-earth
+use NorthEurope 0 road_paved eu-cobbles
+use NorthEurope 1 wall eu-front-timbered-upper
+use NorthEurope 1 wall_ground eu-front-timbered-ground
+use NorthEurope 1 roof eu-tile-plain
+use NorthEurope 1 roof_rich common-lead-zinc
+use NorthEurope 1 ridge eu-tile-plain
+use NorthEurope 1 palace_roof eu-tile-plain
+use NorthEurope 1 trim eu-limestone-pale
+use NorthEurope 1 column eu-limestone-pale
+use NorthEurope 1 temple_wall eu-limestone-pale
+use NorthEurope 1 palace_wall eu-limestone-pale
+use NorthEurope 2 street eu-cobbles
+use NorthEurope 2 plaza eu-cobbles
+use NorthEurope 4 wall common-front-brick-upper
+use NorthEurope 4 wall_ground common-front-brick-ground
+use NorthEurope 4 roof eu-slate
+use NorthEurope 4 ridge eu-slate
+use NorthEurope 4 palace_roof eu-slate
+use NorthEurope 4 street common-setts-granite
+use NorthEurope 4 plaza common-setts-granite
+use NorthEurope 4 road common-macadam
+use NorthEurope 4 road_paved common-setts-granite
+use NorthEurope 4 temple_wall eu-portland
+use NorthEurope 4 palace_wall eu-portland
+use NorthEurope 4 trim eu-portland
+use NorthEurope 5 plaza common-setts-granite
+use EastEurope 0 wall eu-front-logs
+use EastEurope 0 wall_ground eu-front-logs
+use EastEurope 0 wall_rich eu-limewash
+use EastEurope 0 roof eu-oak-shingles
+use EastEurope 0 roof_rich eu-oak-shingles
+use EastEurope 0 ridge eu-oak-shingles
+use EastEurope 0 palace_roof eu-oak-shingles
+use EastEurope 0 beam common-planks-grey
+use EastEurope 0 door common-planks-grey
+use EastEurope 0 trim ee-limestone-white
+use EastEurope 0 column ee-limestone-white
+use EastEurope 0 plinth eu-rubble-grey
+use EastEurope 0 temple_wall ee-limestone-white
+use EastEurope 0 palace_wall ee-limestone-white
+use EastEurope 0 fortification common-planks-grey
+use EastEurope 0 street common-street-earth
+use EastEurope 0 plaza common-earth-yard
+use EastEurope 0 road common-street-earth
+use EastEurope 0 road_paved ee-street-logs
+use EastEurope 0 ornament ee-gilded-dome
+use EastEurope 1 fortification eu-brick-gothic
+use EastEurope 2 street ee-street-logs
+use EastEurope 2 plaza eu-cobbles
+use EastEurope 4 wall common-front-render-upper
+use EastEurope 4 wall_ground common-front-render-ground
+use EastEurope 4 roof ee-iron-roof
+use EastEurope 4 ridge ee-iron-roof
+use EastEurope 4 palace_roof ee-iron-roof
+use EastEurope 4 street common-setts-granite
+use EastEurope 4 plaza common-setts-granite
+use EastEurope 4 road common-macadam
+use EastEurope 4 road_paved common-setts-granite
+use EastEurope 5 plaza common-setts-granite
+use Steppe 0 wall eu-front-logs
+use Steppe 0 wall_ground eu-front-logs
+use Steppe 0 wall_rich steppe-rammed-earth
+use Steppe 0 roof steppe-felt
+use Steppe 0 roof_rich steppe-felt
+use Steppe 0 beam steppe-larch
+use Steppe 0 door steppe-larch
+use Steppe 0 plinth steppe-granite
+use Steppe 0 temple_wall steppe-lime
+use Steppe 0 palace_wall steppe-red-wash
+use Steppe 0 trim steppe-granite
+use Steppe 0 fortification steppe-rammed-earth
+use Steppe 0 street common-street-earth
+use Steppe 0 plaza common-earth-yard
+use Steppe 0 road common-street-earth
+use Steppe 0 road_paved common-street-earth
+use Steppe 4 wall common-front-brick-upper
+use Steppe 4 wall_ground common-front-brick-ground
+use Steppe 4 roof ee-iron-roof
+use Steppe 4 street common-setts-granite
+use Steppe 4 road common-macadam
+use Steppe 4 road_paved common-macadam
+use Steppe 5 plaza common-setts-granite
+use America 0 wall am-front-logs
+use America 0 wall_ground am-front-logs
+use America 0 wall_rich eu-limewash
+use America 0 roof am-shingles
+use America 0 roof_rich am-shingles
+use America 0 ridge am-shingles
+use America 0 palace_roof am-shingles
+use America 0 beam common-planks-grey
+use America 0 door common-planks-grey
+use America 0 plinth am-fieldstone
+use America 0 temple_wall am-fieldstone
+use America 0 palace_wall am-fieldstone
+use America 0 trim am-white-stone
+use America 0 column am-white-stone
+use America 0 fortification am-palisade
+use America 0 street common-street-earth
+use America 0 plaza common-earth-yard
+use America 0 road common-street-earth
+use America 0 road_paved common-macadam
+use America 1 fortification am-fieldstone
+use America 2 wall common-front-brick-upper
+use America 2 wall_ground common-front-brick-ground
+use America 2 street eu-cobbles
+use America 4 roof eu-slate
+use America 4 ridge eu-slate
+use America 4 palace_roof eu-slate
+use America 4 temple_wall am-white-stone
+use America 4 palace_wall am-white-stone
+use America 4 fortification am-fieldstone
+use America 4 street common-setts-granite
+use America 4 plaza common-setts-granite
+use America 4 road common-macadam
+use America 4 road_paved common-setts-granite
+use America 5 plaza common-setts-granite
+use NorthAmerica 0 wall am-front-logs
+use NorthAmerica 0 wall_ground am-front-logs
+use NorthAmerica 0 roof na-elm-bark
+use NorthAmerica 0 roof_rich na-elm-bark
+use NorthAmerica 0 ridge na-elm-bark
+use NorthAmerica 0 palace_roof na-elm-bark
+use NorthAmerica 0 beam na-palisade
+use NorthAmerica 0 door na-palisade
+use NorthAmerica 0 plinth na-stone-grey
+use NorthAmerica 0 fortification na-palisade
+use NorthAmerica 0 street na-packed-earth
+use NorthAmerica 0 plaza na-packed-earth
+use NorthAmerica 0 road common-street-earth
+use NorthAmerica 0 road_paved common-street-earth
+use NorthAmerica 4 wall common-front-brick-upper
+use NorthAmerica 4 wall_ground common-front-brick-ground
+use NorthAmerica 4 roof am-shingles
+use NorthAmerica 4 ridge am-shingles
+use NorthAmerica 4 beam na-boards
+use NorthAmerica 4 door na-boards
+use NorthAmerica 4 street common-setts-granite
+use NorthAmerica 4 road common-macadam
+use NorthAmerica 4 road_paved common-macadam
+use NorthAmerica 5 plaza common-setts-granite
+use common 4 rail common-rails-timber
+use common 5 road_asphalt common-asphalt-road
+use common 6 rail common-rails-concrete
 use Mediterranean 0 wall med-front-mud-upper
 use Mediterranean 0 wall_ground med-front-mud-ground
 use Mediterranean 0 wall_rich med-mudbrick-plastered
@@ -112,4 +340,3 @@ use Mediterranean 1 ornament med-gilded-bronze
 use Mediterranean 1 road dirt-road
 use Mediterranean 1 road_paved med-basalt-polygonal
 use common 0 road dirt-road
-use common 4 rail rail-steel-timber

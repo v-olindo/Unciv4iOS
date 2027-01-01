@@ -12,11 +12,11 @@
  ],
  "baseColor": {
   "linear": [
-   0.19,
-   0.175,
-   0.145
+   0.245,
+   0.225,
+   0.187
   ],
-  "srgb": "#79746A"
+  "srgb": "#888278"
  },
  "secondColor": {
   "linear": [
@@ -84,11 +84,11 @@
   "palette": [
    {
     "linear": [
-     0.19,
-     0.175,
-     0.145
+     0.245,
+     0.225,
+     0.187
     ],
-    "srgb": "#79746A"
+    "srgb": "#888278"
    },
    {
     "linear": [
@@ -135,5 +135,5 @@
   "https://commons.wikimedia.org/wiki/File:-2021-12-27_Water_butt,_Holy_Trinity_church,_West_Runton,_Norfolk.JPG",
   "https://commons.wikimedia.org/wiki/File:KMM_-_Murus_Gallicus.jpg"
  ],
- "notes": "Palette: ragstone, limestone uplands, flint, brown sandstone. Base colour: Six walls: dry-stone .150 .153 .114, ragstone .100 .087 .063 and .114 .093 .072, Conwy .125 .093 .061, flint .231 .216 .198, Murus Gallicus display .397 .434 .451 (blue museum light). Brightness raised because shadows in the joints are included."
+ "notes": "Brighter than the medians below: those contain the shade in joints, gaps and grain, which the modelled patch makes itself. Palette: ragstone, limestone uplands, flint, brown sandstone. Base colour: Six walls: dry-stone .150 .153 .114, ragstone .100 .087 .063 and .114 .093 .072, Conwy .125 .093 .061, flint .231 .216 .198, Murus Gallicus display .397 .434 .451 (blue museum light). Brightness raised because shadows in the joints are included."
 }

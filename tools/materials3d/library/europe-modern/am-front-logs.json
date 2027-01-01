@@ -11,11 +11,11 @@
  ],
  "baseColor": {
   "linear": [
-   0.16,
-   0.11,
-   0.065
+   0.225,
+   0.168,
+   0.118
   ],
-  "srgb": "#6F5D48"
+  "srgb": "#827260"
  },
  "secondColor": {
   "linear": [
@@ -73,11 +73,11 @@
   "palette": [
    {
     "linear": [
-     0.16,
-     0.11,
-     0.065
+     0.225,
+     0.168,
+     0.118
     ],
-    "srgb": "#6F5D48"
+    "srgb": "#827260"
    },
    {
     "linear": [
@@ -106,5 +106,5 @@
   "https://en.wikipedia.org/wiki/Log_cabin",
   "https://commons.wikimedia.org/wiki/File:Abraham_Lincoln_Birthplace_National_Historic_Site.jpg"
  ],
- "notes": "The chinking is a third of each course: that is what shows from afar. Base colour: Two boxes on the logs of one cabin in sun (lower one darker, upper one orange), taken down to weathered-wood albedo 0.10-0.15 and slightly less saturated because the light is warm. Only one photograph, a symbolic/replica cabin."
+ "notes": "Brighter than the medians below: those contain the shade in joints, gaps and grain, which the modelled patch makes itself. The chinking is a third of each course: that is what shows from afar. Base colour: Two boxes on the logs of one cabin in sun (lower one darker, upper one orange), taken down to weathered-wood albedo 0.10-0.15 and slightly less saturated because the light is warm. Only one photograph, a symbolic/replica cabin."
 }

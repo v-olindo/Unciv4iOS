@@ -11,11 +11,11 @@
  ],
  "baseColor": {
   "linear": [
-   0.125,
-   0.122,
-   0.128
+   0.17,
+   0.166,
+   0.174
   ],
-  "srgb": "#636264"
+  "srgb": "#737174"
  },
  "roughness": 0.6,
  "metallic": 0,
@@ -62,11 +62,11 @@
   "palette": [
    {
     "linear": [
-     0.125,
-     0.122,
-     0.128
+     0.17,
+     0.166,
+     0.174
     ],
-    "srgb": "#636264"
+    "srgb": "#737174"
    },
    {
     "linear": [
@@ -102,5 +102,5 @@
   "https://commons.wikimedia.org/wiki/File:Haussman_paris_immeuble.JPG",
   "https://commons.wikimedia.org/wiki/File:H%C3%B4tel_Gouthi%C3%A8re_01.jpg"
  ],
- "notes": "Blue-grey, purple, green. Base colour: Three roofs: .168 .165 .165, .141 .133 .107 with lichen, Paris mansard .053 .063 .078. Welsh value set between clean slate and the lichen-covered median."
+ "notes": "Brighter than the medians below: those contain the shade in joints, gaps and grain, which the modelled patch makes itself. Blue-grey, purple, green. Base colour: Three roofs: .168 .165 .165, .141 .133 .107 with lichen, Paris mansard .053 .063 .078. Welsh value set between clean slate and the lichen-covered median."
 }

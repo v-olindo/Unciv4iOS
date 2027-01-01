@@ -10,11 +10,11 @@
  ],
  "baseColor": {
   "linear": [
-   0.2,
-   0.18,
-   0.16
+   0.27,
+   0.24,
+   0.21
   ],
-  "srgb": "#7C766F"
+  "srgb": "#8E867E"
  },
  "roughness": 0.92,
  "metallic": 0,
@@ -61,5 +61,5 @@
   "https://commons.wikimedia.org/wiki/File:Aboriginal_Experiences_Victoria_Island_Ottawa_(27033710148).jpg",
   "https://commons.wikimedia.org/wiki/File:Aboriginal_Experiences_Victoria_Island_Ottawa_(27033709138).jpg"
  ],
- "notes": "12 to 13 feet high, tied together at the top (Ganondagan, 1669). Round trunks are geometry. Base colour: Hue and spread from two pictures of a modern grey palisade at Ottawa, pulled to the middle; picture processing is strong, so saturation was reduced."
+ "notes": "Brighter than the medians below: those contain the shade in joints, gaps and grain, which the modelled patch makes itself. 12 to 13 feet high, tied together at the top (Ganondagan, 1669). Round trunks are geometry. Base colour: Hue and spread from two pictures of a modern grey palisade at Ottawa, pulled to the middle; picture processing is strong, so saturation was reduced."
 }

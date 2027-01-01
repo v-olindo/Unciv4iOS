@@ -5,7 +5,7 @@
   "common"
  ],
  "eras": [
-  2,
+  0,
   7
  ],
  "baseColor": {
@@ -138,5 +138,5 @@
   "https://commons.wikimedia.org/wiki/File:RamblerHouse.JPG",
   "https://commons.wikimedia.org/wiki/File:470_Fort_Sumter,_Charleston,_South_Carolina9.jpg"
  ],
- "notes": "Palette: red, buff (London stock, Chicago common), dark red, salmon, brown. Base colour: Salem .52 .17 .07 (low warm sun), Poplar Forest .107 .040 .025, Ohio ranch .53 .24 .13 (orange, sun), Rochester Indiana .30 .14 .13 with dark units .11 .037 .035; base = physicallybased Brick .262 .095 .061, which lies between them."
+ "notes": "In use from era 2; allowed from 0, because the game's model of that age stands until the next one. Palette: red, buff (London stock, Chicago common), dark red, salmon, brown. Base colour: Salem .52 .17 .07 (low warm sun), Poplar Forest .107 .040 .025, Ohio ranch .53 .24 .13 (orange, sun), Rochester Indiana .30 .14 .13 with dark units .11 .037 .035; base = physicallybased Brick .262 .095 .061, which lies between them."
 }

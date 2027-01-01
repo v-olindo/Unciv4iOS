@@ -23,6 +23,12 @@ Photographs do not know how bright a wall is, only its hue and how much its ston
 from physicallybased.info, where it has an entry (brick, concrete, sand, iron, zinc, lead, copper), else from the known range of the stuff. Each record says which
 (`basis`), and how sure it is (`confidence`). **Hue is measured, brightness is mostly judged.** Where a number is an estimate, the record says "estimate".
 
+Of the 156 records 69 are of high confidence, 77 medium, 10 low; 8 have no photograph of their own; nearly all contain an estimate somewhere, often a depth or a length.
+
+**The middle of a measured patch is too dark for a base colour.** It contains the shade in joints, gaps and grain, and the modelled patch makes that shade again. The
+first towns in the game looked sooty for that reason. Materials of small units (cobbles, slates, logs, planks, thatch, field stone) are therefore set in the
+brighter half of what was measured, and say so in `notes`.
+
 Much was read only as summaries of a web search, as the network lets through Wikipedia, Commons and physicallybased.info and little else. Such facts are marked
 "(s)", "(ss)" or "(search summary)" in the notes.
 
