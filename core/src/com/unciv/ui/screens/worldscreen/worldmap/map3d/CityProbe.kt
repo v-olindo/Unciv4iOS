@@ -2,11 +2,15 @@ package com.unciv.ui.screens.worldscreen.worldmap.map3d
 
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.BuildingBatch
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.CityLife
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.CulturalModels
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.GroundBatch
 import com.unciv.view.ForeignCityView
 
 /** Builds single cities without a screen, for tests */
 object CityProbe {
+    /** Name of the model that is the palace of a culture in an era */
+    fun palace(culture: String, era: Int): String? = CulturalModels(culture, era).own("palace")?.name
+
     /** @param places Of its buildings that have a model, see [CityLife.places] */
     class Built(val near: Int, val far: Int, val fingerprint: Int, val places: Map<String, BuildingPlace>, val everything: BuildingPlace)
 
