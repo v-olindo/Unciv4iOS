@@ -204,7 +204,7 @@ Done: 11 models each (six houses, wall, tower, gate, platform, palace) for Rome,
 
 **Next to Fuji.** With the materials, houses and walls bear comparison, in outline and in surface. What does not: six houses come back in every town; people and animals in the yards are simple; the fields around the town.
 
-**Cost.** All models together 964,608 triangles near and 228,285 far; `Buildings.bin` 7.8 MB, `Works.bin` 2.6 MB. The five families have 18% more triangles than at 9f8b6394, for the cuts where light changes. Textures: none added. What a whole town costs is under "Checked".
+**Cost.** All models together 964,608 triangles near and 228,285 far; `Buildings.bin` 7.8 MB, `Works.bin` 2.6 MB. The five families have 18% more triangles than at 9f8b6394, for the cuts where light changes. Textures: none added. In the benchmark, landscape and Balanced, the early game draws 318,837 triangles (limit 475,000; 314,076 with the generated Classical era, before the yards were modelled in Blender), the late game at most 1,102,199 (1,104,799).
 
 **Single stalks are for pictures only.** Baked from, they made roofs nearly black: between stalks it is dark. **The far models** are built by the same functions with fewer parts, not by decimation: at 100 to 700 triangles a decimated roof lost its corners first.
 
@@ -254,6 +254,6 @@ Tried on 1 January against 2d619e2d (units), which has the materials in it. Conf
 
 ## Checked
 
-`scripts/preflight.sh` on commit 21215d4 (Classical era, generated), in a clean checkout, 1 January 2027: READY, exit code 0. 1,844 unit tests, none failed but `LocalModTransferServerTest`; benchmark in landscape and portrait without a warning; 67 of 67 shaders. Early game in Balanced 314,076 triangles (limit 475,000), late game at most 1,104,799; heap 183.4 MB at the end of turn 282 (warning at 188). **No scene of the benchmark is known to show many Classical towns.** The models made in Blender came after it: unit tests only so far.
+`scripts/preflight.sh` on commit 1b4d6b8a (Rome and four more towns in Blender, no Classical era, `claude/continuity` merged), in a clean checkout, 1 January 2027: READY, exit code 0. 1,854 unit tests, none failed but `LocalModTransferServerTest`, which depends on the machine; RoboVM knows all that is used; benchmark in landscape and portrait without a warning; nothing grows with every round; 67 of 67 shaders. Heap at most 181.5 MB in Balanced and 182.2 MB in Full, both in turn 282 (warning at 188). Only documents were changed after that commit. Not checked: the native build, MetalANGLE, and speed, memory and heat of a phone; and the merge with the materials, which was compiled and looked at, not tested.
 
 Before that, `scripts/preflight.sh` on commit e628d72, in a clean checkout, 1 January 2027: READY, exit code 0. 1,843 unit tests, none failed but `LocalModTransferServerTest`, which depends on the machine; RoboVM knows all that is used; benchmark in landscape and portrait without a warning; nothing left behind after four rounds; 67 of 67 shaders. Not checked: the native build, MetalANGLE, and speed, memory and heat of a phone.
