@@ -1381,10 +1381,11 @@ void main() {
     vec3 normal = normalize(v_normal);
     float hollow = 1.0;
 #ifndef CROWD
-    // Read before the branch, as neighbouring pixels choose their mipmap
-    vec3 picture = texture2D(u_picture, v_surface.xy, -0.5).rgb;
-    vec3 carved = texture2D(u_relief, v_surface.xy, -0.5).rgb;
+    vec3 picture = vec3(1.0);
+    // The same way for a whole unit, so mipmaps are chosen as they should be, and all others read nothing
     if (u_pictured > 0.0) {
+        picture = texture2D(u_picture, v_surface.xy, -0.5).rgb;
+        vec3 carved = texture2D(u_relief, v_surface.xy, -0.5).rgb;
         // All patterns are in the picture already. Hollows are never quite black: light gets between hairs
         patterns = vec4(0.5);
         slopes = vec4(0.0);
