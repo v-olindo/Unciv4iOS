@@ -17,6 +17,7 @@ import national
 import palaces
 import roman
 import textures
+import town
 import touches
 import wonders
 import works
@@ -37,7 +38,7 @@ for name, make in wonders.MODELS.items(): add(name, make)
 for name, make in palaces.MODELS.items(): add(name, make)
 for name, make in national.MODELS.items(): add(name, make)
 # Towns of the first era, instead of what the others have for it
-FIRST = {**first.MODELS, **strong.MODELS, **square.MODELS}
+FIRST = {**first.MODELS, **strong.MODELS, **square.MODELS, **town.MODELS}
 for name, make in FIRST.items(): add(name, make)
 # Those of works.py and land.py go into a file of their own: build_works.py
 for name, make in touches.MODELS.items(): add(name, make)
