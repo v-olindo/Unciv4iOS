@@ -194,6 +194,8 @@ Karis's fit was compared with his article. The formulas for the highlight and th
 
 **For the unit session** (`claude/unit-models`): what follows is the interface. Files written before go on working, and look as their kinds usually do.
 
+[Eight units, above before, below after](screenshots/pbr/units.jpg), twice as large as in the game at the closest zoom, models unchanged. [A trial with armour marked as bronze](screenshots/pbr/units-bronze.jpg), three times as large: left before, right after; that model is not in the game.
+
 **Why no atlas of baked maps for units.** At the closest zoom a soldier is some 108 pixels tall and has 7,000 to 12,000 triangles. Folds, rings, straps and shade are in the vertices already, finer than the screen, and a map baked from a finer model would hold nothing that can be seen. Counted for 127 units in up to 14 versions, it would be the largest thing in memory as well. Model in Blender as finely as you like and bake **into the vertices**, as `tools/models3d/bake.py` does. What units lacked is the answer to light, and that is two numbers for each vertex.
 
 | In each vertex | Where | Who sets it |
@@ -209,6 +211,7 @@ BRONZE = made_of(Metal(rgb('bronze')), 'bronze')
 
 - In `matter.py`: iron, steel, mail, bronze, brass, copper, silver, gold, blued, silk, wool, linen, leather, boots, wood, varnish, paint, enamel, wet, stone, horn. Add others there. The code has 5 bits: 1 to 15 for roughness in 16ths, 16 to 31 the same for metal. In the file it shares a byte with the axis of the pattern; **the format and the size of a vertex (28 bytes) have not changed**.
 - **Colours of metals** are those of the clean metal, brighter than armour was painted until now: take `rgb(...)`. Patina and dirt are not metal: give those faces a colour of `Leather` or `Paint`.
+- `geometry.scale` keeps what a colour is made of. Code that copies `material` from one colour to another by hand (`planes.py`, `real_air.py`) has to copy `matter` as well.
 - **Skin** is no metal and no plastic: rough (0.52), 4% mirrored, and light that goes a little way in comes out red where the skin turns away from the sun.
 - **Cloth and fur** are rough and catch light along the edge.
 - **Glints do not sparkle:** where the surface turns within a pixel, its highlight is made wider by as much (Tokuyoshi and Kaplanyan, 2019, from memory). Otherwise every triangle of a marching army would flash.
