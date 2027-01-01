@@ -12,7 +12,7 @@ Before and after, at the closest zoom, drawn 2.6 times as large: Rome, England, 
 | Medieval | [before](screenshots/pbr/six-era2-before.jpg) | [after](screenshots/pbr/six-era2-after.jpg) |
 | Modern | [before](screenshots/pbr/six-era5-before.jpg) | [after](screenshots/pbr/six-era5-after.jpg) |
 
-Egypt, Persia and Songhai in the same three ages, each before, then after: [classical](screenshots/pbr/classical-three-eras.jpg).
+Egypt, Persia and Songhai in the same three ages, each before, then after: [classical](screenshots/pbr/classical-three-eras.jpg). The Classical era of all nine, three rows before, three after: [era 1](screenshots/pbr/nine-cultures-era1.jpg).
 
 At the usual zoom, all six, above before, below after: [first](screenshots/pbr/default-era0.jpg), [medieval](screenshots/pbr/default-era2.jpg), [modern](screenshots/pbr/default-era5.jpg). **What glints**, the camera going all the way around, a modern age: [glazed tiles in China](screenshots/pbr/around-china.gif), [sheet metal and gilding in Russia](screenshots/pbr/around-russia.gif). Also: [eight materials at three times of day](screenshots/pbr/materials.jpg).
 
@@ -221,7 +221,7 @@ Materials with the same pattern and measures share a place, except glossy ones (
 
 The mask is why there is no separate channel for metal: one number does for both.
 
-Each corner of a mesh says how rough and whether metallic its material is, in the byte of the normal that was free. So many materials share a pattern and cost nothing. The vertex stays at 24 bytes, and the packs of models have both looks: 5,082 KB -> 5,565 (`Buildings.bin`), 2,597 -> 2,758 (`Works.bin`).
+Each corner of a mesh says how rough and whether metallic its material is, in the byte of the normal that was free. So many materials share a pattern and cost nothing. The vertex stays at 24 bytes, and the packs of models have both looks: 8,819 KB (`Buildings.bin`) and 3,839 (`Works.bin`) with all 14 cultures and the Classical era; the second look is some 9% of that.
 
 **What is drawn larger than it is**, as most of it would be lost between two texels: joints at least 0.55 texels wide and deep, rail heads 1.5, slopes of the relief 1.5 times as steep (`legible` in `bake.py`, `RELIEF` in `maps.py`).
 
