@@ -33,3 +33,14 @@ venv/bin/python tools/buildings3d/build.py --models        # then, for the simpl
 7. **Look at it in the game**: from the card, at the closest and at the usual zoom.
 
 `o["texels"]`: more of the picture for what matters (faces); `o["bends"]`: unwrap in larger pieces, for bodies and land.
+
+## What went wrong before
+
+- A bush as an object of its own with its modifiers takes 25 MB: hundreds of them ended in 11 GB. `kit.crowns` and `kit.shrubs` melt a few shapes together instead.
+- `matrix_world` of something just made is not yet what its location says. Move several together with `kit.moved`.
+- Voxel remeshing needs closed shapes: whatever was cut open vanishes. Fill the holes first, as `colossus.py` does.
+- Scans may consist of thousands of scraps, which `DECIMATE` cannot reduce. Count the triangles of the simple version before baking; if a scan does not get fewer, make the simple one from a skin around it, as the archer in `terracotta.py`.
+- `o.data.materials.clear()` sets all material indices to 0: assign them afterwards.
+- Small figures unwrapped face by face have more corners than a mesh may have (65,535): `o["bends"] = 1`.
+- Wonders have room for 0.44 by 0.42 units in a city, before they are enlarged by 1.25. What is larger only as turf may reach over that.
+- Look at the game's card with several cities at work on the same wonder in view, as happens when players race for it.

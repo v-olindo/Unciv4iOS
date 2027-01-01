@@ -863,6 +863,14 @@ all around them, and how they look while they are being built, is original:
 - Machu Picchu: terraces and walls from [Machupicchu](https://sketchfab.com/3d-models/d59370ac4a444628b95081f5bb7bbd02) by the [Ministerio de Cultura del Perú](https://sketchfab.com/MinisteriodeCulturaPeru) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/))
 - Head of the Colossus: [Helios statue](https://sketchfab.com/3d-models/48a564cc64554bb9961eaad5216d2f2e) by [kolen](https://sketchfab.com/kolen), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); made by its author from photographs on Wikimedia Commons
 - Colossus: original, from the base mesh of [MakeHuman](https://github.com/makehumancommunity/makehuman) (CC0)
+- Great Wall: the watchtowers from [14th century Great Wall](https://sketchfab.com/3d-models/405928f2624742d18408896d26fc0d28) by [Scandinavian (DroneScan China)](https://sketchfab.com/Scandinavian) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/))
+- Stonehenge: the stones from [Stonehenge England - VR](https://sketchfab.com/3d-models/7e7febabef2045a68755cc39c8c7c91f) by [hermes3](https://sketchfab.com/hermes3) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/))
+- Statue of Zeus: body and throne from [Zeus Statue](https://sketchfab.com/3d-models/216d3aff33b9439f87bd0e79c677f9eb) by [asphaltango](https://sketchfab.com/asphaltango) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), mirrored and given ivory and gold
+- The Victory on his hand from [Winged Victory of Samothrace](https://sketchfab.com/3d-models/4edd6459f2834e7ab0b395e71cee2513) by [cosmowenman](https://sketchfab.com/cosmowenman) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/))
+- The Pyramids: the Sphinx from [Crystal Palace Sphinx](https://sketchfab.com/3d-models/d8993c32fab9429ab76a0ece0c16d3ed) by [artfletch](https://sketchfab.com/artfletch) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)); the pyramids are original
+- Terracotta Army: warriors from [Terracotta Warrior](https://sketchfab.com/3d-models/8fd9421a512745ddbe6abb31c1425017) by [pixol3d](https://sketchfab.com/pixol3d) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/))
+- Terracotta Army: archers from [Archer of the Terracotta Army (Replica)](https://sketchfab.com/3d-models/bd75b4485e3346a2a0899668cfcd7411) by [3D-hannover](https://sketchfab.com/3D-hannover) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/))
+- Terracotta Army: horses from [Terracotta Horse - High Resolution](https://sketchfab.com/3d-models/47c68f2a06204ee39c89afc222949d57) by [tauricity](https://sketchfab.com/tauricity) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/))
 
 ## Leader portraits
 

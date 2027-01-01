@@ -36,8 +36,9 @@ def file_of(name):
     return file
 
 
-def load(name, turn=0.0, only=None, faces=None):
-    """As one mesh in its own units, standing upright and turned about z by `turn` degrees. `only`: a test on the names of its parts"""
+def load(name, turn=0.0, only=None, faces=None, weld=2e-6):
+    """As one mesh in its own units, standing upright and turned about z by `turn` degrees. `only`: a test on the names of its parts.
+    `weld`: how far apart corners may lie that are the same, as part of its size"""
     before = set(bpy.data.objects)
     bpy.ops.import_scene.gltf(filepath=file_of(name))
     new = [o for o in bpy.data.objects if o not in before]
@@ -61,7 +62,7 @@ def load(name, turn=0.0, only=None, faces=None):
     with_size = max(o.dimensions) or 1
     b = bmesh.new()
     b.from_mesh(o.data)
-    bmesh.ops.remove_doubles(b, verts=b.verts, dist=with_size * 2e-6)
+    bmesh.ops.remove_doubles(b, verts=b.verts, dist=with_size * weld)
     b.to_mesh(o.data)
     b.free()
     if o.data.has_custom_normals:

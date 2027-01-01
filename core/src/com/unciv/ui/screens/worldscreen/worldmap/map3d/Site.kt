@@ -46,9 +46,21 @@ internal class Site(val grid: HexGrid3D, val field: TerrainField) {
         return false
     }
 
+    /** Whether a place lies where a city next door has its world wonders, whose ground reaches to the edge of its tile */
+    fun isBesideWonder(localX: Float, localZ: Float): Boolean {
+        for (k in 0 until 6) {
+            val beside = grid.neighbors[tile * 6 + k]
+            if (beside < 0 || !grid.tileMap.tileList[beside].isCityCenter()) continue
+            val dx = localX - HexGrid3D.NEIGHBOR_X[k]
+            val dz = localZ - HexGrid3D.NEIGHBOR_Z[k]
+            if (CityBuilder.WONDER_X.indices.any { abs(dx - CityBuilder.WONDER_X[it]) < WONDER && abs(dz - CityBuilder.WONDER_Z[it]) < WONDER }) return true
+        }
+        return false
+    }
+
     /** Calls [action] with a position relative to the tile's centre and its world position, for places dry enough to stand on */
     inline fun at(localX: Float, localZ: Float, action: (x: Float, y: Float, z: Float) -> Unit) {
-        if (isOnWay(localX, localZ)) return
+        if (isOnWay(localX, localZ) || !grid.tileMap.tileList[tile].isCityCenter() && localX * localX + localZ * localZ > 0.25f && isBesideWonder(localX, localZ)) return
         val atX = x + localX
         val atZ = z + localZ
         field.sample(tile, atX, atZ, sample, heightOnly = true)
@@ -75,5 +87,7 @@ internal class Site(val grid: HexGrid3D, val field: TerrainField) {
         const val WAY = 0.115f
         /** From the middle of a landmark to the nearest that grows wild. Trees in the way of it would be larger than they are. */
         const val LANDMARK = 1.16f
+        /** The same from the middle of a world wonder in a city, to either side */
+        const val WONDER = 0.34f
     }
 }

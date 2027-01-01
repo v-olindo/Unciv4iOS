@@ -3,5 +3,13 @@
  "cristo": {"uid": "635854a864204f4389ec92b79921cf58", "title": "Christ the redeemer, Rio de Janeiro", "author": "archeomatique", "license": "CC BY-NC 4.0", "page": "https://sketchfab.com/3d-models/635854a864204f4389ec92b79921cf58"},
  "petra": {"uid": "0851d747aa6b4fd5a61d29a730e41208", "title": "Petra Treasury - Made with random google images.", "author": "shacharweis", "license": "CC BY 4.0", "page": "https://sketchfab.com/3d-models/0851d747aa6b4fd5a61d29a730e41208"},
  "machu": {"uid": "d59370ac4a444628b95081f5bb7bbd02", "title": "Machupicchu", "author": "MinisteriodeCulturaPeru", "license": "CC BY 4.0", "page": "https://sketchfab.com/3d-models/d59370ac4a444628b95081f5bb7bbd02"},
- "helios": {"uid": "48a564cc64554bb9961eaad5216d2f2e", "title": "Helios statue", "author": "kolen", "license": "CC BY 4.0", "page": "https://sketchfab.com/3d-models/48a564cc64554bb9961eaad5216d2f2e"}
+ "stonehenge": {"uid": "7e7febabef2045a68755cc39c8c7c91f", "title": "Stonehenge England - VR", "author": "hermes3", "license": "CC BY 4.0", "page": "https://sketchfab.com/3d-models/7e7febabef2045a68755cc39c8c7c91f"},
+ "wall": {"uid": "405928f2624742d18408896d26fc0d28", "title": "14th century Great Wall", "author": "Scandinavian (DroneScan China)", "license": "CC BY 4.0", "page": "https://sketchfab.com/3d-models/405928f2624742d18408896d26fc0d28"},
+ "warrior": {"uid": "8fd9421a512745ddbe6abb31c1425017", "title": "Terracotta Warrior", "author": "pixol3d", "license": "CC BY 4.0", "page": "https://sketchfab.com/3d-models/8fd9421a512745ddbe6abb31c1425017"},
+ "archer": {"uid": "bd75b4485e3346a2a0899668cfcd7411", "title": "Archer of the Terracotta Army (Replica)", "author": "3D-hannover", "license": "CC BY 4.0", "page": "https://sketchfab.com/3d-models/bd75b4485e3346a2a0899668cfcd7411"},
+ "horse": {"uid": "47c68f2a06204ee39c89afc222949d57", "title": "Terracotta Horse - High Resolution", "author": "tauricity", "license": "CC BY 4.0", "page": "https://sketchfab.com/3d-models/47c68f2a06204ee39c89afc222949d57"},
+ "sphinx": {"uid": "d8993c32fab9429ab76a0ece0c16d3ed", "title": "Crystal Palace Sphinx", "author": "artfletch", "license": "CC BY 4.0", "page": "https://sketchfab.com/3d-models/d8993c32fab9429ab76a0ece0c16d3ed"},
+ "helios": {"uid": "48a564cc64554bb9961eaad5216d2f2e", "title": "Helios statue", "author": "kolen", "license": "CC BY 4.0", "page": "https://sketchfab.com/3d-models/48a564cc64554bb9961eaad5216d2f2e"},
+ "zeus": {"uid": "216d3aff33b9439f87bd0e79c677f9eb", "title": "Zeus Statue", "author": "asphaltango", "license": "CC BY 4.0", "page": "https://sketchfab.com/3d-models/216d3aff33b9439f87bd0e79c677f9eb"},
+ "nike": {"uid": "4edd6459f2834e7ab0b395e71cee2513", "title": "Winged Victory of Samothrace", "author": "cosmowenman", "license": "CC BY 4.0", "page": "https://sketchfab.com/3d-models/4edd6459f2834e7ab0b395e71cee2513"}
 }

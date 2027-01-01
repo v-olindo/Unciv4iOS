@@ -116,6 +116,9 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         val newWonder = work?.takeIf { wonders.size < WONDER_X.size }?.let { Wonders.model(it) }
         val newCivic = work?.let { wanted -> CIVIC.firstOrNull { (_, names) -> wanted in names && names.none { it in owned } } }?.first
         val wonderSites = plan.wonderSites(wonders.size + (if (newWonder != null) 1 else 0))
+        // Neither houses nor trees on the ground that belongs to one
+        for ((i, model) in (wonders.map { Wonders.model(it)!! } + listOfNotNull(newWonder)).withIndex()) if (Wonders.isMonument(model))
+            plan.reserve(wonderSites[i][0], wonderSites[i][1], 0f, model.width * wonderSites[i][2] * Wonders.scaleOf(model) * 0.90f, model.depth * wonderSites[i][2] * Wonders.scaleOf(model) * 0.90f)
         yield(null)
         val civic = ArrayList<Pair<Prefab, FloatArray>>()
         /** What each of them stands for */
@@ -287,7 +290,14 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
     /** A world wonder, finished or not. From nearby it is drawn with its own pictures if it has any, see [Monuments]. */
     private fun monument(wonder: String, model: Prefab, x: Float, z: Float, tints: Tints, size: Float, stage: Int): BuildingPlace.Part {
         val monument = if (life != null && Monument.isOn) Monument.of(wonder) else null
-        val part = put(model, x, z, 0f, tints, size, size * Wonders.loft(Wonders.model(wonder)!!), hasNear = monument == null)
+        // Its own ground is level in the middle: the land must not rise through it
+        val level = levelFor(x, z, model.width * size * 0.4f, model.depth * size * 0.4f, 0f)
+        var highest = level
+        if (Wonders.isMonument(model)) for (i in 0 until 16) {
+            val reach = if (i % 2 == 0) 0.38f else 0.22f
+            highest = max(highest, site.ground(x + cos(i * 0.3927f) * reach * model.width * size, z + sin(i * 0.3927f) * reach * model.depth * size))
+        }
+        val part = put(model, x, z, 0f, tints, size, size * Wonders.loft(Wonders.model(wonder)!!), lift = min(highest - level, 0.03f), hasNear = monument == null)
         if (monument != null) life!!.monuments.add(MonumentSite(monument, stage, part.x, part.y, part.z, part.scaleX, part.scaleY) { localX, localZ -> site.ground(x + localX, z + localZ) })
         return part
     }

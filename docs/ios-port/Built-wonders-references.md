@@ -341,6 +341,29 @@ Any measured survey opened in full (McKenzie, *The Architecture of Petra*, 1990,
 
 ---
 
+# 6 to 10. The second five, in short
+
+The scans themselves were the reference for form and colour here; these are the measures they were set to. Read from the pages named, unless marked [S*].
+
+| Wonder | Measure | Source | In the model |
+|---|---|---|---|
+| Great Wall (Badaling, Ming) | 7.8 m high on average, 4.5 to 5.8 m wide on top, 6.5 to 7.5 m at the foot | [S*] travelchinaguide.com, national-parks.org; others say 6 to 9 m high | 7 m, 5.2 m, 6.3 m |
+| | outside of large granite slabs and grey brick, loess and gravel within | [S*] the same | granite to 2.5 m, brick above; the earth is seen while it is built |
+| | watchtowers 12 to 15 m high | [S*] the same, for the wall in general | 13 m to the floor of the battlements, 11 m wide as the one in the scan |
+| Statue of Zeus | 12.4 m high | https://en.wikipedia.org/wiki/Statue_of_Zeus_at_Olympia | 11.7 m from his foot to the raised hand, on a base of 1.35 m |
+| | Victory in the right hand; in the left a sceptre of many metals with an eagle; throne of gold, ebony, ivory; black tiles before him with a rim of marble for the oil | the same, after Pausanias V 11 | all of these |
+| Terracotta Army, pit 1 | 230 by 62 m, eleven corridors more than 3 m wide, paved with small bricks, roof of beams and posts under mats and clay | https://en.wikipedia.org/wiki/Terracotta_Army | four corridors of 3 m, 12 m deep, without the roof |
+| | figures 1.75 to 2 m | the same | 1.9 m |
+| | in front three ranks of 68, lightly equipped | [S*] travelchinaguide.com | two ranks of 16 |
+| Stonehenge | ring 30 m across, 30 uprights, 30 lintels about 4 m above the ground; the great trilithon about 7.3 m, lower towards the north-east | [S*] english-heritage.org.uk; 24 ft from others | as measured, heights a quarter more |
+| The Pyramids | Khufu's 230.3 m wide, 146.7 m high when built; Khafre's about 136 m today | [S*] wikipedia, National Geographic | as measured; Khufu's 139 m, as it is today |
+| | Menkaure's 102 by 105 m, 65 m high, now 61; the lowest sixteen courses of red granite, of which seven are left | https://en.wikipedia.org/wiki/Pyramid_of_Menkaure | 104 m, 61.5 m, granite to 13 m |
+| | Sphinx 73 m long, 20 m high | https://en.wikipedia.org/wiki/Great_Sphinx_of_Giza | half as large again |
+
+Not found out: a source for how wide Khafre's base is (215 m is used, from memory), and for the width of the base of Zeus.
+
+---
+
 # Pictures: page, author, licence
 Licences as printed on each Commons page when fetched; short form.
 
