@@ -231,7 +231,7 @@ internal class Ways(private val grid: HexGrid3D, private val field: TerrainField
             // Up to the forecourt of the station, or to the track, or to the middle of the tile
             val station = if (found.isEmpty()) null else station(tile, found)
             found.add(if (station != null) approach(tile, roads[0], station) else straight(tile, roads[0], false, if (found.isEmpty()) 0f else YARD / HexGrid3D.HALF_ROW))
-        } else for ((a, b) in links(roads)) found.add(curve(tile, a, b, false, isTight = roads.size > 2))
+        } else for ((a, b) in pairs(roads)) found.add(curve(tile, a, b, false, isTight = roads.size > 2))
         return found
     }
 
@@ -243,7 +243,7 @@ internal class Ways(private val grid: HexGrid3D, private val field: TerrainField
         val rails = railSides(tile)
         // A single track ends a little before the middle
         if (rails.size == 1) found.add(straight(tile, rails[0], true, RAIL_STOP))
-        else for ((a, b) in links(rails)) found.add(curve(tile, a, b, true))
+        else for ((a, b) in pairs(rails)) found.add(arc(tile, a, b))
         return found
     }
 
@@ -268,7 +268,7 @@ internal class Ways(private val grid: HexGrid3D, private val field: TerrainField
         // Not at every siding where many tracks lie side by side
         val isEnd = rails.size == 1 && (0 until 6).count { couldBeRail(tile, it) } == 1
         if (toCity == null && roads.size != 1 && !isEnd) return null
-        val others = if (roads.size > 1) links(roads).map { (a, b) -> curve(tile, a, b, false, isTight = true) } else emptyList()
+        val others = if (roads.size > 1) pairs(roads).map { (a, b) -> curve(tile, a, b, false, isTight = true) } else emptyList()
         var best: Station? = null
         var most = 0f
         for (track in tracks) {
@@ -376,6 +376,40 @@ internal class Ways(private val grid: HexGrid3D, private val field: TerrainField
         val points = FloatArray(9 * STRIDE)
         for (i in 0..8) put(points, i, cos(angle) * STUB * (i / 4f - 1), sin(angle) * STUB * (i / 4f - 1), cos(angle), sin(angle))
         return Strand(tile, -1, -1, kind(tile) == WayKind.Rail, points).also { raise(it) }
+    }
+
+    /** A railway from one side to another: straight over a bridge, and else as wide a curve as there is room for, the same all along. All that leave over one side begin as one track. */
+    private fun arc(tile: Int, from: Int, to: Int): Strand {
+        val fromX = NEIGHBOR_X[from] / 2
+        val fromZ = NEIGHBOR_Z[from] / 2
+        val toX = NEIGHBOR_X[to] / 2
+        val toZ = NEIGHBOR_Z[to] / 2
+        val cosine = (fromX * toX + fromZ * toZ) / (HexGrid3D.HALF_ROW * HexGrid3D.HALF_ROW)
+        // Half of what it turns by; what is left of the way to the middle when the curve begins
+        val half = (PI.toFloat() - kotlin.math.acos(cosine.coerceIn(-1f, 1f))) / 2
+        fun free(side: Int) = if (field.hasRiverOn(tile, side)) 1 - BRIDGE / HexGrid3D.HALF_ROW else 1f
+        val leg = min(free(from), free(to))
+        val before = if (leg < 1f) STRAIGHT else 0
+        val points = FloatArray((STEPS + 1) * STRIDE)
+        for (i in 0 until before) (1 - (1 - leg) * i / before).let { put(points, i, fromX * it, fromZ * it, -fromX, -fromZ) }
+        for (i in 0 until before) (1 - (1 - leg) * i / before).let { put(points, STEPS - i, toX * it, toZ * it, toX, toZ) }
+        val reach = leg * HexGrid3D.HALF_ROW
+        for (i in before..STEPS - before) {
+            val t = (i - before) / (STEPS - 2f * before)
+            if (half < 0.01f) { put(points, i, mix(fromX, toX, t) * leg, mix(fromZ, toZ, t) * leg, toX - fromX, toZ - fromZ); continue }
+            val radius = reach / kotlin.math.tan(half)
+            val turned = 2 * half * t
+            // Along the first direction, and aside of it towards the second
+            val along = -reach + radius * sin(turned)
+            val aside = radius * (1 - cos(turned))
+            val dirX = -fromX / HexGrid3D.HALF_ROW
+            val dirZ = -fromZ / HexGrid3D.HALF_ROW
+            var sideX = toX / HexGrid3D.HALF_ROW + cosine * dirX
+            var sideZ = toZ / HexGrid3D.HALF_ROW + cosine * dirZ
+            hypot(sideX, sideZ).let { sideX /= it; sideZ /= it }
+            put(points, i, dirX * along + sideX * aside, dirZ * along + sideZ * aside, dirX * cos(turned) + sideX * sin(turned), dirZ * cos(turned) + sideZ * sin(turned))
+        }
+        return Strand(tile, from, to, true, points).also { raise(it) }
     }
 
     /** @param isTight Close to the middle of the tile, so that all roads of a junction meet there in one place */
@@ -557,6 +591,13 @@ internal class Ways(private val grid: HexGrid3D, private val field: TerrainField
                 for (other in crossed) nearest(strand, other)?.let { pins.add(it) }
                 grade(strand, pins)
             })
+            // From one side to the next one it does not go by there, but cuts the corner
+            for ((from, to) in pairs(if (isRail) rails else roads)) if (routes.none { it.first == from && it.second == to || it.first == to && it.second == from }) {
+                val cutX = (NEIGHBOR_X[from] / 2 + NEIGHBOR_X[to] / 2 + 2 * x) / 4
+                val cutZ = (NEIGHBOR_Z[from] / 2 + NEIGHBOR_Z[to] / 2 + 2 * z) / 4
+                val others = found.toList()
+                found.add(Strand(tile, from, to, isRail, trace(tile, from, to, cutX, cutZ, HALF_STEPS)).also { strand -> grade(strand, others.mapNotNull { nearest(strand, it) }.distinctBy { it.first }) })
+            }
         }
         if (found.isEmpty()) found.add(besideSummit(tile, relief))
         // Where the only road leads to a railway that is under the ground there, it would end somewhere on the slope: it stops at the edge, and tracks go on
@@ -917,6 +958,9 @@ internal class Ways(private val grid: HexGrid3D, private val field: TerrainField
         private const val PLATFORM = 0.15f
         private const val FORECOURT = 0.12f
         private val PLATFORM_POINTS = floatArrayOf(-0.15f, 0f, 0.15f)
+
+        /** Everybody can get from each side to every other, also to the next one */
+        fun pairs(sides: List<Int>): List<Pair<Int, Int>> = sides.indices.flatMap { i -> (i + 1 until sides.size).map { sides[i] to sides[it] } }
 
         /**
          *  Which sides are joined directly: each with all that lie well across from it, so that trains and carts can take every turn that is not too sharp.

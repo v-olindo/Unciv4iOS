@@ -330,6 +330,43 @@ internal class GroundBatch(private val field: TerrainField, private val grid: He
     fun nearTriangle(a: Int, b: Int, c: Int) = writer.nearTriangle(a, b, c)
     fun farTriangle(a: Int, b: Int, c: Int) = writer.farTriangle(a, b, c)
 
+    /**
+     *  A triangle covered with a material that has no direction, always in line with the map, so that several of them make one surface. Only to be seen from nearby.
+     *  @param width Of the strip of the atlas where it lies. Every other one is mirrored, so that no seam shows.
+     */
+    fun area(tile: Int, xs: FloatArray, zs: FloatArray, ys: FloatArray, strip: Prefabs.Strip, width: Float, paint: Paint, lift: Float) {
+        val repeats = repeatsPerUnit(width)
+        val originX = kotlin.math.floor(grid.x[tile])
+        val from = kotlin.math.floor((grid.z[tile] + zs.minOrNull()!!) / width).toInt()
+        val to = kotlin.math.floor((grid.z[tile] + zs.maxOrNull()!!) / width).toInt()
+        for (band in from..to) {
+            // Cut to what lies in this band
+            var corners = List(3) { floatArrayOf(xs[it], zs[it], ys[it]) }
+            for (isLower in booleanArrayOf(true, false)) {
+                val edge = (if (isLower) band else band + 1) * width - grid.z[tile]
+                fun inside(point: FloatArray) = if (isLower) point[1] - edge else edge - point[1]
+                val kept = ArrayList<FloatArray>()
+                for (i in corners.indices) {
+                    val a = corners[i]
+                    val b = corners[(i + 1) % corners.size]
+                    val ia = inside(a)
+                    val ib = inside(b)
+                    if (ia >= 0f) kept.add(a)
+                    if (ia > 0f && ib < 0f || ia < 0f && ib > 0f) (ia / (ia - ib)).let { t -> kept.add(FloatArray(3) { mix(a[it], b[it], t) }) }
+                }
+                corners = kept
+            }
+            if (corners.size < 3 || !hasRoomFor(corners.size)) continue
+            var first = -1
+            for (corner in corners) {
+                val across = ((grid.z[tile] + corner[1]) / width - band).coerceIn(0f, 1f)
+                val id = vertex(tile, corner[0], corner[1], strip, (grid.x[tile] - originX + corner[0] + 2f) * repeats, if (band and 1 == 0) across else 1f - across, paint, 1f, max(0f, corner[2] - height(tile, corner[0], corner[1])) + lift)
+                if (first < 0) first = id
+            }
+            for (i in 1 until corners.size - 1) nearTriangle(first, first + i, first + i + 1)
+        }
+    }
+
     /** What was entered as [rows] of [columns] rectangles from [first] on, each row from its lower to its upper edge, as one row of larger ones */
     fun farStrip(first: Int, columns: Int, rows: Int, step: Int) {
         val upper = (rows - 1) * (columns + 1) * 2 + 1
