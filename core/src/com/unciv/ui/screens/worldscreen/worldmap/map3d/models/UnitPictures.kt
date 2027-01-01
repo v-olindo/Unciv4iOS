@@ -12,6 +12,9 @@ import com.unciv.utils.Log
  */
 internal object UnitPictures {
     private var isRefused = false
+    const val FADE_SECONDS = 0.35f
+    /** Of one unit: three people of 512 x 512 in colour, half of that for relief */
+    const val USUAL_BYTES = 585_000
 
     /** Render thread only. Reading them takes no unpacking. @param model without its extension matters not. */
     fun load(model: FileHandle): Array<Texture>? {

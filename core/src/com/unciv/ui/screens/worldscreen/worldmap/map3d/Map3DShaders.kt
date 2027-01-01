@@ -1248,7 +1248,7 @@ uniform vec3 u_nation1;
 uniform vec3 u_nation2;
 uniform vec3 u_skin;         // what sets this person apart, see Individual
 uniform vec3 u_hair;
-uniform float u_pictured;     // 1: modelled and baked in Blender, with pictures of its own. See UnitModel.draw
+uniform float u_pictured;     // above 0: modelled and baked in Blender, and how much is seen of its pictures. See UnitModel.draw
 uniform vec2 u_cloth;         // depth of the dye, how much of it has faded: 0 to 1
 uniform vec4 u_flag;         // see FlagTexture
 ${OUTFIT}${FLAGS}${WIND}${UnitMaterials.VERTEX}varying vec3 v_color;
@@ -1279,7 +1279,7 @@ void main() {
 #ifdef MATERIAL
     v_matter = matterOf(material, floor(a_normal.w * 127.0 + 0.5));
 #endif
-    v_surface = vec3(isFlag ? u_flag.xy + onFlag.xy * u_flag.zw : a_texCoord0 * mix(128.0, ${PackedModel.UV_SCALE}, u_pictured), material);
+    v_surface = vec3(isFlag ? u_flag.xy + onFlag.xy * u_flag.zw : a_texCoord0 * (u_pictured > 0.0 ? ${PackedModel.UV_SCALE} : 128.0), material);
     if (isFlag) v_color = vec3(foldOf(onFlag.xy, size, u_world[3].x));
     vec4 placed = u_world * vec4(at, 1.0);
     if (isFlag) {
@@ -1384,13 +1384,14 @@ void main() {
     // Read before the branch, as neighbouring pixels choose their mipmap
     vec3 picture = texture2D(u_picture, v_surface.xy, -0.5).rgb;
     vec3 carved = texture2D(u_relief, v_surface.xy, -0.5).rgb;
-    if (u_pictured > 0.5) {
+    if (u_pictured > 0.0) {
         // All patterns are in the picture already. Hollows are never quite black: light gets between hairs
         patterns = vec4(0.5);
         slopes = vec4(0.0);
         patches = vec4(0.5);
-        hollow = 0.22 + 0.78 * sqrt(carved.z);
-        normal = embossed(normal, carved.xy * 2.0 - 1.0);
+        // Coming in over the colours of the corners, which have the shade of hollows in them already
+        hollow = mix(1.0, 0.22 + 0.78 * sqrt(carved.z), u_pictured);
+        normal = embossed(normal, (carved.xy * 2.0 - 1.0) * u_pictured);
     }
 #endif
 #ifdef SHADOW_MAP

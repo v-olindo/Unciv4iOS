@@ -2517,7 +2517,7 @@ internal class Map3DView(
         // Out of proportion on the map, to be seen. On the way in they grow more slowly than the world around them, to come nearer to fitting it:
         // beside a city seen from close by, soldiers must not be as tall as its houses are high.
         // From [UNITS_GROW_ZOOM] on they do grow on the screen, or going closer would never show more of them. They stay smaller against the land than at that zoom.
-        val newUnitScale = USUAL_UNIT_SCALE * zoom.coerceIn(0.5f, UNITS_GROW_ZOOM).pow(if (zoom < 1f) -0.35f else -0.95f) * (zoom / UNITS_GROW_ZOOM).coerceAtLeast(1f).pow(-0.30f)
+        val newUnitScale = USUAL_UNIT_SCALE * zoom.coerceIn(0.5f, UNITS_GROW_ZOOM).pow(if (zoom < 1f) -0.35f else -0.95f) * (zoom / UNITS_GROW_ZOOM).coerceIn(1f, PLAYING_ZOOM / UNITS_GROW_ZOOM).pow(-0.30f)
         if (newUnitScale != unitScale) {
             unitScale = newUnitScale
             areSpritesStale = true
@@ -2558,9 +2558,12 @@ internal class Map3DView(
             targetX = (scrollX - mapOriginX) / MAP_UNITS_PER_WORLD_UNIT,
             targetZ = -(mapHolder.maxY - scrollY - mapOriginY) / MAP_UNITS_PER_WORLD_UNIT - cloudLook.value,
             viewWidth = mapHolder.width * zoom, viewHeight = mapHolder.height * zoom,
-            unitsToView = MAP_UNITS_PER_WORLD_UNIT * zoom * (1 - JUMP_LIFT * smoothStep(0f, 1f, jumpLift))
+            unitsToView = MAP_UNITS_PER_WORLD_UNIT * zoom * (1 - JUMP_LIFT * smoothStep(0f, 1f, jumpLift)), closeUp = tiltAt(zoom)
         )
     }
+
+    /** From beside rather than from above, the closer one comes past the usual zoom */
+    private fun tiltAt(zoom: Float) = LOOKING_TILT * smoothStep(PLAYING_ZOOM, MAX_ZOOM, zoom)
 
     private fun updateFarness() {
         val before = farness
@@ -3929,8 +3932,11 @@ internal class Map3DView(
             candidates.add(figure)
         }
         candidates.sortWith(NEAREST_FIRST)
+        scene.models.arePicturesWanted = mapHolder.scaleX > PLAYING_ZOOM && settings.map3dQuality != GameSettings.Map3DQuality.Economy
+        scene.models.pictureBudget = if (settings.map3dQuality == GameSettings.Map3DQuality.Full) 4_000_000 else 2_000_000
         for (figure in candidates) {
             if (!scene.models.obtainDetail(figure.model!!)) continue
+            scene.models.obtainPictures(figure.model)
             left -= figure.model.detailTriangles * figure.formation.size
             if (left < 0) return
             figure.isDetailed = true
@@ -4683,7 +4689,7 @@ internal class Map3DView(
             targetX = (scrollX - mapOriginX) / MAP_UNITS_PER_WORLD_UNIT,
             targetZ = -(mapHolder.maxY - scrollY - mapOriginY) / MAP_UNITS_PER_WORLD_UNIT,
             viewWidth = mapHolder.width * zoom, viewHeight = mapHolder.height * zoom,
-            unitsToView = MAP_UNITS_PER_WORLD_UNIT * zoom
+            unitsToView = MAP_UNITS_PER_WORLD_UNIT * zoom, closeUp = tiltAt(zoom)
         )
     }
 
@@ -4827,8 +4833,13 @@ internal class Map3DView(
 
         /** See the scale in [TileGroupMap]'s init */
         const val MAP_UNITS_PER_WORLD_UNIT = TileGroupMap.groupSize * 0.8f
-        /** Models have more to show up close than tile images, which stop at 2 */
-        const val MAX_ZOOM = 3.5f
+        /** Models have more to show up close than tile images, which stop at 2. As close as one comes for playing. */
+        const val PLAYING_ZOOM = 3.5f
+        /** Whoever pinches on comes closer still, to look at people and houses. Pictures of buildings are sharp up to 6 and nearly so at 7. Beyond [PLAYING_ZOOM]
+         *  the camera looks more along the ground, units grow as fast as the land, and those made in Blender get their pictures, see [UnitModels.obtainPictures]. */
+        const val MAX_ZOOM = 7f
+        /** How much of the way down to the view of a close-up the camera goes */
+        private const val LOOKING_TILT = 0.85f
         /** At this zoom a tile is small enough for half the detail */
         private const val COARSE_BELOW_ZOOM = 0.75f
         private const val MAX_RETRIES = 30

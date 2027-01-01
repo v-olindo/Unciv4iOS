@@ -150,22 +150,48 @@ class UnitModel internal constructor(private val file: FileHandle, private val c
     private var hasDetail = PackedModel.hasDetail(file)
     private var detail: Mesh? = null
     private var detailStretches: IntArray? = null
+    /** Its vertices say where on a picture they are, not how a pattern lies on them */
+    private var hasPlaces = false
     /** Frame of [UnitModels] in which it was last drawn in detail, and at all */
     internal var lastDrawn = 0
+    internal var lastPictured = 0
+    internal var lastFaded = 0
     internal var lastUsed = clock.frame
         private set
     /** Of one person */
     val detailTriangles get() = (detailStretches?.let { (0..2).maxOf { k -> it[k * 2 + 1] - it[k * 2] } } ?: detail?.numIndices ?: 0) / 3
     val detailVertices get() = detail?.numVertices ?: 0
     internal val wantsDetail get() = hasDetail && detail == null
-    internal val detailBytes get() = (detail?.let { it.numVertices * it.vertexSize + it.numIndices * 2 } ?: 0) +
-        (pictures?.sumOf { UnitPictures.bytesOf(it) } ?: 0)
+    internal val detailBytes get() = detail?.let { it.numVertices * it.vertexSize + it.numIndices * 2 } ?: 0
     internal val bodyBytes get() = body?.bytes ?: 0
 
     private var reading: FutureTask<ModelMesh>? = null
 
-    /** Colours and relief of models that were modelled and baked in Blender. They come and go with the detailed mesh. Peoples who wear the same share the files. */
+    /** Colours and relief of models that were modelled and baked in Blender, for those who pinch in to look at them, see [UnitModels.obtainPictures]. Peoples who wear the same share the files. */
     private var pictures: kotlin.Array<Texture>? = null
+    private var isPictured = false
+    /** How much of them is seen: they come in gently, over the same colours in the corners of the mesh */
+    private var pictureShare = 0f
+    internal val wantsPictures get() = isPictured && pictures == null
+    internal val pictureBytes get() = pictures?.sumOf { UnitPictures.bytesOf(it) } ?: 0
+
+    internal fun loadPictures() {
+        pictures = UnitPictures.load(file.sibling(PackedModel.baseOf(file)))
+        pictureShare = 0f
+        if (pictures == null) isPictured = false
+    }
+
+    /** @return whether there is more to come */
+    internal fun fadePictures(delta: Float): Boolean {
+        if (pictures == null || pictureShare >= 1f) return false
+        pictureShare = (pictureShare + delta / UnitPictures.FADE_SECONDS).coerceAtMost(1f)
+        return true
+    }
+
+    internal fun dropPictures() {
+        pictures?.forEach { it.dispose() }
+        pictures = null
+    }
 
     /** Unpacking takes ten times as long as handing it to the GPU, so another thread does that. To be called again until it no longer [wantsDetail]. */
     internal fun loadDetail() = try {
@@ -176,7 +202,8 @@ class UnitModel internal constructor(private val file: FileHandle, private val c
         }
         if (task.isDone) {
             reading = null
-            if (task.get().id == PackedModel.PICTURED) pictures = UnitPictures.load(file.sibling(PackedModel.baseOf(file)))
+            isPictured = task.get().id == PackedModel.PICTURED
+            hasPlaces = isPictured
             detailStretches = task.get().let { PackedModel.stretches(it.vertices, it.parts[0].indices) }
             detail = PackedModel.upload(task.get())
         }
@@ -189,8 +216,7 @@ class UnitModel internal constructor(private val file: FileHandle, private val c
     internal fun dropDetail() {
         detail?.dispose()
         detail = null
-        pictures?.forEach { it.dispose() }
-        pictures = null
+        dropPictures()
     }
 
     internal fun dropBody() {
@@ -293,7 +319,8 @@ class UnitModel internal constructor(private val file: FileHandle, private val c
         // Economy quality has no use for them, and keeps the colours in the corners
         if (shader.hasUniform("u_picture")) {
             val pictures = if (near == null) null else pictures
-            shader.setUniformf("u_pictured", if (pictures == null) 0f else 1f)
+            // A little above 0 for a mesh that says where on a picture it is, while there is none
+            shader.setUniformf("u_pictured", if (near == null || !hasPlaces) 0f else if (pictures == null) 0.001f else max(0.001f, pictureShare))
             if (pictures != null) {
                 pictures[0].bind(UnitModels.PICTURE_UNIT)
                 pictures[1].bind(UnitModels.PICTURE_UNIT + 1)
@@ -369,6 +396,8 @@ class UnitModels : Disposable {
     fun startFrame() {
         val frame = ++clock.frame
         loading = 0L
+        hasLoadedPicture = false
+        for (model in models.values) if (model != null && model.pictureBytes > 0 && (!arePicturesWanted || model.lastPictured < frame - PICTURE_FRAMES)) model.dropPictures()
         val loaded = models.values.filterNotNull()
         leastRecent(loaded, frame, DETAIL_MEMORY, { it.detailBytes }, { it.lastDrawn }).forEach { it.dropDetail() }
         leastRecent(loaded, frame, BODY_MEMORY, { it.bodyBytes }, { it.lastUsed }).forEach { it.dropBody() }
@@ -387,6 +416,25 @@ class UnitModels : Disposable {
         }
         return model.detailTriangles > 0
     }
+
+    /** Whether one is close enough to see them. Else all are dropped: in the usual range units take no more memory than without them. */
+    internal var arePicturesWanted = false
+    internal var pictureBudget = 0
+
+    /** To be called for units in view, nearest first. One a frame, which is read and handed on as it is. Those for whom there is no room keep the colours of their mesh. */
+    internal fun obtainPictures(model: UnitModel) {
+        if (!arePicturesWanted) return
+        model.lastPictured = clock.frame
+        if (model.wantsPictures) {
+            if (hasLoadedPicture || models.values.sumOf { it?.pictureBytes ?: 0 } + UnitPictures.USUAL_BYTES > pictureBudget) return
+            model.loadPictures()
+            hasLoadedPicture = true
+            Gdx.graphics.requestRendering()
+        }
+        if (model.lastFaded != clock.frame && model.fadePictures(Gdx.graphics.deltaTime)) Gdx.graphics.requestRendering()
+        model.lastFaded = clock.frame
+    }
+    private var hasLoadedPicture = false
 
     /** Whether a model has the simple shape it needs to join the [Crowd]. Those are made a few per frame, too. */
     fun obtainFarShape(model: UnitModel, isFarther: Boolean): Boolean {
@@ -477,6 +525,8 @@ class UnitModels : Disposable {
 
         /** Time per frame for loading details. No more are started once it is used up, so there is always at least one. */
         private const val LOADING_NANOS = 2_000_000L
+        /** How long pictures stay after their unit has left the view */
+        private const val PICTURE_FRAMES = 90
         /** Read but not yet in view, some 150 KB each */
         private const val MOST_AHEAD = 24
         /** The same for simple shapes, about 1 ms each. Until then units are drawn one by one. */

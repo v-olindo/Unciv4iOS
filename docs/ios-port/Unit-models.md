@@ -25,6 +25,27 @@ models were made from.
 Measured on a desktop driver; nothing of this has been seen on a phone. Strong: faces, hands, muscles, stance, weight in the run and the blow, three different men. Since then: the kilt rides on the thighs and
 hair swings (three more bones), a sash and headbands show the nation's colour. Weak: hair up close is a few dozen stiff locks. Against Mount Fuji: as well modelled and lit as it, but smaller on the screen.
 
+## Closer, for whoever wants to look
+
+The owner: "We can allow zoom if the user so chooses." Up to zoom 3.5 everything is as it was. Whoever pinches on comes as close as 7 (`Map3DView.MAX_ZOOM`): the camera comes down from 44 to 35 degrees, units grow as fast as the land, and a
+man is some 200 pixels tall on an iPhone 16 Pro instead of 100. No setting: unused, it costs nothing. All of these are true pixels of that phone, without a lens: [waiting](screenshots/unit-models/studio/True-idle-7.gif) and
+[running](screenshots/unit-models/studio/True-walk-7.gif) at 7, [fighting](screenshots/unit-models/studio/True-fight-7.gif) at 6.5, [at 3.5](screenshots/unit-models/studio/True-idle-3.5.gif), [at 1.2](screenshots/unit-models/studio/True-idle-1.2.gif),
+[with and without pictures at 7](screenshots/unit-models/studio/Zoom7-pictures-or-not.jpg), [a city at 7](screenshots/unit-models/studio/Zoom7-city.jpg), [a late game at 7](screenshots/unit-models/studio/Zoom7-late.jpg).
+
+Pictures of units are read only beyond 3.5, for units in view, the nearest first, one a frame; they fade in over a third of a second and go again on the way out or 90 frames after their unit left the view. At most 2 MB in Balanced and 4 MB in Full, which
+is three and seven kinds of unit; others keep the colours of their mesh. None in Economy. Full quality, Warriors:
+
+| | Draw calls of units / all | Triangles of units / all | Pictures |
+|---|---|---|---|
+| 1 unit, zoom 7 | not listed apart / 18 | not listed apart / 156,704 | 0.57 MB |
+| 40 units on neighbouring tiles, zoom 7 (those in view) | 63 / 79 | 335,106 / 483,774 | 0.57 MB, as they are of one kind |
+| 180 men in 60 units, zoom 1.2 | 7 / 55 | 153,293 / 369,930 | none |
+
+Ten units were not measured apart: fewer than ten tiles fit into the view at 7.
+
+Seen at 7, for those whom it belongs to: flowers are blocks of pixels; grass and ground are soft; edges of fields are cut off straight and ragged on bare ground; people at work in fields are pegs with a cone; the gilded roof of the American palace is flat yellow;
+city banners cover much of the town; a worker is as tall as a three-storey house, as units are out of proportion on purpose. Units of the older generator show their plain hands and faces.
+
 **Ready for the next units, not in the game yet:** [a horse](screenshots/unit-models/studio/Horse.jpg) sculpted from its muscles, with IK for four feet and [canter and trot](screenshots/unit-models/studio/Horse-gaits.jpg) (and a walk);
 [seven builds and a face for everybody](screenshots/unit-models/studio/Faces.jpg), by descent. The gaits follow general knowledge of how horses move, not measured footage.
 
