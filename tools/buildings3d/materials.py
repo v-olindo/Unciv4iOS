@@ -37,8 +37,8 @@ def table():
 
 @functools.lru_cache(None)
 def first_era():
-    import country, first, square, strong, town
-    return {n.rpartition("/")[2] for d in (first, strong, square, country, town) for n in d.MODELS}
+    import classical, country, first, square, strong, town
+    return {n.rpartition("/")[2] for d in (first.MODELS, strong.MODELS, square.MODELS, country.MODELS, town.MODELS, classical.MODELS, classical.WORKS) for n in d}
 
 
 @functools.lru_cache(None)
@@ -113,7 +113,7 @@ def assign(name, a):
     # Farms, mines and forts: "works/Egypt/barn". The other cultures' keep the old look until somebody has looked at what becomes of them
     if culture == "works" and what.startswith(LAND): culture, _, what = what.partition("/")
     what, _, since = what.partition("@")
-    era = int(since) if since else 1
+    era = int(since.lstrip("=")) if since else 1      # "@=1": in that one alone
     n = len(a["pos"])
     place, color, slot, matter = np.zeros((n, 2)), a["col"].copy(), a["slot"].copy(), np.zeros(n, np.int32)
     upright = np.abs(a["nor"][:, 1]) < 0.3

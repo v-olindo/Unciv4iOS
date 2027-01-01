@@ -56,332 +56,335 @@ strip paddy 1920 32
 strip spoil 1952 32
 strip stoneroad 1984 32
 strip asphalt 2016 32
-material af-alhor 2432 48 0.8181 0.7392 0.5756 60 2 8
-material af-banco 3616 48 0.7302 0.5379 0.3366 65 0 8
+material af-alhor 2480 48 0.8181 0.7392 0.5756 60 2 8
+material af-banco 3696 48 0.7302 0.5379 0.3366 65 0 8
 palette af-banco 1.000 1.000 1.000 1.116 1.205 1.393 1.042 0.940 0.904 1.145 1.156 1.187
-material af-cobble-addis 2752 48 0.4898 0.4407 0.4012 67 6 8
-material af-coral-rag 2432 48 0.8962 0.8342 0.7351 66 2 8
-material af-door 2352 32 0.6900 0.5331 0.3648 60 0 8
-material af-earth 2544 48 0.6877 0.5343 0.3573 65 0 8
-material af-earth-laterite 2544 48 0.6486 0.3464 0.1869 63 0 8
-material af-front-render-ground 2640 32 0.9991 0.8873 0.7122 60 4 8
+material af-cobble-addis 2800 48 0.4898 0.4407 0.4012 67 6 8
+material af-coral-rag 2480 48 0.8962 0.8342 0.7351 66 2 8
+material af-door 2400 32 0.6900 0.5331 0.3648 60 0 8
+material af-earth 2592 48 0.6877 0.5343 0.3573 65 0 8
+material af-earth-laterite 2592 48 0.6486 0.3464 0.1869 63 0 8
+material af-front-render-ground 2688 32 0.9991 0.8873 0.7122 60 4 8
 palette af-front-render-ground 1.000 1.000 1.000 1.056 1.055 0.970 1.063 1.162 1.312 0.916 0.786 0.742 0.894 1.084 1.209 1.044 0.911 0.864
-material af-front-render-upper 2672 32 0.9991 0.8873 0.7122 60 4 8
+material af-front-render-upper 2720 32 0.9991 0.8873 0.7122 60 4 8
 palette af-front-render-upper 1.000 1.000 1.000 1.056 1.055 0.970 1.063 1.162 1.312 0.916 0.786 0.742 0.894 1.084 1.209 1.044 0.911 0.864
-material af-front-sahel-ground 4768 32 0.7302 0.5379 0.3366 64 0 3
+material af-front-sahel-ground 4864 32 0.7302 0.5379 0.3366 64 0 3
 palette af-front-sahel-ground 1.000 1.000 1.000 1.116 1.205 1.393 1.042 0.940 0.904 1.145 1.156 1.187
-material af-front-sahel-upper 4800 32 0.7302 0.5379 0.3366 64 0 3
+material af-front-sahel-upper 4896 32 0.7302 0.5379 0.3366 64 0 3
 palette af-front-sahel-upper 1.000 1.000 1.000 1.116 1.205 1.393 1.042 0.940 0.904 1.145 1.156 1.187
-material af-paver 2800 48 0.5612 0.5474 0.5111 64 7 8
-material af-render 2080 32 0.9991 0.8873 0.7122 59 4 8
+material af-paver 2848 48 0.5612 0.5474 0.5111 64 7 8
+material af-render 2128 32 0.9991 0.8873 0.7122 59 4 8
 palette af-render 1.000 1.000 1.000 1.056 1.055 0.970 1.063 1.162 1.312 0.916 0.786 0.742 0.894 1.084 1.209 1.044 0.911 0.864
-material af-road 2304 48 0.6486 0.3464 0.1869 64 0 8
-material af-roof-mud 3472 48 0.7346 0.5808 0.4063 64 0 8
-material af-stone-tigray 2432 48 0.8083 0.6588 0.4676 63 0 8
-material af-thatch 3840 48 0.7362 0.6195 0.4062 59 0 8
-material af-toron 2352 32 0.4165 0.3323 0.2741 64 0 8
-material am-fieldstone 2432 48 0.6653 0.6203 0.5371 65 0 8
-material am-front-logs 3584 32 0.6536 0.5453 0.4256 64 0 4
+material af-road 2352 48 0.6486 0.3464 0.1869 64 0 8
+material af-roof-mud 3552 48 0.7346 0.5808 0.4063 64 0 8
+material af-stone-tigray 2480 48 0.8083 0.6588 0.4676 63 0 8
+material af-thatch 3920 48 0.7362 0.6195 0.4062 59 0 8
+material af-toron 2400 32 0.4165 0.3323 0.2741 64 0 8
+material am-fieldstone 2480 48 0.6653 0.6203 0.5371 65 0 8
+material am-front-logs 3664 32 0.6536 0.5453 0.4256 64 0 4
 palette am-front-logs 1.000 1.000 1.000 0.900 0.966 1.076 0.744 0.768 0.829
-material am-palisade 2352 32 0.4858 0.4185 0.3668 70 0 4
-material am-shingles 2192 48 0.5868 0.5735 0.5459 64 0 8
+material am-palisade 2400 32 0.4858 0.4185 0.3668 70 0 4
+material am-shingles 2240 48 0.5868 0.5735 0.5459 64 0 8
 palette am-shingles 1.000 1.000 1.000 0.937 0.891 0.828 0.766 0.749 0.728
-material am-white-stone 2384 48 1.1115 1.1072 1.0585 40 0 8
-material an-adobe-relief 2080 32 0.9999 0.9815 0.9427 63 0 3
+material am-white-stone 2432 48 1.1115 1.1072 1.0585 40 0 8
+material an-adobe-relief 2128 32 0.9999 0.9815 0.9427 63 0 3
 palette an-adobe-relief 1.000 1.000 1.000 0.829 0.391 0.332 0.859 0.633 0.402
-material an-andesite-fitted 2144 48 0.6023 0.6023 0.5844 58 1 7
-material an-balcony-timber 2352 32 0.4274 0.3063 0.2323 41 3 5
-material an-chavin-ashlar 2384 48 0.7279 0.6452 0.5502 61 0 1
-material an-clay-plaster 2080 32 0.9022 0.7265 0.4508 61 1 3
+material an-andesite-fitted 2192 48 0.6023 0.6023 0.5844 58 1 7
+material an-balcony-timber 2400 32 0.4274 0.3063 0.2323 41 3 5
+material an-chavin-ashlar 2432 48 0.7279 0.6452 0.5502 61 0 1
+material an-clay-plaster 2128 32 0.9022 0.7265 0.4508 61 1 3
 palette an-clay-plaster 1.000 1.000 1.000 0.905 0.544 0.693 1.128 1.366 2.060
-material an-clay-tile 5024 48 0.6929 0.4258 0.2963 61 3 7
-material an-front-pirka 3760 32 0.6575 0.5245 0.4150 64 0 3
+material an-clay-tile 5120 48 0.6929 0.4258 0.2963 61 3 7
+material an-front-pirka 3840 32 0.6575 0.5245 0.4150 64 0 3
 palette an-front-pirka 1.000 1.000 1.000 0.865 1.062 1.286 1.067 0.929 0.871 1.097 1.172 1.154
-material an-gold-sheet 5408 16 1.2583 1.0801 0.7071 188 1 3
-material an-ichu-thatch 3840 48 0.7137 0.6053 0.4006 63 0 7
-material an-limestone-cyclopean 2144 48 0.7102 0.7034 0.6798 64 1 7
-material an-pirka 3168 48 0.6575 0.5245 0.4150 64 0 7
+material an-gold-sheet 5504 16 1.2583 1.0801 0.7071 188 1 3
+material an-ichu-thatch 3920 48 0.7137 0.6053 0.4006 63 0 7
+material an-limestone-cyclopean 2192 48 0.7102 0.7034 0.6798 64 1 7
+material an-pirka 3216 48 0.6575 0.5245 0.4150 64 0 7
 palette an-pirka 1.000 1.000 1.000 0.865 1.062 1.286 1.067 0.929 0.871 1.097 1.172 1.154
-material an-road-inca 2592 48 0.5570 0.5521 0.5341 64 1 7
-material an-sillar 2384 48 0.9648 0.9148 0.8773 64 3 7
+material an-road-inca 2640 48 0.5570 0.5521 0.5341 64 1 7
+material an-sillar 2432 48 0.9648 0.9148 0.8773 64 3 7
 palette an-sillar 1.000 1.000 1.000 0.966 0.844 0.803
-material an-whitewash-colonial 2080 32 1.0826 1.0702 1.0309 63 3 7
+material an-whitewash-colonial 2128 32 1.0826 1.0702 1.0309 63 3 7
 palette an-whitewash-colonial 1.000 1.000 1.000 0.796 0.550 0.332 0.891 0.855 0.809 0.858 0.577 0.375
 material common-asphalt-road 2048 32 0.4128 0.4091 0.4091 64 5 8
-material common-corrugated 2928 32 0.5784 0.5784 0.5784 64 4 8
+material common-ballast 2080 48 0.5300 0.5300 0.5191 64 4 8
+material common-corrugated 2976 32 0.5784 0.5784 0.5784 64 4 8
 palette common-corrugated 1.000 1.000 1.000 0.461 0.675 0.583 0.913 0.676 0.578 0.864 0.538 0.489
-material common-earth-yard 2544 48 0.5648 0.4762 0.3981 65 0 8
-material common-front-brick-ground 4928 32 0.6933 0.4004 0.2985 68 0 7
+material common-earth-yard 2592 48 0.5648 0.4762 0.3981 65 0 8
+material common-front-brick-ground 5024 32 0.6933 0.4004 0.2985 68 0 7
 palette common-front-brick-ground 1.000 1.000 1.000 1.083 1.691 1.877 0.927 0.940 1.012 1.060 1.195 1.216 0.865 1.122 1.266
-material common-front-brick-upper 4960 32 0.6933 0.4004 0.2985 68 0 7
+material common-front-brick-upper 5056 32 0.6933 0.4004 0.2985 68 0 7
 palette common-front-brick-upper 1.000 1.000 1.000 1.083 1.691 1.877 0.927 0.940 1.012 1.060 1.195 1.216 0.865 1.122 1.266
-material common-front-render-ground 2640 32 0.9208 0.8560 0.7223 63 3 7
+material common-front-render-ground 2688 32 0.9208 0.8560 0.7223 63 3 7
 palette common-front-render-ground 1.000 1.000 1.000 1.028 0.953 0.655 0.917 0.917 0.942 1.099 1.066 0.866 0.757 0.934 1.073 0.960 0.698 0.681 1.072 1.119 1.225
-material common-front-render-upper 2672 32 0.9208 0.8560 0.7223 63 3 7
+material common-front-render-upper 2720 32 0.9208 0.8560 0.7223 63 3 7
 palette common-front-render-upper 1.000 1.000 1.000 1.028 0.953 0.655 0.917 0.917 0.942 1.099 1.066 0.866 0.757 0.934 1.073 0.960 0.698 0.681 1.072 1.119 1.225
-material common-lead-zinc 2848 32 0.5675 0.5743 0.5743 64 1 8
-material common-macadam 2304 48 0.5017 0.4849 0.4620 64 0 8
-material common-planks-grey 2352 32 0.6968 0.6614 0.6285 66 0 8
-material common-rails-concrete 4576 48 0.9399 0.9247 0.9074 192 6 8
-material common-rails-timber 4624 48 0.9399 0.9247 0.9074 192 4 8
-material common-roof-flat 2112 32 0.5223 0.5063 0.4814 64 4 8
+material common-lead-zinc 2896 32 0.5675 0.5743 0.5743 64 1 8
+material common-macadam 2352 48 0.5017 0.4849 0.4620 64 0 8
+material common-planks-grey 2400 32 0.6968 0.6614 0.6285 66 0 8
+material common-rails-concrete 4672 48 0.9399 0.9247 0.9074 192 6 8
+material common-rails-timber 4720 48 0.9399 0.9247 0.9074 192 4 8
+material common-roof-flat 2160 32 0.5223 0.5063 0.4814 64 4 8
 palette common-roof-flat 1.000 1.000 1.000 1.136 1.132 1.119 1.587 1.637 1.693 0.621 0.641 0.682
-material common-setts-granite 2752 48 0.5106 0.5129 0.5047 64 3 8
-material common-street-earth 2304 48 0.5648 0.4762 0.3981 67 0 8
-material dirt-road 2304 48 0.5578 0.4888 0.3945 66 0 8
-material ea-brick-grey 2704 48 0.6339 0.6169 0.5698 64 1 7
-material ea-earth-plaster 2080 32 0.8678 0.6514 0.4529 64 0 4
-material ea-front-hall 5472 32 0.7775 0.2157 0.1600 64 1 7
-material ea-front-house-ground 2480 32 1.0987 1.0926 1.0668 64 1 3
+material common-setts-granite 2800 48 0.5106 0.5129 0.5047 64 3 8
+material common-street-earth 2352 48 0.5648 0.4762 0.3981 67 0 8
+material dirt-road 2352 48 0.5578 0.4888 0.3945 66 0 8
+material ea-brick-grey 2752 48 0.6339 0.6169 0.5698 64 1 7
+material ea-earth-plaster 2128 32 0.8678 0.6514 0.4529 64 0 4
+material ea-front-hall 5568 32 0.7775 0.2157 0.1600 64 1 7
+material ea-front-house-ground 2528 32 1.0987 1.0926 1.0668 64 1 3
 palette ea-front-house-ground 0.978 0.953 0.899 0.915 0.857 0.819 0.790 0.596 0.425 0.823 0.788 0.726
-material ea-front-house-upper 2512 32 1.0987 1.0926 1.0668 64 1 3
+material ea-front-house-upper 2560 32 1.0987 1.0926 1.0668 64 1 3
 palette ea-front-house-upper 0.978 0.953 0.899 0.915 0.857 0.819 0.790 0.596 0.425 0.823 0.788 0.726
-material ea-gold-leaf 5408 16 1.2583 1.0801 0.7071 201 1 7
-material ea-granite 3360 48 0.8724 0.7745 0.6402 84 1 7
-material ea-marble-white 3408 32 0.9878 0.9820 0.9309 64 2 7
-material ea-packed-earth 2544 48 0.5707 0.4993 0.4101 65 0 4
-material ea-paving-slab 2592 48 0.5775 0.5949 0.5508 52 1 5
-material ea-plaster-white 2080 32 1.0987 1.0926 1.0668 56 1 7
-material ea-rammed-earth 3664 48 0.7781 0.6181 0.4755 64 0 2
-material ea-thatch-miscanthus 3840 48 0.6974 0.5928 0.4095 64 0 3
-material ea-tile-glazed-green 5424 48 0.3115 0.4833 0.2911 64 2 7
-material ea-tile-glazed-yellow 5424 48 0.9112 0.5732 0.0816 64 2 7
-material ea-tile-grey 3312 48 0.5647 0.5756 0.5702 64 1 7
-material ea-timber-bare 2352 32 0.6302 0.6068 0.6068 64 0 7
-material ee-gilded-dome 5408 16 1.2910 1.1350 0.7153 188 0 8
-material ee-iron-roof 2848 32 0.3052 0.5539 0.4739 41 3 8
+material ea-gold-leaf 5504 16 1.2583 1.0801 0.7071 201 1 7
+material ea-granite 3408 48 0.8724 0.7745 0.6402 84 1 7
+material ea-marble-white 3488 32 0.9878 0.9820 0.9309 64 2 7
+material ea-packed-earth 2592 48 0.5707 0.4993 0.4101 65 0 4
+material ea-paving-slab 2640 48 0.5775 0.5949 0.5508 52 1 5
+material ea-plaster-white 2128 32 1.0987 1.0926 1.0668 56 1 7
+material ea-rammed-earth 3744 48 0.7781 0.6181 0.4755 64 0 2
+material ea-thatch-miscanthus 3920 48 0.6974 0.5928 0.4095 64 0 3
+material ea-tile-glazed-green 5520 48 0.3115 0.4833 0.2911 64 2 7
+material ea-tile-glazed-yellow 5520 48 0.9112 0.5732 0.0816 64 2 7
+material ea-tile-grey 3360 48 0.5647 0.5756 0.5702 64 1 7
+material ea-timber-bare 2400 32 0.6302 0.6068 0.6068 64 0 7
+material ee-gilded-dome 5504 16 1.2910 1.1350 0.7153 188 0 8
+material ee-iron-roof 2896 32 0.3052 0.5539 0.4739 41 3 8
 palette ee-iron-roof 1.000 1.000 1.000 1.897 0.536 0.465 1.846 1.024 1.209 1.696 0.887 1.015
-material ee-kremlin-brick 5120 48 0.7749 0.4487 0.3373 64 2 8
-material ee-limestone-white 2384 48 0.9328 0.9225 0.8634 57 0 8
-material ee-street-logs 2352 32 0.4837 0.4482 0.3800 68 0 4
-material eg-ablaq 4240 48 0.9267 0.7731 0.5769 64 2 5
-material eg-cairo-ashlar 2384 48 0.9267 0.7731 0.5769 57 2 8
-material eg-cedar 2352 32 0.6918 0.4334 0.2644 49 0 8
-material eg-earth 2544 48 0.6379 0.5375 0.4107 65 0 8
-material eg-electrum 5408 16 1.2845 1.1832 0.9220 192 0 1
-material eg-front-cairo-ground 4288 32 0.9267 0.7731 0.5769 64 2 3
+material ee-kremlin-brick 5216 48 0.7749 0.4487 0.3373 64 2 8
+material ee-limestone-white 2432 48 0.9328 0.9225 0.8634 57 0 8
+material ee-street-logs 2400 32 0.4837 0.4482 0.3800 68 0 4
+material eg-ablaq 4336 48 0.9267 0.7731 0.5769 64 2 5
+material eg-cairo-ashlar 2432 48 0.9267 0.7731 0.5769 57 2 8
+material eg-cedar 2400 32 0.6918 0.4334 0.2644 49 0 8
+material eg-earth 2592 48 0.6379 0.5375 0.4107 65 0 8
+material eg-electrum 5504 16 1.2845 1.1832 0.9220 192 0 1
+material eg-front-cairo-ground 4384 32 0.9267 0.7731 0.5769 64 2 3
 palette eg-front-cairo-ground 1.000 1.000 1.000 1.051 1.083 1.086 0.955 0.932 0.891
-material eg-front-cairo-upper 3520 32 1.0186 0.9311 0.7484 64 2 3
+material eg-front-cairo-upper 3600 32 1.0186 0.9311 0.7484 64 2 3
 palette eg-front-cairo-upper 1.000 1.000 1.000 0.956 0.900 0.837 1.065 1.082 1.152 0.920 0.784 0.666
-material eg-front-framed-ground 4672 32 0.7279 0.4964 0.3684 64 6 8
-material eg-front-framed-upper 4704 32 0.7279 0.4964 0.3684 64 6 8
-material eg-front-iwan 4320 32 0.9267 0.7731 0.5769 64 2 8
-material eg-front-khedive-ground 2640 32 1.0185 0.9309 0.7672 60 4 6
+material eg-front-framed-ground 4768 32 0.7279 0.4964 0.3684 64 6 8
+material eg-front-framed-upper 4800 32 0.7279 0.4964 0.3684 64 6 8
+material eg-front-iwan 4416 32 0.9267 0.7731 0.5769 64 2 8
+material eg-front-khedive-ground 2688 32 1.0185 0.9309 0.7672 60 4 6
 palette eg-front-khedive-ground 1.000 1.000 1.000 0.967 0.911 0.862 0.920 0.784 0.649 1.043 1.054 1.063 0.949 0.846 0.811
-material eg-front-khedive-upper 2672 32 1.0185 0.9309 0.7672 60 4 6
+material eg-front-khedive-upper 2720 32 1.0185 0.9309 0.7672 60 4 6
 palette eg-front-khedive-upper 1.000 1.000 1.000 0.967 0.911 0.862 0.920 0.784 0.649 1.043 1.054 1.063 0.949 0.846 0.811
-material eg-front-mud-ground 3056 32 0.8334 0.7006 0.5323 64 0 1
+material eg-front-mud-ground 3104 32 0.8334 0.7006 0.5323 64 0 1
 palette eg-front-mud-ground 1.000 1.000 1.000 1.344 1.527 1.817 1.110 1.127 1.149 1.222 1.329 1.406 0.939 0.912 0.840
-material eg-front-mud-upper 3088 32 0.8334 0.7006 0.5323 64 0 1
+material eg-front-mud-upper 3136 32 0.8334 0.7006 0.5323 64 0 1
 palette eg-front-mud-upper 1.000 1.000 1.000 1.344 1.527 1.817 1.110 1.127 1.149 1.222 1.329 1.406 0.939 0.912 0.840
-material eg-granite 4512 32 0.8143 0.5893 0.5009 46 0 8
-material eg-granite-paving 2592 48 0.5323 0.4853 0.4475 48 6 8
-material eg-lime-plaster 2080 32 1.1204 1.0696 0.9670 63 0 8
-material eg-limestone 3360 48 0.8313 0.7226 0.5219 89 0 8
-material eg-limestone-tura 2384 48 1.1054 1.0411 0.9073 40 0 1
-material eg-mashrabiya 4992 32 0.5390 0.4193 0.3278 64 2 5
-material eg-mud-render 3616 48 0.8334 0.7006 0.5323 64 0 8
-material eg-mudbrick 3552 32 0.7178 0.5894 0.4480 63 0 8
-material eg-relief 4832 48 0.8983 0.6986 0.4742 64 0 1
-material eg-render 2080 32 0.9853 0.8483 0.6615 61 4 8
-material eg-road 2304 48 0.6379 0.5375 0.4107 67 0 8
-material eg-roof-mud 3472 48 0.7621 0.6420 0.5006 64 0 8
-material eg-roof-mud-worn 3472 48 0.5519 0.4827 0.3872 64 2 5
-material eg-sandstone 3360 48 0.8983 0.6986 0.4742 87 0 1
-material eu-brick-gothic 5120 48 0.6748 0.4359 0.3187 64 1 4
-material eu-cobbles 3216 48 0.5727 0.5387 0.4969 64 0 4
-material eu-front-daub 3056 32 0.7570 0.6245 0.4656 65 0 1
+material eg-granite 4608 32 0.8143 0.5893 0.5009 46 0 8
+material eg-granite-paving 2640 48 0.5323 0.4853 0.4475 48 6 8
+material eg-lime-plaster 2128 32 1.1204 1.0696 0.9670 63 0 8
+material eg-limestone 3408 48 0.8313 0.7226 0.5219 89 0 8
+material eg-limestone-tura 2432 48 1.1054 1.0411 0.9073 40 0 1
+material eg-mashrabiya 5088 32 0.5390 0.4193 0.3278 64 2 5
+material eg-mud-render 3696 48 0.8334 0.7006 0.5323 64 0 8
+material eg-mudbrick 3632 32 0.7178 0.5894 0.4480 63 0 8
+material eg-relief 4928 48 0.8983 0.6986 0.4742 64 0 1
+material eg-render 2128 32 0.9853 0.8483 0.6615 61 4 8
+material eg-road 2352 48 0.6379 0.5375 0.4107 67 0 8
+material eg-roof-mud 3552 48 0.7621 0.6420 0.5006 64 0 8
+material eg-roof-mud-worn 3552 48 0.5519 0.4827 0.3872 64 2 5
+material eg-sandstone 3408 48 0.8983 0.6986 0.4742 87 0 1
+material eu-brick-gothic 5216 48 0.6748 0.4359 0.3187 64 1 4
+material eu-cobbles 3264 48 0.5727 0.5387 0.4969 64 0 4
+material eu-front-daub 3104 32 0.7570 0.6245 0.4656 65 0 1
 palette eu-front-daub 1.000 1.000 1.000 1.097 1.130 1.187 1.349 1.574 1.937 0.922 0.924 0.932
-material eu-front-logs 3440 32 0.6747 0.5990 0.5252 64 0 7
+material eu-front-logs 3520 32 0.6747 0.5990 0.5252 64 0 7
 palette eu-front-logs 1.000 1.000 1.000 0.899 0.852 0.791 1.002 1.068 1.144 0.685 0.621 0.568
-material eu-front-timbered-ground 2240 32 1.0978 1.0802 1.0348 64 0 4
+material eu-front-timbered-ground 2288 32 1.0978 1.0802 1.0348 64 0 4
 palette eu-front-timbered-ground 1.000 1.000 1.000 0.965 0.893 0.764 0.942 0.809 0.548 0.929 0.761 0.698 0.988 0.971 0.921
-material eu-front-timbered-upper 2272 32 1.0978 1.0802 1.0348 64 0 4
+material eu-front-timbered-upper 2320 32 1.0978 1.0802 1.0348 64 0 4
 palette eu-front-timbered-upper 1.000 1.000 1.000 0.965 0.893 0.764 0.942 0.809 0.548 0.929 0.761 0.698 0.988 0.971 0.921
-material eu-limestone-pale 2384 48 0.9363 0.8944 0.7921 57 1 8
+material eu-limestone-pale 2432 48 0.9363 0.8944 0.7921 57 1 8
 palette eu-limestone-pale 1.000 1.000 1.000 1.002 0.978 0.957 0.928 0.853 0.728 0.681 0.679 0.704
-material eu-limewash 2080 32 1.0978 1.0802 1.0348 63 0 8
+material eu-limewash 2128 32 1.0978 1.0802 1.0348 63 0 8
 palette eu-limewash 1.000 1.000 1.000 0.942 0.809 0.548 0.929 0.761 0.698
-material eu-oak-shingles 2192 48 0.5743 0.5548 0.5347 60 0 8
+material eu-oak-shingles 2240 48 0.5743 0.5548 0.5347 60 0 8
 palette eu-oak-shingles 1.000 1.000 1.000 1.000 1.000 1.005 1.191 1.196 1.211 0.873 0.857 0.839
-material eu-oak-silver 2352 32 0.6692 0.6428 0.5929 64 0 8
-material eu-portland 2384 48 0.8680 0.8569 0.8049 57 3 8
-material eu-rubble-grey 2432 48 0.6998 0.6718 0.6087 65 0 5
+material eu-oak-silver 2400 32 0.6692 0.6428 0.5929 64 0 8
+material eu-portland 2432 48 0.8680 0.8569 0.8049 57 3 8
+material eu-rubble-grey 2480 48 0.6998 0.6718 0.6087 65 0 5
 palette eu-rubble-grey 1.000 1.000 1.000 0.983 0.982 0.956 0.891 0.896 0.932 0.792 0.645 0.588
-material eu-slate 3120 48 0.5194 0.5131 0.5194 64 3 8
+material eu-slate 3168 48 0.5194 0.5131 0.5194 64 3 8
 palette eu-slate 1.000 1.000 1.000 0.921 0.859 0.904 0.786 0.857 0.806
-material eu-thatch 3952 48 0.6943 0.5852 0.3969 64 0 8
-material eu-tile-plain 4192 48 0.6080 0.4449 0.3543 64 1 8
+material eu-thatch 4032 48 0.6943 0.5852 0.3969 64 0 8
+material eu-tile-plain 4288 48 0.6080 0.4449 0.3543 64 1 8
 palette eu-tile-plain 1.000 1.000 1.000 0.996 0.921 0.887 0.783 0.851 0.959 0.910 1.016 1.043
-material gr-cyclopean 3712 48 0.8643 0.7424 0.5612 64 0 0
-material gr-earth-street 2544 48 0.6524 0.5591 0.3982 65 0 1
-material gr-flagstone 2592 48 0.6208 0.5854 0.5159 48 0 1
-material gr-lime-plaster 2080 32 1.1032 1.0579 0.9690 56 0 1
-material gr-poros-bare 2384 48 0.9070 0.7845 0.6253 62 0 1
-material gr-road 2304 48 0.6524 0.5591 0.3982 67 0 8
-material gr-rubble-socle 2432 48 0.8491 0.7696 0.6418 64 0 1
-material gr-tile-laconian 5312 48 0.7787 0.4298 0.2660 64 0 1
-material it-brick 4880 48 0.8223 0.5687 0.4275 64 2 4
-material it-brick-herringbone 5072 48 0.6274 0.4415 0.3592 64 2 8
-material it-cobbles 3216 48 0.5228 0.4594 0.3974 56 2 4
-material it-door-oak 2352 32 0.5317 0.3722 0.2431 56 2 5
-material it-flagstone 2592 48 0.4913 0.4722 0.4283 56 2 4
-material it-front-ground 4448 32 1.0168 0.8367 0.5504 64 2 3
+material gr-cyclopean 3792 48 0.8643 0.7424 0.5612 64 0 0
+material gr-earth-street 2592 48 0.6524 0.5591 0.3982 65 0 1
+material gr-flagstone 2640 48 0.6208 0.5854 0.5159 48 0 1
+material gr-lime-plaster 2128 32 1.1032 1.0579 0.9690 56 0 1
+material gr-poros-bare 2432 48 0.9070 0.7845 0.6253 62 0 1
+material gr-road 2352 48 0.6524 0.5591 0.3982 67 0 8
+material gr-rubble-socle 2480 48 0.8491 0.7696 0.6418 64 0 1
+material gr-tile-laconian 5408 48 0.7787 0.4298 0.2660 64 0 1
+material it-brick 4976 48 0.8223 0.5687 0.4275 64 2 4
+material it-brick-herringbone 5168 48 0.6274 0.4415 0.3592 64 2 8
+material it-cobbles 3264 48 0.5228 0.4594 0.3974 56 2 4
+material it-door-oak 2400 32 0.5317 0.3722 0.2431 56 2 5
+material it-flagstone 2640 48 0.4913 0.4722 0.4283 56 2 4
+material it-front-ground 4544 32 1.0168 0.8367 0.5504 64 2 3
 palette it-front-ground 1.000 1.000 1.000 0.937 0.806 0.962 1.088 1.177 1.385 1.058 1.225 1.676 0.986 0.869 0.988
-material it-front-upper 4480 32 1.0168 0.8367 0.5504 64 2 3
+material it-front-upper 4576 32 1.0168 0.8367 0.5504 64 2 3
 palette it-front-upper 1.000 1.000 1.000 0.937 0.806 0.962 1.088 1.177 1.385 1.058 1.225 1.676 0.986 0.869 0.988
-material it-istrian 2384 48 1.0408 1.0032 0.9142 37 2 8
-material it-marble-bands 3792 48 1.0567 1.0254 0.9547 64 2 4
-material it-pietraforte 2384 48 0.8396 0.7604 0.5715 57 2 4
-material it-sampietrini 2752 48 0.4060 0.3963 0.3904 53 3 8
-material it-stucco 2080 32 1.0168 0.8367 0.5504 64 2 4
+material it-istrian 2432 48 1.0408 1.0032 0.9142 37 2 8
+material it-marble-bands 3872 48 1.0567 1.0254 0.9547 64 2 4
+material it-pietraforte 2432 48 0.8396 0.7604 0.5715 57 2 4
+material it-sampietrini 2800 48 0.4060 0.3963 0.3904 53 3 8
+material it-stucco 2128 32 1.0168 0.8367 0.5504 64 2 4
 palette it-stucco 1.000 1.000 1.000 0.937 0.806 0.962 1.088 1.177 1.385 1.058 1.225 1.676 0.986 0.869 0.988
-material it-tile-barrel 5024 48 0.8095 0.5665 0.3531 64 2 3
-material me-barrel-tile 5024 48 0.7249 0.4735 0.2898 59 3 7
-material me-cantera 2384 48 0.8170 0.7431 0.6582 57 3 7
+material it-tile-barrel 5120 48 0.8095 0.5665 0.3531 64 2 3
+material me-barrel-tile 5120 48 0.7249 0.4735 0.2898 59 3 7
+material me-cantera 2432 48 0.8170 0.7431 0.6582 57 3 7
 palette me-cantera 1.000 1.000 1.000 1.124 0.981 0.960 0.878 1.063 0.979
-material me-front-ground 3056 32 1.0498 0.9809 0.8409 58 0 3
+material me-front-ground 3104 32 1.0498 0.9809 0.8409 58 0 3
 palette me-front-ground 1.077 1.113 1.191 1.027 1.027 1.025 0.758 0.631 0.375 0.791 0.552 0.560 0.718 0.637 0.594
-material me-front-upper 3088 32 1.0498 0.9809 0.8409 58 0 3
+material me-front-upper 3136 32 1.0498 0.9809 0.8409 58 0 3
 palette me-front-upper 1.077 1.113 1.191 1.027 1.027 1.025 0.758 0.631 0.375 0.791 0.552 0.560 0.718 0.637 0.594
-material me-lime-stucco 2080 32 1.0817 1.0308 0.9219 38 0 3
-material me-limestone-maya 2384 48 0.9211 0.8220 0.7173 57 1 7
-material me-limestone-rubble 3168 48 0.7922 0.7022 0.5104 64 0 7
-material me-limewash-colonial 2080 32 1.0076 0.8161 0.3589 63 3 7
+material me-lime-stucco 2128 32 1.0817 1.0308 0.9219 38 0 3
+material me-limestone-maya 2432 48 0.9211 0.8220 0.7173 57 1 7
+material me-limestone-rubble 3216 48 0.7922 0.7022 0.5104 64 0 7
+material me-limewash-colonial 2128 32 1.0076 0.8161 0.3589 63 3 7
 palette me-limewash-colonial 1.000 1.000 1.000 0.836 0.385 0.618 0.830 0.588 0.942 0.591 0.975 2.609 1.111 1.324 2.742 1.102 0.885 1.566
-material me-palm-thatch 3840 48 0.7187 0.6081 0.4227 63 0 7
-material me-stucco-floor 2080 32 0.6483 0.6144 0.5466 56 0 3
-material med-front-mud-ground 3056 32 0.7599 0.5965 0.4271 65 0 0
-material med-front-mud-upper 3088 32 0.7599 0.5965 0.4271 65 0 0
-material med-gilded-bronze 5408 16 1.2583 1.0724 0.6831 201 1 8
-material med-oak-weathered 2352 32 0.5308 0.4258 0.3209 60 0 8
-material med-thatch-reed 3952 48 0.7570 0.6266 0.3975 63 0 2
-material mo-brick-industrial 4880 48 0.7773 0.4094 0.2565 62 4 8
-material mo-calcada 5168 48 0.6559 0.6179 0.5299 64 4 8
-material mo-front-ground 2640 32 1.1061 0.9850 0.7623 64 4 5
+material me-palm-thatch 3920 48 0.7187 0.6081 0.4227 63 0 7
+material me-stucco-floor 2128 32 0.6483 0.6144 0.5466 56 0 3
+material med-front-mud-ground 3104 32 0.7599 0.5965 0.4271 65 0 0
+material med-front-mud-upper 3136 32 0.7599 0.5965 0.4271 65 0 0
+material med-gilded-bronze 5504 16 1.2583 1.0724 0.6831 201 1 8
+material med-oak-weathered 2400 32 0.5308 0.4258 0.3209 60 0 8
+material med-thatch-reed 4032 48 0.7570 0.6266 0.3975 63 0 2
+material mo-brick-industrial 4976 48 0.7773 0.4094 0.2565 62 4 8
+material mo-calcada 5264 48 0.6559 0.6179 0.5299 64 4 8
+material mo-front-ground 2688 32 1.1061 0.9850 0.7623 64 4 5
 palette mo-front-ground 1.000 1.000 1.000 0.833 0.720 0.442 0.756 0.430 0.401 0.933 0.658 0.756 1.016 0.855 0.990 0.918 0.973 1.125
-material mo-front-upper 2672 32 1.1061 0.9850 0.7623 64 4 5
+material mo-front-upper 2720 32 1.1061 0.9850 0.7623 64 4 5
 palette mo-front-upper 1.000 1.000 1.000 0.833 0.720 0.442 0.756 0.430 0.401 0.933 0.658 0.756 1.016 0.855 0.990 0.918 0.973 1.125
-material mo-marble-paving 4400 48 0.6485 0.6317 0.5865 64 4 8
-material mo-polykatoikia-ground 2640 32 1.1017 1.0700 0.9928 64 6 8
+material mo-marble-paving 4496 48 0.6485 0.6317 0.5865 64 4 8
+material mo-polykatoikia-ground 2688 32 1.1017 1.0700 0.9928 64 6 8
 palette mo-polykatoikia-ground 1.000 1.000 1.000 0.966 0.906 0.772 0.919 0.807 0.751 0.896 0.923 0.962 1.024 1.036 1.072
-material mo-polykatoikia-upper 2672 32 1.1017 1.0700 0.9928 64 6 8
+material mo-polykatoikia-upper 2720 32 1.1017 1.0700 0.9928 64 6 8
 palette mo-polykatoikia-upper 1.000 1.000 1.000 0.966 0.906 0.772 0.919 0.807 0.751 0.896 0.923 0.962 1.024 1.036 1.072
-material mo-sampietrini 2752 48 0.3764 0.3827 0.4012 49 4 8
-material mo-shutter-green 2352 32 0.1655 0.3890 0.3093 34 4 8
-material mo-stucco 2080 32 1.1061 0.9850 0.7623 63 4 8
+material mo-sampietrini 2800 48 0.3764 0.3827 0.4012 49 4 8
+material mo-shutter-green 2400 32 0.1655 0.3890 0.3093 34 4 8
+material mo-stucco 2128 32 1.1061 0.9850 0.7623 63 4 8
 palette mo-stucco 1.000 1.000 1.000 0.833 0.720 0.442 0.756 0.430 0.401 0.933 0.658 0.756 1.016 0.855 0.990 0.918 0.973 1.125
-material mo-tile-barrel 5024 48 0.8095 0.5665 0.3531 63 4 8
-material mo-tile-marseille 5360 48 0.7875 0.3957 0.2138 64 4 8
-material mo-travertine-eur 2384 48 1.0246 0.9865 0.8980 40 5 8
-material na-boards 2352 32 0.5402 0.5124 0.4829 68 3 6
-material na-elm-bark 2880 48 0.6129 0.5671 0.5172 64 0 4
+material mo-tile-barrel 5120 48 0.8095 0.5665 0.3531 63 4 8
+material mo-tile-marseille 5456 48 0.7875 0.3957 0.2138 64 4 8
+material mo-travertine-eur 2432 48 1.0246 0.9865 0.8980 40 5 8
+material na-boards 2400 32 0.5402 0.5124 0.4829 68 3 6
+material na-elm-bark 2928 48 0.6129 0.5671 0.5172 64 0 4
 palette na-elm-bark 1.000 1.000 1.000 0.953 0.994 1.035 0.819 0.752 0.671
-material na-packed-earth 2544 48 0.5062 0.4218 0.3375 65 0 8
-material na-palisade 2352 32 0.6773 0.6332 0.5858 69 0 4
-material na-stone-grey 2432 48 0.6490 0.6339 0.6028 64 0 6
-material ne-bannai 4064 48 0.8511 0.7000 0.5315 64 2 8
-material ne-brick 4112 48 0.8511 0.7000 0.5315 64 2 5
-material ne-brick-babylon 4352 48 0.8836 0.7314 0.5251 64 0 1
-material ne-cedar 2352 32 0.7467 0.4358 0.2428 45 0 1
-material ne-cobbles 3216 48 0.5801 0.5429 0.4885 56 2 5
-material ne-earth 2544 48 0.6522 0.5190 0.3384 65 2 6
-material ne-earth-early 2544 48 0.6537 0.5557 0.4170 65 0 1
-material ne-flagstone 2592 48 0.6444 0.5968 0.5279 48 2 8
-material ne-front-clad-ground 2640 32 0.9692 0.8822 0.7326 60 6 8
+material na-packed-earth 2592 48 0.5062 0.4218 0.3375 65 0 8
+material na-palisade 2400 32 0.6773 0.6332 0.5858 69 0 4
+material na-stone-grey 2480 48 0.6490 0.6339 0.6028 64 0 6
+material ne-bannai 4144 48 0.8511 0.7000 0.5315 64 2 8
+material ne-brick 4192 48 0.8511 0.7000 0.5315 64 2 5
+material ne-brick-babylon 4448 48 0.8836 0.7314 0.5251 64 0 1
+material ne-cedar 2400 32 0.7467 0.4358 0.2428 45 0 1
+material ne-cobbles 3264 48 0.5801 0.5429 0.4885 56 2 5
+material ne-earth 2592 48 0.6522 0.5190 0.3384 65 2 6
+material ne-earth-early 2592 48 0.6537 0.5557 0.4170 65 0 1
+material ne-flagstone 2640 48 0.6444 0.5968 0.5279 48 2 8
+material ne-front-clad-ground 2688 32 0.9692 0.8822 0.7326 60 6 8
 palette ne-front-clad-ground 1.000 1.000 1.000 1.051 1.055 1.074 0.931 0.940 0.979 1.078 1.099 1.133 0.979 0.895 0.734
-material ne-front-clad-upper 2672 32 0.9692 0.8822 0.7326 60 6 8
+material ne-front-clad-upper 2720 32 0.9692 0.8822 0.7326 60 6 8
 palette ne-front-clad-upper 1.000 1.000 1.000 1.051 1.055 1.074 0.931 0.940 0.979 1.078 1.099 1.133 0.979 0.895 0.734
-material ne-front-early-ground 3056 32 0.8281 0.6957 0.5456 64 0 1
+material ne-front-early-ground 3104 32 0.8281 0.6957 0.5456 64 0 1
 palette ne-front-early-ground 1.000 1.000 1.000 1.005 0.946 0.809 0.918 0.890 0.828 1.081 1.051 0.961
-material ne-front-early-upper 3088 32 0.8281 0.6957 0.5456 64 0 1
+material ne-front-early-upper 3136 32 0.8281 0.6957 0.5456 64 0 1
 palette ne-front-early-upper 1.000 1.000 1.000 1.005 0.946 0.809 0.918 0.890 0.828 1.081 1.051 0.961
-material ne-front-ground 4000 32 0.8260 0.6634 0.4720 64 2 3
+material ne-front-ground 4080 32 0.8260 0.6634 0.4720 64 2 3
 palette ne-front-ground 1.000 1.000 1.000 1.084 1.102 1.111 0.923 0.901 0.890 1.123 1.157 1.199
-material ne-front-iwan 4160 32 0.8511 0.7000 0.5315 64 2 8
-material ne-front-tehran-ground 4928 32 0.9492 0.7892 0.5375 64 4 5
+material ne-front-iwan 4240 32 0.8511 0.7000 0.5315 64 2 8
+material ne-front-tehran-ground 5024 32 0.9492 0.7892 0.5375 64 4 5
 palette ne-front-tehran-ground 1.000 1.000 1.000 0.947 0.886 0.800 1.054 1.110 1.222 0.974 0.850 0.853 1.009 1.103 1.366
-material ne-front-tehran-upper 4960 32 0.9492 0.7892 0.5375 64 4 5
+material ne-front-tehran-upper 5056 32 0.9492 0.7892 0.5375 64 4 5
 palette ne-front-tehran-upper 1.000 1.000 1.000 0.947 0.886 0.800 1.054 1.110 1.222 0.974 0.850 0.853 1.009 1.103 1.366
-material ne-front-upper 4032 32 0.8260 0.6634 0.4720 64 2 3
+material ne-front-upper 4112 32 0.8260 0.6634 0.4720 64 2 3
 palette ne-front-upper 1.000 1.000 1.000 1.084 1.102 1.111 0.923 0.901 0.890 1.123 1.157 1.199
-material ne-glaze-ishtar 5504 48 0.1392 0.3384 0.6590 64 0 1
-material ne-jerusalem 2384 48 0.9692 0.8822 0.7326 57 2 8
-material ne-lime-plaster 2080 32 1.1017 1.0699 0.9986 59 2 8
-material ne-limestone-persepolis 3360 48 0.6749 0.6516 0.6229 64 0 1
-material ne-mud-render 3552 32 0.8260 0.6634 0.4720 63 2 8
-material ne-mudbrick 3552 32 0.8323 0.6581 0.4412 63 0 1
-material ne-plaster-early 2080 32 1.0769 1.0193 0.9110 49 0 1
-material ne-render 2080 32 0.9021 0.8289 0.7172 63 4 8
-material ne-road 2304 48 0.6537 0.5557 0.4170 67 0 8
-material ne-roof-early 3472 48 0.7394 0.6301 0.4780 64 0 1
-material ne-roof-mud 3472 48 0.7555 0.6019 0.4228 64 2 6
-material ne-roof-mud-worn 3472 48 0.5519 0.4827 0.3872 64 4 5
-material ne-setts 2752 48 0.4417 0.4319 0.4219 62 4 8
-material ne-slabs-processional 2592 48 0.6775 0.6192 0.5062 48 0 1
-material ne-tile-cobalt 5552 32 0.1970 0.3042 0.8828 46 2 8
-material ne-tile-turquoise 5552 32 0.0816 0.6229 0.7292 64 2 8
-material ne-timber 2352 32 0.5540 0.3658 0.2290 49 2 8
-material ne-travertine 2384 48 1.0183 0.9308 0.7868 30 5 8
-material oc-basalt-drystone 3168 48 0.5444 0.4994 0.4367 64 0 7
-material oc-coral-block 2384 48 0.6339 0.5815 0.5347 63 4 7
-material oc-coral-lime-plaster 2080 32 1.0840 1.0580 1.0202 63 4 7
-material oc-coral-paving 2544 48 0.6466 0.6173 0.5753 64 0 7
-material oc-sugarcane-thatch 3840 48 0.7262 0.6113 0.4024 63 0 7
-material oc-timber-post 2352 32 0.7149 0.6149 0.4793 60 0 7
-material oc-woven-blind 4544 32 0.6377 0.5619 0.3683 64 0 7
+material ne-glaze-ishtar 5600 48 0.1392 0.3384 0.6590 64 0 1
+material ne-jerusalem 2432 48 0.9692 0.8822 0.7326 57 2 8
+material ne-lime-plaster 2128 32 1.1017 1.0699 0.9986 59 2 8
+material ne-limestone-persepolis 3408 48 0.6749 0.6516 0.6229 64 0 1
+material ne-mud-render 3632 32 0.8260 0.6634 0.4720 63 2 8
+material ne-mudbrick 3632 32 0.8323 0.6581 0.4412 63 0 1
+material ne-plaster-early 2128 32 1.0769 1.0193 0.9110 49 0 1
+material ne-render 2128 32 0.9021 0.8289 0.7172 63 4 8
+material ne-road 2352 48 0.6537 0.5557 0.4170 67 0 8
+material ne-roof-early 3552 48 0.7394 0.6301 0.4780 64 0 1
+material ne-roof-mud 3552 48 0.7555 0.6019 0.4228 64 2 6
+material ne-roof-mud-worn 3552 48 0.5519 0.4827 0.3872 64 4 5
+material ne-setts 2800 48 0.4417 0.4319 0.4219 62 4 8
+material ne-slabs-processional 2640 48 0.6775 0.6192 0.5062 48 0 1
+material ne-tile-cobalt 5648 32 0.1970 0.3042 0.8828 46 2 8
+material ne-tile-turquoise 5648 32 0.0816 0.6229 0.7292 64 2 8
+material ne-timber 2400 32 0.5540 0.3658 0.2290 49 2 8
+material ne-travertine 2432 48 1.0183 0.9308 0.7868 30 5 8
+material oc-basalt-drystone 3216 48 0.5444 0.4994 0.4367 64 0 7
+material oc-coral-block 2432 48 0.6339 0.5815 0.5347 63 4 7
+material oc-coral-lime-plaster 2128 32 1.0840 1.0580 1.0202 63 4 7
+material oc-coral-paving 2592 48 0.6466 0.6173 0.5753 64 0 7
+material oc-sugarcane-thatch 3920 48 0.7262 0.6113 0.4024 63 0 7
+material oc-timber-post 2400 32 0.7149 0.6149 0.4793 60 0 7
+material oc-woven-blind 4640 32 0.6377 0.5619 0.3683 64 0 7
 palette oc-woven-blind 1.000 1.000 1.000 1.183 1.119 1.176 0.837 1.045 0.716
-material ro-basalt 3264 48 0.3721 0.3676 0.3630 64 1 2
-material ro-brick 5216 48 0.8685 0.5098 0.3186 64 1 2
-material ro-front-ground 2992 32 1.0638 1.0196 0.9177 64 1 2
+material rail-sleeper-timber 3456 32 0.4411 0.3988 0.3545 64 4 8
+material rail-steel-plain 4272 16 0.9399 0.9247 0.9074 192 4 8
+material ro-basalt 3312 48 0.3721 0.3676 0.3630 64 1 2
+material ro-brick 5312 48 0.8685 0.5098 0.3186 64 1 2
+material ro-front-ground 3040 32 1.0638 1.0196 0.9177 64 1 2
 palette ro-front-ground 1.000 1.000 1.000 0.964 0.853 0.675 0.930 0.719 0.571 1.020 1.027 1.078 0.939 0.870 0.769
-material ro-front-upper 3024 32 1.0638 1.0196 0.9177 64 1 2
+material ro-front-upper 3072 32 1.0638 1.0196 0.9177 64 1 2
 palette ro-front-upper 1.000 1.000 1.000 0.964 0.853 0.675 0.930 0.719 0.571 1.020 1.027 1.078 0.939 0.870 0.769
-material ro-lead 2848 32 0.5918 0.6081 0.6130 50 1 8
-material ro-lime-plaster 2080 32 1.0638 1.0196 0.9177 59 1 2
-material ro-marble-luna 4512 32 1.0956 1.0700 1.0120 64 1 2
-material ro-tegula 5264 48 0.8022 0.4659 0.2755 64 1 2
-material ro-travertine 2384 48 0.9082 0.8286 0.7289 51 1 8
-material ro-travertine-paving 2592 48 0.6378 0.5899 0.5079 40 1 3
-material ro-tuff 3360 48 0.7484 0.6250 0.4514 93 0 2
-material sa-bamboo-mat 4544 32 0.8625 0.7057 0.5300 45 0 7
-material sa-basalt-grey-trap 2384 48 0.3844 0.3953 0.3788 57 4 7
-material sa-brick-harappan 3552 32 0.7283 0.4909 0.3920 63 0 1
-material sa-chunam 4736 32 1.1366 1.0918 1.0267 64 1 7
+material ro-lead 2896 32 0.5918 0.6081 0.6130 50 1 8
+material ro-lime-plaster 2128 32 1.0638 1.0196 0.9177 59 1 2
+material ro-marble-luna 4608 32 1.0956 1.0700 1.0120 64 1 2
+material ro-tegula 5360 48 0.8022 0.4659 0.2755 64 1 2
+material ro-travertine 2432 48 0.9082 0.8286 0.7289 51 1 8
+material ro-travertine-paving 2640 48 0.6378 0.5899 0.5079 40 1 3
+material ro-tuff 3408 48 0.7484 0.6250 0.4514 93 0 2
+material sa-bamboo-mat 4640 32 0.8625 0.7057 0.5300 45 0 7
+material sa-basalt-grey-trap 2432 48 0.3844 0.3953 0.3788 57 4 7
+material sa-brick-harappan 3632 32 0.7283 0.4909 0.3920 63 0 1
+material sa-chunam 4832 32 1.1366 1.0918 1.0267 64 1 7
 palette sa-chunam 1.000 1.000 1.000 0.938 0.861 0.750
-material sa-earth-alluvium 2544 48 0.6061 0.4838 0.3807 67 0 7
-material sa-earth-laterite 2544 48 0.6190 0.4090 0.2275 65 0 7
-material sa-front-ground 3888 32 1.0908 0.9518 0.7308 64 1 3
+material sa-earth-alluvium 2592 48 0.6061 0.4838 0.3807 67 0 7
+material sa-earth-laterite 2592 48 0.6190 0.4090 0.2275 65 0 7
+material sa-front-ground 3968 32 1.0908 0.9518 0.7308 64 1 3
 palette sa-front-ground 0.961 0.791 0.735 0.967 0.989 0.968 1.028 1.111 1.290 0.919 0.765 0.519 0.909 0.673 0.677 0.847 0.706 0.552
-material sa-front-mud-ground 3056 32 0.8531 0.7912 0.6943 64 0 0
+material sa-front-mud-ground 3104 32 0.8531 0.7912 0.6943 64 0 0
 palette sa-front-mud-ground 1.000 1.000 1.000 0.855 0.692 0.474 0.898 0.710 0.449
-material sa-front-mud-upper 3088 32 0.8531 0.7912 0.6943 64 0 0
+material sa-front-mud-upper 3136 32 0.8531 0.7912 0.6943 64 0 0
 palette sa-front-mud-upper 1.000 1.000 1.000 0.855 0.692 0.474 0.898 0.710 0.449
-material sa-front-upper 3920 32 1.0908 0.9518 0.7308 64 1 3
+material sa-front-upper 4000 32 1.0908 0.9518 0.7308 64 1 3
 palette sa-front-upper 0.961 0.791 0.735 0.967 0.989 0.968 1.028 1.111 1.290 0.919 0.765 0.519 0.909 0.673 0.677 0.847 0.706 0.552
-material sa-gilt-stupa 5408 16 1.2583 1.0801 0.7071 201 1 7
-material sa-laterite 3360 48 0.6808 0.4339 0.2796 94 1 7
-material sa-mud-plaster 2080 32 0.8531 0.7912 0.6943 65 0 7
+material sa-gilt-stupa 5504 16 1.2583 1.0801 0.7071 201 1 7
+material sa-laterite 3408 48 0.6808 0.4339 0.2796 94 1 7
+material sa-mud-plaster 2128 32 0.8531 0.7912 0.6943 65 0 7
 palette sa-mud-plaster 1.000 1.000 1.000 0.855 0.692 0.474
-material sa-paving-stone-slab 2592 48 0.6447 0.5165 0.3733 64 1 7
-material sa-sandstone-buff 2384 48 0.9111 0.6228 0.4012 57 1 7
-material sa-sandstone-jaisalmer 2384 48 0.9853 0.7823 0.5539 57 1 7
-material sa-sandstone-red 2384 48 0.7708 0.4140 0.2601 57 1 7
-material sa-stucco-colonial 2080 32 1.0547 0.9413 0.7076 63 4 7
+material sa-paving-stone-slab 2640 48 0.6447 0.5165 0.3733 64 1 7
+material sa-sandstone-buff 2432 48 0.9111 0.6228 0.4012 57 1 7
+material sa-sandstone-jaisalmer 2432 48 0.9853 0.7823 0.5539 57 1 7
+material sa-sandstone-red 2432 48 0.7708 0.4140 0.2601 57 1 7
+material sa-stucco-colonial 2128 32 1.0547 0.9413 0.7076 63 4 7
 palette sa-stucco-colonial 1.000 1.000 1.000 0.951 0.774 0.378 0.993 0.805 0.896 1.045 1.137 1.376 0.611 0.833 1.289
-material sa-thatch 3840 48 0.6970 0.5642 0.3863 66 0 7
-material sa-tile-country 5024 48 0.7576 0.4365 0.2673 65 1 7
-material sa-tile-mangalore 5024 48 0.7529 0.3995 0.2185 59 4 7
+material sa-thatch 3920 48 0.6970 0.5642 0.3863 66 0 7
+material sa-tile-country 5120 48 0.7576 0.4365 0.2673 65 1 7
+material sa-tile-mangalore 5120 48 0.7529 0.3995 0.2185 59 4 7
 palette sa-tile-mangalore 1.000 1.000 1.000 0.789 0.964 1.387 1.017 0.922 0.780
-material sa-timber-teak 2352 32 0.4964 0.3482 0.2575 45 0 7
-material sa-wood-carved 2352 32 0.4392 0.3106 0.2064 56 1 7
-material steppe-felt 2960 32 0.7438 0.6704 0.5937 64 0 5
+material sa-timber-teak 2400 32 0.4964 0.3482 0.2575 45 0 7
+material sa-wood-carved 2400 32 0.4392 0.3106 0.2064 56 1 7
+material steppe-felt 3008 32 0.7438 0.6704 0.5937 64 0 5
 palette steppe-felt 1.000 1.000 1.000 1.117 1.208 1.289 0.863 0.843 0.830
-material steppe-granite 2432 48 0.7820 0.7246 0.6250 63 0 8
-material steppe-larch 2352 32 0.6743 0.6033 0.5173 68 0 8
-material steppe-lime 2080 32 1.0978 1.0802 1.0348 64 0 8
-material steppe-rammed-earth 3552 32 0.7547 0.6447 0.5020 64 0 6
-material steppe-red-wash 2080 32 0.7240 0.3698 0.2593 64 0 5
+material steppe-granite 2480 48 0.7820 0.7246 0.6250 63 0 8
+material steppe-larch 2400 32 0.6743 0.6033 0.5173 68 0 8
+material steppe-lime 2128 32 1.0978 1.0802 1.0348 64 0 8
+material steppe-rammed-earth 3632 32 0.7547 0.6447 0.5020 64 0 6
+material steppe-red-wash 2128 32 0.7240 0.3698 0.2593 64 0 5
 use EastAsia 0 wall_rich ea-earth-plaster
 use EastAsia 0 roof ea-thatch-miscanthus
 use EastAsia 0 roof_rich ea-thatch-miscanthus
@@ -928,16 +931,20 @@ use common 4 rail common-rails-timber
 use common 5 road_asphalt common-asphalt-road
 use common 6 rail common-rails-concrete
 use common 0 road dirt-road
+use common 0 road_plain common-earth-yard
+use common 4 rail_ballast common-ballast
+use common 4 rail_sleeper rail-sleeper-timber
+use common 4 rail_steel rail-steel-plain
 use America 0 street common-street-earth 1.000
 use America 1 street common-street-earth 1.000
-use America 2 street eu-cobbles 1.000
-use America 3 street eu-cobbles 1.000
-use America 4 street common-setts-granite 0.880
-use America 5 street common-setts-granite 0.880
-use America 6 street common-setts-granite 0.880
-use America 7 street common-setts-granite 0.880
-use Andes 0 street ea-packed-earth 1.080
-use Andes 1 street ea-packed-earth 1.080
+use America 2 street eu-cobbles 0.920
+use America 3 street eu-cobbles 0.920
+use America 4 street common-setts-granite 0.820
+use America 5 street common-setts-granite 0.820
+use America 6 street common-setts-granite 0.820
+use America 7 street common-setts-granite 0.820
+use Andes 0 street ea-packed-earth 1.070
+use Andes 1 street ea-packed-earth 1.070
 use Andes 2 street an-road-inca 1.000
 use Andes 3 street an-road-inca 1.000
 use EastAsia 1 street ea-packed-earth 1.000
@@ -945,8 +952,8 @@ use EastAsia 2 street ea-paving-slab 1.000
 use EastAsia 3 street ea-paving-slab 1.000
 use EastEurope 0 street common-street-earth 1.000
 use EastEurope 1 street common-street-earth 1.000
-use EastEurope 2 street ee-street-logs 0.860
-use EastEurope 3 street ee-street-logs 0.860
+use EastEurope 2 street ee-street-logs 0.800
+use EastEurope 3 street ee-street-logs 0.800
 use EastEurope 4 street common-setts-granite 1.000
 use EastEurope 5 street common-setts-granite 1.000
 use EastEurope 6 street common-setts-granite 1.000
@@ -957,8 +964,8 @@ use Egypt 2 street eg-earth 1.000
 use Egypt 3 street eg-earth 1.000
 use Egypt 4 street common-setts-granite 1.000
 use Egypt 5 street common-setts-granite 1.000
-use Egypt 6 street common-setts-granite 0.840
-use Egypt 7 street common-setts-granite 0.840
+use Egypt 6 street common-setts-granite 0.820
+use Egypt 7 street common-setts-granite 0.820
 use Mediterranean 0 street gr-earth-street 1.060
 use Mediterranean 1 street ro-basalt 1.000
 use Mediterranean 2 street it-flagstone 1.000
@@ -975,43 +982,43 @@ use NearEast 0 street ne-earth-early 0.780
 use NearEast 1 street ne-earth-early 0.780
 use NearEast 2 street ne-earth 0.800
 use NearEast 3 street ne-earth 0.800
-use NearEast 4 street ne-cobbles 0.920
+use NearEast 4 street ne-cobbles 0.860
 use NearEast 5 street ne-setts 1.000
-use NearEast 6 street ne-setts 0.940
-use NearEast 7 street ne-setts 0.940
-use NorthAmerica 0 street na-packed-earth 1.000
-use NorthAmerica 1 street na-packed-earth 1.000
-use NorthAmerica 2 street na-packed-earth 1.000
-use NorthAmerica 3 street na-packed-earth 1.000
-use NorthAmerica 4 street common-setts-granite 0.960
-use NorthAmerica 5 street common-setts-granite 0.960
-use NorthAmerica 6 street common-setts-granite 0.960
-use NorthAmerica 7 street common-setts-granite 0.960
+use NearEast 6 street ne-setts 0.920
+use NearEast 7 street ne-setts 0.920
+use NorthAmerica 0 street na-packed-earth 0.980
+use NorthAmerica 1 street na-packed-earth 0.980
+use NorthAmerica 2 street na-packed-earth 0.980
+use NorthAmerica 3 street na-packed-earth 0.980
+use NorthAmerica 4 street common-setts-granite 0.920
+use NorthAmerica 5 street common-setts-granite 0.920
+use NorthAmerica 6 street common-setts-granite 0.920
+use NorthAmerica 7 street common-setts-granite 0.920
 use NorthEurope 0 street common-street-earth 0.780
 use NorthEurope 1 street common-street-earth 1.000
 use NorthEurope 2 street eu-cobbles 1.000
 use NorthEurope 3 street eu-cobbles 1.000
-use NorthEurope 4 street common-setts-granite 0.880
-use NorthEurope 5 street common-setts-granite 0.880
-use NorthEurope 6 street common-setts-granite 0.880
-use NorthEurope 7 street common-setts-granite 0.880
-use SouthAsia 0 street sa-earth-alluvium 0.740
+use NorthEurope 4 street common-setts-granite 0.820
+use NorthEurope 5 street common-setts-granite 0.820
+use NorthEurope 6 street common-setts-granite 0.820
+use NorthEurope 7 street common-setts-granite 0.820
+use SouthAsia 0 street sa-earth-alluvium 1.120
 use SouthAsia 1 street sa-earth-laterite 1.000
 use SouthAsia 2 street sa-earth-laterite 1.000
 use SouthAsia 3 street sa-earth-laterite 1.000
-use Steppe 0 street common-street-earth 0.880
-use Steppe 1 street common-street-earth 0.880
-use Steppe 2 street common-street-earth 0.880
-use Steppe 3 street common-street-earth 0.880
+use Steppe 0 street common-street-earth 0.900
+use Steppe 1 street common-street-earth 0.900
+use Steppe 2 street common-street-earth 0.900
+use Steppe 3 street common-street-earth 0.900
 use Steppe 4 street common-setts-granite 1.000
 use Steppe 5 street common-setts-granite 1.000
 use Steppe 6 street common-setts-granite 1.000
 use Steppe 7 street common-setts-granite 1.000
-use SubSaharan 0 street af-earth 1.130
-use SubSaharan 1 street af-earth 1.130
-use SubSaharan 2 street af-earth 1.130
-use SubSaharan 3 street af-earth 1.130
+use SubSaharan 0 street af-earth 1.120
+use SubSaharan 1 street af-earth 1.120
+use SubSaharan 2 street af-earth 1.120
+use SubSaharan 3 street af-earth 1.120
 use SubSaharan 4 street af-earth 1.000
 use SubSaharan 5 street af-earth 1.000
 use SubSaharan 6 street af-earth 1.000
-use SubSaharan 7 street af-paver 1.030
+use SubSaharan 7 street af-paver 1.080

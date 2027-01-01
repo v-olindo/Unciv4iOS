@@ -9,6 +9,7 @@ import cultures
 import houses
 import materials
 import citylife
+import classical
 import first
 import square
 import strong
@@ -39,7 +40,7 @@ for name, make in wonders.MODELS.items(): add(name, make)
 for name, make in palaces.MODELS.items(): add(name, make)
 for name, make in national.MODELS.items(): add(name, make)
 # Towns of the first era, instead of what the others have for it
-FIRST = {**first.MODELS, **strong.MODELS, **square.MODELS, **town.MODELS}
+FIRST = {**first.MODELS, **strong.MODELS, **square.MODELS, **town.MODELS, **classical.MODELS}
 for name, make in FIRST.items(): add(name, make)
 # What is built of something else in a later age without being shaped otherwise: the same model again, as materials are told apart by the age in its name
 # From era 6 on most of a centre is the blocks of common/, which a house of the culture's own would take the place of: so only some of them.
@@ -49,7 +50,7 @@ for culture, since, which in (("Mediterranean", 2, DWELLINGS + DEFENCES), ("Medi
                               ("Egypt", 2, DWELLINGS + DEFENCES), ("Egypt", 7, ("house", "row"))):
     for what in which:
         name = f"{culture}/{what}@{since}"
-        if name not in MODELS: add(name, MODELS[max((n for n in MODELS if n.partition("@")[0] == f"{culture}/{what}" and int(n.partition("@")[2] or 1) < since), key=lambda n: int(n.partition("@")[2] or 1))])
+        if name not in MODELS: add(name, MODELS[max((n for n in MODELS if n.partition("@")[0] == f"{culture}/{what}" and "@=" not in n and int(n.partition("@")[2] or 1) < since), key=lambda n: int(n.partition("@")[2] or 1))])
 # Those of works.py and land.py go into a file of their own: build_works.py
 for name, make in touches.MODELS.items(): add(name, make)
 for name, make in citylife.MODELS.items():

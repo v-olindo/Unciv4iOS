@@ -1,6 +1,6 @@
 # PBR materials for buildings, streets and rails
 
-**State:** all 14 cultures build with materials. 454 materials in the library, 265 in use. What is weak is in "What is strong, what is weak".
+**State:** all 14 cultures build with materials. 456 materials in the library, 257 in use. What is weak is in "What is strong, what is weak".
 
 **For the material sessions, new since stage 1:** how bright and how large a material is *drawn* is now decided by rules for all ("How large things are", "Towns that can be read"). Go on giving measured colours and real sizes. Run `legibility.py` after changing who uses what.
 
@@ -180,7 +180,7 @@ The first version was physically right and looked dull. What was found:
 - **Shade was counted twice.** A colour measured from a photograph has the shade of joints and grain in it, and the relief made it again: 8 to 20 points of L* darker than meant. Each patch is now made as much brighter as its relief darkens it (`own_shade` in `maps.py`), by shading it both ways.
 - **Streets and roofs lie in the sun**, two or three times as bright as walls, so pale ones all became the same grey. They are taken back a little, and what is nearly black is lifted a little (`readable` in `format.py`).
 
-**The rule**, checked by `tools/materials3d/legibility.py` for each culture and age, from the baked patches under the game's light: a roof has at least L* 38, a street 42, a wall 38; roof and wall, and roof and street, differ by 10 in L* or by 15 in colour and brightness together (CIE76). Streets, and only they, are made darker or brighter until that is so; the factor is in `Materials.txt`. **Seven of 87 cases fail, all "roof like wall":** thatch on daub in the first era of northern Europe, and flat roofs of mud beside pale walls in Egypt (eras 2 to 5) and the Near East (4 and 5). Those really are of nearly one colour, and roof and street do differ. They were left.
+**The rule**, checked by `tools/materials3d/legibility.py` for each culture and age, from the baked patches under the game's light: a roof has at least L* 38, a street 42, a wall 38; roof and wall, and roof and street, differ by 10 in L* or by 15 in colour and brightness together (CIE76). Streets, and only they, are made darker or brighter until that is so; the factor is in `Materials.txt`. **One of 87 cases fails: thatch on daub in the first era of northern Europe**, which really are of nearly one colour. Roofs of mud beside pale walls in Egypt and the Near East failed as well until the classical session gave them worn ones.
 
 Thatch is drawn half way between what was measured, mostly grey and old, and straw a year old (`STRAW`).
 
@@ -302,7 +302,7 @@ One atlas for colour and one for relief, with all smaller copies:
 
 MetalANGLE in the app contains `GL_KHR_texture_compression_astc_ldr` (found in its strings; **not yet seen working on a phone**), and the sim's Mesa has it. Where it is missing, or textures of 8192 are, or they are refused, the game keeps the old shading and the old atlas.
 
-**Room for patches:** 93 patches for 265 materials, and the 56 strips of the old atlas, take 5,728 of 8,192 rows. The other 2,464 hold some 50 patches more. For the classical group that is more than enough.
+**Room for patches:** 92 patches for 257 materials, and the 56 strips of the old atlas, take 5,680 of 8,192 rows. The other 2,512 hold some 50 patches more. For the classical group that is more than enough.
 
 ## Cost
 
@@ -339,7 +339,7 @@ Beside Mount Fuji, the yardstick:
 
 - **Strong:** each culture and age has stone, roofs and streets of its own, and roofs, walls and streets can be told apart. Basalt in Rome, cobbles and timber frames in England, silvered shingles in Russia, tube tiles in China.
 - **Strong:** glazed tile, sheet metal and gilding answer to the light; stone and thatch do not.
-- **Weak:** farms, mines and the other improvements of the land have no materials yet: they belong to no culture, and nobody has assigned any. Streets, roads and rails have.
+- **Weak:** farms, mines and forts have materials in the Mediterranean, the Near East, Egypt and the Sahel only. In the other ten groups they keep their old paint.
 - **Weak:** wonders, many touches, squares of sand, yards and the cloth of palaces keep their old paint. It fits in, but it has no relief.
 - **Weak:** ponds and fountains do not glint: water in towns is still a painted face. Wet streets, puddles and glass are not done.
 - **Weak:** fronts of houses are in the shade, as the sun stands behind them, and small. Their modelling hardly shows.
