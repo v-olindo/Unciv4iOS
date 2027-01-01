@@ -89,6 +89,8 @@ class Step {
     var chance = 0f
     /** Which of a group */
     var index = 0
+    /** Which of the three outfits it wears: what is in the hands depends on it */
+    var outfit = 0
     var time = 0f
     var bearing = Bearing.Warband
 }
@@ -120,6 +122,8 @@ class Gaits(part: NodePart, clips: Array<Animation>,
     private val foreR = bone("foreR")
     private val armL = bone("armL")
     private val foreL = bone("foreL")
+    private val handR = bone("handR")
+    private val handL = bone("handL")
     private val gun = bone("gun")
     private val body = bone("body")
     private val neck = bone("neck")
@@ -359,6 +363,8 @@ class Gaits(part: NodePart, clips: Array<Animation>,
         // Not everybody carries things in the same way
         val carry = when {
             isDrilled && gun >= 0 -> GaitSkeleton.HANGING // which is over the shoulder with a long gun
+            !isDrilled && step.outfit == 1 && skeleton.has(GaitSkeleton.READY_SECOND) -> GaitSkeleton.READY_SECOND
+            !isDrilled && step.outfit == 2 && skeleton.has(GaitSkeleton.READY_THIRD) -> GaitSkeleton.READY_THIRD
             (bearing == Bearing.Warband || bearing == Bearing.Skirmisher) && step.index == 1 -> GaitSkeleton.SLOPED
             else -> GaitSkeleton.READY
         }
@@ -367,6 +373,8 @@ class Gaits(part: NodePart, clips: Array<Animation>,
             skeleton.takeFrom(carry, foreR)
             skeleton.takeFrom(carry, armL)
             skeleton.takeFrom(carry, foreL)
+            skeleton.takeFrom(carry, handR)
+            skeleton.takeFrom(carry, handL)
             skeleton.takeFrom(carry, gun)
         }
         // Shields are on that arm too, but not with these
@@ -374,6 +382,7 @@ class Gaits(part: NodePart, clips: Array<Animation>,
         if (isBagged) {
             skeleton.takeFrom(GaitSkeleton.STANDING, armL)
             skeleton.takeFrom(GaitSkeleton.STANDING, foreL)
+            skeleton.takeFrom(GaitSkeleton.STANDING, handL)
         }
         val going = smoothStep(0f, 0.7f, step.speed)
         val uphill = max(0f, step.grade).coerceAtMost(0.8f)
@@ -403,7 +412,7 @@ class Gaits(part: NodePart, clips: Array<Animation>,
         } else {
             val reach = bearing.swing * mix(0.7f, 1.15f, running) * going * sway
             // Whatever is held upright must not whip about: what the upper arm does the forearm takes back in part
-            val isFree = carry == GaitSkeleton.SLOPED
+            val isFree = carry == GaitSkeleton.SLOPED || carry == GaitSkeleton.READY_SECOND
             skeleton.turn(armR, reach * swing * (if (isFree) 0.35f else 0.8f) + 3f * bounce * going)
             skeleton.turn(foreR, -(6f + 10f * running) * going - 0.35f * reach * swing)
             skeleton.turn(armL, -reach * swing * (if (isFree) 0.45f else 0.55f))

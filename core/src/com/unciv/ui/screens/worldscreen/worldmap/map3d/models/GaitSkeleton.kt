@@ -27,6 +27,7 @@ class GaitSkeleton(part: NodePart, clips: Array<Animation>) {
     private val places = FloatArray(count * 3)
     /** Turns and shifts of the bones by carry: x, y, z, w and x, y, z */
     private val carried = kotlin.Array(CARRIES.size) { FloatArray(count * 7) }
+    private val hasCarry = BooleanArray(CARRIES.size) { k -> clips.any { it.id == CARRIES[k].first } }
     /** Fires, smoke and flashes, which wait out of sight */
     private val isHidden = BooleanArray(count) { names[it] == "flash" || names[it] == "smoke" }
 
@@ -119,6 +120,9 @@ class GaitSkeleton(part: NodePart, clips: Array<Animation>) {
         for (k in 0..2) { turns[bone * 4 + k] = 0f; shifts[bone * 3 + k] = 0f }
         turns[bone * 4 + 3] = 1f
     }
+
+    /** Whether a clip was there for this carry, and not another one in its place */
+    fun has(carry: Int) = hasCarry[carry]
 
     fun setLoose(bone: Int) { if (bone >= 0) isLoose[bone] = true }
 
@@ -243,7 +247,10 @@ class GaitSkeleton(part: NodePart, clips: Array<Animation>) {
         const val SLOPED = 1
         const val HANGING = 2
         const val STANDING = 3
+        /** As on the march, for the second and the third of a group. Models without clips of that name all go like the first. */
+        const val READY_SECOND = 4
+        const val READY_THIRD = 5
         /** From which clip, at which moment. In the middle of a step the arms are in the middle of their swing. */
-        private val CARRIES = arrayOf("walk" to 0.18f, "idle2" to 0f, "idle3" to 0f, "idle" to 0f)
+        private val CARRIES = arrayOf("walk" to 0.18f, "idle2" to 0f, "idle3" to 0f, "idle" to 0f, "walk2" to 0.18f, "walk3" to 0.18f)
     }
 }

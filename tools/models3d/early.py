@@ -149,7 +149,8 @@ def log_on_shoulder(f):
 def spade(f, metal=armour.STEEL):
     """Ash shaft, wooden blade with an iron shoe; carried upright"""
     at = kit._in_right_hand((7, -20, 6))
-    f.hold('foreR', tube((0, -0.52, 0), (0, 0.62, 0), 0.019, 0.017, 7), TIMBER, at=at)
+    f.hold('foreR', tube((0, -0.27, 0), (0, 0.62, 0), 0.023, 0.020, 8), TIMBER, at=at)
+    f.hold('foreR', tube((-0.075, -0.27, 0), (0.075, -0.27, 0), 0.022, 0.022, 8), TIMBER, at=at)
     f.hold('foreR', moved(plate([(-0.085, 0.0), (0.085, 0.0), (0.105, 0.22), (0.060, 0.33), (-0.060, 0.33), (-0.105, 0.22)], 0.022, 0.012), translation((0, 0.58, 0))), TIMBER, at=at)
     f.hold('foreR', moved(plate([(-0.107, 0.21), (0.107, 0.21), (0.064, 0.35), (-0.064, 0.35)], 0.032, 0.008), translation((0, 0.58, 0))), metal, at=at)
 

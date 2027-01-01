@@ -145,5 +145,9 @@ def install():
         elif 'neck' in rig.bones and 'foreLegR' in rig.bones: _mounted(rig)
         elif 'legR' in rig.bones and 'hips' in rig.bones and rig.bones['hips'][0] is None and 'gun' not in rig.bones: _on_foot(rig)
 
+    if rigs.REALISTIC:
+        import stances
+        stances.install()
+
 
 install()

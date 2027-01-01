@@ -188,6 +188,7 @@ class Motion(val size: Int) {
     fun write(step: Step, i: Int, person: Individual, bearing: Bearing, leg: Float) {
         step.bearing = bearing
         step.index = i
+        step.outfit = person.outfit
         val pace = paces[i]
         step.phase = pace.phase
         step.stride = pace.stride

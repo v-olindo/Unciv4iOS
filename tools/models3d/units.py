@@ -17,6 +17,7 @@ import mounts
 import props
 import renaissance
 import ships
+import stances
 from cultures import CULTURES, IRON, dress
 from geometry import Leather, Metal, scale
 from figure import NATION1, NATION2, PAIR, PLAIN, RIDERS, SINGLE, SQUAD, WHOLE, Figure
@@ -69,7 +70,7 @@ def warrior_east_asia():
 
 def settler(culture):
     """A family on its way with all it has: pack frame and staff, a basket on the head, a yoke with jar and basket"""
-    f = Figure(HUMANOID)
+    f = Figure(stances.of('family', 'HUMANOID', early.WOMEN[culture][3] == 'head'))
     k = early.who()
     f.gear = 1.15
     with early.as_woman(k == 1): dress(culture, f, 'settler')
@@ -85,7 +86,7 @@ def settler(culture):
 
 def worker(culture):
     """Two at it: one with the tool of the region, the other with a log or a spade. Sleeves up, a kerchief, no cloak: nobody else goes to work like that."""
-    f = Figure(HUMANOID)
+    f = Figure(stances.of('at_work'))
     k = early.who()
     f.gear = 1.25
     with early.for_work(): dress(culture, f, 'worker')
@@ -97,6 +98,7 @@ def worker(culture):
         early.big_axe(f, metal)
     elif k == 2:
         early.tool_belt(f)
+        f.gear = 1.0
         early.spade(f, metal)
     else:
         early.earth_basket(f)
@@ -107,7 +109,7 @@ def worker(culture):
 
 def scout(culture):
     """Travels light, in the colours of the land: a long hooded cape, leggings, satchel, spear, what was hunted on the way"""
-    f = Figure(SPEARMAN)
+    f = Figure(stances.of('on_the_lookout', 'SPEARMAN'))
     f.gear = 1.15
     with early.for_work(): dress(culture, f, 'scout')
     if culture not in early.WARM: early.long_cape(f)
@@ -842,7 +844,7 @@ def _of_rank(f, culture, color, team=PLAIN, trim=NATION1):
 
 def great_artist(culture):
     """Vase painter: the jar he works on under one arm, brush in hand, pots of colour at his belt"""
-    f = Figure(HUMANOID)
+    f = Figure(stances.of('painter'))
     f.gear = 1.12
     _of_rank(f, culture, (0.88, 0.62, 0.36), PLAIN, NATION2)
     kit.shoulder_wrap(f, kit.WHITE, NATION1, 0.02)
@@ -855,7 +857,7 @@ def great_artist(culture):
 
 def great_scientist(culture):
     """Astronomer: grey beard, mantle to the ground, the circles of the heavens in one hand and a scroll in the other"""
-    f = Figure(HUMANOID)
+    f = Figure(stances.of('astronomer'))
     f.gear = 1.12
     _of_rank(f, culture, (0.93, 0.90, 0.82))
     kit.cloak(f, kit.WHITE, NATION1, 0.98)
@@ -868,7 +870,7 @@ def great_scientist(culture):
 
 def great_merchant(culture):
     """Rolls of dyed cloth and a chest on the back, the scales with gold in one pan, a fat purse"""
-    f = Figure(HUMANOID)
+    f = Figure(stances.of('merchant'))
     f.gear = 1.15
     _of_rank(f, culture, kit.WHITE, NATION1, NATION2)
     CULTURES[culture].hat(f, 'settler')
@@ -881,7 +883,7 @@ def great_merchant(culture):
 
 def great_engineer(culture):
     """Master builder: leather apron, groma as tall as himself, plans and a square under the arm, hammer at the belt"""
-    f = Figure(HUMANOID)
+    f = Figure(stances.of('builder'))
     with early.for_work(): CULTURES[culture].dress(f)
     early.kerchief(f)
     early.apron(f, Leather((0.56, 0.35, 0.19)))
@@ -894,7 +896,7 @@ def great_engineer(culture):
 
 def missionary(culture):
     """Carries the word: hooded undyed mantle to the ground, a staff with a wheel of the sun and ribbons, incense burning in a censer"""
-    f = Figure(HUMANOID)
+    f = Figure(stances.of('preacher'))
     _of_rank(f, culture, (0.95, 0.91, 0.82), PLAIN, NATION1)
     kit.shoulder_wrap(f, (0.95, 0.91, 0.82))
     armour.wool_hood(f, (0.95, 0.91, 0.82))
@@ -905,7 +907,7 @@ def missionary(culture):
 
 def great_prophet():
     """Of no particular faith: long white robe, white beard, rays like the sun's behind the head"""
-    f = Figure(HUMANOID)
+    f = Figure(stances.of('prophet'))
     kit.body(f, (0.70, 0.49, 0.35), (0.97, 0.95, 0.90), shoes=kit.LEATHER)
     armour.long_robe(f, (0.97, 0.95, 0.90), trim=armour.GOLD, trim_team=PLAIN)
     kit.cloak(f, kit.WHITE, NATION1, 0.98)
@@ -919,7 +921,7 @@ def great_prophet():
 
 def inquisitor():
     """Dark hooded robe, torch and book"""
-    f = Figure(HUMANOID)
+    f = Figure(stances.of('inquisitor'))
     dark = (0.20, 0.18, 0.20)
     kit.body(f, (0.84, 0.65, 0.52), dark, shoes=kit.BLACK)
     armour.long_robe(f, dark, trim=kit.WHITE, trim_team=NATION1)

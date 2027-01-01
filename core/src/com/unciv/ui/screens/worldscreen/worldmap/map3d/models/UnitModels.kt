@@ -101,7 +101,7 @@ class UnitModel internal constructor(private val file: FileHandle, private val c
         val part: NodePart = instance.nodes.first { it.id == "figure" }.parts.first()
         val boneValues = FloatArray(part.bones.size * 16)
         val passing = part.bones.indices.filter { part.invBoneBindTransforms.getKeyAt(it).id in PASSING }
-        private val raised = part.bones.indices.filter { part.invBoneBindTransforms.getKeyAt(it).id.startsWith("fore") && "Leg" !in part.invBoneBindTransforms.getKeyAt(it).id && "Shin" !in part.invBoneBindTransforms.getKeyAt(it).id }
+        private val raised = part.bones.indices.filter { part.invBoneBindTransforms.getKeyAt(it).id.let { name -> name.startsWith("fore") || name.startsWith("hand") } && "Leg" !in part.invBoneBindTransforms.getKeyAt(it).id && "Shin" !in part.invBoneBindTransforms.getKeyAt(it).id }
         /** Those of them that wait under the ground. Shots do fly far. */
         val waiting = passing.filter { part.invBoneBindTransforms.getKeyAt(it).id != "shot" }
         val bytes = part.meshPart.mesh.let { it.numVertices * it.vertexSize + it.numIndices * 2 }

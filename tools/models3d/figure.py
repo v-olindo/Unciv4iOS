@@ -153,6 +153,8 @@ class Figure:
             import drill
             return self._add('gun' if bone == 'foreR' else bone, [tuple((p, unit(n)) for p, n in triangle) for triangle in moved(solid, drill.placed(at))], color, team)
         target, bone = bone, 'foreR' if bone == 'flash' else bone
+        # What is held turns with the wrist
+        if target in ('foreR', 'foreL') and 'hand' + target[-1] in self.rig.bones: target = 'hand' + target[-1]
         resting = moved(moved(solid, at), inverse(self.rig.posed(bone, STAND)))
         side = -1 if bone.endswith('R') else 1
         hand = (side * 0.25, 0.87, 0.02)

@@ -95,6 +95,8 @@ _HUMANOID = {
     'shinR': ('legR', (-0.11, 0.50, 0)),
     'legL': ('hips', (0.10, 0.92, 0)),
     'shinL': ('legL', (0.11, 0.50, 0)),
+    'handR': ('foreR', (-0.2475, 0.912, 0.010)),
+    'handL': ('foreL', (0.2475, 0.912, 0.010)),
 }
 
 # About four and a half heads tall, with big hands and thick limbs: readable at the size of a fingernail
@@ -139,6 +141,7 @@ def _walk():
     return keys
 
 
+WALKING = _walk()
 HUMANOID = Rig(_HUMANOID, {
     'idle': [
         (0.0, STAND, 0),
@@ -169,6 +172,9 @@ HUMANOID = Rig(_HUMANOID, {
         (1.2, _FALLEN, -0.56),
     ],
 }, _SHAPE, _GRIP)
+
+
+DYING = HUMANOID.clips['die']
 
 
 # Bow in the left hand: lift it, draw to the cheek, loose
@@ -316,7 +322,7 @@ def _reduce(clips):
     return out
 
 
-UPPER = ('torso', 'head', 'armR', 'foreR', 'armL', 'foreL')
+UPPER = ('torso', 'head', 'armR', 'foreR', 'armL', 'foreL', 'handR', 'handL')
 
 
 def person_bones(parent, at, size, live=UPPER, prefix='', on=None):

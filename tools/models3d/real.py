@@ -34,12 +34,15 @@ def _between(upper, lower, height, reach):
 def _arm(side):
     s = -1 if side == 'R' else 1
     def bones(p):
-        low = p[:, 1] < 1.24
-        first = ['arm' + side] * len(p)
-        second = ['fore' + side if l else 'torso' for l in low]
+        low, wrist = p[:, 1] < 1.24, p[:, 1] < 0.985
+        first = ['fore' + side if w else 'arm' + side for w in wrist]
+        second = ['hand' + side if w else 'fore' + side if l else 'torso' for l, w in zip(low, wrist)]
         inwards = _ease((s * p[:, 0] - 0.150) / 0.060) * 0.75 + 0.25
-        return first, second, np.where(low, _ease((p[:, 1] - 1.14) / 0.09 + 0.5), inwards)
+        return first, second, np.where(wrist, _ease((p[:, 1] - 0.915) / 0.060 + 0.5), np.where(low, _ease((p[:, 1] - 1.14) / 0.09 + 0.5), inwards))
     return bones
+
+
+def _fist(side): return lambda p: (['hand' + side] * len(p), ['fore' + side] * len(p), _ease((0.930 - p[:, 1]) / 0.040 + 0.5))
 
 
 def _leg(side):
@@ -174,7 +177,7 @@ def body(f, tone, chest=None, chest_team=PLAIN, shoes=None, covered=False):
         # Under sleeves the shoulder makes room for them; long ones hide the arm
         arm = _arm_volume(s) if chest is None else grow(_arm_volume(s), lambda p: -0.013 * _ease((p[:, 1] - 1.24) / 0.06))
         if not covered: f.sculpt(mesh(arm, (min(s * 0.13, s * 0.31), 0.88, -0.09), (max(s * 0.13, s * 0.31), 1.49, 0.09), 320, 0.007, ('arm', side, chest is None)), flesh, bones=_arm(side), material=1)
-        f.sculpt(_larger(mesh(_hand_volume(s), (min(s * 0.21, s * 0.30), 0.79, -0.05), (max(s * 0.21, s * 0.30), 0.95, 0.09), 240, 0.0035, 'hand' + side), (s * 0.25, 0.895, 0.015), rigs.HAND), chest if iron else _knuckles(tone), bones='fore' + side, material=3 if iron else 1)
+        f.sculpt(_larger(mesh(_hand_volume(s), (min(s * 0.21, s * 0.30), 0.79, -0.05), (max(s * 0.21, s * 0.30), 0.95, 0.09), 240, 0.0035, 'hand' + side), (s * 0.25, 0.895, 0.015), rigs.HAND), chest if iron else _knuckles(tone), bones=_fist(side), material=3 if iron else 1)
         # Thighs a little thinner, or they come through skirts when the legs part
         if not covered: f.sculpt(mesh(grow(_leg_volume(s), lambda p: -0.014 * _ease((p[:, 1] - 0.60) / 0.10)) if chest is not None else _leg_volume(s), (min(0, s * 0.21), 0.05, -0.13), (max(0, s * 0.21), 1.06, 0.13), 380, 0.009, ('leg', side, chest is None)), flesh, bones=_leg(side), material=1)
         bones = lambda p, side=side: (['shin' + side] * len(p), ['shin' + side] * len(p), np.ones(len(p)))
