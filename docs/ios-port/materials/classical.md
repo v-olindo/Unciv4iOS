@@ -25,7 +25,7 @@ The photographs are not in the repository, only links to them.
 
 ## How far to trust it
 
-- **Colours** are measured on photographs from Wikimedia Commons (428 samples; 147 photographs were looked at, not all of them fit to be measured), then corrected by eye for exposure and light. A camera does not give an albedo: the hue is good, the brightness is an estimate, held against physicallybased.info (brick 0.26 / 0.10 / 0.06, marble 0.83 / 0.79 / 0.75, sand 0.44 / 0.39 / 0.23) and known ranges. Each JSON says in `confidence` whether its colour was measured at all: **27 of 184 were not**.
+- **Colours** are measured on photographs from Wikimedia Commons (428 samples; 147 photographs were looked at, not all of them fit to be measured), then corrected by eye for exposure and light. A camera does not give an albedo: the hue is good, the brightness is an estimate, held against physicallybased.info (brick 0.26 / 0.10 / 0.06, marble 0.83 / 0.79 / 0.75, sand 0.44 / 0.39 / 0.23) and known ranges. Each JSON says in `confidence` whether its colour was measured at all: **31 of 186 were not, or were changed on purpose so that a town can be read, and say why**.
 - **Sizes** come mostly from search results that quote the literature; the papers themselves could rarely be opened. Anything scaled from a photograph or estimated says so.
 - **Roughness** is judged from how the material reflects in photographs. Nobody publishes it for old walls.
 
@@ -51,6 +51,35 @@ The photographs are not in the repository, only links to them.
 **South of the Sahara**
 - Djenné's render (#957452) is renewed by hand; palm beams stay in the wall as its scaffold. Timbuktu is paler, Ségou red.
 - Ethiopia builds round thatched houses of mud and straw, and castles and churches of dark basalt and red tuff.
+
+## In the game
+
+Before and after, cut from pictures at the closest zoom of the game (3.5), from the same place in the same light:
+
+| First era | Classical | Medieval | Industrial | Information | Farms and forts |
+|---|---|---|---|---|---|
+| [picture](../screenshots/pbr/classical/era0.jpg) | [picture](../screenshots/pbr/classical/era1.jpg) | [picture](../screenshots/pbr/classical/era2.jpg) | [picture](../screenshots/pbr/classical/era4.jpg) | [picture](../screenshots/pbr/classical/era7.jpg) | [picture](../screenshots/pbr/classical/land.jpg) |
+
+![Medieval towns, before and after](../screenshots/pbr/classical/era2.jpg)
+
+**What had to change besides the tables**
+
+- `buildings3d/materials.py` has new roles, which only these cultures fill: `dome`, `terrace`, `earth_wall`, `tile_blue`, `tile_turquoise`, `gate_tile`, `obelisk`, `mosque_front`. Before, a dome of glazed tile, a blue gate and a roof of mud were all "roof". Where a culture does not fill them, everything is as it was.
+- **A material shows only where the model has a version for that age**, as it is put on when the models are built. So `build.py` registers houses, walls and gates of these cultures again for the ages in which they are built of something else (32 models; `Buildings.bin` grows from 5,434 to 5,555 KB, which includes the new places in the atlas). Their shape is the same.
+- From era 6 on, most of a centre is the blocks of `common/`, whatever the culture. Only rows of houses, and two kinds of house in Egypt, have materials of their own there.
+- **Farms, mines and forts of all other cultures still have the old paint.** They are called `works/<culture>/...`, and the search for a material took "works" for the culture. It is put right for these four; for the others it takes one line (`LAND` in `materials.py`) and a look at what comes of it.
+
+**Strong:** each of the four has a colour and a grain of its own, and ages differ: mud towns under white palaces in Egypt, buff brick and bitumen in Babylon, turquoise domes only after the Middle Ages have begun, tin roofs in the Sahel with industry. Mud, stone, tile and plaster are told apart by their relief and not only by their colour. Roofs, walls and streets stand apart by the rule of `legibility.py` in all ages.
+
+**Weak**, beside Mount Fuji:
+
+- The shapes are as simple as before. Flat walls with straight edges stay that, whatever is on them: no beams out of the Sahel's mosques, no bays over Cairo's streets, no stepped battlements. Fuji is good because its shape is right.
+- House fronts are small and in the shade. Much of what was modelled in them (lattices, brick porches) is lost at the size a phone shows.
+- The net of glazed bricks on Persian gates is thin from a distance. The plain blue gate before was wrong, but easier to see.
+- Egypt has its ancient temple and palace until the Industrial era, because there is no model of a medieval one. The mosque it gets then (`Egypt/centre@4`) belongs to the Middle Ages.
+- Near Eastern towns of the first two eras have small domed shrines, which are not of that time.
+- Castles, universities and other buildings of `common/` have the materials of northern Europe everywhere.
+- Painted reliefs are on the two Egyptian temples only, which capitals seldom show.
 
 ## One style for several nations
 
