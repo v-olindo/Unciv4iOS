@@ -202,6 +202,12 @@ internal class Ways(private val grid: HexGrid3D, private val field: TerrainField
         for (side in 0 until 6) key = key * 4 + kind(beside(tile, side)).ordinal
         // How those beside it go on, for tunnels
         if (isHilly(tile)) for (side in 0 until 6) beside(tile, side).let { key = key * 4099 + if (isHilly(it)) links(it) else 0 }
+        // See [Easing] for how far a curve depends on others
+        for (side in 0 until 6) if (isRail(tile, side)) {
+            val there = beside(tile, side)
+            key = key * 67 + (links(there) and 63)
+            for (next in 0 until 6) if (isRail(there, next)) beside(there, next).let { key = key * 71 + (links(it) and 63) + if (kind(it) == WayKind.City) 64 else 0 }
+        }
         if (links(tile) == 0) key = key * 31 + beginning(tile).toRawBits()
         return key
     }
@@ -242,7 +248,8 @@ internal class Ways(private val grid: HexGrid3D, private val field: TerrainField
         if (isHilly(tile)) return strands(tile).filterTo(found) { it.isRail }
         val rails = railSides(tile)
         // A single track ends a little before the middle
-        if (rails.size == 1) found.add(straight(tile, rails[0], true, RAIL_STOP))
+        if (rails.size == 1) found.add(if (field.hasRiverOn(tile, rails[0])) straight(tile, rails[0], true, RAIL_STOP)
+            else Strand(tile, -1, rails[0], true, easing.stub(tile, rails[0], RAIL_STOP * HexGrid3D.HALF_ROW)).also { raise(it) })
         else for ((a, b) in pairs(rails)) found.add(arc(tile, a, b))
         return found
     }
@@ -376,8 +383,13 @@ internal class Ways(private val grid: HexGrid3D, private val field: TerrainField
         return Strand(tile, -1, -1, kind(tile) == WayKind.Rail, points).also { raise(it) }
     }
 
-    /** A railway from one side to another: straight over a bridge, and else as wide a curve as there is room for, the same all along. All that leave over one side begin as one track. */
-    private fun arc(tile: Int, from: Int, to: Int) = Strand(tile, from, to, true, arcPoints(tile, from, to)).also { raise(it) }
+    private val easing = Easing({ tile, side -> beside(tile, side) }, ::railSides) { tile, side ->
+        val there = beside(tile, side)
+        there < 0 || kind(there) != WayKind.Rail || kind(tile) != WayKind.Rail || isHilly(tile) || isHilly(there) || field.hasRiverOn(tile, side)
+    }
+
+    /** A railway from one side to another: straight over a bridge, and else as wide a curve as there is room for. All that leave over one side begin as one track. */
+    private fun arc(tile: Int, from: Int, to: Int) = Strand(tile, from, to, true, easing.points(tile, from, to, field.hasRiverOn(tile, from), field.hasRiverOn(tile, to))).also { raise(it) }
 
     private fun arcPoints(tile: Int, from: Int, to: Int) = arcPoints(from, to, field.hasRiverOn(tile, from), field.hasRiverOn(tile, to))
 
@@ -978,8 +990,9 @@ internal class Ways(private val grid: HexGrid3D, private val field: TerrainField
             return points
         }
 
-        /** As it lies on a level tile without rivers */
-        internal fun flat(from: Int, to: Int, isRail: Boolean, isFork: Boolean) = if (isRail) arcPoints(from, to, false, false) else bendPoints(from, to, isFork)
+        /** As it lies on a level tile without rivers, beside others where it goes straight on. [sides]: of all ways of its kind there */
+        internal fun flat(from: Int, to: Int, isRail: Boolean, sides: List<Int>) =
+            if (isRail) Easing.alone(sides).points(0, from, to) else bendPoints(from, to, sides.size > 2)
 
         /** Everybody can get from each side to every other, also to the next one */
         fun pairs(sides: List<Int>): List<Pair<Int, Int>> = sides.indices.flatMap { i -> (i + 1 until sides.size).map { sides[i] to sides[it] } }

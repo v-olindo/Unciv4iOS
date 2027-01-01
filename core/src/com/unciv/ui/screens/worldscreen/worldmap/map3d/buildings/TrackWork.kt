@@ -186,7 +186,8 @@ internal class TrackWork(strands: List<Ways.Strand>) {
                 if (isSameRail && abs(inwards) < SAME && sine < 0.5f && k < i) return 1
                 // The blade of a switch may lie in the groove: it is moved away. So may a rail that has only just left the other one.
                 if (isSameRail && sine < BLADE_SINE) continue
-                if (sine > FLATTEST && inwards > RAIL / 2 - 0.0005f && inwards < RAIL / 2 + GROOVE) found = 2
+                // Two that cross meet in the nose of a frog, where the one laid later begins
+                if (sine > FLATTEST && inwards > (if (k < i) 0f else RAIL / 2) - 0.0005f && inwards < RAIL / 2 + GROOVE) found = 2
             }
         }
         return found
@@ -385,7 +386,7 @@ internal class TrackWork(strands: List<Ways.Strand>) {
         private const val SAME = 0.0045f
         private const val BLADE_SINE = 0.42f
         /** Of the angle between two rails that are taken to cross and not to run along each other */
-        private const val FLATTEST = 0.10f
+        private const val FLATTEST = 0.05f
         /** From here on a crossing needs no check rails */
         private const val STEEP = 0.72f
         private const val STEP = 0.0040f

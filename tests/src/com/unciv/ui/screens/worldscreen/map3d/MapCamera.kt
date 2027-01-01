@@ -493,6 +493,8 @@ object MapCamera {
         onGlThread {
             val holder = world().mapHolder
             val tile: Tile = world().gameInfo.tileMap.values.first { it.getColumn() == column && it.getRow() == row }
+            // Closer than a player comes on this branch, if that is asked for
+            holder.maxZoom = maxOf(holder.maxZoom, zoom)
             holder.zoom(zoom)
             holder.setCenterPosition(tile.position, immediately = true, selectUnit = false)
             // The tile would blink three times by the game's clock, which is slow here, and then keep its outline

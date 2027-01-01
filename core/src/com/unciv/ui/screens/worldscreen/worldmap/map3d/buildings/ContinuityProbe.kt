@@ -18,9 +18,25 @@ object ContinuityProbe {
     /** [fields]: x and z of four corners each */
     class Land(val wild: List<FloatArray>, val fields: List<FloatArray>, val fromWalls: (Float, Float) -> Float)
 
-    private fun strands(sides: List<Int>, isRail: Boolean) = Ways.pairs(sides).map { (a, b) -> Ways.Strand(0, a, b, isRail, Ways.flat(a, b, isRail, isFork = sides.size > 2)) }
+    private fun strands(sides: List<Int>, isRail: Boolean) = Ways.pairs(sides).map { (a, b) -> Ways.Strand(0, a, b, isRail, Ways.flat(a, b, isRail, sides)) }
 
     fun railways(sides: List<Int>) = strands(sides, true).map { strand -> Curve(strand.from, strand.to, List(strand.size) { floatArrayOf(strand.x(it), strand.z(it), strand.dx(it), strand.dz(it)) }) }
+
+    /** A railway over several tiles in a row, as it goes from each to the next over one of its [sides], in the coordinates of the first */
+    fun chain(sides: List<Int>): List<Curve> {
+        // Tile n lies behind side n - 1
+        fun exits(tile: Int) = listOfNotNull(sides.getOrNull(tile - 1)?.let { (it + 3) % 6 }, sides.getOrNull(tile))
+        val easing = Easing({ tile, side -> if (side == sides.getOrNull(tile)) tile + 1 else tile - 1 }, ::exits) { _, _ -> false }
+        var x = 0f
+        var z = 0f
+        return (1 until sides.size).map { n ->
+            x += NEIGHBOR_X[sides[n - 1]]
+            z += NEIGHBOR_Z[sides[n - 1]]
+            val (from, to) = exits(n)
+            val points = easing.points(n, from, to)
+            Curve(from, to, List(points.size / Ways.STRIDE) { i -> floatArrayOf(x + points[i * Ways.STRIDE], z + points[i * Ways.STRIDE + 1], points[i * Ways.STRIDE + 2], points[i * Ways.STRIDE + 3]) })
+        }
+    }
 
     fun rails(sides: List<Int>) = TrackWork(strands(sides, true)).rails.map { rail -> Line(List(rail.size) { floatArrayOf(rail.points[it * 4], rail.points[it * 4 + 1]) }, rail.isGuard) }
 

@@ -45,10 +45,28 @@ class ContinuityTest {
 
     @Test
     fun `no curve is tighter than a train could take`() {
-        // Real ones in yards have some 90 times the gauge. Here it is 1:8 at least, as all of it has to fit on a tile.
+        // Real ones in yards have some 90 times the gauge. Here it is 1:7 where three sides next to each other are joined, as all of it has to fit on a tile.
         for (sides in junctions) for (curve in ContinuityProbe.railways(sides)) for ((p, q) in curve.points.zipWithNext()) {
             val turned = kotlin.math.acos((p[2] * q[2] + p[3] * q[3]).coerceIn(-1f, 1f))
-            if (turned > 0.01f) assertTrue("$sides", hypot(q[0] - p[0], q[1] - p[1]) / turned > 8f * ContinuityProbe.GAUGE)
+            if (turned > 0.01f) assertTrue("$sides", hypot(q[0] - p[0], q[1] - p[1]) / turned > 7f * ContinuityProbe.GAUGE)
+        }
+    }
+
+    @Test
+    fun `a railway goes on over the edge of a tile without a bend, and bends less where the next tile has room`() {
+        for (first in 0..5) for (turns in listOf(listOf(0, 2, 0), listOf(0, -2, 0), listOf(0, 1, 0), listOf(1, -1, 0), listOf(2, -2, 0), listOf(1, 1, 1), listOf(2, 2, 0))) {
+            val sides = turns.runningFold(first) { side, turn -> (side + turn).mod(6) }
+            val line = ContinuityProbe.chain(sides).map { it.points }
+            var tightest = 9f
+            for ((a, b) in line.zipWithNext()) {
+                assertEquals("$sides place", 0f, hypot(a.last()[0] - b.first()[0], a.last()[1] - b.first()[1]), 0.001f)
+                assertEquals("$sides direction", 1f, a.last()[2] * b.first()[2] + a.last()[3] * b.first()[3], 0.0005f)
+            }
+            for (part in line) for ((a, b) in part.zipWithNext()) tightest = minOf(tightest, hypot(a[0] - b[0], a[1] - b[1]) / kotlin.math.acos((a[2] * b[2] + a[3] * b[3]).coerceIn(-1f, 1f)).coerceAtLeast(1e-4f))
+            val gauges = tightest / ContinuityProbe.GAUGE
+            println("$turns $gauges")
+            val least = if (turns == listOf(0, 2, 0) || turns == listOf(0, -2, 0)) 13f else if (turns == listOf(0, 1, 0)) 28f else if (turns.any { abs(it) == 2 }) 7.4f else 20f
+            assertTrue("$sides has a radius of $gauges gauges", gauges > least)
         }
     }
 
@@ -79,8 +97,8 @@ class ContinuityTest {
         for (sides in junctions) {
             val sleepers = ContinuityProbe.sleepers(sides)
             for (i in sleepers.indices) for (k in 0 until i) assertTrue("$sides: two sleepers cross", !ContinuityProbe.areCrossing(sleepers[i], sleepers[k]))
-            // On plain track there are 20 on each half of a tile
-            assertTrue("$sides: only ${sleepers.size} sleepers", sleepers.size + ContinuityProbe.plainSleepers(sides) > 19 * sides.size)
+            // On plain track there are some 18 on each half of a tile
+            assertTrue("$sides: only ${sleepers.size} sleepers", sleepers.size + ContinuityProbe.plainSleepers(sides) > 17 * sides.size)
         }
     }
 

@@ -207,6 +207,8 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
             val index = grid.indexOf(view)
             val links = ways.links(index)
             add(links)
+            // Curves of a railway begin on the next tile
+            add(ways.keyOf(index))
             add(field.held.isRoadPillaged(tileOf(view)))
             if (links == 0 && isRoad(view)) add(ways.beginning(index))
         }
