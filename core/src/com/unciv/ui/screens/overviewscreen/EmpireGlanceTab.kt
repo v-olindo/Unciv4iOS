@@ -142,7 +142,7 @@ class EmpireGlanceTab(
     }
 
     private fun cities(): Table {
-        val card = card("Cities", ImageGetter.getImage("OtherIcons/Cities"), civ.cities.size.tr()) {
+        val card = card("Cities", StatArt.paintedOr("OtherIcons/Cities", Color.WHITE), civ.cities.size.tr()) {
             openTab(EmpireOverviewCategories.Cities)
         }
         for (city in civ.cities.sortedByDescending { it.population.population }) {

@@ -11,6 +11,7 @@ import com.badlogic.gdx.utils.Disposable
 import com.badlogic.gdx.utils.IntSet
 import com.unciv.Constants
 import com.unciv.ui.images.ImageGetter
+import com.unciv.ui.images.Portrait
 import com.unciv.ui.images.StatArt
 import kotlin.math.roundToInt
 
@@ -155,6 +156,7 @@ class NativeBitmapFontData(
             return getPixmapForTextureName(textureName)
         }
         val actor = FontRulesetIcons.charToRulesetImageActor[ch]
+        if (actor is Portrait && StatArt.isPainted(actor.image.drawable)) painted.add(ch.code)
         if (actor != null)
             return try {
                     // This sometimes fails with a "Frame buffer couldn't be constructed: incomplete attachment" error, unclear why

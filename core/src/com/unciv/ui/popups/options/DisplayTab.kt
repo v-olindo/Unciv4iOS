@@ -117,7 +117,7 @@ internal class DisplayTab(
         addCheckbox("Classic tech and policy screens", settings::classicPickerScreens)
         addCheckbox("Never close popups by clicking outside", settings::forbidPopupClickBehindToClose)
         addCheckbox("Use circles to indicate movable tiles", settings::useCirclesToIndicateMovableTiles, updateWorld = true)
-        addCheckbox("Classic yield icons", settings::classicStatIcons) {
+        addCheckbox("Classic icons", settings::classicStatIcons) {
             ImageGetter.reloadImages()
             reloadWorldAndOptions()
         }

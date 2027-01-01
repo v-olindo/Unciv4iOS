@@ -3,7 +3,7 @@
 Gold, science, happiness and the like as small modelled objects, in place of upstream's flat discs.
 Pictures: `screenshots/stat-icons/`. The whole set: `set-dark.png`, `set-light.png`.
 
-Options > Display > UI > **Classic yield icons** brings the flat ones back, everywhere and at once (`switched-back.jpg`).
+Options > Display > UI > **Classic icons** brings the flat ones back, everywhere and at once (`switched-back.jpg`).
 
 ## Design language
 
@@ -87,12 +87,38 @@ python3 tools/staticons/sheet.py                                  # the sheets o
 `icons.py` has one function per icon, `kit.py` the shapes, materials and lights, `build.py` the finish. Then start the desktop app once, which packs the atlas.
 A new icon in `StatArt/` appears as `StatIcons/<name>`. `StatArtTest` checks that every icon has its sizes.
 
+## Second round: signs, actions, land
+
+The other flat icons that are seen all the time, in the same manner. All: `signs.png`. Before and after: `actions-and-notifications.jpg`, `worker-and-notifications.jpg`, `improvements.jpg`, `resources.jpg`, `wonder-card.jpg`; upright: `portrait-second-round.jpg`.
+
+Ranked by how often they are on the screen:
+
+| Rank | Group | On the phone | Done |
+|---|---|---|---|
+| 1 | Unit actions: Promote, Explore, Sleep, Skip, Fortify, Heal, Build, Found city, More, ... | Action bar, 34 units = 68 px; the "More" sheet, 20 units | 37 of 38, not the arrow that closes a page. Some share a model: Guard is the shield, Swap the two arrows, Transform the green arrow |
+| 1 | Notifications at the right edge, and what the turn button asks for | About 60 px on a teal disc. Several were black there, and hardly to be seen | War, diplomacy, death, crosshair, city-state, city, quest, question, spy, ruins, barbarians, promotion. Units, nations and technologies keep their own icons |
+| 1 | Shortcut row: policies, diplomacy, lenses, espionage, undo; Map | 60 px | Yes. The research button shows the technology's icon |
+| 2 | Resources | Overview, trade, city, text, 2D map | The seals of the 3D map (tools/markers3d), so one resource looks the same everywhere. No new texture |
+| 3 | Improvements | List of the worker, technologies, encyclopedia, text | All |
+| 3 | Emblems on cards | 96 to 128 units | Natural wonders: a landscape. World wonders: their drawing on a brass medal instead of a white disc |
+| 4 | Overview tabs, diplomacy | 30 units | Where one of the above fits |
+| - | **Not done:** buildings and wonders (some 150), units, technologies, promotions, policies, beliefs, the remaining white signs of menus | | Next in line would be buildings, then promotions |
+
+- `StatArt.signs` says which model stands for which flat icon. These are black or white and get tinted by their callers, so they are not exchanged under their names: `StatArt.painted(path)` gives the new one, `paintedOr(path, color)` that or the tinted flat one. `Portrait` finds them by itself and leaves out its disc.
+- If a mod replaces a flat icon, the new one steps back (`StatArt.yieldToMods`).
+- Heal shows a heart: a red cross on white is a protected sign.
+- Sizes: 72 and 44 pixels; 144 too for what is on cards; 88 and 44 for improvements. One page of 2048 x 512, **4.0 MB, 5.3 MB with mipmaps**. With the first round that is 8 MB, 10.7 MB with mipmaps.
+- `signs.py` has the models.
+
+**Also in this round:** at top bar size the coins are now three thick ones with a dark gap and a wide rim, and the mask has larger eyes and no folds (`topbar-second-round.png`). Icons in text were checked again on the card of a natural wonder (`natural-wonder-card.jpg`): all text gets them from one place, `Fonts.allSymbols`.
+
 ## What is weak, and open
 
 - **Very small:** on the map, zoomed out, production is the busiest: cog and hammer run into each other below some 30 pixels. The bow is thin in text.
 - **Plastic:** enamel and skin shine alike, so the masks and the apple look a little like toys when enlarged. Wear, engraving or a painted texture would help the 144 pixel versions.
 - **People** have no faces and look like pieces of a board game, next to masks that do.
-- **Not redone:** resources in the overview and trade, buildings, units, technologies, and signs such as the crown under a city are still flat, and now stand out more.
+- **Not redone:** see the last line of the table above. The small signs on unit flags stay flat on purpose: they are tinted and about 20 pixels wide.
+- **Terrace farm** looks a little like a cake, and the quill of the policies is plain when small.
 - **A count can be missed:** when a reward moment covers the screen, the numbers count behind it. Holding them back would keep the phone drawing while it waits for a tap.
 - The 2D map was checked too (`2d-map-and-tile-card.jpg`); tablets and a mod with icons of its own were not.
 - Seen only in the desktop simulator at the phone's pixel density, not on a phone.

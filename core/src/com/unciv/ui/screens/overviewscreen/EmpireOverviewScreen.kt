@@ -7,7 +7,7 @@ import com.unciv.logic.civilization.Notification
 import com.unciv.ui.components.extensions.getCloseButton
 import com.unciv.ui.components.input.KeyboardBinding
 import com.unciv.ui.components.widgets.TabbedPager
-import com.unciv.ui.images.ImageGetter
+import com.unciv.ui.images.StatArt
 import com.unciv.ui.screens.basescreen.BaseScreen
 import com.unciv.ui.screens.basescreen.RecreateOnResize
 import com.unciv.ui.screens.overviewscreen.EmpireOverviewCategories.EmpireOverviewTabState
@@ -59,7 +59,7 @@ class EmpireOverviewScreen(
         for (category in EmpireOverviewCategories.entries) {
             val tabState = category.testState(viewingPlayer)
             if (tabState == EmpireOverviewTabState.Hidden) continue
-            val icon = if (category.iconName.isEmpty()) null else ImageGetter.getImage(category.iconName)
+            val icon = if (category.iconName.isEmpty()) null else StatArt.paintedOr(category.iconName, Color.WHITE)
             val pageObject = category.createTab(viewingPlayer, this, persistState[category])
             pageObject.pad(10f, 0f, 10f, 0f)
             pageObjects[category] = pageObject

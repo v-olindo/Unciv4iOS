@@ -21,6 +21,7 @@ import com.unciv.ui.components.extensions.toTextButton
 import com.unciv.ui.components.fonts.Fonts
 import com.unciv.ui.components.widgets.AutoScrollPane
 import com.unciv.ui.images.ImageGetter
+import com.unciv.ui.images.StatArt
 import com.unciv.ui.images.padTopDescent
 import com.unciv.ui.screens.basescreen.BaseScreen
 import com.unciv.utils.Display
@@ -125,7 +126,7 @@ class PanelStyle(val isPortrait: Boolean) {
         val styleName = if (isDangerous) "negative" else if (isPrimary) "positive" else "default"
         val button = Button(BaseScreen.skin.get(styleName, TextButton.TextButtonStyle::class.java))
         val ink = if (isPrimary) skinStrings.getNamedColor("text-on-brass", Color.WHITE) else Color.WHITE
-        val icon = ImageGetter.getImage(imageName).apply { color = if (isPrimary || isDangerous) ink else ThemeStyles.headingColor }
+        val icon = StatArt.paintedOr(imageName, if (isPrimary || isDangerous) ink else ThemeStyles.headingColor)
         button.pad(0f, 10f, 0f, 8f)
         button.add(icon).size(inline + 2f).padRight(10f)
         val texts = Table()

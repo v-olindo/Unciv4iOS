@@ -15,6 +15,7 @@ import com.unciv.models.translations.tr
 import com.unciv.ui.audio.MusicMood
 import com.unciv.ui.components.fonts.Fonts
 import com.unciv.ui.images.ImageGetter
+import com.unciv.ui.images.StatArt
 import com.unciv.ui.screens.basescreen.BaseScreen
 import com.unciv.ui.screens.pickerscreens.techtree.TechTreeScreen
 import com.unciv.ui.screens.pickerscreens.techtree.TechUnlocks
@@ -54,15 +55,24 @@ class MomentContent(
 
         /** @param color `null` for images with their own colors */
         private fun image(path: String, size: Float = artSize, color: Color? = ink()): Actor =
-            ImageGetter.getImage(if (ImageGetter.imageExists(path)) path else "OtherIcons/Star").apply {
+            StatArt.painted(path)?.apply { setSize(size, size) } ?: ImageGetter.getImage(if (ImageGetter.imageExists(path)) path else "OtherIcons/Star").apply {
                 setSize(size, size)
                 if (color != null) this.color = color.cpy()
             }
 
         /** An icon in a brass ring, for what has no picture of its own in the theme */
-        private fun emblem(path: String): Actor = image(path, artSize * 0.55f, BaseScreen.skinStrings.getNamedColor("brass-200", Color.GOLD))
+        private fun emblem(path: String): Actor = image(path, artSize * (if (StatArt.painted(path) != null) 0.8f else 0.55f), BaseScreen.skinStrings.getNamedColor("brass-200", Color.GOLD))
             .surroundWithCircle(artSize, false, BaseScreen.skinStrings.skinConfig.baseColor)
             .surroundWithCircle(artSize + 8f, false, BaseScreen.skinStrings.getNamedColor("brass-800", Color.BROWN))
+
+        /** World wonders have only black drawings: a brass medal becomes them more than a white disc. A mod's picture stays as it is. */
+        private fun wonderEmblem(name: String, size: Float): Actor =
+            if (StatArt.isOn && ImageGetter.imageExists("BuildingIcons/$name") && !ImageGetter.imageExists("BuildingPortraits/$name"))
+                image("BuildingIcons/$name", size * 0.66f, null)
+                    .surroundWithCircle(size * 0.9f, false, BaseScreen.skinStrings.getNamedColor("brass-400", Color.GOLD))
+                    .surroundWithCircle(size, false, BaseScreen.skinStrings.getNamedColor("brass-200", Color.GOLD))
+                    .surroundWithCircle(size + 6f, false, BaseScreen.skinStrings.getNamedColor("brass-800", Color.BROWN))
+            else ImageGetter.getConstructionPortrait(name, size)
 
         /** The slot for pictures of wonders, filled by mods with `WonderImages/<name>`. About 3:1, the edges may get cut off. */
         fun wonderPicture(wonder: String): Drawable? =
@@ -174,7 +184,7 @@ class MomentContent(
                 MomentKind.WonderBuilt -> {
                     val wonder = ruleset.buildings[name]
                     MomentContent("Wonder completed in [${moment.place}]".tr(hideIcons = true), title,
-                        ImageGetter.getConstructionPortrait(name, bannerArtSize),
+                        wonderEmblem(name, bannerArtSize),
                         listOfNotNull(wonder?.getShortDescription()?.tr()), quote = wonder?.quote.orEmpty().tr(), button = show,
                         sound = UncivSound.MomentWonder, music = name to listOf(MusicMood.Wonder),
                         bannerColor = eraColor(civ), picture = wonderPicture(name))
@@ -230,7 +240,7 @@ class MomentContent(
                         beliefs.takeLast(2).map { belief -> belief.uniqueObjects.filterNot { it.isHiddenToUsers() }.joinToString("; ") { it.getDisplayText().tr() } },
                         sound = UncivSound.Choir)
                 }
-                MomentKind.WonderLost -> MomentContent("Wonder lost".tr(), title, ImageGetter.getConstructionPortrait(name, artSize),
+                MomentKind.WonderLost -> MomentContent("Wonder lost".tr(), title, wonderEmblem(name, artSize),
                     listOf(toastText(moment, civ).tr(), "Our unfinished work has been turned into gold.".tr()), sound = UncivSound.MomentWonderLost)
             }
         }

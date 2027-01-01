@@ -92,6 +92,8 @@ object ImageGetter {
             loadModAtlases(mod, UncivGame.Current.files.getModFolder(mod))
         }
 
+        StatArt.yieldToMods(textureRegionDrawables)
+
         TileSetCache.assembleTileSetConfigs(ruleset.mods)
         SkinCache.assembleSkinConfigs(ruleset.mods)
 

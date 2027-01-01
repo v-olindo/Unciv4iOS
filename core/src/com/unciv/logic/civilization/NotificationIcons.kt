@@ -2,6 +2,7 @@ package com.unciv.logic.civilization
 
 import com.unciv.models.ruleset.Ruleset
 import com.unciv.ui.images.ImageGetter
+import com.unciv.ui.images.StatArt
 
 @Suppress("ConstPropertyName") // We want enum-like names
 /**
@@ -55,6 +56,6 @@ object NotificationIcon {
         ruleset.tileResources.containsKey(icon) ->
             ImageGetter.getResourcePortrait(icon, iconSize)
         else ->
-            ImageGetter.getImage(icon)
+            StatArt.painted(icon) ?: ImageGetter.getImage(icon)
     }
 }

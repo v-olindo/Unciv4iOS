@@ -95,8 +95,8 @@ def finish(square, size, fit=1.0, line=1.0, seen=None):
 def render_all(names, reuse):
     WORK.mkdir(parents=True, exist_ok=True)
     jobs = [(n, s) for n in names for s in ("large", "small") if not (reuse and (WORK / f"{n}-{s}.png").exists())]
-    # Two at a time, two threads each: a scene takes one thread to set up
-    groups = [jobs[i::2] for i in range(2)]
+    # Side by side, one thread each: much of the time goes into setting up a scene
+    groups = [jobs[i::4] for i in range(4)]
     running = [subprocess.Popen([sys.executable, __file__, "--render", ";".join(f"{n}:{s}" for n, s in g)], stdout=subprocess.DEVNULL) for g in groups if g]
     if any(p.wait() for p in running):
         sys.exit("Rendering failed")
@@ -105,10 +105,10 @@ def render_all(names, reuse):
 def render_here(jobs):
     sys.path.insert(0, str(HERE))
     import kit
-    from icons import ICONS
+    from signs import ICONS
     for job in jobs.split(";"):
         name, size = job.split(":")
-        kit.reset(RENDER, threads=2)
+        kit.reset(RENDER, threads=1)
         ICONS[name]["draw"](size == "small")
         kit.render(WORK / f"{name}-{size}.png")
 
@@ -133,6 +133,15 @@ def sheet(names, out, meta):
 
 # The sizes on a phone with three pixels per point: 20 units of the interface are 40 pixels, the top bar's 36 are 72, and few pictures are larger
 SIZES = {"": ("large", 144), " 72": ("small", 72), " 44": ("small", 44)}
+KINDS = {
+    "stat": ("StatArtIcons/StatArt", SIZES),
+    # On buttons and in lists only
+    "action": ("SignArtIcons/SignArt", {"": ("small", 72), " 44": ("small", 44)}),
+    # Also large on the cards that tell what happened
+    "sign": ("SignArtIcons/SignArt", SIZES),
+    # Also characters in text, and the encyclopedia's pictures
+    "land": ("SignArtIcons/SignArt", {"": ("large", 88), " 44": ("small", 44)}),
+}
 YIELDS = ["Gold", "Science", "Culture", "Happiness", "Food", "Production", "Faith"]
 # In text only
 TEXT = ["Automate", "Death", "Turn", "Great Artist", "Great Engineer", "Great General", "Great Merchant", "Great Scientist"]
@@ -147,8 +156,10 @@ def write(names, meta):
         squares = {s: cut(WORK / f"{name}-{s}.png") for s in ("large", "small")}
         fit, line = meta[name]["fit"], meta[name]["outline"]
         if name not in TEXT:
-            for suffix, (detail, size) in SIZES.items():
-                finish(squares[detail], size, fit, line).save(art / f"StatArt/{name}{suffix}.png", optimize=True)
+            folder, sizes = KINDS[meta[name]["kind"]]
+            (ROOT / f"android/Images.{folder}").mkdir(parents=True, exist_ok=True)
+            for suffix, (detail, size) in sizes.items():
+                finish(squares[detail], size, fit, line).save(ROOT / f"android/Images.{folder}/{name}{suffix}.png", optimize=True)
         if name in TEXT + ALSO_TEXT:
             # Characters are kept at 100 pixels a line and mostly read at 36
             finish(squares["small"], 92, fit, line, seen=38).save(art / f"TextArt/{name}.png", optimize=True)
@@ -166,7 +177,7 @@ def main():
     if options.render:
         return render_here(options.render)
     sys.path.insert(0, str(HERE))
-    from icons import ICONS
+    from signs import ICONS
     names = options.only.split(",") if options.only else list(ICONS)
     render_all(names, options.reuse)
     if options.preview:

@@ -18,6 +18,7 @@ import com.unciv.ui.components.input.keyShortcuts
 import com.unciv.ui.components.input.onActivation
 import com.unciv.ui.components.widgets.UnitIconGroup
 import com.unciv.ui.images.ImageGetter
+import com.unciv.ui.images.StatArt
 import com.unciv.ui.screens.basescreen.BaseScreen
 import com.unciv.ui.screens.overviewscreen.EspionageOverviewScreen
 import com.unciv.view.ForeignCityView
@@ -44,10 +45,15 @@ class MoveHereOverlayButtonData(val unitToTurnsToDestination: HashMap<MapUnitVie
         val image = if (isParadrop)
             ImageGetter.getUnitActionPortrait("Paradrop", buttonSize / 2)
         else ImageGetter.getStatIcon("Movement")
-            .apply { color = ImageGetter.CHARCOAL; width = buttonSize / 2; height = buttonSize / 2 }
+            .apply {
+                if (!StatArt.isPainted(drawable)) color = ImageGetter.CHARCOAL
+                val size = if (StatArt.isPainted(drawable)) buttonSize * 0.6f else buttonSize / 2
+                setSize(size, size)
+            }
+        // The modelled boot is light, and wants a dark disc
         val moveHereButton = image
-            .surroundWithCircle(buttonSize - 2, false)
-            .surroundWithCircle(buttonSize, false, ImageGetter.CHARCOAL)
+            .surroundWithCircle(buttonSize - 2, false, if (StatArt.isOn) BaseScreen.skinStrings.skinConfig.baseColor else Color.WHITE)
+            .surroundWithCircle(buttonSize, false, if (StatArt.isOn) BaseScreen.skinStrings.getNamedColor("brass-400", Color.WHITE) else ImageGetter.CHARCOAL)
 
         if (!isParadrop) {
             val numberCircle = unitToTurnsToDestination.values.maxOrNull()!!.tr().toLabel(fontSize = 14)
@@ -160,12 +166,12 @@ class MoveSpyOverlayButtonData(val spyView: SpyView, val cityView: ForeignCityVi
     private fun getMoveSpyButton(worldMapHolder: WorldMapHolder): Group {
         val spyActionButton = Group()
         spyActionButton.setSize(buttonSize, buttonSize)
-        spyActionButton.addActor(ImageGetter.getCircle(size = buttonSize))
+        spyActionButton.addActor(ImageGetter.getCircle(if (StatArt.isOn) BaseScreen.skinStrings.skinConfig.baseColor else Color.WHITE, buttonSize))
         if (cityView != null) {
             spyActionButton.addActor(
                 ImageGetter.getStatIcon("Movement").apply {
                     name = "Button"
-                    color = ImageGetter.CHARCOAL
+                    if (!StatArt.isPainted(drawable)) color = ImageGetter.CHARCOAL
                     setSize(buttonSize / 2)
                     center(spyActionButton)
                 }

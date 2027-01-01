@@ -1,0 +1,951 @@
+
+SignArtIcons.png
+size: 2048, 512
+format: RGBA8888
+filter: MipMapLinearLinear, Linear
+repeat: none
+SignArt/Academy
+  rotate: false
+  xy: 612, 116
+  size: 88, 88
+  orig: 88, 88
+  offset: 0, 0
+  index: -1
+SignArt/Academy 44
+  rotate: false
+  xy: 4, 8
+  size: 44, 44
+  orig: 44, 44
+  offset: 0, 0
+  index: -1
+SignArt/AddInCapital
+  rotate: false
+  xy: 1972, 436
+  size: 72, 72
+  orig: 72, 72
+  offset: 0, 0
+  index: -1
+SignArt/AddInCapital 44
+  rotate: false
+  xy: 804, 24
+  size: 44, 44
+  orig: 44, 44
+  offset: 0, 0
+  index: -1
+SignArt/Barbarians
+  rotate: false
+  xy: 4, 364
+  size: 144, 144
+  orig: 144, 144
+  offset: 0, 0
+  index: -1
+SignArt/Barbarians 44
+  rotate: false
+  xy: 1220, 192
+  size: 44, 44
+  orig: 44, 44
+  offset: 0, 0
+  index: -1
+SignArt/Barbarians 72
+  rotate: false
+  xy: 1972, 356
+  size: 72, 72
+  orig: 72, 72
+  offset: 0, 0
+  index: -1
+SignArt/Build
+  rotate: false
+  xy: 1628, 340
+  size: 72, 72
+  orig: 72, 72
+  offset: 0, 0
+  index: -1
+SignArt/Build 44
+  rotate: false
+  xy: 56, 8
+  size: 44, 44
+  orig: 44, 44
+  offset: 0, 0
+  index: -1
+SignArt/Camp
+  rotate: false
+  xy: 764, 268
+  size: 88, 88
+  orig: 88, 88
+  offset: 0, 0
+  index: -1
+SignArt/Camp 44
+  rotate: false
+  xy: 1220, 140
+  size: 44, 44
+  orig: 44, 44
+  offset: 0, 0
+  index: -1
+SignArt/Citadel
+  rotate: false
+  xy: 916, 420
+  size: 88, 88
+  orig: 88, 88
+  offset: 0, 0
+  index: -1
+SignArt/Citadel 44
+  rotate: false
+  xy: 1272, 192
+  size: 44, 44
+  orig: 44, 44
+  offset: 0, 0
+  index: -1
+SignArt/Cities
+  rotate: false
+  xy: 4, 212
+  size: 144, 144
+  orig: 144, 144
+  offset: 0, 0
+  index: -1
+SignArt/Cities 44
+  rotate: false
+  xy: 108, 8
+  size: 44, 44
+  orig: 44, 44
+  offset: 0, 0
+  index: -1
+SignArt/Cities 72
+  rotate: false
+  xy: 1708, 340
+  size: 72, 72
+  orig: 72, 72
+  offset: 0, 0
+  index: -1
+SignArt/CityState
+  rotate: false
+  xy: 156, 364
+  size: 144, 144
+  orig: 144, 144
+  offset: 0, 0
+  index: -1
+SignArt/CityState 44
+  rotate: false
+  xy: 1272, 140
+  size: 44, 44
+  orig: 44, 44
+  offset: 0, 0
+  index: -1
+SignArt/CityState 72
+  rotate: false
+  xy: 1788, 340
+  size: 72, 72
+  orig: 72, 72
+  offset: 0, 0
+  index: -1
+SignArt/Crown
+  rotate: false
+  xy: 4, 60
+  size: 144, 144
+  orig: 144, 144
+  offset: 0, 0
+  index: -1
+SignArt/Crown 44
+  rotate: false
+  xy: 1324, 192
+  size: 44, 44
+  orig: 44, 44
+  offset: 0, 0
+  index: -1
+SignArt/Crown 72
+  rotate: false
+  xy: 1868, 340
+  size: 72, 72
+  orig: 72, 72
+  offset: 0, 0
+  index: -1
+SignArt/Customs house
+  rotate: false
+  xy: 1012, 420
+  size: 88, 88
+  orig: 88, 88
+  offset: 0, 0
+  index: -1
+SignArt/Customs house 44
+  rotate: false
+  xy: 160, 8
+  size: 44, 44
+  orig: 44, 44
+  offset: 0, 0
+  index: -1
+SignArt/Diplomacy
+  rotate: false
+  xy: 156, 212
+  size: 144, 144
+  orig: 144, 144
+  offset: 0, 0
+  index: -1
+SignArt/Diplomacy 44
+  rotate: false
+  xy: 1324, 140
+  size: 44, 44
+  orig: 44, 44
+  offset: 0, 0
+  index: -1
+SignArt/Diplomacy 72
+  rotate: false
+  xy: 956, 244
+  size: 72, 72
+  orig: 72, 72
+  offset: 0, 0
+  index: -1
+SignArt/Explore
+  rotate: false
+  xy: 1036, 244
+  size: 72, 72
+  orig: 72, 72
+  offset: 0, 0
+  index: -1
+SignArt/Explore 44
+  rotate: false
+  xy: 1376, 192
+  size: 44, 44
+  orig: 44, 44
+  offset: 0, 0
+  index: -1
+SignArt/Farm
+  rotate: false
+  xy: 1108, 420
+  size: 88, 88
+  orig: 88, 88
+  offset: 0, 0
+  index: -1
+SignArt/Farm 44
+  rotate: false
+  xy: 212, 8
+  size: 44, 44
+  orig: 44, 44
+  offset: 0, 0
+  index: -1
+SignArt/Fire
+  rotate: false
+  xy: 308, 364
+  size: 144, 144
+  orig: 144, 144
+  offset: 0, 0
+  index: -1
+SignArt/Fire 44
+  rotate: false
+  xy: 1376, 140
+  size: 44, 44
+  orig: 44, 44
+  offset: 0, 0
+  index: -1
+SignArt/Fire 72
+  rotate: false
+  xy: 1116, 244
+  size: 72, 72
+  orig: 72, 72
+  offset: 0, 0
+  index: -1
+SignArt/Fishing Boats
+  rotate: false
+  xy: 1204, 420
+  size: 88, 88
+  orig: 88, 88
+  offset: 0, 0
+  index: -1
+SignArt/Fishing Boats 44
+  rotate: false
+  xy: 1428, 192
+  size: 44, 44
+  orig: 44, 44
+  offset: 0, 0
+  index: -1
+SignArt/Fort
+  rotate: false
+  xy: 1300, 420
+  size: 88, 88
+  orig: 88, 88
+  offset: 0, 0
+  index: -1
+SignArt/Fort 44
+  rotate: false
+  xy: 264, 8
+  size: 44, 44
+  orig: 44, 44
+  offset: 0, 0
+  index: -1
+SignArt/Fortify
+  rotate: false
+  xy: 1196, 244
+  size: 72, 72
+  orig: 72, 72
+  offset: 0, 0
+  index: -1
+SignArt/Fortify 44
+  rotate: false
+  xy: 1428, 140
+  size: 44, 44
+  orig: 44, 44
+  offset: 0, 0
+  index: -1
+SignArt/FoundCity
+  rotate: false
+  xy: 1276, 244
+  size: 72, 72
+  orig: 72, 72
+  offset: 0, 0
+  index: -1
+SignArt/FoundCity 44
+  rotate: false
+  xy: 1480, 192
+  size: 44, 44
+  orig: 44, 44
+  offset: 0, 0
+  index: -1
+SignArt/Heal
+  rotate: false
+  xy: 1356, 244
+  size: 72, 72
+  orig: 72, 72
+  offset: 0, 0
+  index: -1
+SignArt/Heal 44
+  rotate: false
+  xy: 316, 8
+  size: 44, 44
+  orig: 44, 44
+  offset: 0, 0
+  index: -1
+SignArt/Holy site
+  rotate: false
+  xy: 1396, 420
+  size: 88, 88
+  orig: 88, 88
+  offset: 0, 0
+  index: -1
+SignArt/Holy site 44
+  rotate: false
+  xy: 1480, 140
+  size: 44, 44
+  orig: 44, 44
+  offset: 0, 0
+  index: -1
+SignArt/Landmark
+  rotate: false
+  xy: 1492, 420
+  size: 88, 88
+  orig: 88, 88
+  offset: 0, 0
+  index: -1
+SignArt/Landmark 44
+  rotate: false
+  xy: 1532, 192
+  size: 44, 44
+  orig: 44, 44
+  offset: 0, 0
+  index: -1
+SignArt/Lens
+  rotate: false
+  xy: 156, 60
+  size: 144, 144
+  orig: 144, 144
+  offset: 0, 0
+  index: -1
+SignArt/Lens 44
+  rotate: false
+  xy: 368, 8
+  size: 44, 44
+  orig: 44, 44
+  offset: 0, 0
+  index: -1
+SignArt/Lens 72
+  rotate: false
+  xy: 1436, 244
+  size: 72, 72
+  orig: 72, 72
+  offset: 0, 0
+  index: -1
+SignArt/Lumber mill
+  rotate: false
+  xy: 1588, 420
+  size: 88, 88
+  orig: 88, 88
+  offset: 0, 0
+  index: -1
+SignArt/Lumber mill 44
+  rotate: false
+  xy: 1532, 140
+  size: 44, 44
+  orig: 44, 44
+  offset: 0, 0
+  index: -1
+SignArt/Manufactory
+  rotate: false
+  xy: 1684, 420
+  size: 88, 88
+  orig: 88, 88
+  offset: 0, 0
+  index: -1
+SignArt/Manufactory 44
+  rotate: false
+  xy: 1584, 192
+  size: 44, 44
+  orig: 44, 44
+  offset: 0, 0
+  index: -1
+SignArt/Mine
+  rotate: false
+  xy: 1780, 420
+  size: 88, 88
+  orig: 88, 88
+  offset: 0, 0
+  index: -1
+SignArt/Mine 44
+  rotate: false
+  xy: 420, 8
+  size: 44, 44
+  orig: 44, 44
+  offset: 0, 0
+  index: -1
+SignArt/Moai
+  rotate: false
+  xy: 1876, 420
+  size: 88, 88
+  orig: 88, 88
+  offset: 0, 0
+  index: -1
+SignArt/Moai 44
+  rotate: false
+  xy: 1584, 140
+  size: 44, 44
+  orig: 44, 44
+  offset: 0, 0
+  index: -1
+SignArt/More
+  rotate: false
+  xy: 1516, 244
+  size: 72, 72
+  orig: 72, 72
+  offset: 0, 0
+  index: -1
+SignArt/More 44
+  rotate: false
+  xy: 472, 8
+  size: 44, 44
+  orig: 44, 44
+  offset: 0, 0
+  index: -1
+SignArt/Offshore Platform
+  rotate: false
+  xy: 612, 20
+  size: 88, 88
+  orig: 88, 88
+  offset: 0, 0
+  index: -1
+SignArt/Offshore Platform 44
+  rotate: false
+  xy: 524, 8
+  size: 44, 44
+  orig: 44, 44
+  offset: 0, 0
+  index: -1
+SignArt/Oil well
+  rotate: false
+  xy: 708, 116
+  size: 88, 88
+  orig: 88, 88
+  offset: 0, 0
+  index: -1
+SignArt/Oil well 44
+  rotate: false
+  xy: 1996, 304
+  size: 44, 44
+  orig: 44, 44
+  offset: 0, 0
+  index: -1
+SignArt/Paradrop
+  rotate: false
+  xy: 1596, 244
+  size: 72, 72
+  orig: 72, 72
+  offset: 0, 0
+  index: -1
+SignArt/Paradrop 44
+  rotate: false
+  xy: 1996, 252
+  size: 44, 44
+  orig: 44, 44
+  offset: 0, 0
+  index: -1
+SignArt/Pasture
+  rotate: false
+  xy: 708, 20
+  size: 88, 88
+  orig: 88, 88
+  offset: 0, 0
+  index: -1
+SignArt/Pasture 44
+  rotate: false
+  xy: 1996, 200
+  size: 44, 44
+  orig: 44, 44
+  offset: 0, 0
+  index: -1
+SignArt/Pillage
+  rotate: false
+  xy: 1676, 260
+  size: 72, 72
+  orig: 72, 72
+  offset: 0, 0
+  index: -1
+SignArt/Pillage 44
+  rotate: false
+  xy: 1996, 148
+  size: 44, 44
+  orig: 44, 44
+  offset: 0, 0
+  index: -1
+SignArt/Plantation
+  rotate: false
+  xy: 860, 268
+  size: 88, 88
+  orig: 88, 88
+  offset: 0, 0
+  index: -1
+SignArt/Plantation 44
+  rotate: false
+  xy: 1272, 88
+  size: 44, 44
+  orig: 44, 44
+  offset: 0, 0
+  index: -1
+SignArt/Polder
+  rotate: false
+  xy: 804, 172
+  size: 88, 88
+  orig: 88, 88
+  offset: 0, 0
+  index: -1
+SignArt/Polder 44
+  rotate: false
+  xy: 1324, 88
+  size: 44, 44
+  orig: 44, 44
+  offset: 0, 0
+  index: -1
+SignArt/Policies
+  rotate: false
+  xy: 308, 212
+  size: 144, 144
+  orig: 144, 144
+  offset: 0, 0
+  index: -1
+SignArt/Policies 44
+  rotate: false
+  xy: 1376, 88
+  size: 44, 44
+  orig: 44, 44
+  offset: 0, 0
+  index: -1
+SignArt/Policies 72
+  rotate: false
+  xy: 1756, 260
+  size: 72, 72
+  orig: 72, 72
+  offset: 0, 0
+  index: -1
+SignArt/Present
+  rotate: false
+  xy: 1836, 260
+  size: 72, 72
+  orig: 72, 72
+  offset: 0, 0
+  index: -1
+SignArt/Present 44
+  rotate: false
+  xy: 1428, 88
+  size: 44, 44
+  orig: 44, 44
+  offset: 0, 0
+  index: -1
+SignArt/Promote
+  rotate: false
+  xy: 1916, 260
+  size: 72, 72
+  orig: 72, 72
+  offset: 0, 0
+  index: -1
+SignArt/Promote 44
+  rotate: false
+  xy: 1480, 88
+  size: 44, 44
+  orig: 44, 44
+  offset: 0, 0
+  index: -1
+SignArt/Quarry
+  rotate: false
+  xy: 804, 76
+  size: 88, 88
+  orig: 88, 88
+  offset: 0, 0
+  index: -1
+SignArt/Quarry 44
+  rotate: false
+  xy: 1532, 88
+  size: 44, 44
+  orig: 44, 44
+  offset: 0, 0
+  index: -1
+SignArt/Quest
+  rotate: false
+  xy: 460, 364
+  size: 144, 144
+  orig: 144, 144
+  offset: 0, 0
+  index: -1
+SignArt/Quest 44
+  rotate: false
+  xy: 1584, 88
+  size: 44, 44
+  orig: 44, 44
+  offset: 0, 0
+  index: -1
+SignArt/Quest 72
+  rotate: false
+  xy: 1676, 180
+  size: 72, 72
+  orig: 72, 72
+  offset: 0, 0
+  index: -1
+SignArt/Question
+  rotate: false
+  xy: 308, 60
+  size: 144, 144
+  orig: 144, 144
+  offset: 0, 0
+  index: -1
+SignArt/Question 44
+  rotate: false
+  xy: 1636, 128
+  size: 44, 44
+  orig: 44, 44
+  offset: 0, 0
+  index: -1
+SignArt/Question 72
+  rotate: false
+  xy: 1756, 180
+  size: 72, 72
+  orig: 72, 72
+  offset: 0, 0
+  index: -1
+SignArt/Railroad
+  rotate: false
+  xy: 956, 324
+  size: 88, 88
+  orig: 88, 88
+  offset: 0, 0
+  index: -1
+SignArt/Railroad 44
+  rotate: false
+  xy: 1688, 128
+  size: 44, 44
+  orig: 44, 44
+  offset: 0, 0
+  index: -1
+SignArt/Remove Forest
+  rotate: false
+  xy: 1052, 324
+  size: 88, 88
+  orig: 88, 88
+  offset: 0, 0
+  index: -1
+SignArt/Remove Forest 44
+  rotate: false
+  xy: 1740, 128
+  size: 44, 44
+  orig: 44, 44
+  offset: 0, 0
+  index: -1
+SignArt/Remove Marsh
+  rotate: false
+  xy: 1148, 324
+  size: 88, 88
+  orig: 88, 88
+  offset: 0, 0
+  index: -1
+SignArt/Remove Marsh 44
+  rotate: false
+  xy: 1792, 128
+  size: 44, 44
+  orig: 44, 44
+  offset: 0, 0
+  index: -1
+SignArt/Remove Road
+  rotate: false
+  xy: 1244, 324
+  size: 88, 88
+  orig: 88, 88
+  offset: 0, 0
+  index: -1
+SignArt/Remove Road 44
+  rotate: false
+  xy: 1844, 128
+  size: 44, 44
+  orig: 44, 44
+  offset: 0, 0
+  index: -1
+SignArt/Repair
+  rotate: false
+  xy: 1836, 180
+  size: 72, 72
+  orig: 72, 72
+  offset: 0, 0
+  index: -1
+SignArt/Repair 44
+  rotate: false
+  xy: 1896, 128
+  size: 44, 44
+  orig: 44, 44
+  offset: 0, 0
+  index: -1
+SignArt/Road
+  rotate: false
+  xy: 1340, 324
+  size: 88, 88
+  orig: 88, 88
+  offset: 0, 0
+  index: -1
+SignArt/Road 44
+  rotate: false
+  xy: 1272, 36
+  size: 44, 44
+  orig: 44, 44
+  offset: 0, 0
+  index: -1
+SignArt/RoadConnection 44
+  rotate: false
+  xy: 1272, 36
+  size: 44, 44
+  orig: 44, 44
+  offset: 0, 0
+  index: -1
+SignArt/RoadConnection
+  rotate: false
+  xy: 1916, 180
+  size: 72, 72
+  orig: 72, 72
+  offset: 0, 0
+  index: -1
+SignArt/Ruins
+  rotate: false
+  xy: 460, 212
+  size: 144, 144
+  orig: 144, 144
+  offset: 0, 0
+  index: -1
+SignArt/Ruins 44
+  rotate: false
+  xy: 1324, 36
+  size: 44, 44
+  orig: 44, 44
+  offset: 0, 0
+  index: -1
+SignArt/Ruins 72
+  rotate: false
+  xy: 900, 92
+  size: 72, 72
+  orig: 72, 72
+  offset: 0, 0
+  index: -1
+SignArt/SetUp
+  rotate: false
+  xy: 900, 12
+  size: 72, 72
+  orig: 72, 72
+  offset: 0, 0
+  index: -1
+SignArt/SetUp 44
+  rotate: false
+  xy: 1376, 36
+  size: 44, 44
+  orig: 44, 44
+  offset: 0, 0
+  index: -1
+SignArt/Skip
+  rotate: false
+  xy: 980, 164
+  size: 72, 72
+  orig: 72, 72
+  offset: 0, 0
+  index: -1
+SignArt/Skip 44
+  rotate: false
+  xy: 1428, 36
+  size: 44, 44
+  orig: 44, 44
+  offset: 0, 0
+  index: -1
+SignArt/Sleep
+  rotate: false
+  xy: 980, 84
+  size: 72, 72
+  orig: 72, 72
+  offset: 0, 0
+  index: -1
+SignArt/Sleep 44
+  rotate: false
+  xy: 1480, 36
+  size: 44, 44
+  orig: 44, 44
+  offset: 0, 0
+  index: -1
+SignArt/Spy
+  rotate: false
+  xy: 612, 364
+  size: 144, 144
+  orig: 144, 144
+  offset: 0, 0
+  index: -1
+SignArt/Spy 44
+  rotate: false
+  xy: 1532, 36
+  size: 44, 44
+  orig: 44, 44
+  offset: 0, 0
+  index: -1
+SignArt/Spy 72
+  rotate: false
+  xy: 980, 4
+  size: 72, 72
+  orig: 72, 72
+  offset: 0, 0
+  index: -1
+SignArt/Star
+  rotate: false
+  xy: 1060, 164
+  size: 72, 72
+  orig: 72, 72
+  offset: 0, 0
+  index: -1
+SignArt/Star 44
+  rotate: false
+  xy: 1584, 36
+  size: 44, 44
+  orig: 44, 44
+  offset: 0, 0
+  index: -1
+SignArt/Stop
+  rotate: false
+  xy: 1060, 84
+  size: 72, 72
+  orig: 72, 72
+  offset: 0, 0
+  index: -1
+SignArt/Stop 44
+  rotate: false
+  xy: 1688, 76
+  size: 44, 44
+  orig: 44, 44
+  offset: 0, 0
+  index: -1
+SignArt/Terrace farm
+  rotate: false
+  xy: 1436, 324
+  size: 88, 88
+  orig: 88, 88
+  offset: 0, 0
+  index: -1
+SignArt/Terrace farm 44
+  rotate: false
+  xy: 1740, 76
+  size: 44, 44
+  orig: 44, 44
+  offset: 0, 0
+  index: -1
+SignArt/Terrains
+  rotate: false
+  xy: 460, 60
+  size: 144, 144
+  orig: 144, 144
+  offset: 0, 0
+  index: -1
+SignArt/Terrains 44
+  rotate: false
+  xy: 1792, 76
+  size: 44, 44
+  orig: 44, 44
+  offset: 0, 0
+  index: -1
+SignArt/Terrains 72
+  rotate: false
+  xy: 1060, 4
+  size: 72, 72
+  orig: 72, 72
+  offset: 0, 0
+  index: -1
+SignArt/Trading post
+  rotate: false
+  xy: 1532, 324
+  size: 88, 88
+  orig: 88, 88
+  offset: 0, 0
+  index: -1
+SignArt/Trading post 44
+  rotate: false
+  xy: 1844, 76
+  size: 44, 44
+  orig: 44, 44
+  offset: 0, 0
+  index: -1
+SignArt/Undo
+  rotate: false
+  xy: 612, 212
+  size: 144, 144
+  orig: 144, 144
+  offset: 0, 0
+  index: -1
+SignArt/Undo 44
+  rotate: false
+  xy: 1896, 76
+  size: 44, 44
+  orig: 44, 44
+  offset: 0, 0
+  index: -1
+SignArt/Undo 72
+  rotate: false
+  xy: 1140, 164
+  size: 72, 72
+  orig: 72, 72
+  offset: 0, 0
+  index: -1
+SignArt/Upgrade
+  rotate: false
+  xy: 1140, 84
+  size: 72, 72
+  orig: 72, 72
+  offset: 0, 0
+  index: -1
+SignArt/Upgrade 44
+  rotate: false
+  xy: 1636, 36
+  size: 44, 44
+  orig: 44, 44
+  offset: 0, 0
+  index: -1
+SignArt/War
+  rotate: false
+  xy: 764, 364
+  size: 144, 144
+  orig: 144, 144
+  offset: 0, 0
+  index: -1
+SignArt/War 44
+  rotate: false
+  xy: 1688, 24
+  size: 44, 44
+  orig: 44, 44
+  offset: 0, 0
+  index: -1
+SignArt/War 72
+  rotate: false
+  xy: 1140, 4
+  size: 72, 72
+  orig: 72, 72
+  offset: 0, 0
+  index: -1
