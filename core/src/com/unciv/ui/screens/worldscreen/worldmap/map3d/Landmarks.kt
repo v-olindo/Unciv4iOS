@@ -21,7 +21,7 @@ internal class Landmark private constructor(
     val name: String,
     /** How far it reaches from there, and how high */
     val radius: Float, val top: Float,
-    /** From where it looks best, in radians from due south */
+    /** From where it looks best, in radians from due south: there the camera comes to rest */
     val look: Float,
     val wallAlong: Float, val wallUp: Float,
     private val reach: Float, private val size: Int, private val heights: ByteArray,

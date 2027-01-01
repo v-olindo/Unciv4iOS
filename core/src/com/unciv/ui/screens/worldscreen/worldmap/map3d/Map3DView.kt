@@ -2365,7 +2365,7 @@ internal class Map3DView(
         val lift = if (landmark != null) landmark.top * 0.5f else if (slot >= 0) (wonderHeight * 0.5f + 0.24f).coerceAtMost(0.75f) else if (tileView.naturalWonder != null) 0.45f else 0.15f
         closeUp = CloseUp(
             x, z, if (landmark != null) heightFor(landmark, raise, aside) else if (slot < 0) 3.0f else (0.95f + wonderHeight).coerceIn(1.35f, 2.0f), lift,
-            clearestDirection(tile, x, z, lift, from = if (slot < 0) 0.95f else 0.35f, aside, if (place == null) null else scene.cityLifeAt(tile), landmark?.look ?: 0f), raise, aside, scene.groundHeight(tile, sample),
+            clearestDirection(tile, x, z, lift, from = if (slot < 0) 0.95f else 0.35f, aside, if (place == null) null else scene.cityLifeAt(tile), landmark?.let { it.look - ORBIT_REACH } ?: 0f), raise, aside, scene.groundHeight(tile, sample),
             tile, wonder.takeIf { slot >= 0 && place == null }
         )
         scene.wonderTile = if (slot >= 0) tile else -1

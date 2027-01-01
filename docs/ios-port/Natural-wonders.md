@@ -14,9 +14,9 @@ Fourteen can occur: ten in *Vanilla*, those and four more in *Gods & Kings*. Mou
 |---|---|---|
 | Uluru | **done** | flat-topped block with a smeared pattern |
 | Grand Mesa | **done** | two steps with a painted ring and a bright lid |
-| Mount Kailash | next | a smooth cone with wavy stripes, cut off by the upper edge of the picture |
-| Rock of Gibraltar | | a tent of grey cloth |
-| Barringer Crater | | a ring of the ground's own few points, with boulders like dice |
+| Mount Kailash | **done** | a smooth cone with wavy stripes, cut off by the upper edge of the picture |
+| Rock of Gibraltar | **done** | a tent of grey cloth |
+| Barringer Crater | **done** | a ring of the ground's own few points, with boulders like dice |
 | El Dorado | | a stepped pyramid of boxes, six boxes as houses |
 | Fountain of Youth | | rocks like split logs, the water is three flat strips |
 | Cerro de Potosi | | a smooth brown cone |
@@ -49,12 +49,31 @@ Read for form, colour and setting only. No photograph is in this repository, and
 - **In the model:** bays and headlands, all five layers in this order, basalt in columns, fourteen lakes, the wall of Crag Crest on top, some 430 spruces and firs and 60 aspens above, 190 trees on the slopes. **Higher and much smaller** than its shape would ask for, and the lakes far too large, so that both can be seen.
 - Sources: [Wikipedia](https://en.wikipedia.org/wiki/Grand_Mesa), [USGS Professional Paper 617](https://pubs.usgs.gov/pp/0617/report.pdf), [USGS Open-File Report 67-282](https://pubs.usgs.gov/of/1967/0282/report.pdf) (talus), [GSA 2007](https://gsa.confex.com/gsa/2007AM/webprogram/Paper131567.html) (age), [Commons](https://commons.wikimedia.org/wiki/Category:Grand_Mesa).
 
+### Mount Kailash
+
+- **Form:** 6,638 m; a pyramid with four faces and a rounded top, apart from lower mountains around it. **Rock:** conglomerate with some sandstone, in level beds.
+- **What makes it recognisable:** snow on every ledge with dark steps between, so that it looks striped; a deep vertical cleft in its southern face; brown, bare shoulders (all seen in photographs, no text confirms the beds or the cleft).
+- **In the model:** a pyramid with edges, beds of uneven thickness that come and go, snow by how steep a place is, the cleft, four lower mountains with old snow. Higher for its width than it is, as mountains of the map next to it are 2 units high.
+- Sources: [Wikipedia](https://en.wikipedia.org/wiki/Mount_Kailash), [The Wire Science](https://science.thewire.in/?p=336918), [GSA Today](https://rock.geosociety.org/net/gsatoday/archive/34/12/pdf/i1052-5173-34-12-12.pdf), [Commons](https://commons.wikimedia.org/wiki/Category:Mount_Kailash).
+
+### Rock of Gibraltar
+
+- **Form:** 426 m, a long, sharp ridge with several summits. The north and east are walls with scree, and with slopes of sand blown there in the ice ages; the west is a slope with scrub, steeper above; towards the south it gets lower. **Rock:** grey-white limestone of the Jurassic, some 600 m thick.
+- **What makes it recognisable:** its side view, with the sheer northern end.
+- **In the model:** all of that, **turned by a quarter**: the northern end is in the west, where the sun of this map stands, and the western slope looks at the player. Without the town, as it is found before there is one.
+- Sources: [Wikipedia](https://en.wikipedia.org/wiki/Rock_of_Gibraltar), [Gibraltar Limestone](https://en.wikipedia.org/wiki/Gibraltar_Limestone), [Government of Gibraltar](https://www.gibraltar.gov.gi/geography), [Commons](https://commons.wikimedia.org/wiki/Category:Rock_of_Gibraltar).
+
+### Barringer Crater
+
+- **Form:** 1.2 km wide, 170 to 180 m deep, the rim 45 to 50 m above the plain. From above a square with round corners (seen in the photographs of the USGS). **Rock:** Kaibab limestone and Coconino sandstone, thrown out around it; a thin red layer on top (seen).
+- **What makes it recognisable:** that outline; a band of cliffs right below the edge, rubble with gullies like the spokes of a wheel below it, a level floor with a pale spot; white blocks on the rim.
+- **In the model:** all of that. The land sinks below the plain in its middle (`Relief.Crater`), as deep as the sea allows; the rim is three times as high as it is, or there would be nothing to see from the side.
+- Sources: [Wikipedia](https://en.wikipedia.org/wiki/Meteor_Crater), [NASA Earth Observatory](https://earthobservatory.nasa.gov/images/2267/meteor-crater-arizona), [JPL](https://www.jpl.nasa.gov/images/pia03490-meteor-crater-az/), [Commons](https://commons.wikimedia.org/wiki/Category:Barringer_Crater).
+
 ### Notes for the next ones
 
 Begun, not modelled yet. "Seen" means in photographs on Commons.
 
-- **Mount Kailash** (6,638 m; conglomerate): a blunt pyramid of snow with a rounded top, crossed by many thin level beds of dark rock, standing on a broad brown base and between lower bare mountains (seen). The old model is a needle with waves. [Wikipedia](https://en.wikipedia.org/wiki/Mount_Kailash), [GSA Today](https://rock.geosociety.org/net/gsatoday/archive/34/12/pdf/i1052-5173-34-12-12.pdf), [Commons](https://commons.wikimedia.org/wiki/Category:Mount_Kailash).
-- **Rock of Gibraltar** (426 m; Jurassic limestone): a long sharp ridge, sheer grey-white walls in the north and east with scree and slopes of blown sand below them, a wooded slope in the west with the town at its foot; from the west it falls slowly towards the south (seen). [Wikipedia](https://en.wikipedia.org/wiki/Rock_of_Gibraltar), [Gibraltar Limestone](https://en.wikipedia.org/wiki/Gibraltar_Limestone), [Commons](https://commons.wikimedia.org/wiki/Category:Rock_of_Gibraltar).
 - **Sri Pada**: a wooded shoulder that carries a steep, rounded cone with bands of bare rock, not a needle; a walled terrace with the shrine on top (seen). [Commons](https://commons.wikimedia.org/wiki/Category:Adam%27s_Peak).
 - **Cerro de Potosi**: a wide, even cone in brown, ochre and rust, scarred by terraces and spoil heaps (seen). [Commons](https://commons.wikimedia.org/wiki/Category:Cerro_Rico).
 - **Mount Sinai**: red-brown granite, a blocky summit over slopes of rubble, with a path (seen). [Commons](https://commons.wikimedia.org/wiki/Category:Mount_Sinai).
@@ -65,9 +84,12 @@ Begun, not modelled yet. "Seen" means in photographs on Commons.
 |---|---|---|---|---|---|
 | Uluru | 25,999 / 5,200 / 899 | 204 | 110 KB / 463 KB | 269 KB | 0 |
 | Grand Mesa | 25,997 / 5,179 / 899 | 689 | 107 KB / 460 KB | 284 KB | 0 |
+| Mount Kailash | 26,000 / 5,193 / 900 | 56 | 107 KB / 459 KB | 286 KB | 0 |
+| Rock of Gibraltar | 25,999 / 5,191 / 891 | 374 | 107 KB / 462 KB | 281 KB | 0 |
+| Barringer Crater | 26,000 / 5,197 / 898 | 210 | 109 KB / 463 KB | 277 KB | 0 |
 
 - Measured with both in view, everything drawn, old models against new (Balanced, landscape): usual view 159,113 to 169,340 triangles and 40 to 42 draw calls; at zoom 2.2 216,525 to 226,752 and 36 to 38. All meshes on the GPU: 14,175 to 14,478 KB, plants included; each close level adds what the table says while it is there.
-- **The benchmark's two games have neither of these two**, so its budgets say nothing about them yet. They have Krakatoa, Old Faithful, Mount Kailash, Barringer Crater, Fountain of Youth and Sri Pada.
+- **The benchmark's two games have neither of these two**, so its budgets say nothing about them yet. They have Krakatoa, Old Faithful, Mount Kailash, Barringer Crater, Fountain of Youth and Sri Pada, so those count.
 - One draw call for each wonder in view; those not in view cost nothing. Plants are the usual pictures of trees, 5 to 11 triangles each, in the mesh of their neighbourhood.
 - The close level is read on a thread of its own when the camera comes near, and freed 600 frames after it was last needed.
 - "Always" is the most: each of the two simpler levels is made when it is first seen.
@@ -76,10 +98,13 @@ Begun, not modelled yet. "Seen" means in photographs on Commons.
 ## The discovery card
 
 - The camera takes a wonder's size from its model and shows as much as fits into what the card leaves free, in landscape between the notch and the card, upright above the card. The middle of that room no longer counts the notch.
-- Each model names the side it looks best from (`look`). Both of these are seen from the southwest, as the sun stands in the west and faces that look south have only the light of the sky. If a mountain is in the way there, the camera still goes elsewhere.
+- Each model names the side it looks best from (`look`), where the camera comes to rest. All are seen from the southwest, as the sun stands in the west and faces that look south have only the light of the sky. If a mountain is in the way there, the camera still goes elsewhere.
 
 ## Strong and weak
 
-- **Uluru.** Strong: outline, coves and furrows; its edge on the sand. Weak: the red of its plain ends with its tile, as the neighbours are ordinary desert or plains, and a pine of a neighbour's may stand in front. The honeycomb patches are hardly seen.
+- **Uluru.** Strong: outline, coves and furrows; its edge on the sand. Weak: the red of its plain ends with its tile, as the neighbours are ordinary desert or plains, and the honeycomb patches are hardly seen.
 - **Grand Mesa.** Strong: the layers, the wooded top with its lakes. Weak: at the usual distance the lakes are only specks of blue; the shale at its foot is a little soft; one sees a hill-sized table, not a mountain 60 km long.
+- **Mount Kailash.** Strong: stripes and pyramid. Weak: the brown apron ends with its tile like a rug, and its lower mountains are small beside those of the map.
+- **Rock of Gibraltar.** Strong: the outline, the lit wall, the scrub. Weak: the ledges of the wall are a little regular; the sand slopes in the back are hardly ever seen.
+- **Barringer Crater.** Strong: at every distance. Weak: seen from low down the rim looks more like a bowl set on the land than a hole in it.
 - **Around them:** ordinary hills next to them have a few large, smooth facets of grey rock, and now look coarser than the wonder. That is the graphics session's.

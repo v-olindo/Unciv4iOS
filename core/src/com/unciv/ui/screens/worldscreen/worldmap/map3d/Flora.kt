@@ -175,7 +175,7 @@ internal class Flora(private val site: Site, private val props: PropBuilder, pri
             if (growth > 0.50f) for (i in 0 until (if (growth > 0.58f) 3 else 2)) {
                 val nearX = localX + (if (i == 0) 0f else site.between(-0.11f, 0.11f))
                 val nearZ = localZ + (if (i == 0) 0f else site.between(-0.09f, 0.09f))
-                site.at(nearX, nearZ) { x, y, z ->
+                if (!site.isOnLandmark(nearX, nearZ)) site.at(nearX, nearZ) { x, y, z ->
                     val paint = (if (isDry) HAY else MEADOW).shade(site.between(0.88f, 1.15f))
                     val flower = if (i == 1 && growth > 0.60f && site.chance(0.6f)) FLOWERS[((growth * 40).toInt()) % FLOWERS.size] else null
                     details.tuft(x, y, z, site.between(0.034f, 0.066f), paint, flower, random)
@@ -184,7 +184,7 @@ internal class Flora(private val site: Site, private val props: PropBuilder, pri
         }
         site.scatter(9, 0.42f, 1.02f) { localX, localZ ->
             // In drifts, with bare ground between them
-            if (Noise3D.fractal((site.x + localX) * 0.8f, (site.z + localZ) * 0.8f, 92, 2) > 0.50f) site.at(localX, localZ) { x, y, z ->
+            if (Noise3D.fractal((site.x + localX) * 0.8f, (site.z + localZ) * 0.8f, 92, 2) > 0.50f && !site.isOnLandmark(localX, localZ)) site.at(localX, localZ) { x, y, z ->
                 val roll = random.nextFloat()
                 when {
                     isGreen && roll < 0.62f -> details.bush(x, y, z, site.between(0.022f, 0.048f), (if (isDry) OLIVE else OAK).shade(1.12f), random)
@@ -196,7 +196,7 @@ internal class Flora(private val site: Site, private val props: PropBuilder, pri
         val lushness = Noise3D.value(site.x * 0.45f, site.z * 0.45f, 93)
         if (!isGreen || hasClearing || lushness < 0.60f) return
         site.scatter(1 + ((lushness - 0.6f) * 10).toInt(), 0.58f, 0.96f) { localX, localZ ->
-            site.at(localX, localZ) { x, y, z ->
+            if (!site.isOnLandmark(localX, localZ)) site.at(localX, localZ) { x, y, z ->
                 val size = site.between(0.18f, 0.27f)
                 if (site.latitude > 0.62f) props.conifer(x, y, z, size * 1.3f, PINE, site.angle(), 0f)
                 else if (isDry && site.latitude < 0.45f) props.acacia(x, y, z, size * 1.35f, OLIVE, site.angle(), random)

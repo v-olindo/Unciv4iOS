@@ -34,6 +34,18 @@ internal class Site(val grid: HexGrid3D, val field: TerrainField) {
     var ways: List<FloatArray> = emptyList()
     fun isOnWay(localX: Float, localZ: Float) = ways.any { val dx = it[0] - localX; val dz = it[1] - localZ; dx * dx + dz * dz < WAY * WAY }
 
+    /** Whether a place lies on what [Landmarks] lay over the edge of a neighbour's tile: it brings plants of its own */
+    fun isOnLandmark(localX: Float, localZ: Float): Boolean {
+        for (k in 0 until 6) {
+            val beside = grid.neighbors[tile * 6 + k]
+            if (beside < 0 || grid.tileMap.tileList[beside].naturalWonder?.let { Landmark.of(it) } == null) continue
+            val dx = localX - HexGrid3D.NEIGHBOR_X[k]
+            val dz = localZ - HexGrid3D.NEIGHBOR_Z[k]
+            if (dx * dx + dz * dz < LANDMARK * LANDMARK) return true
+        }
+        return false
+    }
+
     /** Calls [action] with a position relative to the tile's centre and its world position, for places dry enough to stand on */
     inline fun at(localX: Float, localZ: Float, action: (x: Float, y: Float, z: Float) -> Unit) {
         if (isOnWay(localX, localZ)) return
@@ -61,5 +73,7 @@ internal class Site(val grid: HexGrid3D, val field: TerrainField) {
     private companion object {
         /** From the middle of a road to the nearest trunk */
         const val WAY = 0.115f
+        /** From the middle of a landmark to the nearest that grows wild. Trees in the way of it would be larger than they are. */
+        const val LANDMARK = 1.16f
     }
 }
