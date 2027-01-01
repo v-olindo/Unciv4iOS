@@ -10,11 +10,11 @@
  ],
  "baseColor": {
   "linear": [
-   0.246,
-   0.13,
-   0.067
+   0.352,
+   0.165,
+   0.078
   ],
-  "srgb": "#886549"
+  "srgb": "#A0714F"
  },
  "roughness": 0.85,
  "metallic": 0,
@@ -81,5 +81,5 @@
   "realGeometry": "slope 20-30 degrees, eaves 0.4-0.8 m on rafters 8-12 cm, ridge of mortar-bedded covers"
  },
  "confidence": "medium",
- "notes": "Lightness: luminance Y=0.15 ASSUMED (usual range for this kind of surface, no published value found); hue from the photographs; hue shifted redder than the measured aged roof to give clean clay Only modern Colombian clay-tile sheets gave sizes (half-round 0.30 x 0.165 x 0.010 m, 3 cm lap, 36 per m2); the colonial size here is an estimate."
+ "notes": "Lighter than whole roofs (#886549), whose median has the shadows between the rows in it; the patch makes those by itself. Lightness: luminance Y=0.15 ASSUMED (usual range for this kind of surface, no published value found); hue from the photographs; hue shifted redder than the measured aged roof to give clean clay Only modern Colombian clay-tile sheets gave sizes (half-round 0.30 x 0.165 x 0.010 m, 3 cm lap, 36 per m2); the colonial size here is an estimate."
 }

@@ -22,6 +22,45 @@ Wikimedia Commons answers, but limits requests by address. `research/commons.py`
 - Outside Wikipedia and Commons most pages were seen as **extracts in search results**, not opened. Sizes marked "estimated" were judged from photographs.
 - The colour in the JSON can differ from the one measured. Then `notes` says by how much and why.
 
+## In the game
+
+Left the old look, right the materials, at the closest zoom, enlarged 2.35 times:
+
+![Beijing (Renaissance), Delhi (Medieval), Tikal (Medieval)](../screenshots/pbr/asia-americas-1.jpg)
+![Cuzco (Medieval), Kyoto (Ancient), Honolulu (Medieval)](../screenshots/pbr/asia-americas-2.jpg)
+![Sukhothai and Tenochtitlan, both Modern](../screenshots/pbr/asia-americas-late.jpg)
+
+All five cultures are converted for eras 0 to 3. From era 4 on roofs, stone, trim, streets and palaces are; fronts of houses are not, as they wait for the brick, stucco and concrete fronts of `europe-modern`.
+
+| | walls | roof | palace and temple | city wall | ground |
+|---|---|---|---|---|---|
+| East Asia 0 | (daub, fronts as before) | miscanthus thatch | rammed earth | rammed earth | trodden earth |
+| 1 to 3 | timber, lattices, lime plaster | grey tube tiles | lacquered halls; yellow tiles for the palace, green for temples from era 2 | grey brick | slabs |
+| South Asia 0 | mud and dung plaster | thatch | fired brick | brick | alluvial earth |
+| 1 to 3 | lime plaster, balconies, arcades | half-round clay tiles | buff sandstone | red sandstone | red earth, slabs |
+| Mesoamerica 0 to 3 | adobe under lime | palm thatch | limestone, lime stucco | limestone | lime floor |
+| Andes 0 to 3 | fieldstone in clay | ichu thatch | fitted andesite | limestone like Sacsayhuaman | flags |
+| Oceania 0 to 3 | plaited blinds | sugarcane thatch | basalt, dry | palisade | crushed coral |
+
+Models without a number in their name (walls, most temples and palaces) are made once and serve eras 1 to 3. So row "1" of the table has to hold what is typical for all three, such as Inca masonry before there were Incas.
+
+### What was learned on the way
+
+- **A roof photographed whole is too dark as a base colour.** Its median has the shadows between rows in it, and the patch adds them again. Base colours of tiles and thatch are therefore lighter than measured; `notes` says by how much.
+- **Who owns a shared patch matters.** The atlas bakes a patch with one material. That was the first by the alphabet, so green glaze tinted all grey roofs, and a glossy owner kept the others from being matt. `atlas.py` now takes the most neutral and roughest one.
+- **Moss in all joints turns a roof green.** Pale lichen in patches does not.
+
+### Strong and weak, beside Mount Fuji
+
+- **Strong:** roofs. Tube tiles, clay tiles and thatch have rows that catch the light, and no longer look alike. Inca walls read as fitted blocks, the walls of Delhi and Beijing as courses.
+- **Weak:** the shapes are the old ones. Eaves are paper-thin, ridges flat, thatch has no depth. That is now what holds these cities back most; `NEEDED-PATTERNS.md` lists what the graphics session could add.
+- **Weak:** the modelled fronts hardly show, as the sun stands behind them and eaves cover them.
+- **Weak:** some stones in the shade are nearly black, the basalt platforms of Oceania and the palace of Cuzco above all.
+- **Weak:** one culture style covers many peoples: Japanese, Chinese and Korean houses share a front, Siam has Indian walls.
+- **Old look still:** touches such as pagodas and stupas, wonders, coloured plaster (painted beams, red temple walls), and fronts from era 4.
+- **At the usual zoom** little of this is to be seen, and colours stay the same. That is what was wanted, but it also means the gain is for those who zoom in.
+- **Not seen:** any of it on a phone.
+
 
 ## East Asia, eras 0 and 1, and its thatch, earth and timber
 

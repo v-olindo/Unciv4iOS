@@ -56,22 +56,246 @@ strip paddy 1920 32
 strip spoil 1952 32
 strip stoneroad 1984 32
 strip asphalt 2016 32
-material dirt-road 2048 48 0.6831 0.6083 0.5083 64 0 8
-material med-basalt-polygonal 2096 48 0.4378 0.4282 0.4183 64 1 3
-material med-front-ground 2144 32 1.0646 1.0247 0.9399 64 1 3
-material med-front-mud-ground 2176 32 0.7416 0.5986 0.4564 64 0 0
-material med-front-mud-upper 2208 32 0.7416 0.5986 0.4564 64 0 0
-material med-front-upper 2240 32 1.0646 1.0247 0.9399 64 1 3
-material med-gilded-bronze 2272 16 1.2583 1.0724 0.6831 192 1 8
-material med-limestone-ashlar 2288 48 0.9309 0.8756 0.7746 64 1 8
-material med-limewash 2336 32 1.0646 1.0247 0.9399 64 0 8
-material med-marble 2368 32 1.1106 1.0801 1.0328 64 1 8
-material med-mudbrick-plastered 2400 32 0.7416 0.5986 0.4564 64 0 3
-material med-oak-weathered 2432 32 0.5083 0.4183 0.3317 64 0 8
-material med-terracotta-tegula 2464 48 0.7746 0.5164 0.3830 64 1 3
-material med-thatch-reed 2512 48 0.8367 0.7071 0.5083 64 0 2
-material med-tuff-ashlar 2560 48 0.8165 0.7303 0.5986 64 0 3
-material rail-steel-timber 2608 48 0.9399 0.9247 0.9074 192 4 8
+material an-adobe-relief 2048 32 0.9975 0.9815 0.9478 64 0 3
+material an-andesite-fitted 2080 48 0.6000 0.6000 0.5845 58 1 7
+material an-balcony-timber 2176 32 0.3291 0.2449 0.1958 41 3 5
+material an-chavin-ashlar 2128 48 0.7176 0.6455 0.5642 61 0 1
+material an-clay-plaster 2048 32 0.8832 0.7292 0.5000 63 1 3
+material an-clay-tile 3168 48 0.7176 0.4655 0.3512 64 3 7
+material an-front-pirka 2912 32 0.6403 0.5244 0.4320 64 0 3
+material an-gold-sheet 3264 16 1.2583 1.0801 0.7071 181 1 3
+material an-ichu-thatch 2640 48 0.7130 0.6351 0.4899 63 0 7
+material an-limestone-cyclopean 2080 48 0.7083 0.7024 0.6819 64 1 7
+material an-pirka 2544 48 0.6403 0.5244 0.4320 64 0 7
+material an-road-inca 2368 48 0.7394 0.7337 0.7130 64 1 7
+material an-sillar 2128 48 0.9592 0.9156 0.8832 64 3 7
+material an-whitewash-colonial 2048 32 1.0809 1.0700 1.0360 64 3 7
+material dirt-road 2736 48 0.6831 0.6083 0.5083 64 0 8
+material ea-brick-grey 2320 48 0.6298 0.6151 0.5745 64 1 7
+material ea-earth-plaster 2048 32 0.8456 0.6557 0.4899 65 0 4
+material ea-front-hall 3280 32 0.7083 0.2380 0.2000 64 1 7
+material ea-front-house-ground 2256 32 1.0977 1.0924 1.0700 64 1 3
+material ea-front-house-upper 2288 32 1.0977 1.0924 1.0700 64 1 3
+material ea-gold-leaf 3264 16 1.2583 1.0801 0.7071 192 1 7
+material ea-granite 2816 48 0.8612 0.7757 0.6608 59 1 7
+material ea-marble-white 2784 32 0.9866 0.9815 0.9372 64 2 7
+material ea-packed-earth 2208 48 0.7083 0.6298 0.5339 65 0 4
+material ea-paving-slab 2368 48 0.8134 0.8347 0.7810 52 1 5
+material ea-plaster-white 2048 32 1.0977 1.0924 1.0700 57 1 7
+material ea-rammed-earth 2864 48 0.7605 0.6205 0.5000 64 0 2
+material ea-thatch-miscanthus 2640 48 0.6608 0.5944 0.4950 64 0 3
+material ea-tile-glazed-green 2688 48 0.3464 0.5000 0.3291 21 2 7
+material ea-tile-glazed-yellow 2688 48 1.0141 0.6708 0.2799 21 2 7
+material ea-tile-grey 2688 48 0.6298 0.6403 0.6351 64 1 7
+material ea-timber-bare 2176 32 0.6258 0.6055 0.6055 64 0 7
+material me-barrel-tile 3168 48 0.7659 0.5244 0.3606 62 3 7
+material me-cantera 2128 48 0.8083 0.7439 0.6708 57 3 7
+material me-front-ground 2480 32 1.0416 0.9815 0.8612 58 0 3
+material me-front-upper 2512 32 1.0416 0.9815 0.8612 58 0 3
+material me-lime-stucco 2048 32 1.0755 1.0312 0.9372 39 0 3
+material me-limestone-maya 2128 48 0.9101 0.8236 0.7337 57 1 7
+material me-limestone-rubble 2544 48 0.7810 0.7024 0.5401 64 0 7
+material me-limewash-colonial 2048 32 0.9866 0.8185 0.4509 64 3 7
+material me-palm-thatch 2640 48 0.7292 0.6455 0.5339 63 0 7
+material me-stucco-floor 2048 32 0.9539 0.9101 0.8236 57 0 3
+material med-basalt-polygonal 2592 48 0.4378 0.4282 0.4183 64 1 3
+material med-front-ground 2416 32 1.0646 1.0247 0.9399 64 1 3
+material med-front-mud-ground 2480 32 0.7416 0.5986 0.4564 65 0 0
+material med-front-mud-upper 2512 32 0.7416 0.5986 0.4564 65 0 0
+material med-front-upper 2448 32 1.0646 1.0247 0.9399 64 1 3
+material med-gilded-bronze 3264 16 1.2583 1.0724 0.6831 192 1 8
+material med-limestone-ashlar 2128 48 0.9309 0.8756 0.7746 55 1 8
+material med-limewash 2048 32 1.0646 1.0247 0.9399 63 0 8
+material med-marble 2784 32 1.1106 1.0801 1.0328 48 1 8
+material med-mudbrick-plastered 3008 32 0.7416 0.5986 0.4564 64 0 3
+material med-oak-weathered 2176 32 0.5083 0.4183 0.3317 60 0 8
+material med-terracotta-tegula 3216 48 0.7746 0.5164 0.3830 64 1 3
+material med-thatch-reed 3040 48 0.8367 0.7071 0.5083 64 0 2
+material med-tuff-ashlar 2816 48 0.8165 0.7303 0.5986 64 0 3
+material oc-basalt-drystone 2544 48 0.5339 0.4950 0.4416 64 0 7
+material oc-coral-block 2128 48 0.6258 0.5802 0.5401 63 4 7
+material oc-coral-lime-plaster 2048 32 1.0809 1.0583 1.0255 64 4 7
+material oc-coral-paving 2208 48 0.9592 0.9211 0.8670 64 0 7
+material oc-sugarcane-thatch 2640 48 0.7494 0.6557 0.5000 63 0 7
+material oc-timber-post 2176 32 0.7024 0.6151 0.5000 60 0 7
+material oc-woven-blind 3088 32 0.6258 0.5598 0.3979 64 0 7
+material rail-steel-timber 3120 48 0.9399 0.9247 0.9074 192 4 8
+material sa-bamboo-mat 3088 32 0.8456 0.7083 0.5598 45 0 7
+material sa-basalt-grey-trap 2128 48 0.3651 0.3742 0.3606 57 4 7
+material sa-brick-harappan 3008 32 0.7024 0.4950 0.4123 64 0 1
+material sa-chunam 2048 32 1.1314 1.0924 1.0360 25 1 7
+material sa-earth-alluvium 2208 48 0.7439 0.6096 0.5000 67 0 7
+material sa-earth-laterite 2208 48 0.7083 0.4899 0.3162 65 0 7
+material sa-front-ground 2944 32 1.0755 0.9539 0.7659 64 1 3
+material sa-front-mud-ground 2480 32 0.8456 0.7916 0.7083 64 0 0
+material sa-front-mud-upper 2512 32 0.8456 0.7916 0.7083 64 0 0
+material sa-front-upper 2976 32 1.0755 0.9539 0.7659 64 1 3
+material sa-gilt-stupa 3264 16 1.2583 1.0801 0.7071 192 1 7
+material sa-laterite 2816 48 0.6506 0.4359 0.3109 66 1 7
+material sa-mud-plaster 2048 32 0.8456 0.7916 0.7083 66 0 7
+material sa-paving-stone-slab 2368 48 0.8236 0.6770 0.5196 64 1 7
+material sa-sandstone-buff 2128 48 0.8832 0.6298 0.4472 57 1 7
+material sa-sandstone-jaisalmer 2128 48 0.9644 0.7863 0.5944 57 1 7
+material sa-sandstone-red 2128 48 0.7337 0.4223 0.3000 57 1 7
+material sa-stucco-colonial 2048 32 1.0416 0.9425 0.7439 64 4 7
+material sa-thatch 2640 48 0.6351 0.5050 0.4320 66 0 7
+material sa-tile-country 3168 48 0.7916 0.4848 0.3367 68 1 7
+material sa-tile-mangalore 3168 48 0.7757 0.4416 0.2887 62 4 7
+material sa-timber-teak 2176 32 0.4509 0.3291 0.2582 45 0 7
+material sa-wood-carved 2176 32 0.3512 0.2582 0.1871 56 1 7
+use EastAsia 0 wall_rich ea-earth-plaster
+use EastAsia 0 roof ea-thatch-miscanthus
+use EastAsia 0 roof_rich ea-thatch-miscanthus
+use EastAsia 0 palace_roof ea-thatch-miscanthus
+use EastAsia 0 fortification ea-rammed-earth
+use EastAsia 0 plinth ea-rammed-earth
+use EastAsia 0 palace_wall ea-rammed-earth
+use EastAsia 0 temple_wall ea-rammed-earth
+use EastAsia 0 street ea-packed-earth
+use EastAsia 0 plaza ea-packed-earth
+use EastAsia 0 beam ea-timber-bare
+use EastAsia 0 door ea-timber-bare
+use EastAsia 0 ornament ea-gold-leaf
+use EastAsia 0 fortification_brick ea-rammed-earth
+use EastAsia 0 wall_mat ea-earth-plaster
+use EastAsia 1 wall ea-front-house-upper
+use EastAsia 1 wall_ground ea-front-house-ground
+use EastAsia 1 hall_front ea-front-hall
+use EastAsia 1 wall_rich ea-plaster-white
+use EastAsia 1 roof ea-tile-grey
+use EastAsia 1 roof_rich ea-tile-grey
+use EastAsia 1 palace_roof ea-tile-grey
+use EastAsia 1 temple_roof ea-tile-grey
+use EastAsia 1 ridge ea-tile-grey
+use EastAsia 1 fortification ea-brick-grey
+use EastAsia 1 plinth ea-granite
+use EastAsia 1 palace_wall ea-granite
+use EastAsia 1 temple_wall ea-granite
+use EastAsia 1 trim ea-granite
+use EastAsia 1 street ea-packed-earth
+use EastAsia 1 plaza ea-paving-slab
+use EastAsia 1 beam ea-timber-bare
+use EastAsia 1 door ea-timber-bare
+use EastAsia 1 ornament ea-gold-leaf
+use EastAsia 1 fortification_brick ea-brick-grey
+use EastAsia 2 palace_roof ea-tile-glazed-yellow
+use EastAsia 2 temple_roof ea-tile-glazed-green
+use EastAsia 2 street ea-paving-slab
+use EastAsia 2 trim ea-marble-white
+use EastAsia 2 palace_wall ea-marble-white
+use SouthAsia 0 wall sa-front-mud-upper
+use SouthAsia 0 wall_ground sa-front-mud-ground
+use SouthAsia 0 wall_rich sa-mud-plaster
+use SouthAsia 0 wall_mat sa-bamboo-mat
+use SouthAsia 0 roof sa-thatch
+use SouthAsia 0 roof_rich sa-thatch
+use SouthAsia 0 fortification sa-brick-harappan
+use SouthAsia 0 plinth sa-brick-harappan
+use SouthAsia 0 temple_wall sa-brick-harappan
+use SouthAsia 0 palace_wall sa-brick-harappan
+use SouthAsia 0 street sa-earth-alluvium
+use SouthAsia 0 plaza sa-earth-alluvium
+use SouthAsia 0 beam sa-timber-teak
+use SouthAsia 0 door sa-timber-teak
+use SouthAsia 0 fortification_brick sa-brick-harappan
+use SouthAsia 1 wall sa-front-upper
+use SouthAsia 1 wall_ground sa-front-ground
+use SouthAsia 1 wall_rich sa-chunam
+use SouthAsia 1 wall_mat sa-bamboo-mat
+use SouthAsia 1 roof sa-tile-country
+use SouthAsia 1 roof_rich sa-tile-country
+use SouthAsia 1 palace_roof sa-tile-country
+use SouthAsia 1 ridge sa-tile-country
+use SouthAsia 1 fortification sa-sandstone-red
+use SouthAsia 1 plinth sa-laterite
+use SouthAsia 1 temple_wall sa-sandstone-buff
+use SouthAsia 1 palace_wall sa-sandstone-jaisalmer
+use SouthAsia 1 trim sa-sandstone-buff
+use SouthAsia 1 column sa-sandstone-buff
+use SouthAsia 1 street sa-earth-laterite
+use SouthAsia 1 plaza sa-paving-stone-slab
+use SouthAsia 1 beam sa-timber-teak
+use SouthAsia 1 door sa-wood-carved
+use SouthAsia 1 ornament sa-gilt-stupa
+use SouthAsia 1 fortification_brick sa-sandstone-red
+use SouthAsia 4 roof sa-tile-mangalore
+use SouthAsia 4 wall_rich sa-stucco-colonial
+use SouthAsia 4 plinth sa-basalt-grey-trap
+use Mesoamerica 0 wall me-front-upper
+use Mesoamerica 0 wall_ground me-front-ground
+use Mesoamerica 0 wall_rich me-lime-stucco
+use Mesoamerica 0 roof me-palm-thatch
+use Mesoamerica 0 roof_rich me-palm-thatch
+use Mesoamerica 0 palace_roof me-palm-thatch
+use Mesoamerica 0 fortification me-limestone-rubble
+use Mesoamerica 0 plinth me-limestone-rubble
+use Mesoamerica 0 temple_wall me-limestone-rubble
+use Mesoamerica 0 palace_wall me-limestone-rubble
+use Mesoamerica 0 street me-stucco-floor
+use Mesoamerica 0 plaza me-stucco-floor
+use Mesoamerica 0 beam sa-timber-teak
+use Mesoamerica 0 door sa-timber-teak
+use Mesoamerica 0 fortification_brick me-limestone-rubble
+use Mesoamerica 1 fortification me-limestone-maya
+use Mesoamerica 1 temple_wall me-limestone-maya
+use Mesoamerica 1 palace_wall me-limestone-maya
+use Mesoamerica 1 trim me-lime-stucco
+use Mesoamerica 1 fortification_brick me-limestone-maya
+use Mesoamerica 4 roof me-barrel-tile
+use Mesoamerica 4 wall_rich me-limewash-colonial
+use Mesoamerica 4 plinth me-cantera
+use Mesoamerica 4 trim me-cantera
+use Mesoamerica 4 palace_wall me-cantera
+use Mesoamerica 4 temple_wall me-cantera
+use Mesoamerica 4 street sa-paving-stone-slab
+use Mesoamerica 4 plaza sa-paving-stone-slab
+use Andes 0 wall an-front-pirka
+use Andes 0 wall_ground an-front-pirka
+use Andes 0 wall_rich an-adobe-relief
+use Andes 0 roof an-ichu-thatch
+use Andes 0 roof_rich an-ichu-thatch
+use Andes 0 palace_roof an-ichu-thatch
+use Andes 0 fortification an-pirka
+use Andes 0 plinth an-pirka
+use Andes 0 temple_wall an-chavin-ashlar
+use Andes 0 palace_wall an-chavin-ashlar
+use Andes 0 street ea-packed-earth
+use Andes 0 plaza ea-packed-earth
+use Andes 0 beam sa-timber-teak
+use Andes 0 door sa-timber-teak
+use Andes 0 fortification_brick an-pirka
+use Andes 1 wall_rich an-clay-plaster
+use Andes 1 fortification an-limestone-cyclopean
+use Andes 1 temple_wall an-andesite-fitted
+use Andes 1 palace_wall an-andesite-fitted
+use Andes 1 trim an-andesite-fitted
+use Andes 1 plinth an-pirka
+use Andes 1 ornament an-gold-sheet
+use Andes 1 plaza an-road-inca
+use Andes 1 fortification_brick an-limestone-cyclopean
+use Andes 2 street an-road-inca
+use Andes 2 road_paved an-road-inca
+use Andes 4 roof an-clay-tile
+use Andes 4 wall_rich an-whitewash-colonial
+use Andes 4 trim an-sillar
+use Andes 4 plinth an-andesite-fitted
+use Andes 4 beam an-balcony-timber
+use Oceania 0 wall_mat oc-woven-blind
+use Oceania 0 roof oc-sugarcane-thatch
+use Oceania 0 roof_rich oc-sugarcane-thatch
+use Oceania 0 palace_roof oc-sugarcane-thatch
+use Oceania 0 fortification oc-basalt-drystone
+use Oceania 0 plinth oc-basalt-drystone
+use Oceania 0 temple_wall oc-basalt-drystone
+use Oceania 0 palace_wall oc-basalt-drystone
+use Oceania 0 street oc-coral-paving
+use Oceania 0 plaza oc-coral-paving
+use Oceania 0 beam oc-timber-post
+use Oceania 0 door oc-timber-post
+use Oceania 0 fortification_brick oc-basalt-drystone
+use Oceania 4 wall_rich oc-coral-lime-plaster
+use Oceania 4 trim oc-coral-lime-plaster
+use Oceania 4 palace_wall oc-coral-block
 use Mediterranean 0 wall med-front-mud-upper
 use Mediterranean 0 wall_ground med-front-mud-ground
 use Mediterranean 0 wall_rich med-mudbrick-plastered

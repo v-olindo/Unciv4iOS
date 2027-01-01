@@ -10,11 +10,11 @@
  ],
  "baseColor": {
   "linear": [
-   0.202,
-   0.175,
-   0.141
+   0.296,
+   0.227,
+   0.15
   ],
-  "srgb": "#7C7469"
+  "srgb": "#94836C"
  },
  "roughness": 0.8,
  "metallic": 0,
@@ -67,5 +67,5 @@
   "realGeometry": "every post and the curved eave beam (about 0.10 m) is real geometry"
  },
  "confidence": "medium",
- "notes": "Lightness: between the post median (0.17 of sunlit coral sand, partly shaded) and its sunlit p90 (0.45 of sand), sand 0.5-0.55"
+ "notes": "Weathered posts were measured at #7c7469 with their cracks in it; here between that and the brown of oiled wood, and lighter, as the patch adds the cracks. Lightness: between the post median (0.17 of sunlit coral sand, partly shaded) and its sunlit p90 (0.45 of sand), sand 0.5-0.55"
 }
