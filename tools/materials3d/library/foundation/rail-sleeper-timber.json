@@ -1,6 +1,6 @@
 {
  "id": "rail-sleeper-timber",
- "name": "Sawn sleeper, tarred and bleached again",
+ "name": "Sawn sleeper, tarred",
  "cultures": [
   "common"
  ],
@@ -10,11 +10,11 @@
  ],
  "baseColor": {
   "linear": [
-   0.105,
-   0.088,
-   0.072
+   0.07,
+   0.05,
+   0.036
   ],
-  "srgb": "#5B544C"
+  "srgb": "#4B3F35"
  },
  "roughness": 0.85,
  "metallic": 0,
@@ -46,5 +46,5 @@
   "https://en.wikipedia.org/wiki/Railroad_tie",
   "https://physicallybased.info/"
  ],
- "notes": "For junctions, where track is built of separate parts. Brightness is an estimate, between the tarred wood of rail-steel-timber and weathered oak."
+ "notes": "For track modelled piece by piece, seen from near. The colour of the sleepers in the pattern rail_track, so that near and far track are one; an estimate."
 }

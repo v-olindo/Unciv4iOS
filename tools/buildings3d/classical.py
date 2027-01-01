@@ -12,6 +12,10 @@ import town
 from first import CHALK, EARTHEN, REDMUD, PALMTHATCH, ICHU, awning, bark_house, bent_roof, cart, felt_tent, granary, mud_wall, roundhouse, round_hut, stone_chimney, steps_up
 from strong import CLOTH, CLOTH2, PAINTED, blocks, cloth_strip, guard, leaves, shield, skirt, stakes, standard, mud_rampart
 from town import LACQUER
+# Written as vertices, not modelled in Blender, and so not shipped: see docs/ios-port/Buildings.md. Its plans and measures are what the Blender models are to follow.
+# A culture's second era changes its look in the game as soon as there is a "Culture/palace@=1".
+SHIPPED = False
+
 from country import BONE, EARTH, FRESH, SOIL, STONE, TURF, boulder, draw_well, ground_patch, mound, person
 
 MODELS = {}
