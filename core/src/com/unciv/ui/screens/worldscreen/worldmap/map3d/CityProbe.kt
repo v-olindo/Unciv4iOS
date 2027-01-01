@@ -17,7 +17,11 @@ object CityProbe {
         val buildings = BuildingBatch(shadows)
         val life = CityLife(tile)
         val builder = CityBuilder(site, PropBuilder(shadows), buildings, GroundBatch(field, grid), life, wish = wish)
-        val steps = iterator<ChunkScenery?> { with(builder) { build(city, emptyList()) } }
+        val steps = iterator<ChunkScenery?> { with(builder) {
+            val town = layOut(city, emptyList(), emptyList())
+            site.moveTo(tile)
+            build(city, town)
+        } }
         while (steps.hasNext()) steps.next()
         val (near, far, look) = buildings.measure()
         return Built(near, far, look, life.places, life.everything)

@@ -43,6 +43,8 @@ import kotlin.system.exitProcess
  *      film out.gif 6 600 200 500 300 460 0 -1 3.0
  *                                    (seconds, the part of the window to keep as x y width height, width of the GIF, column, row, zoom; needs ffmpeg and "ambient". One more number: out to that zoom and back meanwhile.
  *                                    `pan`: the map moves on to the right at an even speed. `orbit`: the camera goes around the tile, as when a city is founded or taken)
+ *      fly out.gif 6 600 200 500 300 460 3.0 0,-1 1,-1 2,0
+ *                                    (like film, along these tiles at an even speed)
  *      march out.gif 4 600 200 500 300 460 0 -1 3.0 -1,-1>0,-1>1,-1 2,0>3,0
  *                                    (like film, at 25 frames a second, while whoever is on the first tile of each path goes along it: the military unit, or else the civilian or the aircraft)
  *                                    (what follows +0.6 is sent off 0.6 seconds later)
@@ -215,6 +217,35 @@ object MapCamera {
                             Gdx.graphics.requestRendering()
                         }
                     }
+                    ProcessBuilder("ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgba", "-s", "${words[5]}x${words[6]}", "-r", "12.5", "-i", raw.path, "-vf",
+                        "vflip,format=rgb24,scale=${words[7]}:-2:flags=lanczos,split[a][b];[a]palettegen=stats_mode=full:max_colors=160[p];[b][p]paletteuse=dither=none:diff_mode=rectangle", words[1]).inheritIO().start().waitFor()
+                    raw.delete()
+                }
+                "fly" -> {
+                    // Been there once, so that everything on the way is built
+                    val stops = words.drop(9).map { place ->
+                        place.split(",").let { goTo(it[0].toInt(), it[1].toInt(), words[8].toFloat()) }
+                        world().mapHolder.let { floatArrayOf(it.scrollX, it.scrollY) }
+                    }
+                    fun lookAt(at: Double) = onGlThread {
+                        // A curve through all of them
+                        val i = at.toInt().coerceIn(0, stops.size - 2)
+                        val t = (at - i).toFloat()
+                        fun along(axis: Int): Float {
+                            val (a, b, c, d) = List(4) { stops[(i - 1 + it).coerceIn(0, stops.size - 1)][axis] }
+                            return b + 0.5f * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)))
+                        }
+                        world().mapHolder.scrollX = along(0)
+                        world().mapHolder.scrollY = along(1)
+                        world().mapHolder.updateVisualScroll()
+                        Gdx.graphics.requestRendering()
+                    }
+                    for (i in 0..30) { lookAt(0.0); Thread.sleep(40) }
+                    val raw = File(recordOrder.path + ".raw")
+                    val frames = words[2].toInt() * 25
+                    File(recordOrder.path + ".new").apply { writeText("$frames 2 ${words.subList(3, 7).joinToString(" ")} $raw") }.renameTo(recordOrder)
+                    var frame = 0
+                    while (recordOrder.exists()) lookAt((frame++ / frames.toDouble()).coerceAtMost(0.9999) * (stops.size - 1))
                     ProcessBuilder("ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgba", "-s", "${words[5]}x${words[6]}", "-r", "12.5", "-i", raw.path, "-vf",
                         "vflip,format=rgb24,scale=${words[7]}:-2:flags=lanczos,split[a][b];[a]palettegen=stats_mode=full:max_colors=160[p];[b][p]paletteuse=dither=none:diff_mode=rectangle", words[1]).inheritIO().start().waitFor()
                     raw.delete()
