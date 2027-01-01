@@ -17,13 +17,30 @@ class SimDriver(path: String) {
     private val order = File(path)
     private var chosen: City? = null
 
+    private val waiting = ArrayDeque<String>()
+    private var pause = 0
+    private var isLoading = false
+
+    /** One order at a time, with some frames between them for the game to react */
     fun beforeFrame() {
-        if (!order.exists()) return
-        val lines = order.readLines()
-        order.delete()
-        for (line in lines) try { run(line.trim()) } catch (ex: Throwable) { println("SIMDRIVER $line: $ex"); ex.printStackTrace() }
-        File(order.path + ".done").writeText("ok")
+        if (waiting.isEmpty() && pause == 0) {
+            if (!order.exists()) return
+            waiting += order.readLines()
+            order.delete()
+        }
         Gdx.graphics.requestRendering()
+        if (isLoading) {
+            if (UncivGame.Current.screen !is WorldScreen) return
+            isLoading = false
+            pause = 40 // The land is built over some frames
+        }
+        if (pause > 0) {
+            if (--pause == 0 && waiting.isEmpty()) File(order.path + ".done").writeText("ok")
+            return
+        }
+        val line = waiting.removeFirst().trim()
+        try { run(line) } catch (ex: Throwable) { println("SIMDRIVER $line: $ex"); ex.printStackTrace() }
+        pause = if (line == "open" || line.startsWith("click") || line.startsWith("tile")) 15 else 1
     }
 
     private fun run(line: String) {
@@ -32,7 +49,15 @@ class SimDriver(path: String) {
         val game = UncivGame.Current
         if (word == "load") {
             val info = UncivFiles.gameInfoFromString(File(rest).readText())
+            while (game.screen is CityScreen) game.popScreen()
+            if (game.screen is WorldScreen) game.goToMainMenu()
             Concurrency.run { game.loadGame(info) }
+            isLoading = true
+            return
+        }
+        if (word == "unique") { // before loading: a building gets one more, as if from a mod
+            val (building, unique) = rest.split('|')
+            for (ruleset in com.unciv.models.ruleset.RulesetCache.values) ruleset.buildings[building]?.uniques?.add(unique)
             return
         }
         if (word == "set") {
@@ -52,8 +77,31 @@ class SimDriver(path: String) {
             field.set(null, when (field.type) { Boolean::class.java -> value.toBoolean(); Int::class.java -> value.toInt(); else -> field.type.enumConstants?.first { it.toString() == value } ?: value })
             return
         }
-        if (word == "mock") {
-            Class.forName("com.unciv.ui.screens.cityscreen.phone.CityLayoutMockups").getDeclaredField("shown").set(null, rest.ifEmpty { null })
+        if (word == "click") { // on the first visible label with this text, through the stage as a finger would
+            val stage = game.screen!!.stage
+            fun find(actor: com.badlogic.gdx.scenes.scene2d.Actor): com.badlogic.gdx.scenes.scene2d.Actor? = when {
+                !actor.isVisible -> null
+                actor is com.badlogic.gdx.scenes.scene2d.ui.Label && actor.text.toString().trim().let { if (rest.startsWith("~")) it.startsWith(rest.drop(1)) else it == rest } -> actor
+                actor is com.badlogic.gdx.scenes.scene2d.Group -> actor.children.reversed().firstNotNullOfOrNull { find(it) }
+                else -> null
+            }
+            val label = find(stage.root) ?: return println("SIMDRIVER no \"$rest\"")
+            val at = stage.stageToScreenCoordinates(label.localToStageCoordinates(com.badlogic.gdx.math.Vector2(label.width / 2, label.height / 2)))
+            stage.touchDown(at.x.toInt(), at.y.toInt(), 0, 0)
+            stage.touchUp(at.x.toInt(), at.y.toInt(), 0, 0)
+            return
+        }
+        if (word == "tile") { // taps the nth tile in some state, e.g. "tile WORKABLE 2"
+            val screen = game.screen as CityScreen
+            val groups = CityScreen::class.java.getDeclaredField("tileGroups").apply { isAccessible = true }.get(screen) as List<*>
+            val (state, n) = rest.split(' ')
+            val of = groups.filterIsInstance<com.unciv.ui.components.tilegroups.CityTileGroup>().filter { it.tileState.name == state }
+            val group = of[n.toInt()]
+            val land = screen.stage.actors.first { it.javaClass.simpleName == "CityLand" }
+            val find = land.javaClass.declaredMethods.first { it.name == "find" && it.parameterCount == 3 }.apply { isAccessible = true }
+            val at = screen.stage.stageToScreenCoordinates((find.invoke(land, game.gameInfo!!.tileMap[group.tileView.position()], 0f, 0f) as com.badlogic.gdx.math.Vector2).cpy())
+            screen.stage.touchDown(at.x.toInt(), at.y.toInt(), 0, 0)
+            screen.stage.touchUp(at.x.toInt(), at.y.toInt(), 0, 0)
             return
         }
         if (word == "measure") {
@@ -68,6 +116,10 @@ class SimDriver(path: String) {
                     if (x >= actor.x && x < actor.x + actor.width && y >= actor.y && y < actor.y + actor.height) taken[i][k] = true
                 }
             }
+            stage.actors.firstOrNull { it.javaClass.simpleName == "CityLand" && it.isVisible }?.let {
+                val width = it.javaClass.getDeclaredMethod("getTileWidth").apply { isAccessible = true }.invoke(it) as Float * 874f.let { w -> if (b.width > b.height) w else 402f } / b.width
+                println("SIMDRIVER $rest tiles ${"%.0f x %.0f".format(width * 0.75f, width * 0.866f * 0.9f)} pt apart")
+            }
             println("SIMDRIVER $rest free ${100 - taken.sumOf { r -> r.count { it } } * 100 / (220 * 220)}%")
             return
         }
@@ -79,8 +131,13 @@ class SimDriver(path: String) {
             "city" -> { chosen = civ.cities.first { it.name == rest }; println("SIMDRIVER chose $rest") }
             "open" -> {
                 while (game.screen !is WorldScreen) game.popScreen()
+                // As after leaving the cities
+                val layout = Class.forName("com.unciv.ui.screens.cityscreen.phone.PhoneCityLayout")
+                layout.getDeclaredField("drawer").apply { isAccessible = true }.set(null, null)
+                layout.getDeclaredField("mode").apply { isAccessible = true }.set(null, com.unciv.ui.screens.cityscreen.phone.TileMode.None)
                 game.pushScreen { CityScreen((game.worldScreen!!).selectedGameView.getCityView(city)) }
             }
+            "queued" -> println("SIMDRIVER queue ${city.cityConstructions.constructionQueue} gold ${civ.gold} built ${city.cityConstructions.builtBuildings.size} tiles ${city.tiles.size}")
             "gold" -> civ.addGold(rest.toInt() - civ.gold)
             "puppet" -> city.isPuppet = rest.toBoolean()
             "health" -> city.health = rest.toInt()

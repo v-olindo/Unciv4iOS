@@ -121,6 +121,7 @@ internal class DisplayTab(
             ImageGetter.reloadImages()
             reloadWorldAndOptions()
         }
+        if (GUI.isTouchPlatform) addCheckbox("City fills its screen", settings::cityFillsScreen)
         addCheckbox("Classic city screen", settings::useClassicCityScreen)
         addCheckbox("Classic diplomacy screen", settings::useClassicDiplomacyScreen)
         addCheckbox("Animated leader portraits", settings::animatedLeaderPortraits)

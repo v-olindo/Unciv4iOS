@@ -46,7 +46,9 @@ import com.unciv.view.TileView
  *  The one place for details and decisions: what a construction would do, or what a tile is worth.
  *  The title and the buttons stay put, only the text between them scrolls.
  */
-class CityCard(private val cityScreen: CityScreen, private val style: PanelStyle) : Table() {
+internal class CityCard(private val cityScreen: CityScreen, private val style: PanelStyle,
+    /** In place of a drawer: it goes back there rather than being closed, and a tile's card has no button for that at all */
+    private val isDocked: Boolean = false) : Table() {
     private val cityView get() = cityScreen.cityView
     private val buyButtonFactory = BuyButtonFactory(cityScreen)
     private var shownSubject: Any? = null
@@ -141,8 +143,9 @@ class CityCard(private val cityScreen: CityScreen, private val style: PanelStyle
         rejections.clear()
         addTileButtons(tile, Table(), buttons)
         // Why a button is greyed out matters more than the note, if it can be said in one line
-        val reason = rejections.firstOrNull()?.let { style.text(it, style.small, Color.ORANGE) }
-            ?.takeIf { it.prefWidth <= contentWidth - 8f }
+        val reason = rejections.firstOrNull()?.let {
+            if (isDocked) style.fitted(it, style.small, contentWidth - 8f, Color.ORANGE) else style.text(it, style.small, Color.ORANGE)
+        }?.takeIf { isDocked || it.prefWidth <= contentWidth - 8f }
         val noteLabel = if (bought != null) style.text("Bought", style.small, style.good)
             else reason ?: style.fitted(note, style.small, contentWidth - 8f, style.muted)
         val text = Table()
@@ -164,10 +167,12 @@ class CityCard(private val cityScreen: CityScreen, private val style: PanelStyle
             cityScreen.panels!!.updateSelection()
         }
         footer.add(details).size(style.touch - 6f).pad(3f)
-        val close = style.iconButton("OtherIcons/Close")
-        close.onClick { cityScreen.panels!!.closeCard() }
-        footer.add(close).size(style.touch - 6f).pad(3f)
-        val space = contentWidth - 2 * style.touch - (buttons.size - textButtons.size) * style.touch
+        if (!isDocked) {
+            val close = style.iconButton("OtherIcons/Close")
+            close.onClick { cityScreen.panels!!.closeCard() }
+            footer.add(close).size(style.touch - 6f).pad(3f)
+        }
+        val space = contentWidth - (if (isDocked) 1 else 2) * style.touch - (buttons.size - textButtons.size) * style.touch
         val share = space / textButtons.sumOf { it.prefWidth.toDouble() + 6 }.toFloat().coerceAtLeast(1f)
         if (share < 1f) for (button in textButtons) {
             // The space around the text gives way first
@@ -192,7 +197,7 @@ class CityCard(private val cityScreen: CityScreen, private val style: PanelStyle
         text.add(texts).growX().minWidth(0f)
         if (!link.isNullOrEmpty()) text.onClick { cityScreen.openCivilopedia(link) }
         head.add(text).growX().minWidth(0f).height(style.touch).padLeft(4f)
-        val close = style.iconButton("OtherIcons/Close")
+        val close = style.iconButton(if (isDocked) "OtherIcons/BackArrow" else "OtherIcons/Close")
         close.onClick { cityScreen.panels!!.closeCard() }
         head.add(close).size(style.touch - 6f).pad(3f)
         add(head).width(contentWidth).row()

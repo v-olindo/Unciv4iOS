@@ -34,7 +34,7 @@ import com.unciv.utils.launchOnGLThread
  *  The upper part never changes height. The list below shows either the choices or, after a tap on the queue strip,
  *  the queue with its controls.
  */
-class ProductionPanel(private val cityScreen: CityScreen, private val style: PanelStyle) : Table() {
+internal class ProductionPanel(private val cityScreen: CityScreen, private val style: PanelStyle) : Table() {
     private companion object {
         /** Remembered for the duration of one app run, so going through all cities stays on the same tab */
         var lastTab = ProductionTab.Buildings
@@ -55,8 +55,11 @@ class ProductionPanel(private val cityScreen: CityScreen, private val style: Pan
     private var optionsRequest = 0
     private var contentWidth = 0f
 
-    /** Position in the queue of the construction shown on the card, -1 if it isn't from the queue */
-    var selectedQueueEntry = -1
+    val actions = ProductionActions(cityScreen) { added ->
+        if (added != null) options = options?.map { if (it.construction == added) it.queuedOnceMore() else it }
+        update()
+    }
+    private var selectedQueueEntry by actions::selectedQueueEntry
 
     init {
         blocksMap()
@@ -147,7 +150,7 @@ class ProductionPanel(private val cityScreen: CityScreen, private val style: Pan
             texts.add(line).growX().left()
         } else texts.add(style.text(Fonts.infinity.toString(), color = style.muted)).left()
         currentTable.add(texts).growX().minWidth(0f)
-        currentTable.onClick { selectQueueEntry(0) }
+        currentTable.onClick { actions.selectQueueEntry(0) }
     }
 
     private fun getTurnsText(turns: Int) = turns.tr() + "\u2009" + Fonts.turn
@@ -240,7 +243,7 @@ class ProductionPanel(private val cityScreen: CityScreen, private val style: Pan
     private fun getChoice(option: BuildOption): Table {
         val construction = option.construction
         val isSelected = cityScreen.selectedConstruction == construction
-        val canAdd = canAddToQueue(construction)
+        val canAdd = actions.canAddToQueue(construction)
         val row = Table()
         row.background = if (isSelected) style.rowSelected() else style.row()
 
@@ -288,7 +291,7 @@ class ProductionPanel(private val cityScreen: CityScreen, private val style: Pan
         info.onClick { showInfo() }
         main.onRightClick { showInfo() }
         main.onClick(if (canAdd) UncivSound.Silent else UncivSound.Click) {
-            if (canAdd) addToQueue(construction) else showInfo()
+            if (canAdd) actions.addToQueue(construction) else showInfo()
         }
         return row
     }
@@ -329,8 +332,8 @@ class ProductionPanel(private val cityScreen: CityScreen, private val style: Pan
             else getTurnsText(constructions.turnsToConstruction(name, constructions.isFirstConstructionOfItsKind(index, name)))
         texts.add(style.text(turns, style.small)).left()
         main.add(texts).growX().minWidth(0f)
-        main.onClick { selectQueueEntry(index) }
-        main.onRightClick { selectQueueEntry(index) }
+        main.onClick { actions.selectQueueEntry(index) }
+        main.onRightClick { actions.selectQueueEntry(index) }
         row.add(main).grow().minWidth(0f)
 
         if (!cityScreen.canCityBeChanged()) return row
@@ -338,108 +341,23 @@ class ProductionPanel(private val cityScreen: CityScreen, private val style: Pan
         // The card has both.
         if (lastIndex > 0) {
             val move = Table()
-            if (canMove(index, isUp = index > 0)) {
+            if (actions.canMove(index, isUp = index > 0)) {
                 move.touchable = Touchable.enabled
                 move.add(style.iconButton(style.arrow(if (index == 0) Align.bottom else Align.top, style.touch * 0.32f), style.touch * 0.32f)).grow().pad(4f)
                 move.onActivation(binding = if (selectedQueueEntry != index) KeyboardBinding.None
                     else if (index == 0) KeyboardBinding.LowerPriority else KeyboardBinding.RaisePriority
-                ) { moveQueueEntry(index, isUp = index > 0) }
+                ) { actions.moveQueueEntry(index, isUp = index > 0) }
             }
             row.add(move).size(style.touch)
         }
         val remove = Table()
         remove.touchable = Touchable.enabled
         remove.add(style.iconButton("OtherIcons/Close")).grow().pad(4f)
-        remove.onClick { removeFromQueue(index) }
+        remove.onClick { actions.removeFromQueue(index) }
         row.add(remove).size(style.touch)
         return row
     }
-
-    fun canMove(index: Int, isUp: Boolean): Boolean {
-        val constructions = cityView.constructions
-        val queue = constructions.constructionQueue
-        val other = if (isUp) index - 1 else index + 1
-        // "Produce gold" and the like stay at the end
-        return index in queue.indices && other in queue.indices
-            && constructions.getConstruction(queue[maxOf(index, other)]) !is PerpetualConstruction
-    }
-
-    fun moveQueueEntry(index: Int, isUp: Boolean) {
-        val newIndex = (if (isUp) cityView.tryRaisePriority(index) else cityView.tryLowerPriority(index)) ?: return
-        // The card keeps showing the same construction
-        selectedQueueEntry = QueueSelection.afterSwap(selectedQueueEntry, index, newIndex)
-        afterQueueChange()
-    }
-
-    fun removeFromQueue(index: Int) {
-        if (!cityView.tryRemoveFromQueue(index, false)) return
-        if (selectedQueueEntry == index) cityScreen.clearSelection()
-        selectedQueueEntry = QueueSelection.afterRemoval(selectedQueueEntry, index)
-        afterQueueChange()
-    }
-
-    /** What can be hurried or built may influence where citizens should work */
-    private fun afterQueueChange() {
-        cityView.tryReassignPopulation()
-        update()
-        cityScreen.updateAsync()
-    }
-
-    private fun selectQueueEntry(index: Int) {
-        if (selectedQueueEntry == index) {
-            selectedQueueEntry = -1
-            cityScreen.clearSelection()
-        } else {
-            cityScreen.selectConstructionFromQueue(index)
-            selectedQueueEntry = index
-        }
-        cityScreen.panels!!.updateSelection()
-    }
     //endregion
-
-    fun canAddToQueue(construction: IConstruction): Boolean {
-        val constructions = cityView.constructions
-        return cityScreen.canCityBeChanged()
-            && !constructions.isQueueFull()
-            && constructions.isBuildable(construction)
-            && !(construction is PerpetualConstruction && constructions.isBeingConstructedOrEnqueued(construction.name))
-            && !(construction is Building && constructions.isBeingConstructedOrEnqueued(construction.name))
-    }
-
-    /** Why something that could be built can't be added, or `null` if that is obvious or said elsewhere */
-    fun getAddRejection(construction: IConstruction): String? = when {
-        !cityView.constructions.isBuildable(construction) -> null
-        cityView.isPuppet() -> "Puppets decide themselves what they build. Annex the city first."
-        cityView.constructions.isQueueFull() -> "The queue is full."
-        else -> null
-    }
-
-    fun addToQueue(construction: IConstruction) {
-        // The list may be older than the state
-        if (!canAddToQueue(construction)) return
-        if (construction is Building && construction.hasCreateOneImprovementUnique()) {
-            cityScreen.startPickTileForCreatesOneImprovement(construction, Stat.Gold, false)
-            return
-        }
-        cityScreen.stopPickTileForCreatesOneImprovement()
-        SoundPlayer.play(getSound(construction))
-        cityView.tryAddToQueue(construction.name)
-        if (cityView.constructions.constructionQueue.first() == construction.name) cityView.tryReassignPopulation()
-        cityScreen.game.settings.addCompletedTutorialTask("Pick construction")
-        options = options?.map { if (it.construction == construction) it.queuedOnceMore() else it }
-        update()
-        cityScreen.updateAsync()
-    }
-
-    private fun getSound(construction: IConstruction) = when (construction) {
-        is Building -> UncivSound.Construction
-        is BaseUnit -> UncivSound.Promote
-        PerpetualConstruction.Gold -> UncivSound.Coin
-        PerpetualConstruction.Science -> UncivSound.Paper
-        PerpetualConstruction.Culture -> UncivSound.Policy
-        PerpetualConstruction.Faith -> UncivSound.Choir
-        else -> UncivSound.Click
-    }
 
     /** Shows the selection without recalculating anything */
     fun updateMarks() {

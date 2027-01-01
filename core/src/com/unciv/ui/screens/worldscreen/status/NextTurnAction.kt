@@ -15,6 +15,7 @@ import com.unciv.ui.images.ImageGetter
 import com.unciv.ui.popups.ConfirmPopup
 import com.unciv.ui.screens.cityscreen.CityScreen
 import com.unciv.ui.screens.cityscreen.panels.CityPanels
+import com.unciv.ui.screens.cityscreen.phone.PhoneCityLayout
 import com.unciv.ui.screens.overviewscreen.EspionageOverviewScreen
 import com.unciv.ui.screens.pickerscreens.DiplomaticVotePickerScreen
 import com.unciv.ui.screens.pickerscreens.PantheonPickerScreen
@@ -78,6 +79,7 @@ enum class NextTurnAction(protected val text: String, val color: Color) {
             getCityWithNoProductionSet(worldScreen) != null
         override fun action(worldScreen: WorldScreen) {
             val city = getCityWithNoProductionSet(worldScreen) ?: return
+            PhoneCityLayout.showProduction()
             CityPanels.showProduction() // Not whatever side was looked at last
             worldScreen.game.pushScreen{ CityScreen(city) }
         }

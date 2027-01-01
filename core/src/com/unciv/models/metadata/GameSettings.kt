@@ -91,6 +91,9 @@ class GameSettings {
     var showTileYields = false
     /** The city screen as upstream has it, instead of the one in `ui/screens/cityscreen/panels` */
     var useClassicCityScreen = false
+    /** Touch devices: the city fills its screen, with drawers that open when needed, instead of two panels beside it.
+     *  See docs/ios-port/City-screen.md */
+    var cityFillsScreen = true
     /** Same for the one in `ui/screens/diplomacyscreen/scene` */
     var useClassicDiplomacyScreen = false
     /** Leaders blink, breathe and change their expression where their painting has the files for it, see docs/ios-port/Leader-animation.md */
