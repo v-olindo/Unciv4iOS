@@ -65,12 +65,15 @@ def file_info(title):
     images = [u.split("?")[0] for u in re.findall(r'(?:src|href)="(https://[^"]+)"', link)]
     full = next(u for u in images if "upload." in u)
     thumb = next((u for u in images if "/960px-" in u), None) or next((u.split("?")[0] for u in re.findall(r'href="(https://[^"]+)"', text) if "/960px-" in u), full)
-    licence = re.search(r'<link rel="license" href="([^"]+)"', text)
-    licence = licence.group(1) if licence else "public domain" if "licensetpl" in text and "ublic domain" in text else "see page"
-    short = re.search("licenses/([a-z-]+)/([0-9.]+)", licence)
-    if short: licence = "CC " + short.group(1).upper() + " " + short.group(2)
-    elif "zero" in licence: licence = "CC0"
-    elif "publicdomain" in licence: licence = "public domain"
+    # Of the file, not of the site: <link rel="license"> and the foot of every page name the licence of Commons' own texts
+    content = text[text.index('id="mw-content-text"'):]
+    if 'id="catlinks"' in content: content = content[:content.index('id="catlinks"')]
+    found = []
+    for kind, version in re.findall(r"creativecommons\.org/licenses/([a-z-]+)/([0-9.]+)", content): found.append("CC " + kind.upper() + " " + version)
+    if "creativecommons.org/publicdomain/zero" in content: found.append("CC0")
+    if "creativecommons.org/publicdomain/mark" in content or re.search(r"(in|into) the public domain|>\s*Public domain\s*<", content): found.append("public domain")
+    if re.search("GNU Free Documentation License", content): found.append("GFDL")
+    licence = " / ".join(dict.fromkeys(found)) or "not recognised: read the page"
     author = cell("aut")
     return dict(title=title, page="https://commons.wikimedia.org/wiki/" + urllib.parse.quote(title.replace(" ", "_"), safe=":/(),'"), thumb=thumb,
                 mime="image/png" if full.lower().endswith("png") else "image/jpeg", licence=licence, author=author[:80], about=cell("desc")[:160])
