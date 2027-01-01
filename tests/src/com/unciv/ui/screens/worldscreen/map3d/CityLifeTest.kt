@@ -53,9 +53,10 @@ class CityLifeTest {
     }
 
     @Test
-    fun `a building site grows and is there only once work has begun`() {
+    fun `a building site is pegged out as soon as it is chosen and then grows`() {
         start("The Great Library", 0f)
-        assertNull(conditionFor(owner).work)
+        assertEquals("The Great Library", conditionFor(owner).work)
+        assertEquals(0, conditionFor(owner).progress)
         val stages = listOf(0.1f, 0.3f, 0.6f, 0.9f).map { share ->
             start("The Great Library", share)
             conditionFor(owner).progress

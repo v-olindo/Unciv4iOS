@@ -639,7 +639,7 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
             put("lodge", 0f, -0.22f, 2.1f, 0f)
             enclosure(0f, -0.16f, 0.66f, 0.82f * PI.toFloat(), 2.18f * PI.toFloat())
             put("racks", 0.36f, 0.12f, 1.7f, -0.5f)
-            house("house", -0.42f, 0.08f, 0.6f, 1.35f)
+            house(if (era == 0) "cottage" else "house", -0.42f, 0.08f, 0.6f, 1.35f)
         } else if (isWhole) put("lodge", 0f, -0.24f, 1.7f, 0f)
         else if (name.contains('@')) put("lodge", -0.12f, -0.32f, 1.7f, 0.2f)
         else {
@@ -680,8 +680,8 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
         if (era >= 6) put(when (kind) { 0 -> "market"; 1 -> "retail"; else -> "post" }, 0.06f * side, -0.18f, 1.6f, site.between(-0.5f, 0.5f))
         else put("post", if (era == 0) 0f else 0.06f * side, -0.22f, if (era == 0) 2.1f else 1.6f, site.between(-0.12f, 0.12f))
         if (era == 0) {
-            house("house", -0.56f * side, -0.06f, 0.5f * side, 1.4f)
-            house("house", 0.54f * side, 0.04f, -0.5f * side, 1.3f)
+            house("cottage", -0.56f * side, -0.06f, 0.5f * side, 1.4f)
+            house("cottage", 0.54f * side, 0.04f, -0.5f * side, 1.3f)
             // A pen for the beasts that have carried it all here
             enclosure(-0.30f * side, 0.30f, 0.17f, -0.1f, 1.7f * PI.toFloat())
             put("racks", 0.26f * side, 0.24f, 1.4f, 0.3f)
@@ -721,7 +721,8 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
         val start = site.angle()
         var built = 0
         for (i in 0 until 14) {
-            if (built == houses) break
+            // Huts have more to them than later houses
+            if (built == (if (era == 0 || era < 4 && culture in HUTS) min(houses, 3) else houses)) break
             val angle = start + i * 2.39996f
             val x = cos(angle) * site.between(0.56f, 0.70f)
             val z = sin(angle) * site.between(0.50f, 0.62f)
@@ -747,7 +748,7 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
         put(if (isOwn) "fort" else name, 0f, -0.06f, scale)
         track(0f, 0.34f)
         if (era < 6) {
-            for ((x, z) in arrayOf(0.62f * side to 0.06f, 0.58f * side to 0.30f)) if (isFree(x, z) && !isOnRoad(x, z, 0.18f)) {
+            for ((x, z) in if (era == 0) arrayOf(0.60f * side to 0.16f) else arrayOf(0.62f * side to 0.06f, 0.58f * side to 0.30f)) if (isFree(x, z) && !isOnRoad(x, z, 0.18f)) {
                 yard(x, z, 0.14f, "dirt", DUST.shade(0.90f))
                 house("cottage", x, z, -0.5f * side, 1.2f)
             }
@@ -931,6 +932,8 @@ Part("works/part-jack-blue", -0.117f, 0.076f, 0.060f, Mover.Motion.Nod), Part("w
         /** Along the coal under the ground */
         private val SEAM = listOf(-0.62f to 0.02f, -0.40f to 0.16f, -0.16f to 0.24f, 0.12f to 0.22f, 0.36f to 0.12f, 0.60f to -0.02f)
         private val SHELLS = listOf(-0.42f to -0.36f, 0.42f to -0.34f, -0.52f to -0.06f, 0.52f to -0.04f, -0.30f to 0.38f, 0.34f to 0.38f, -0.56f to 0.34f, 0.60f to 0.32f, -0.20f to -0.54f, 0.20f to -0.54f)
+        /** Where people live in huts and tents for long */
+        private val HUTS = setOf("Steppe", "SubSaharan", "Oceania", "NorthAmerica")
         private val STRAW = Paint(0.88f, 0.76f, 0.54f)
         private val DUST = Paint(0.98f, 0.92f, 0.80f)
 

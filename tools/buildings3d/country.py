@@ -336,7 +336,7 @@ def draw_well(m):
     r = 0.019
     for i in range(11 if m.fine else 6):
         a = i * 2 * math.pi / (11 if m.fine else 6)
-        for k in range(2): boulder(m, math.sin(a + k * .28) * r, math.cos(a + k * .28) * r, 0.0068, STONE, 382 + i + 20 * k, 0.003 + k * 0.0085, 0.8) if m.fine or k else None
+        boulder(m, math.sin(a) * r, math.cos(a) * r, 0.0072, STONE, 382 + i, 0.005, 1.3)
     m.disc(r * 0.84, 0.010, Paint("plaster", (0.10, 0.13, 0.15)), 10)
     m.bar((-0.034, -0.01, 0), (-0.034, 0.046, 0), 0.0026, LOG, 0.0020, sides=5)
     if m.fine: m.bar((-0.034, 0.042, 0), (-0.038, 0.053, 0), 0.0016, LOG, sides=4)
@@ -417,7 +417,7 @@ def mud_pen(m):
 @work("SubSaharan/fold@0", "Oceania/fold@0", "Mesoamerica/fold@0")
 def kraal(m):
     yard_of_beasts(m, 423, Paint("plaster", (0.72, 0.50, 0.33)))
-    thorn_hedge(m, ring_points(0.082, n=11, seed=424), 0.018, 425); gate_bars(m, -0.023, 0.023, 0.069)
+    thorn_hedge(m, ring_points(0.082, n=9, seed=424), 0.018, 425); gate_bars(m, -0.023, 0.023, 0.069)
 
 
 def _byre(culture, seed, **how):
@@ -806,6 +806,13 @@ def weir(m):
 
 # --- strongholds, goods, building sites ---
 
+def garrison_hut(m, r, seed):
+    """A round house of few triangles, as there are several of them"""
+    m.lathe([(r * 0.98, FOOT), (r * 0.96, 0.018)], 12 if m.fine else 6, DAUB)
+    thatch_round(m, r * 2.5, r * 2.5, 0.014, r * 1.05, sides=14, seed=seed, thick=0.007, moss=0.5, steps=4, sooty=False)
+    door(m, 0, r * 0.97, 0, 0.012, 0.015, sill=False)
+
+
 @work("fort@0")
 def large_ring_fort(m):
     with m.at(scale=1.34): ring_fort(m)
@@ -817,21 +824,21 @@ def ring_fort(m):
     r = 0.094
     a0, a1 = 0.20, 2 * math.pi - 0.20
     pts = [(math.sin(a) * r, math.cos(a) * r) for a in [a0 + (a1 - a0) * i / n for i in range(n + 1)]]
-    k = 16
+    k = 12
     if m.fine:
         ring = [[(math.sin(t) * q, y, math.cos(t) * q) for t in [0.26 + (2 * math.pi - 0.52) * i / k for i in range(k + 1)]] for q, y in ((0.122, -0.012), (0.110, 0.008), (0.098, 0.014), (0.090, 0.013), (0.078, -0.002))]
         wob = Wobble(601, 0.03)
         grid(m, ring, GRASSY, [i / k * 1.0 for i in range(k + 1)], [0.02, 0.4, 0.8, 0.9, 0.2], lambda q, c, p: (1 + 0.2 * wob(p),) * 3)
     from strong import stakes
     for i, ((x0, z0), (x1, z1)) in enumerate(zip(pts, pts[1:])):
-        with m.at((x0 + x1) / 2, (z0 + z1) / 2, 0, math.atan2(-(z1 - z0), x1 - x0) + math.pi): stakes(m, math.hypot(x1 - x0, z1 - z0), 0.044, 0, 0, 0.0042, seed=602 + i, tall=0.07)
+        with m.at((x0 + x1) / 2, (z0 + z1) / 2, 0, math.atan2(-(z1 - z0), x1 - x0) + math.pi): stakes(m, math.hypot(x1 - x0, z1 - z0), 0.046, 0, 0, 0.0056, seed=602 + i, tall=0.07, sides=4)
     ground_patch(m, 0.078, SOIL, seed=620, squash=1.0)
-    for x, z, rr, s in ((-0.036, -0.030, 0.026, 621), (0.034, -0.034, 0.028, 622), (-0.046, 0.026, 0.020, 623)):
-        with m.at(x, z, 0, math.atan2(-x, -z + 0.02) * 0.6): first.roundhouse(m, rr, s, h=0.020)
+    for x, z, rr, s in ((-0.036, -0.024, 0.028, 621), (0.032, -0.036, 0.026, 622)):
+        with m.at(x, z, 0, math.atan2(-x, -z + 0.02) * 0.6): garrison_hut(m, rr, s)
     with m.at(0.046, 0.050, 0, 0, 0.72): watch(m, 0.100, seed=624, mound=0.004, grass=SOIL)
     for s in (1, -1): m.bar((s * 0.020, FOOT, 0.094), (s * 0.019, 0.062, 0.094), 0.0040, LOG, sides=6)
     m.bar((-0.026, 0.058, 0.094), (0.026, 0.058, 0.094), 0.0034, LOG, sides=6); cloth_strip(m, 0, 0.057, 0.0980, 0.016, 0.022)
-    hearth(m, 0.000, 0.012, 0.010); person(m, -0.010, 0.072, (0.62, 0.44, 0.32), 0); person(m, 0.014, 0.030, (0.72, 0.52, 0.38), 2.5)
+    hearth(m, -0.030, 0.030, 0.010); person(m, -0.010, 0.072, (0.62, 0.44, 0.32), 0); person(m, -0.014, 0.036, (0.72, 0.52, 0.38), 2.5)
 
 
 @work("wagon@0")

@@ -77,7 +77,7 @@ def blocks(m, a, b, y0, y1, rows, paint, seed=1, batter=0.06, size=0.024, out=0.
             k += 1
 
 
-def stakes(m, length, h, z=0.0, y=0.0, r=0.0052, lean=0.0, gap=1.0, seed=1, paint=STAKE, tall=0.10, x0=None):
+def stakes(m, length, h, z=0.0, y=0.0, r=0.0052, lean=0.0, gap=1.0, seed=1, paint=STAKE, tall=0.10, sides=6):
     """Pointed trunks side by side, none quite like the next"""
     if m.far:
         for s in (1, -1): m.sheet((-length / 2 * s, FOOT if y <= 0 else y, z + r * s), (length / 2 * s, FOOT if y <= 0 else y, z + r * s), (length / 2 * s, y + h, z + r * s), (-length / 2 * s, y + h, z + r * s), paint)
@@ -91,7 +91,6 @@ def stakes(m, length, h, z=0.0, y=0.0, r=0.0052, lean=0.0, gap=1.0, seed=1, pain
         f = rng.uniform(0.74, 1.16)
         dx, dz = rng.uniform(-0.002, 0.002), lean + rng.uniform(-0.0015, 0.0015)
         p = tinted(paint, f, f * 0.99, f * 0.97)
-        sides = 6
         rows = []
         for yy, k in ((FOOT if y <= 0 else y - 0.01, 1.04), (y + top - 0.012, 0.92), (y + top, 0.10)):
             t = (yy - y) / h

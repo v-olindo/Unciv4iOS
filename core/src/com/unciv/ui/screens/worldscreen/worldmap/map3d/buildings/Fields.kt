@@ -316,7 +316,7 @@ internal class Fields(private val site: Site, private val works: Works, private 
         works.yard(x, z, 0.27f * grow, "dirt", if (isDesert) SANDY else TRODDEN)
         val side = if (site.chance(0.5f)) 1f else -1f
         if (culture == "Steppe" && era < 5) {
-            for ((a, b) in arrayOf(-0.17f to -0.10f, 0.0f to -0.16f, 0.15f to -0.08f)) works.house("cottage", u(a * side, b), v(a * side, b), site.angle() * 0.1f, 1.25f * grow)
+            for ((a, b) in if (era == 0) arrayOf(-0.16f to -0.10f, 0.03f to -0.15f) else arrayOf(-0.17f to -0.10f, 0.0f to -0.16f, 0.15f to -0.08f)) works.house("cottage", u(a * side, b), v(a * side, b), site.angle() * 0.1f, 1.25f * grow)
             works.put("barn", u(-0.12f * side, 0.09f), v(-0.12f * side, 0.09f), 1.2f * grow, turn + 0.4f)
             works.put("fold", u(0.11f * side, 0.08f), v(0.11f * side, 0.08f), 1.25f * grow, turn)
         } else {
