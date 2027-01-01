@@ -26,6 +26,9 @@ object ContinuityProbe {
 
     fun sleepers(sides: List<Int>) = TrackWork(strands(sides, true)).sleepers.map { Line(listOf(floatArrayOf(it.x + it.dz * it.left, it.z - it.dx * it.left), floatArrayOf(it.x - it.dz * it.right, it.z + it.dx * it.right)), false) }
 
+    /** On stretches where a track has no other beside it */
+    fun plainSleepers(sides: List<Int>) = TrackWork(strands(sides, true)).plain.sumOf { (it.size - 1) * TrackWork.PER_SECTION }
+
     /** x and z of the points around a fork, from its middle, and 1 where an arm begins */
     fun fork(sides: List<Int>) = RoadFork(strands(sides, false), RoadPaths.HALF_WIDTH * 0.68f).run { kerbs.map { floatArrayOf(it.x - x, it.z - z, if (it.isMouth) 1f else 0f) } }
 

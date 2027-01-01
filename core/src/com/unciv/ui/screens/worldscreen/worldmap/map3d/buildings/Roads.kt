@@ -321,13 +321,16 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
         for (track in tracks) distantRibbon(track)
         val work = TrackWork(tracks)
         val tile = tracks[0].tile
-        for (track in tracks) ballast(track)
+        for (track in tracks) ballast(track, work)
         val strip = Prefabs.strip("rails")
         fun point(x: Float, z: Float, y: Float, u: Float, v: Float, lift: Float): Int {
             val land = ground.height(tile, x, z)
             return ground.vertex(tile, x, z, strip, u, v, PAINT, 1f, max(y, land) - land + lift)
         }
-        for ((n, it) in work.sleepers.withIndex()) {
+        // Where a track has none beside it, it is like any other
+        for (bed in work.plain) for (c in 1 until RAIL_PLACES.size) bed(bed, { if (it == 0) RAIL_PLACES[c - 1] else RAIL_PLACES[c] }, RAIL_ACROSS[c - 1], RAIL_ACROSS[c], c == 1, c == RAIL_PLACES.size - 1, tile, strip)
+        for (row in work.beds) bed(row, null, 0.36f, 0.64f, false, false, tile, strip)
+        for ((n, it) in work.single().withIndex()) {
             if (!ground.hasRoomFor(4)) return
             // One out of the texture, whichever; only its middle, so that it can be as long as it needs to be
             val u = (n % 8 + SLEEPER_FROM) / SLEEPERS
@@ -342,7 +345,7 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
             ground.nearTriangle(first, first + 1, first + 2)
             ground.nearTriangle(first + 1, first + 3, first + 2)
         }
-        for (rail in work.rails) {
+        for (rail in work.rails) if (!rail.isPlain) {
             if (!ground.hasRoomFor(rail.size * 2)) return
             var before = -1
             var u = 0f
@@ -368,6 +371,31 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
         }
     }
 
+    /** One lane of a row of sleepers, with the texture of a track. From its left end to the right one, or between [places] that are the same all along. */
+    private inline fun bed(bed: TrackWork.Bed, noinline places: ((Int) -> Float)?, from: Float, to: Float, isLeftVerge: Boolean, isRightVerge: Boolean, tile: Int, strip: Prefabs.Strip) {
+        if (!ground.hasRoomFor(bed.size * 2)) return
+        var before = -1
+        for (k in 0 until bed.size) {
+            val at = k * 7
+            val x = bed.sections[at]; val z = bed.sections[at + 1]; val dx = bed.sections[at + 2]; val dz = bed.sections[at + 3]
+            val u = (bed.first % 64 + k * TrackWork.PER_SECTION) / SLEEPERS
+            var id = 0
+            for (c in 0..1) {
+                val aside = if (places != null) places(c) else if (c == 0) -bed.sections[at + 5] else bed.sections[at + 6]
+                val px = x - dz * aside
+                val pz = z + dx * aside
+                val land = ground.height(tile, px, pz)
+                val isVerge = c == 0 && isLeftVerge || c == 1 && isRightVerge
+                id = ground.vertex(tile, px, pz, strip, u, if (c == 0) from else to, PAINT, if (isVerge) 0f else 1f, if (isVerge) max(0f, bed.sections[at + 4] - land - 0.03f) else max(bed.sections[at + 4], land) - land + 0.009f)
+            }
+            if (before >= 0) {
+                ground.nearTriangle(before, before + 1, id - 1)
+                ground.nearTriangle(before + 1, id, id - 1)
+            }
+            before = id - 1
+        }
+    }
+
     /** Beside the blades with which tracks part the lever or motor that moves them, and a signal before the first of them */
     private fun furnish(track: Ways.Strand, side: Int, hasSignal: Boolean) {
         val at = if (track.from == side) 1 else track.size - 2
@@ -385,15 +413,17 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
     }
 
     /** Broken stone without a track on it */
-    private fun ballast(track: Ways.Strand) {
+    private fun ballast(track: Ways.Strand, work: TrackWork) {
         val columns = BED_PLACES.size
         if (!ground.hasRoomFor(track.size * columns)) return
         val strip = Prefabs.strip("spoil")
         val repeats = GroundBatch.repeatsPerUnit(0.15f)
-        var u = 0f
+        var u: Float
+        val gone = FloatArray(track.size)
         var first = 0
         for (i in 0 until track.size) {
-            if (i > 0) u += hypot(track.x(i) - track.x(i - 1), track.z(i) - track.z(i - 1)) * repeats
+            if (i > 0) gone[i] = gone[i - 1] + hypot(track.x(i) - track.x(i - 1), track.z(i) - track.z(i - 1))
+            u = gone[i] * repeats
             for (c in 0 until columns) {
                 val isVerge = c == 0 || c == columns - 1
                 val x = track.x(i) - track.dz(i) * BED_PLACES[c]
@@ -403,7 +433,9 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
                 if (i == 0 && c == 0) first = id
             }
         }
-        for (i in 0 until track.size - 1) if ((!track.isOnBridge(i) || !track.isOnBridge(i + 1)) && !(track.isInTunnel(i) && track.isInTunnel(i + 1))) for (c in 0 until columns - 1) {
+        // Plain track brings its own
+        val own = work.rails.filter { it.isPlain && it.side == 1 && work.routes[it.route].strand === track }
+        for (i in 0 until track.size - 1) if ((!track.isOnBridge(i) || !track.isOnBridge(i + 1)) && !(track.isInTunnel(i) && track.isInTunnel(i + 1)) && own.none { it.from < gone[i] - 0.005f && it.to > gone[i + 1] + 0.005f }) for (c in 0 until columns - 1) {
             val a = first + i * columns + c
             ground.nearTriangle(a, a + 1, a + columns)
             ground.nearTriangle(a + 1, a + columns + 1, a + columns)

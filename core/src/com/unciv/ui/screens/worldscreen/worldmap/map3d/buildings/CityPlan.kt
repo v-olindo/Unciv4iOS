@@ -569,7 +569,7 @@ class CityPlan(
             point[1] *= further
         }
         // The front is wide enough for the gate
-        val front = points.filter { abs(it[0] * gateZ - it[1] * gateX) < 0.28f }.maxOf { it[0] * gateX + it[1] * gateZ }
+        val front = points.filter { abs(it[0] * gateZ - it[1] * gateX) < 0.28f }.maxOf { it[0] * gateX + it[1] * gateZ }.let { near -> if (FRONT in roadSides && FRONT !in railSides) min(points.maxOf { it[0] * gateX + it[1] * gateZ }, near + 0.24f) else near }
         for (side in intArrayOf(-1, 1)) points.add(floatArrayOf(gateX * front + gateZ * GATE_HALF_WIDTH * side, gateZ * front - gateX * GATE_HALF_WIDTH * side))
         // So it is where a road comes in, and the wall turns to face it
         val houses = points.toList()

@@ -53,6 +53,7 @@ internal class TrackWork(strands: List<Ways.Strand>) {
         var dz = 0f
         var y = 0f
         var isWithin = false
+        var distance = 0f
 
         fun find(route: Route, x: Float, z: Float) {
             val strand = route.strand
@@ -79,33 +80,92 @@ internal class TrackWork(strands: List<Ways.Strand>) {
                 // Not beyond its ends
                 isWithin = !(i == 1 && open < -0.02f || i == strand.size - 1 && open > 1.02f)
             }
+            distance = kotlin.math.sqrt(least)
         }
     }
 
     /** A piece of rail: x, z and height of its points, and how wide it is there as a share of a whole rail. [route], [side]: -1 left, 1 right; [isGuard] holds wheels instead of carrying them. */
-    class Rail internal constructor(val points: FloatArray, val route: Int, val side: Int, val isGuard: Boolean, val from: Float, val to: Float) {
+    class Rail internal constructor(val points: FloatArray, val route: Int, val side: Int, val isGuard: Boolean, val from: Float, val to: Float,
+        /** On [plain] track */
+        val isPlain: Boolean = false) {
         val size get() = points.size / 4
     }
 
     /** [x], [z]: on the line of the track. [left], [right]: how far it reaches to the sides of that. */
     class Sleeper internal constructor(val x: Float, val z: Float, val y: Float, val dx: Float, val dz: Float, val left: Float, val right: Float)
 
+    /**
+     *  Even rows of sleepers, seven numbers for each of its [size] cross sections: x and z on the line of the track, the direction there, height, and how far it reaches to the left and right.
+     *  @param first Number of the sleeper it begins with; there are [PER_SECTION] from one section to the next
+     */
+    class Bed internal constructor(val sections: FloatArray, val first: Int) {
+        val size get() = sections.size / 7
+    }
+
     /** Where a rail meets one of another route: the two rails, and where along their routes */
     class Frog internal constructor(val x: Float, val z: Float, val route: Int, val side: Int, val at: Float, val other: Int, val otherSide: Int, val otherAt: Float, internal val sine: Float)
 
     val routes = strands.map { Route(it) }.sortedWith(compareBy({ round(it.straightness * 50f) }, { it.strand.from * 7 + it.strand.to }))
     val rails = ArrayList<Rail>()
+    /** All but those of [plain] track. Most are in one of the [beds]. */
     val sleepers = ArrayList<Sleeper>()
+    val beds = ArrayList<Bed>()
+    /** Stretches where a route has no other near it, so that it looks like any other track: number of the route, its first section there and how many */
+    val plain = ArrayList<Bed>()
     val frogs = ArrayList<Frog>()
     private val beside = Beside()
     /** By route, stretches where the sleepers of one before it reach under it */
     private val covered = List(routes.size) { ArrayList<FloatArray>() }
     private val shared = ArrayList<FloatArray>()
+    private val isAlone = routes.map { BooleanArray(sleepersOf(it)) }
+    private val inRows = HashSet<Sleeper>()
 
     init {
+        for (i in routes.indices) findPlain(i)
         for (i in routes.indices) for (side in intArrayOf(-1, 1)) layRail(i, side)
         for (frog in frogs) guard(frog)
         for (i in routes.indices) laySleepers(i)
+    }
+
+    private fun sleepersOf(route: Route) = max(1, round(route.length / PITCH).toInt())
+
+    private fun findPlain(i: Int) {
+        val route = routes[i]
+        val count = isAlone[i].size
+        for (n in 0 until count) {
+            route.goTo((n + FIRST) * route.length / count)
+            val x = route.x; val z = route.z
+            isAlone[i][n] = !route.isHidden && routes.indices.all { k -> k == i || beside.run { find(routes[k], x, z); distance } > APART }
+        }
+        // In whole sections, or not at all
+        var n = 0
+        while (n < count) {
+            if (!isAlone[i][n]) { n++; continue }
+            var end = n
+            while (end < count && isAlone[i][end]) end++
+            val sections = (end - n) / PER_SECTION
+            if (sections < 2) { isAlone[i].fill(false, n, end); n = end; continue }
+            isAlone[i].fill(false, n + sections * PER_SECTION, end)
+            plain.add(bedOf(route, count, n, sections) { HALF_SLEEPER to HALF_SLEEPER })
+            for (side in intArrayOf(-1, 1)) {
+                val points = ArrayList<Float>()
+                for (k in 0..sections) { route.goTo((n + k * PER_SECTION) * route.length / count, side * HALF_GAUGE); addPoint(points, route, 1f) }
+                rails.add(Rail(points.toFloatArray(), i, side, false, n * route.length / count, (n + sections * PER_SECTION) * route.length / count, isPlain = true))
+            }
+            n = end
+        }
+    }
+
+    private inline fun bedOf(route: Route, count: Int, first: Int, sections: Int, widthAt: (sleeper: Int) -> Pair<Float, Float>): Bed {
+        val numbers = FloatArray((sections + 1) * 7)
+        for (k in 0..sections) {
+            val n = first + k * PER_SECTION
+            route.goTo(n * route.length / count)
+            val (left, right) = widthAt(n)
+            numbers[k * 7] = route.x; numbers[k * 7 + 1] = route.z; numbers[k * 7 + 2] = route.dx; numbers[k * 7 + 3] = route.dz; numbers[k * 7 + 4] = route.y
+            numbers[k * 7 + 5] = left; numbers[k * 7 + 6] = right
+        }
+        return Bed(numbers, first)
     }
 
     /** What is so near to rail [side] of a route at a place: 0 nothing, 1 the same rail, laid before, 2 a groove that has to stay open */
@@ -145,7 +205,8 @@ internal class TrackWork(strands: List<Ways.Strand>) {
         var sinceKept = 0
         for (n in 0..steps) {
             val at = route.length * n / steps
-            val met = meets(i, side, at)
+            val isDone = isAlone[i][min(isAlone[i].size - 1, (at / route.length * isAlone[i].size).toInt())]
+            val met = if (isDone) 2 else meets(i, side, at)
             route.goTo(at, side * HALF_GAUGE)
             // At its own pace, as the curve has fewer points than are needed to find the gaps
             val isGap = met != 0 || route.isHidden
@@ -218,8 +279,10 @@ internal class TrackWork(strands: List<Ways.Strand>) {
     private fun laySleepers(i: Int) {
         val route = routes[i]
         // As many as the texture of plain track has, so that they go on evenly on the next tile
-        val count = max(1, round(route.length / PITCH).toInt())
+        val count = sleepersOf(route)
+        val laid = arrayOfNulls<Sleeper>(count)
         for (n in 0 until count) {
+            if (isAlone[i][n]) continue
             val at = (n + FIRST) * route.length / count
             route.goTo(at)
             val x = route.x; val z = route.z; val dx = route.dx; val dz = route.dz; var y = route.y
@@ -250,13 +313,31 @@ internal class TrackWork(strands: List<Ways.Strand>) {
                 else if (isRoom(x, z, dx, dz, left, min(right, half))) right = min(right, half)
                 else if (isRoom(x, z, dx, dz, min(left, half), min(right, half))) { left = min(left, half); right = min(right, half) }
                 else continue
-                sleepers.add(Sleeper(x, z, y, dx, dz, left, right))
+                laid[n] = Sleeper(x, z, y, dx, dz, left, right)
+                sleepers.add(laid[n]!!)
                 // Those of the other track are needed again where this one does not hold both of its rails
                 for ((k, at, aside) in shared) if (aside + HALF_GAUGE < right && aside - HALF_GAUGE > -left) covered[k.toInt()].add(floatArrayOf(at - PITCH * 0.75f, at + PITCH * 0.75f))
                 break
             }
         }
+        // Those that lie in even rows
+        fun isEven(n: Int) = n in 0 until count && laid[n].let { it != null && it.left >= HALF_SLEEPER && it.right >= HALF_SLEEPER }
+        var n = 0
+        while (n < count) {
+            if (!isEven(n)) { n++; continue }
+            var end = n
+            while (isEven(end)) end++
+            val sections = (end - n) / PER_SECTION
+            if (sections > 0) {
+                beds.add(bedOf(route, count, n, sections) { k -> laid[k.coerceIn(n, end - 1)]!!.let { a -> laid[(k - 1).coerceIn(n, end - 1)]!!.let { b -> (a.left + b.left) / 2 to (a.right + b.right) / 2 } } })
+                for (k in n until n + sections * PER_SECTION) inRows.add(laid[k]!!)
+            }
+            n = end
+        }
     }
+
+    /** Those of the [sleepers] that are in none of the [beds] */
+    fun single() = sleepers.filter { it !in inRows }
 
     /** Whether a sleeper would lie clear of all others */
     private fun isRoom(x: Float, z: Float, dx: Float, dz: Float, left: Float, right: Float): Boolean {
@@ -296,6 +377,10 @@ internal class TrackWork(strands: List<Ways.Strand>) {
         /** From one sleeper to the next, and where the first one lies, as a share of that */
         const val PITCH = 0.0250f
         private const val FIRST = 0.4375f
+        /** Sleepers from one cross section of a row to the next */
+        const val PER_SECTION = 4
+        /** From the middle of one track to that of another that has nothing to do with it */
+        private const val APART = 0.155f
         /** Closer than this two rails are one */
         private const val SAME = 0.0045f
         private const val BLADE_SINE = 0.42f

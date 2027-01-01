@@ -80,7 +80,7 @@ class ContinuityTest {
             val sleepers = ContinuityProbe.sleepers(sides)
             for (i in sleepers.indices) for (k in 0 until i) assertTrue("$sides: two sleepers cross", !ContinuityProbe.areCrossing(sleepers[i], sleepers[k]))
             // On plain track there are 20 on each half of a tile
-            assertTrue("$sides: only ${sleepers.size} sleepers", sleepers.size > 19 * sides.size)
+            assertTrue("$sides: only ${sleepers.size} sleepers", sleepers.size + ContinuityProbe.plainSleepers(sides) > 19 * sides.size)
         }
     }
 
