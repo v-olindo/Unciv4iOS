@@ -375,9 +375,19 @@ class Gaits(part: NodePart, clips: Array<Animation>,
     //region People on foot
 
     private val acting = intArrayOf(torso, head, armR, armL, foreR, foreL, handR, handL, bone("hair"))
-    /** Front and back of a kilt */
+    /** The four sides of a kilt, hinged at the belt */
     private val skirtF = bone("skirtF")
     private val skirtB = bone("skirtB")
+    private val skirtR = bone("skirtR")
+    private val skirtL = bone("skirtL")
+    private val kilt = intArrayOf(skirtF, skirtB, skirtR, skirtL)
+
+    /** How far a side of a kilt turns to lie on a thigh that is turned by [thigh] degrees: as `lifted` in studio/rig.py */
+    private fun lifted(thigh: Float): Float {
+        val sin = MathUtils.sinDeg(thigh)
+        val cos = MathUtils.cosDeg(thigh)
+        return max(0f, atan2(0.26f * sin + 0.105f * cos - 0.125f, 0.10f + 0.26f * cos - 0.105f * sin) * MathUtils.radiansToDegrees)
+    }
 
     /**
      *  People animated in Blender: the run is theirs, only the feet are put where the land is.
@@ -394,10 +404,13 @@ class Gaits(part: NodePart, clips: Array<Animation>,
         skeleton.shift(hips, 0f, carriedHeight, 0f)
         walk(step, going, running, step.bearing.crouch + 0.10f * uphill + 0.06f * downhill, (lean + step.bearing.lean * going) * 0.0028f, 1f)
         // Its front lies on the foremost thigh, its back on the hindmost: as `ride` in studio/rig.py
-        skeleton.straighten(skirtF)
-        skeleton.straighten(skirtB)
-        skeleton.turn(skirtF, 0.94f * min(0f, min(people[0].thighNow, people[1].thighNow)))
-        skeleton.turn(skirtB, 0.80f * max(0f, max(people[0].thighNow, people[1].thighNow)))
+        val right = people[0].thighNow
+        val left = people[1].thighNow
+        for (bone in kilt) skeleton.straighten(bone)
+        skeleton.turn(skirtF, -lifted(-min(right, left)))
+        skeleton.turn(skirtB, lifted(max(right, left)))
+        skeleton.turn(skirtR, 0.75f * right)
+        skeleton.turn(skirtL, 0.75f * left)
         for (bone in acting) skeleton.act(step.outfit, step.phase, bone, going)
         val swing = MathUtils.cos(MathUtils.PI2 * step.phase) * going
         skeleton.turn(hips, 0f, -5f * swing)

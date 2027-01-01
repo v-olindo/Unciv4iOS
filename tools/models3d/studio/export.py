@@ -21,7 +21,7 @@ UV_STEPS = 32256  # of 32767: larger ones could make a float that is not a numbe
 # What the shader takes a kind for as it is, without saying more. The others are codes of matter.py
 USUAL = ('skin', 'fur')
 # material number of the shader: 0 cloth, 1 skin, 2 leather and wood, 3 metal, 4 fur
-SORTS = {'wool': 0, 'linen': 0, 'skin': 1, 'leather': 2, 'wood': 2, 'bronze': 3, 'iron': 3, 'steel': 3, 'gold': 3, 'fur': 4, 'stone': 5}
+SORTS = {'wool': 0, 'linen': 0, 'skin': 1, 'leather': 2, 'wood': 2, 'bronze': 3, 'iron': 3, 'steel': 3, 'gold': 3, 'fur': 4, 'stone': 5, 'mail': 3, 'copper': 3, 'silver': 3, 'brass': 3, 'horn': 2}
 
 
 UNIT = pack.PLACES * METRE
@@ -87,7 +87,7 @@ def skeleton(rest, slots, clips, broadside=False):
                 q, shift = row[b]
                 if last and sum(x * y for x, y in zip(q, last)) < 0: q = tuple(-c for c in q)
                 last = q
-                keys.append((second, q, list(at[b] + np.array(shift)) if shift else None))
+                keys.append((second, q, list(at[b] + np.array(shift) - (at[BONES[b][0]] if BONES[b][0] else 0)) if shift else None))
             keys = _sparse(keys)
             put('B?', len(keys), keys[0][2] is not None)
             for second, q, lift in keys:

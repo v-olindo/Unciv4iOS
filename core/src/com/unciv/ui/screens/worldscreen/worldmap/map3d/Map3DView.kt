@@ -3782,6 +3782,8 @@ internal class Map3DView(
             val endX = toX + slot.x * 0.5f - aheadZ * aside + if (shots > 1 && !isSalvo) (shot % 3 - 1) * 0.16f else 0f
             val endZ = toZ + slot.z * 0.5f + aheadX * aside
             if (isShell) addShell(startX, startY, startZ, endX, toY + 0.4f, endZ, far, t, if (isSalvo) 0.68f else 1f, rise = if (isLobbed) SHELL_RISE else if (isSalvo) 0.20f else 0.12f)
+            else if (weapon == Weapon.Arrow && !isGunpowder && mapHolder.scaleX > NEAR_ARROWS_ZOOM)
+                scene.arrows.addNearArrow(startX, startY, startZ, endX, toY + 0.4f, endZ, t, 0.35f, (NEAR_ARROWS_ZOOM / mapHolder.scaleX).pow(0.85f))
             else scene.arrows.addShot(
                 startX, startY, startZ, endX, toY + 0.4f, endZ,
                 t, if (isGunpowder) 0.05f else 0.35f, if (isGunpowder) TRACER else ARROW_SHAFT, effectScale
@@ -5027,6 +5029,8 @@ internal class Map3DView(
         /** Of aircraft over their base, on top of the height they have in their models */
         private const val PATROL_HEIGHT = 0.95f
         private const val STRIKE_HEIGHT = 0.30f
+        /** Closer than this arrows in flight are arrows and not streaks */
+        private const val NEAR_ARROWS_ZOOM = 2f
         private val ARROW_SHAFT = Color(0.20f, 0.13f, 0.08f, 1f)
         private val TRACER = Color(1f, 0.85f, 0.45f, 0.95f)
         /** What a city shoots */

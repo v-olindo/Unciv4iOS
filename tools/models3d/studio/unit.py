@@ -21,7 +21,7 @@ import rig as rigging
 WORK = os.environ.get('STUDIO_WORK') or os.path.join(HERE, 'work')
 BLENDS = os.path.join(HERE, 'blend')
 SIDE = int(os.environ.get('STUDIO_SIDE', 640))  # pixels of one person's part of the atlas
-FAR = 1440  # triangles of one person, seen from afar
+FAR = 1380  # triangles of one person, seen from afar
 PICTURED = not os.environ.get('STUDIO_PLAIN')  # or colours in the corners, without pictures
 SWATCH_LARGER = 2.6
 PICTURE = 512  # pixels of one person's part of the colours in the game; the relief has half of that
@@ -29,13 +29,55 @@ PICTURE = 512  # pixels of one person's part of the colours in the game; the rel
 
 class Piece:
     """A part of the low mesh: [tall] is baked onto [low], [made_of] says of what, [on]: a bone, a function from place to weights, or None to follow the body"""
-    def __init__(self, low, tall, made_of, on=None, team=1.0, far=True, alone=False, reach=0.022, hair=None, away=None):
+    def __init__(self, low, tall, made_of, on=None, team=1.0, far=True, alone=False, reach=0.022, hair=None, away=None, small=1.0, calm=False):
+        self.calm = calm  # unwrapped as if its folds were ironed, so that it stays in few pieces
+        self.small = small  # of its place on the picture
         self.away = away  # a simpler one made for afar, with its own 'team', where thinning would lose what matters
         self.low, self.tall, self.made_of, self.on, self.team, self.far, self.alone, self.reach, self.hair = low, tall, made_of, on, team, far, alone, reach, hair  # [hair]: the material of the swatch it lies on
 
 
-def person(name, k):
+def load(name):
+    """The module of a unit, with the bones only it has"""
     unit = importlib.import_module(name)
+    rigging.extend(getattr(unit, 'BONES', {}))
+    return unit
+
+
+def thin_each(thing, triangles, weight):
+    """Every piece gets its share: more for larger ones, though not as much more as they are larger. Thinned as one, small and thin things would eat up the rest."""
+    def size(faces): return sum(f.area for f in faces)
+    faces = {}
+    layer = thing.data.attributes['piece'].data
+    for f in thing.data.polygons: faces.setdefault(layer[f.index].value, []).append(f)
+    have = {i: sum(len(f.vertices) - 2 for f in fs) for i, fs in faces.items()}
+    want = {i: size(fs) ** 0.62 * weight[i] for i, fs in faces.items()}
+    share, left, open_ = {}, triangles, set(want)
+    while open_:  # who needs fewer than their share leaves the rest to others
+        per = left / sum(want[i] for i in open_)
+        done = [i for i in open_ if want[i] * per >= have[i]]
+        if not done:
+            share.update({i: max(8, int(want[i] * per)) for i in open_})
+            break
+        for i in done:
+            share[i] = have[i]
+            left -= have[i]
+            open_.discard(i)
+    parts = []
+    for i in faces:
+        b = bmesh.new()
+        b.from_mesh(thing.data)
+        mine = b.faces.layers.int['piece']
+        bmesh.ops.delete(b, geom=[f for f in b.faces if f[mine] != i], context='FACES')
+        parts.append(maps.thin(craft.from_bmesh(b, 'part'), share[i]))
+    over = {i: (maps.count(p), share[i]) for i, p in zip(faces, parts) if maps.count(p) > share[i] * 1.15}
+    if over: print('from afar more than their share:', over)
+    whole = craft.join(parts, 'thinned')
+    thing.data = whole.data
+    bpy.data.objects.remove(whole)
+
+
+def person(name, k):
+    unit = load(name)
     bpy.ops.wm.read_factory_settings(use_empty=True)
     body, full, parts = unit.build(k)
     os.makedirs(WORK, exist_ok=True)
@@ -53,7 +95,7 @@ def person(name, k):
     pieces = pieces + list(hairs.values())
     meshes, later = [], []
     for i, p in enumerate(pieces):
-        if 'atlas' not in p.low.data.uv_layers: maps.unwrap(p.low)
+        if 'atlas' not in p.low.data.uv_layers: maps.unwrap(p.low, ironed=p.calm)
         for layer in [l.name for l in p.low.data.uv_layers if l.name != 'atlas']: p.low.data.uv_layers.remove(p.low.data.uv_layers[layer])
         a = p.low.data.attributes.new('piece', 'INT', 'FACE')
         a.data.foreach_set('value', [i] * len(p.low.data.polygons))
@@ -68,6 +110,7 @@ def person(name, k):
     head, hands = human.at(full, 'head'), [human.at(full, 'finger3-1.' + s) for s in 'RL']
     def larger(f):
         if f.center.z < -1: return SWATCH_LARGER
+        if pieces[owner[f.index]].small != 1: return pieces[owner[f.index]].small
         if owner[f.index] == 0: return 1.9 if f.center.z > head.z - 0.03 else 1.25 if min((f.center - h).length for h in hands) < 0.12 else 1.0
         return unit.LARGER.get(pieces[owner[f.index]].made_of, 1.0) if hasattr(unit, 'LARGER') else 1.0
     maps.pack(whole, larger)
@@ -149,8 +192,7 @@ def person(name, k):
     b.to_mesh(away.data)
     b.free()
     simple = [(i, p.away) for i, p in enumerate(pieces) if p.away]
-    most = FAR - sum(maps.count(t) for _, t in simple)
-    maps.thin(away, most, [(lambda p: p.z > head.z + 0.02, 290), (lambda p: p.z < 0.13, 120), (lambda p: True, most - 410)])
+    thin_each(away, FAR - sum(maps.count(t) for _, t in simple), {i: 1.5 if p.made_of == 'skin' else 1.15 if p.alone else 1.0 for i, p in enumerate(pieces)})
     for i, t in simple:
         t.data.attributes.new('piece', 'INT', 'FACE').data.foreach_set('value', [i] * len(t.data.polygons))
         t.data.uv_layers.new(name='atlas')
@@ -272,7 +314,7 @@ def open_file(name, armature, people, common):
 def join(name, edited=False):
     import export
     from PIL import Image
-    unit = importlib.import_module(name)
+    unit = load(name)
     people = [np.load(f'{WORK}/{name}{k}.npz') for k in range(unit.COUNT)]
     bones = list(rigging.BONES)
     common = people[0]['joints']
@@ -286,6 +328,13 @@ def join(name, edited=False):
             colors = d.get(kind + '_colors')
             if kind == 'near': colors, uv = corner_colors(d), uv if PICTURED else None
             r, o = export.rows_of(_Mesh(d, kind), places, d[kind + '_kinds'], d[kind + '_team'], weights, 1 << k if len(people) > 1 else 0, colors, uv)
+            # Two who hold the same bow would share its corners, and then not lie one after the other in the file: see `stretches` in PackedModel.kt
+            taken, moved = {row[:3] for row in rows}, {}
+            for row in r:
+                spot = row[:3]
+                while spot in taken: spot = (spot[0] + 1, *spot[1:])
+                moved[row[:3]] = spot
+            r = [(*moved[row[:3]], *row[3:]) for row in r]
             order.extend(len(rows) + i for i in o)
             rows.extend(r)
     from mathutils import Vector
@@ -295,11 +344,14 @@ def join(name, edited=False):
         bpy.ops.wm.open_mainfile(filepath=f'{BLENDS}/{name}.blend')
         armature = bpy.data.objects['rig']
         rigging.action.poser = rigging.Poser(armature, grips)
+        if hasattr(unit, 'rigged'): unit.rigged(rigging.action.poser, True)
         actions = {a.name: a for a in bpy.data.actions if 'seconds' in a}
     else:
         bpy.ops.wm.open_mainfile(filepath=f'{WORK}/{name}0.blend')
-        armature = rigging.build(next(o for o in bpy.data.objects if o.type == 'ARMATURE'))
+        full = next(o for o in bpy.data.objects if o.type == 'ARMATURE')
+        armature = rigging.build(full)
         rigging.action.poser = rigging.Poser(armature, grips)
+        if hasattr(unit, 'rigged'): unit.rigged(rigging.action.poser, False)
         actions = unit.actions(armature)
         open_file(name, armature, people, common)
     clips = {n: rigging.sampled(armature, a) for n, a in sorted(actions.items())}

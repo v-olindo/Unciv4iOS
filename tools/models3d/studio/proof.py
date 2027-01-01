@@ -18,7 +18,7 @@ def main(name, k, out):
         for o in rest: o.hide_render = o not in things
     bpy.context.scene.world = None  # with the light of look.py
     size = (420, 620)
-    tall = [o for o in rest if o not in (low, away) and not o.name.startswith('low')]
+    tall = [o for o in rest if o not in (low, away) and not o.name.startswith('low') and 'sheet' not in o.name]
     show(*tall)
     look.shoot(out + '-1.png', yaw=30, size=size, samples=12)
     m = bpy.data.materials.new('game')

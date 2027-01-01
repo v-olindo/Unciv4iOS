@@ -121,8 +121,18 @@ def onto_swatch(thing, corner, across, along):
     for l in thing.data.uv_layers['atlas'].data: l.uv = corner + across * fold(l.uv[0]) + along * fold(l.uv[1])
 
 
-def unwrap(thing, seams=84, margin=0.002):
-    """A UV layer of its own by Blender's unwrapping"""
+def unwrap(thing, seams=84, margin=0.002, ironed=False):
+    """A UV layer of its own by Blender's unwrapping. [ironed]: of cloth without its folds"""
+    if ironed:
+        flat = duplicate([thing], 'ironed')
+        craft.modify(flat, 'SMOOTH', factor=0.8, iterations=12)
+        craft.settle(flat)
+        unwrap(flat, seams, margin)
+        a = np.empty(len(flat.data.loops) * 2, np.float32)
+        flat.data.uv_layers['atlas'].data.foreach_get('uv', a)
+        (thing.data.uv_layers.get('atlas') or thing.data.uv_layers.new(name='atlas')).data.foreach_set('uv', a)
+        bpy.data.objects.remove(flat)
+        return
     layer = thing.data.uv_layers.get('atlas') or thing.data.uv_layers.new(name='atlas')
     thing.data.uv_layers.active = layer
     _edit(thing, lambda: bpy.ops.uv.smart_project(angle_limit=math.radians(seams), island_margin=margin, area_weight=0.3))
@@ -176,12 +186,15 @@ def bake(low, tall, pictures, reach=0.022, samples=12):
     low.select_set(True)
     bpy.context.view_layer.objects.active = low
     common = dict(use_selected_to_active=True, cage_extrusion=reach, max_ray_distance=reach * 2.2, margin=6, use_clear=False, target='IMAGE_TEXTURES')
+    others = [o for o in bpy.data.objects if o.type == 'MESH' and not o.hide_render and o is not low and o not in tall]
     for name in PASSES:
+        for o in others: o.hide_render = name != 'hollow'  # only shade needs them, and they take long to sort
         node.image = pictures[name]
         scene.cycles.samples = samples if name == 'hollow' else 4
         if name == 'colour': bpy.ops.object.bake(type='DIFFUSE', pass_filter={'COLOR'}, **common)
         elif name == 'normal': bpy.ops.object.bake(type='NORMAL', normal_space='TANGENT', **common)
         else: bpy.ops.object.bake(type='AO', **common)
+    for o in others: o.hide_render = False
     low.data.materials.clear()
     for x in was: low.data.materials.append(x)
     low.data.polygons.foreach_set('material_index', slots)

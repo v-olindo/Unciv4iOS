@@ -12,12 +12,22 @@ BONES = {
     'hips': (None, 'spine05'), 'torso': ('hips', 'spine04'), 'head': ('torso', 'neck02'),
     **{f'{b}{s}': (p if p == 'torso' or p == 'hips' else p + s, f'{j}.{s}') for s in 'RL' for b, p, j in (
         ('arm', 'torso', 'upperarm01'), ('fore', 'arm', 'lowerarm01'), ('hand', 'fore', 'wrist'), ('leg', 'hips', 'upperleg01'), ('shin', 'leg', 'lowerleg01'), ('foot', 'shin', 'foot'))}}
-# What swings: the two halves of a kilt, which ride on the thighs, and long hair. Where they hang is in joints().
-SWINGING = {'skirtF': 'hips', 'skirtB': 'hips', 'hair': 'head'}
+# What swings: four panels of a kilt or skirt, hinged at the belt, and long hair. Where they hang is in joints().
+PANELS = ('skirtF', 'skirtB', 'skirtR', 'skirtL')
+SWINGING = {**{b: 'hips' for b in PANELS}, 'hair': 'head'}
 BONES.update({b: (parent, None) for b, parent in SWINGING.items()})
 # parts of names of the full skeleton, first match counts
 _MERGED = (('upperarm', 'arm'), ('lowerarm', 'fore'), ('wrist', 'hand'), ('metacarpal', 'hand'), ('finger', 'hand'), ('upperleg', 'leg'), ('lowerleg', 'shin'), ('foot', 'foot'), ('toe', 'foot'),
            ('spine05', 'hips'), ('pelvis', 'hips'), ('root', 'hips'), ('spine', 'torso'), ('clavicle', 'torso'), ('shoulder', 'torso'), ('breast', 'torso'), ('neck01', 'torso'))
+
+
+# What only some units have, such as the string of a bow: extend() adds it. {bone: (parent, function of the full skeleton → (head, tail))}. They may also move, not only turn.
+LOOSE = {}
+
+
+def extend(more):
+    LOOSE.update(more)
+    BONES.update({b: (parent, None) for b, (parent, _) in more.items()})
 
 
 def merged(name):
@@ -28,16 +38,19 @@ def merged(name):
 
 def joints(full):
     at = {b: human.at(full, j) for b, (_, j) in BONES.items() if j}
-    at['skirtF'] = at['skirtB'] = (at['legR'] + at['legL']) / 2
+    belt = (human.at(full, 'spine05') + human.at(full, 'spine04')) / 2 - Vector((0, 0, 0.03))
+    for b, (x, y) in {'skirtF': (0, -0.115), 'skirtB': (0, 0.115), 'skirtR': (-0.155, 0), 'skirtL': (0.155, 0)}.items(): at[b] = belt + Vector((x, y, 0))
     nape = human.at(full, 'neck03')
     at['hair'] = nape + Vector((0, 0.055, 0.02))
+    for b, (_, ends) in LOOSE.items(): at[b] = ends(full)[0]
     return at
 
 
 def build(full, name='rig'):
     """The armature with its controls, from where the joints of a frozen person are"""
     joint = joints(full)
-    ends = {'skirtF': joint['skirtF'] + Vector((0, -0.05, -0.4)), 'skirtB': joint['skirtB'] + Vector((0, 0.05, -0.4)), 'hair': joint['hair'] + Vector((0, 0.03, -0.2)), 'hips': joint['torso'], 'torso': joint['head'], 'head': joint['head'] + Vector((0, 0, 0.2))}
+    ends = {**{b: joint[b] + Vector((0, 0, -0.35)) for b in PANELS}, 'hair': joint['hair'] + Vector((0, 0.03, -0.2)), 'hips': joint['torso'], 'torso': joint['head'], 'head': joint['head'] + Vector((0, 0, 0.2))}
+    ends.update({b: where(full)[1] for b, (_, where) in LOOSE.items()})
     for s in 'RL':
         ends.update({'arm' + s: joint['fore' + s], 'fore' + s: joint['hand' + s], 'hand' + s: human.at(full, f'finger3-1.{s}'), 'leg' + s: joint['shin' + s], 'shin' + s: joint['foot' + s],
                      'foot' + s: human.at(full, f'toe2-1.{s}')})
@@ -145,9 +158,15 @@ class Poser:
         self.wrists = {s: Wrist(rig, s, grips[s]) for s in grips}
         self.short = {}
         self.p = rig.pose.bones
+        self.pulls = {}  # constraints whose influence is keyed: {name: (bone, constraint, at rest)}
 
     def reset(self):
         for b in self.p: b.matrix_basis = Matrix.Identity(4)
+        for name, (_, _, usual) in self.pulls.items(): self.pull(name, usual)
+
+    def pull(self, name, share):
+        bone, constraint, _ = self.pulls[name]
+        self.p[bone].constraints[constraint].influence = share
 
     def _turned(self, bone, x, y, z):
         """Turned around the axes of the scene: x bows, y turns to the left, z leans to the left. Degrees."""
@@ -219,6 +238,7 @@ class Poser:
             at = frame + late.get(c, 0)
             b.keyframe_insert('location', frame=at)
             b.keyframe_insert('rotation_quaternion', frame=at)
+        for bone, constraint, _ in self.pulls.values(): self.p[bone].constraints[constraint].keyframe_insert('influence', frame=frame)
 
 
 def action(rig, name, seconds, keys, fps=30, cyclic=True, late=None, sharp=()):
@@ -245,6 +265,9 @@ def action(rig, name, seconds, keys, fps=30, cyclic=True, late=None, sharp=()):
         poser.key(second * fps, late if 0 < second < seconds else {})
     for curve in curves(act):
         for k in curve.keyframe_points:
+            if curve.data_path.endswith('["hidden"].influence'):  # from one frame to the next
+                k.interpolation = 'CONSTANT'
+                continue
             k.interpolation, k.handle_left_type, k.handle_right_type = 'BEZIER', 'AUTO_CLAMPED', 'AUTO_CLAMPED'
             if any(a * fps - 0.1 <= k.co.x < b * fps - 0.1 for a, b in sharp): k.interpolation, k.easing = 'QUAD', 'EASE_IN'
         if cyclic: curve.modifiers.new('CYCLES')
@@ -262,21 +285,30 @@ def _key_ride(rig, act, last):
         bpy.context.scene.frame_set(frame)
         turns = {b: poser._whole(b) for b in ('hips', 'legR', 'legL')}
         ride(turns)
-        for b in ('skirtF', 'skirtB'):
+        for b in PANELS:
             rest = rig.data.bones[b].matrix_local.to_3x3()
             bone = rig.pose.bones[b]
             bone.rotation_quaternion = (rest.inverted() @ (turns['hips'].inverted() @ turns[b]) @ rest).to_quaternion()
             bone.keyframe_insert('rotation_quaternion', frame=frame)
 
 
+def lifted(thigh):
+    """
+    How far a panel has to turn at the belt to lie on a thigh that is turned at the hip, both in radians: it touches the thigh a hand's breadth above the knee.
+    The same is in Gaits.kt, `lifted`. Hinge and hip: 10 cm above and 12.5 cm before it; the thigh: 26 cm down, 10.5 cm thick, with air, to one side.
+    """
+    return max(0.0, math.atan2(0.26 * math.sin(thigh) + 0.105 * math.cos(thigh) - 0.125, 0.10 + 0.26 * math.cos(thigh) - 0.105 * math.sin(thigh)))
+
+
 def ride(turns):
-    """The front of a kilt lies on the thigh that is foremost, its back on the hindmost; stiff hide gives a little"""
-    def pitch(b):
-        d = (turns['hips'].inverted() @ turns[b]) @ Vector((0, 0, -1))
-        return math.atan2(-d.y, -d.z)  # forward is more
-    both = [pitch('legR'), pitch('legL')]
-    for b, angle in (('skirtF', max(0.0, max(both)) * 0.94), ('skirtB', min(0.0, min(both)) * 0.80)):
-        turns[b] = turns['hips'] @ Matrix.Rotation(-angle, 3, 'X')
+    """The front of a kilt lies on the thigh that is foremost, its back on the hindmost, its sides go out and along with the leg beneath them"""
+    ahead, out = {}, {}
+    for s, k in (('R', -1), ('L', 1)):
+        d = (turns['hips'].inverted() @ turns['leg' + s]) @ Vector((0, 0, -1))
+        ahead[s], out[s] = math.atan2(-d.y, max(0.05, -d.z)), math.atan2(d.x * k, max(0.05, -d.z))
+    turns['skirtF'] = turns['hips'] @ Matrix.Rotation(-lifted(max(ahead.values())), 3, 'X')
+    turns['skirtB'] = turns['hips'] @ Matrix.Rotation(lifted(-min(ahead.values())), 3, 'X')
+    for s, k in (('R', -1), ('L', 1)): turns['skirt' + s] = turns['hips'] @ Matrix.Rotation(-0.75 * ahead[s], 3, 'X') @ Matrix.Rotation(-k * max(0.0, 1.05 * out[s]), 3, 'Y')
 
 
 def curves(act):
@@ -300,6 +332,7 @@ def sampled(rig, act, fps=30, step=2):
         whole = {}
         row = {}
         turns = {b: poser._whole(b) for b in BONES}
+        loose = {b: _against(rig, b, parent) for b, (parent, _) in LOOSE.items()}
         ride(turns)
         for s, w in poser.wrists.items():
             # Between two poses a hand may take a way that no wrist can
@@ -315,9 +348,20 @@ def sampled(rig, act, fps=30, step=2):
             q = (axes @ local @ axes.transposed()).to_quaternion()
             shift = None
             if b == 'hips': shift = tuple(axes @ (p.matrix.translation - rig.data.bones[b].head_local))
+            if b in loose:
+                local, moved = loose[b]
+                whole[b], q, shift = whole[parent] @ local, (axes @ local @ axes.transposed()).to_quaternion(), tuple(axes @ moved)
             row[b] = ((q.x, q.y, q.z, q.w), shift)
         out.append((frame / fps, row))
     return out
+
+
+def _against(rig, bone, parent):
+    """How a bone is turned and moved against its parent, in the axes of the scene as they are at rest"""
+    a, b = rig.pose.bones[parent], rig.pose.bones[bone]
+    ra, rb = rig.data.bones[parent].matrix_local, rig.data.bones[bone].matrix_local
+    m = (a.matrix @ ra.inverted()).inverted() @ (b.matrix @ rb.inverted())  # of the scene at rest onto itself
+    return m.to_3x3().normalized(), m @ rb.translation - rb.translation
 
 
 def weights(thing, full_names=True):

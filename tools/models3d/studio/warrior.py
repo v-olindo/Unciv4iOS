@@ -415,12 +415,8 @@ def pieces(body, rig, parts, k):
     eyes = maps.duplicate(named['eye L'] + named['eye R'], 'low eyes')
     out.append(Piece(maps.thin(eyes, 160), named['eye L'] + named['eye R'], 'skin', 'head', far=False, reach=0.004))
 
-    def skirt(p, w):
-        down = min(1.0, max(0.0, (waist.z - 0.03 - p.z) / 0.20))
-        # Front and back ride on the thighs; at the sides both pull
-        side = min(1.0, max(0.0, 0.5 - p.y / 0.10 * 0.5))
-        if down < 0.97: return {'hips': 1 - down, 'skirtF' if side > 0.5 else 'skirtB': down}
-        return {'skirtF': side, 'skirtB': 1 - side}
+    from wardrobe import hanging
+    skirt = hanging(waist)
     out.append(Piece(maps.thin(maps.duplicate(named['kilt'], 'low kilt'), 640), named['kilt'], 'leather', skirt))
     out.append(Piece(maps.tufts(named['fringe'], LOCKS['fringe'][0], 'low fringe', 1050, waist), named['fringe'], 'fur', skirt, hair=fur_look))
     straps = named['belt'] + named['knot']

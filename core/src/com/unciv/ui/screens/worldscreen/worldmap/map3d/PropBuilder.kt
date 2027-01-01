@@ -1118,6 +1118,46 @@ internal class ArrowBuilder(private val field: TerrainField, private val grid: H
         writer.triangle(first + 1, first + 3, first + 2)
     }
 
+    /**
+     *  An arrow as it is seen from close by: a shaft with a head of bronze in front and three feathers behind.
+     *  @param nearness how much smaller than the streak of [addShot] it is, 1 or less. Its shaft gets thin faster than short.
+     */
+    fun addNearArrow(x0: Float, y0: Float, z0: Float, x1: Float, y1: Float, z1: Float, t: Float, rise: Float, nearness: Float) {
+        if (!writer.hasRoomFor(22)) return
+        val length = sqrt((x1 - x0) * (x1 - x0) + (z1 - z0) * (z1 - z0)).coerceAtLeast(0.1f)
+        val dirX = (x1 - x0) / length
+        val dirZ = (z1 - z0) / length
+        val long = SHOT_LENGTH * nearness
+        val thick = SHOT_HALF_WIDTH * nearness * nearness
+        val climb = (y1 - y0) / length + rise * (1 - 2 * t)
+        val x = mix(x0, x1, t)
+        val y = mix(y0, y1, t) + rise * length * t * (1 - t)
+        val z = mix(z0, z1, t)
+        fun put(ahead: Float, aside: Float, up: Float, color: Float) {
+            writer.put(x + dirX * ahead - dirZ * aside)
+            writer.put(y + climb * ahead + up)
+            writer.put(z + dirZ * ahead + dirX * aside)
+            writer.put(color)
+        }
+        fun blade(from: Float, to: Float, wideFrom: Float, wideTo: Float, color: Float, isUpright: Boolean) {
+            val first = writer.vertexCount
+            for (side in -1..1 step 2) {
+                put(from, if (isUpright) 0f else side * wideFrom, if (isUpright) side * wideFrom else 0f, color)
+                put(to, if (isUpright) 0f else side * wideTo, if (isUpright) side * wideTo else 0f, color)
+            }
+            writer.triangle(first, first + 1, first + 2)
+            writer.triangle(first + 1, first + 3, first + 2)
+        }
+        val wood = MeshWriter.packBytes(0.36f, 0.25f, 0.14f, 1f)
+        val head = MeshWriter.packBytes(0.55f, 0.40f, 0.20f, 1f)
+        val feathers = MeshWriter.packBytes(0.78f, 0.74f, 0.66f, 1f)
+        for (isUpright in BOTH) {
+            blade(0f, long * 0.93f, thick, thick, wood, isUpright)
+            blade(long * 0.02f, long * 0.20f, long * 0.034f, long * 0.016f, feathers, isUpright)
+        }
+        blade(long * 0.91f, long, long * 0.026f, 0f, head, false)
+    }
+
     fun finish() {
         if (writer.indexCount > 0) reused = writer.refill(reused) { arrayOf(MeshWriter.position(), MeshWriter.bytes("a_color")) }
     }
@@ -1133,5 +1173,6 @@ internal class ArrowBuilder(private val field: TerrainField, private val grid: H
         private const val HEAD_LENGTH = 0.34f
         private const val SHOT_HALF_WIDTH = 0.018f
         private const val SHOT_LENGTH = 0.34f
+        private val BOTH = booleanArrayOf(false, true)
     }
 }

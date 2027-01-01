@@ -176,7 +176,7 @@ def plain(name, color, rough=0.7, metal=0.0, bumps=40, deep=0.002):
     return m
 
 
-def woven(name, color=(0.80, 0.80, 0.80), rough=0.9, threads=150):
+def woven(name, color=(0.80, 0.80, 0.80), rough=0.9, threads=150, deep=0.55):
     """Coarse homespun: threads over and under, in the nation's colour if it is white"""
     m, tree, shader = _new(name, rough)
     if not tree: return m
@@ -189,12 +189,65 @@ def woven(name, color=(0.80, 0.80, 0.80), rough=0.9, threads=150):
     both = tree.nodes.new('ShaderNodeMath')
     both.operation = 'MAXIMUM'
     for i, w in enumerate(waves): tree.links.new(w, both.inputs[i])
-    tint = _ramp(tree, both.outputs[0], (0.0, tuple(c * 0.55 for c in color)), (0.8, color))
+    tint = _ramp(tree, both.outputs[0], (0.0, tuple(c * deep for c in color)), (0.8, color))
+    if deep > 0.6: tint = _mixed(tree, tint, _ramp(tree, _noise(tree, place, 5, 6), (0.30, (0.80, 0.77, 0.72)), (0.62, (1, 1, 1))))  # worn and washed unevenly
     tree.links.new(tint, shader.inputs['Base Color'])
-    _bump(tree, shader, both.outputs[0], 0.002, 0.8)
+    _bump(tree, shader, both.outputs[0], 0.002 if threads < 200 else 0.0004, 0.8)  # finer ones than a pixel of the finished picture would only make spots
     return m
 
 
 def dyed(name, rough=0.85):
     """Paint and cloth in the nation's colour: white here, the game multiplies"""
     return plain(name, (0.80, 0.80, 0.80), rough, bumps=30)
+
+
+def metal(name, color, rough=0.35, dents=0.0025, worn=0.30, patina=None):
+    """Hammered sheet: dents, polish on the ridges, dirt or [patina] in the hollows. Not metallic in Blender, or its colour would be baked as black: the game knows what it is made of."""
+    m, tree, shader = _new(name, rough)
+    if not tree: return m
+    place = _place(tree)
+    spots = _noise(tree, place, 26, 5, 0.6)
+    base = _ramp(tree, spots, (0.28, tuple(c * (1 - worn) for c in color)), (0.55, color), (0.75, tuple(min(1, c * 1.12) for c in color)))
+    if patina: base = _blend(tree, base, patina, _ramp(tree, _noise(tree, place, 11, 8, 0.7), (0.58, (0, 0, 0)), (0.70, (0.75, 0.75, 0.75))))
+    tree.links.new(base, shader.inputs['Base Color'])
+    hammer = _node(tree, 'ShaderNodeTexVoronoi', Scale=70.0, feature='SMOOTH_F1')
+    tree.links.new(place, hammer.inputs['Vector'])
+    _bump(tree, shader, hammer.outputs[0], dents, 0.55)
+    _bump(tree, shader, spots, dents, 0.4)
+    return m
+
+
+def mail(name, color=(0.36, 0.355, 0.35), rings=92):
+    """Rows of riveted rings, every second row shifted by half a ring"""
+    m, tree, shader = _new(name, 0.5)
+    if not tree: return m
+    at = tree.nodes.new('ShaderNodeTexCoord')
+    split = tree.nodes.new('ShaderNodeSeparateXYZ')
+    tree.links.new(at.outputs['Object'], split.inputs[0])
+    def math_(kind, a, b=0.0, c=0.0):
+        n = tree.nodes.new('ShaderNodeMath')
+        n.operation = kind
+        for i, v in enumerate((a, b, c)):
+            if isinstance(v, (int, float)): n.inputs[i].default_value = v
+            else: tree.links.new(v, n.inputs[i])
+        return n.outputs[0]
+    x, y, z = split.outputs
+    # Around the body by angle, so that rings are as wide at the side as in front
+    angle = math_('MULTIPLY', math_('ARCTAN2', x, math_('MULTIPLY', y, -1.0)), 0.16 * rings)
+    row = math_('MULTIPLY', z, rings * 1.25)
+    shift = math_('MULTIPLY', math_('PINGPONG', math_('FLOOR', row), 1.0), 0.5)
+    u = math_('SUBTRACT', math_('FRACT', math_('ADD', angle, shift)), 0.5)
+    v = math_('SUBTRACT', math_('FRACT', row), 0.5)
+    r = math_('SQRT', math_('ADD', math_('MULTIPLY', u, u), math_('MULTIPLY', math_('MULTIPLY', v, v), 0.8)))
+    ring = math_('SUBTRACT', 1.0, math_('MINIMUM', math_('MULTIPLY', math_('ABSOLUTE', math_('SUBTRACT', r, 0.36)), 5.5), 1.0))
+    tree.links.new(_ramp(tree, ring, (0.05, tuple(c * 0.22 for c in color)), (0.7, tuple(min(1, c * 1.25) for c in color))), shader.inputs['Base Color'])
+    _bump(tree, shader, ring, 0.004, 1.0)
+    return m
+
+
+def feather(name, color=(0.62, 0.58, 0.50), tip=(0.10, 0.08, 0.07)):
+    m, tree, shader = _new(name, 0.7)
+    if not tree: return m
+    place = _place(tree, (40, 40, 260))
+    tree.links.new(_ramp(tree, _noise(tree, place, 2, 4), (0.35, tuple(c * 0.6 for c in color)), (0.6, color)), shader.inputs['Base Color'])
+    return m
