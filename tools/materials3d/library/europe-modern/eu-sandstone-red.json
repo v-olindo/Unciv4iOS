@@ -1,0 +1,88 @@
+{
+ "id": "eu-sandstone-red",
+ "name": "Red Vosges sandstone, aged to brown-grey",
+ "cultures": [
+  "NorthEurope"
+ ],
+ "eras": [
+  2,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.235,
+   0.19,
+   0.172
+  ],
+  "srgb": "#857973"
+ },
+ "secondColor": {
+  "linear": [
+   0.36,
+   0.31,
+   0.25
+  ],
+  "srgb": "#A29789"
+ },
+ "roughness": 0.9,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "ashlar",
+  "params": {
+   "course": 0.45,
+   "length": 0.95,
+   "joint": 0.004,
+   "jointDepth": 0.012,
+   "chamfer": 0.008,
+   "tooling": 0.25
+  },
+  "enlarge": 1.2,
+  "smallest": 0.45
+ },
+ "weathering": [
+  {
+   "kind": "soot",
+   "where": "down",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.03,
+     0.029,
+     0.028
+    ],
+    "srgb": "#30302F"
+   }
+  },
+  {
+   "kind": "lichen",
+   "where": "up",
+   "amount": 0.15,
+   "color": {
+    "linear": [
+     0.34,
+     0.33,
+     0.24
+    ],
+    "srgb": "#9E9B86"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05
+ },
+ "uses": [
+  "wall",
+  "trim",
+  "column"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Strasbourg_Cathedral",
+  "https://commons.wikimedia.org/wiki/File:Chevet_roman_de_la_cath%C3%A9drale_de_Strasbourg.jpg",
+  "https://commons.wikimedia.org/wiki/File:Cath%C3%A9drale_Notre-Dame_de_Strasbourg_ao%C3%BBt_2014.jpg"
+ ],
+ "notes": "Base colour: Overcast pictures of the Strasbourg choir: .153 .138 .141 and .212 .184 .181 (red/green 1.10-1.15, under a grey sky, aged); a picture in low sun 1.38. Chosen 1.24."
+}

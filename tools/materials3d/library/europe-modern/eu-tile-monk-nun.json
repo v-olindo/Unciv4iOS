@@ -1,0 +1,83 @@
+{
+ "id": "eu-tile-monk-nun",
+ "name": "Monk and nun tiles",
+ "cultures": [
+  "NorthEurope",
+  "EastEurope"
+ ],
+ "eras": [
+  2,
+  4
+ ],
+ "baseColor": {
+  "linear": [
+   0.29,
+   0.145,
+   0.095
+  ],
+  "srgb": "#936A57"
+ },
+ "secondColor": {
+  "linear": [
+   0.5,
+   0.47,
+   0.41
+  ],
+  "srgb": "#BCB6AC"
+ },
+ "roughness": 0.88,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "tile_mission",
+  "params": {},
+  "enlarge": 1.5,
+  "smallest": 0.24
+ },
+ "weathering": [
+  {
+   "kind": "moss",
+   "where": "north",
+   "amount": 0.15,
+   "color": {
+    "linear": [
+     0.075,
+     0.082,
+     0.018
+    ],
+    "srgb": "#4D5124"
+   }
+  },
+  {
+   "kind": "lichen",
+   "where": "patches",
+   "amount": 0.2,
+   "color": {
+    "linear": [
+     0.34,
+     0.33,
+     0.24
+    ],
+    "srgb": "#9E9B86"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05
+ },
+ "uses": [
+  "roof"
+ ],
+ "sources": [
+  "https://www.baunetzwissen.de/glossar/m/moench--und-nonnendeckung-49119",
+  "https://journals.ub.uni-heidelberg.de/index.php/nnu/article/view/73682/67350",
+  "https://en.wikipedia.org/wiki/Imbrex_and_tegula",
+  "https://commons.wikimedia.org/wiki/File:M%C3%B6nch_Nonne_kalundborg_P3180069.JPG",
+  "https://commons.wikimedia.org/wiki/File:Dach_mnisz_i_mniszka.jpg",
+  "https://commons.wikimedia.org/wiki/File:Malbork_(DerHexer)_2010-07-14_322.jpg"
+ ],
+ "notes": "Base colour: Old tile crown .491 .266 .195 (overcast, Kalundborg), new roof .658 .266 .144, Malbork .283 .098 .038 in low sun; hue set to 2.0 : 1 : 0.66, brightness near physicallybased Brick."
+}

@@ -1,0 +1,139 @@
+{
+ "id": "eu-rubble-grey",
+ "name": "Field stone, ragstone or flint in lime mortar",
+ "cultures": [
+  "NorthEurope",
+  "EastEurope",
+  "America"
+ ],
+ "eras": [
+  0,
+  5
+ ],
+ "baseColor": {
+  "linear": [
+   0.19,
+   0.175,
+   0.145
+  ],
+  "srgb": "#79746A"
+ },
+ "secondColor": {
+  "linear": [
+   0.42,
+   0.38,
+   0.31
+  ],
+  "srgb": "#ADA697"
+ },
+ "roughness": 0.92,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "rubble",
+  "params": {},
+  "enlarge": 1.4,
+  "smallest": 0.28
+ },
+ "weathering": [
+  {
+   "kind": "lichen",
+   "where": "up",
+   "amount": 0.25,
+   "color": {
+    "linear": [
+     0.34,
+     0.33,
+     0.24
+    ],
+    "srgb": "#9E9B86"
+   }
+  },
+  {
+   "kind": "moss",
+   "where": "north",
+   "amount": 0.2,
+   "color": {
+    "linear": [
+     0.075,
+     0.082,
+     0.018
+    ],
+    "srgb": "#4D5124"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.1,
+     0.075,
+     0.05
+    ],
+    "srgb": "#594D3F"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05,
+  "palette": [
+   {
+    "linear": [
+     0.19,
+     0.175,
+     0.145
+    ],
+    "srgb": "#79746A"
+   },
+   {
+    "linear": [
+     0.28,
+     0.26,
+     0.21
+    ],
+    "srgb": "#908B7E"
+   },
+   {
+    "linear": [
+     0.23,
+     0.216,
+     0.195
+    ],
+    "srgb": "#84807A"
+   },
+   {
+    "linear": [
+     0.17,
+     0.11,
+     0.08
+    ],
+    "srgb": "#735D50"
+   }
+  ]
+ },
+ "uses": [
+  "wall",
+  "fortification",
+  "plinth",
+  "field_wall"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Kentish_ragstone",
+  "https://en.wikipedia.org/wiki/Murus_gallicus",
+  "https://en.wikipedia.org/wiki/White_Tower_(Tower_of_London)",
+  "https://en.wikipedia.org/wiki/Broch",
+  "https://commons.wikimedia.org/wiki/File:Dry_stone_wall_building_01.jpg",
+  "https://commons.wikimedia.org/wiki/File:Borgund_stave_church_2009.JPG",
+  "https://commons.wikimedia.org/wiki/File:Boxley_Abbey_Barn_01.jpg",
+  "https://commons.wikimedia.org/wiki/File:Castle_Keep_and_Wall.jpg",
+  "https://commons.wikimedia.org/wiki/File:3250_Conwy_Castle,_Chapel_Tower,_seen_from_the_South_Conwy_20240529_0141_DxO.jpg",
+  "https://commons.wikimedia.org/wiki/File:-2021-12-27_Water_butt,_Holy_Trinity_church,_West_Runton,_Norfolk.JPG",
+  "https://commons.wikimedia.org/wiki/File:KMM_-_Murus_Gallicus.jpg"
+ ],
+ "notes": "Palette: ragstone, limestone uplands, flint, brown sandstone. Base colour: Six walls: dry-stone .150 .153 .114, ragstone .100 .087 .063 and .114 .093 .072, Conwy .125 .093 .061, flint .231 .216 .198, Murus Gallicus display .397 .434 .451 (blue museum light). Brightness raised because shadows in the joints are included."
+}

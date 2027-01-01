@@ -1,0 +1,68 @@
+{
+ "id": "common-macadam",
+ "name": "Macadam: broken stone rolled with its own dust",
+ "cultures": [
+  "common"
+ ],
+ "eras": [
+  4,
+  5
+ ],
+ "baseColor": {
+  "linear": [
+   0.291,
+   0.279,
+   0.262
+  ],
+  "srgb": "#93908C"
+ },
+ "secondColor": {
+  "linear": [
+   0.3,
+   0.285,
+   0.26
+  ],
+  "srgb": "#95918B"
+ },
+ "roughness": 0.93,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "dirt_road",
+  "params": {},
+  "enlarge": 1.0
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "cavity",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.1,
+     0.075,
+     0.05
+    ],
+    "srgb": "#594D3F"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05
+ },
+ "uses": [
+  "road",
+  "street"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Macadam",
+  "https://en.wikipedia.org/wiki/Road_surface",
+  "https://commons.wikimedia.org/wiki/Category:Macadam_in_Germany",
+  "https://commons.wikimedia.org/wiki/File:Lautertal_Engelrod_SCI_555520798_Track_SE.png",
+  "https://commons.wikimedia.org/wiki/File:Macad%C3%A1n_cerca_de_Ot%C3%AD%C3%B1ar.jpg"
+ ],
+ "notes": "Takes the patch of the earth road: two tracks, pale grey instead of brown. Base colour: Hue: measured pictures no. 1, each scaled to equal luminance. Luminance set to 0.280: estimate, crushed grey stone bound with its own dust; old photographs show it paler than the verge. Pictures 0.68 and 0.09. The light/dark spread is an estimate guided by the 20% lightest and darkest pixels, which also contain shadow, gaps and noise."
+}

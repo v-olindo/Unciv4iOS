@@ -1,0 +1,73 @@
+{
+ "id": "ee-plinthos",
+ "name": "Kievan masonry: thin bricks in thick pink mortar",
+ "cultures": [
+  "EastEurope"
+ ],
+ "eras": [
+  2,
+  2
+ ],
+ "baseColor": {
+  "linear": [
+   0.34,
+   0.17,
+   0.11
+  ],
+  "srgb": "#9E735D"
+ },
+ "secondColor": {
+  "linear": [
+   0.55,
+   0.42,
+   0.36
+  ],
+  "srgb": "#C4ADA2"
+ },
+ "roughness": 0.9,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "brick",
+  "params": {
+   "length": 0.4,
+   "height": 0.03,
+   "joint": 0.07,
+   "bond": "running"
+  },
+  "enlarge": 3.5,
+  "smallest": 0.075
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.1,
+     0.075,
+     0.05
+    ],
+    "srgb": "#594D3F"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05
+ },
+ "uses": [
+  "wall"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Saint_Sophia_Cathedral,_Kyiv",
+  "https://en.wikipedia.org/wiki/Golden_Gate,_Kyiv",
+  "https://www.sas.upenn.edu/ancient/masons/abstracts/Ioannissian/ioannissian.html (search summary)",
+  "https://author.today/art/240249 and https://zn.ua/articles/2357 were among the results of the brick size search; the summary did not say which gave 0.40 (search summary)",
+  "https://commons.wikimedia.org/wiki/File:%D0%86%D1%81%D1%82%D0%BE%D1%80%D0%B8%D1%87%D0%BD%D0%B0_%D1%81%D0%BF%D0%B0%D0%B4%D1%89%D0%B8%D0%BD%D0%B0.JPG"
+ ],
+ "notes": "The joints (7 cm) are wider than the bricks are high (3 cm): the wall is striped pink more than red. Base colour: ESTIMATE. The only picture measured is the 20th-century Golden Gate reconstruction (.168/.040/.015, more saturated than acceptable). Brick set to physicallybased Brick, made lighter for weathering."
+}

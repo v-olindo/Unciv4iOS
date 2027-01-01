@@ -1,0 +1,107 @@
+{
+ "id": "eu-front-daub",
+ "name": "Post house with walls of clay on wattle",
+ "cultures": [
+  "NorthEurope"
+ ],
+ "eras": [
+  0,
+  1
+ ],
+ "baseColor": {
+  "linear": [
+   0.33,
+   0.235,
+   0.145
+  ],
+  "srgb": "#9B856A"
+ },
+ "roughness": 0.95,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "front_mud_ground",
+  "params": {},
+  "enlarge": 1.0
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.5,
+   "color": {
+    "linear": [
+     0.1,
+     0.075,
+     0.05
+    ],
+    "srgb": "#594D3F"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "streaks",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.1,
+     0.075,
+     0.05
+    ],
+    "srgb": "#594D3F"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05,
+  "palette": [
+   {
+    "linear": [
+     0.33,
+     0.235,
+     0.145
+    ],
+    "srgb": "#9B856A"
+   },
+   {
+    "linear": [
+     0.4,
+     0.3,
+     0.2
+    ],
+    "srgb": "#AA957C"
+   },
+   {
+    "linear": [
+     0.62,
+     0.58,
+     0.5
+    ],
+    "srgb": "#CEC8BC"
+   },
+   {
+    "linear": [
+     0.28,
+     0.2,
+     0.125
+    ],
+    "srgb": "#907C63"
+   }
+  ]
+ },
+ "uses": [
+  "wall",
+  "wall_ground"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Wattle_and_daub",
+  "https://en.wikipedia.org/wiki/Roundhouse_(dwelling)",
+  "https://api.physicallybased.info/materials",
+  "https://commons.wikimedia.org/wiki/File:Hedebyhouses010.jpg",
+  "https://commons.wikimedia.org/wiki/File:Glastonbury_M74_Iron_Age_Roundhouse.jpg"
+ ],
+ "notes": "Takes its patch from the front of a mud house (med-front-mud-ground). One in four is limed. Base colour: Hue from two reconstructions (red/green 1.74-1.88 in warm sun or shade next to ochre ground), pulled back to 1.40 because of the warm light; brightness estimated as dry loam, below physicallybased Sand .44 .386 .231."
+}

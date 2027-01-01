@@ -1,0 +1,109 @@
+{
+ "id": "am-front-logs",
+ "name": "Log cabin: hewn logs, wide pale chinking of clay",
+ "cultures": [
+  "America"
+ ],
+ "eras": [
+  0,
+  4
+ ],
+ "baseColor": {
+  "linear": [
+   0.16,
+   0.11,
+   0.065
+  ],
+  "srgb": "#6F5D48"
+ },
+ "secondColor": {
+  "linear": [
+   0.45,
+   0.36,
+   0.25
+  ],
+  "srgb": "#B3A289"
+ },
+ "roughness": 0.92,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "front_logs",
+  "params": {
+   "diameter": 0.3,
+   "chinking": 0.09,
+   "painted": false
+  },
+  "enlarge": 1.0
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.4,
+   "color": {
+    "linear": [
+     0.1,
+     0.075,
+     0.05
+    ],
+    "srgb": "#594D3F"
+   }
+  },
+  {
+   "kind": "bleaching",
+   "where": "streaks",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.4,
+     0.38,
+     0.35
+    ],
+    "srgb": "#AAA6A0"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05,
+  "palette": [
+   {
+    "linear": [
+     0.16,
+     0.11,
+     0.065
+    ],
+    "srgb": "#6F5D48"
+   },
+   {
+    "linear": [
+     0.2,
+     0.165,
+     0.13
+    ],
+    "srgb": "#7C7165"
+   },
+   {
+    "linear": [
+     0.13,
+     0.1,
+     0.075
+    ],
+    "srgb": "#65594D"
+   }
+  ]
+ },
+ "uses": [
+  "wall",
+  "wall_ground"
+ ],
+ "sources": [
+  "https://ophelia.sdsu.edu:8443/henryford_org/03-25-2015/research/caring/log.aspx.html (search summary)",
+  "https://en.wikipedia.org/wiki/Log_cabin",
+  "https://commons.wikimedia.org/wiki/File:Abraham_Lincoln_Birthplace_National_Historic_Site.jpg"
+ ],
+ "notes": "The chinking is a third of each course: that is what shows from afar. Base colour: Two boxes on the logs of one cabin in sun (lower one darker, upper one orange), taken down to weathered-wood albedo 0.10-0.15 and slightly less saturated because the light is warm. Only one photograph, a symbolic/replica cabin."
+}

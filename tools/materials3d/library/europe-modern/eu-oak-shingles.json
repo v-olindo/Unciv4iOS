@@ -1,0 +1,104 @@
+{
+ "id": "eu-oak-shingles",
+ "name": "Oak shingles; lighter, aspen of Russian domes",
+ "cultures": [
+  "NorthEurope",
+  "EastEurope"
+ ],
+ "eras": [
+  1,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.24,
+   0.226,
+   0.214
+  ],
+  "srgb": "#86837F"
+ },
+ "roughness": 0.87,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "shingles",
+  "params": {},
+  "enlarge": 1.6,
+  "smallest": 0.2
+ },
+ "weathering": [
+  {
+   "kind": "moss",
+   "where": "north",
+   "amount": 0.25,
+   "color": {
+    "linear": [
+     0.075,
+     0.082,
+     0.018
+    ],
+    "srgb": "#4D5124"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "patches",
+   "amount": 0.2,
+   "color": {
+    "linear": [
+     0.1,
+     0.075,
+     0.05
+    ],
+    "srgb": "#594D3F"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05,
+  "palette": [
+   {
+    "linear": [
+     0.24,
+     0.226,
+     0.214
+    ],
+    "srgb": "#86837F"
+   },
+   {
+    "linear": [
+     0.38,
+     0.36,
+     0.345
+    ],
+    "srgb": "#A6A29F"
+   },
+   {
+    "linear": [
+     0.17,
+     0.155,
+     0.14
+    ],
+    "srgb": "#736E69"
+   }
+  ]
+ },
+ "uses": [
+  "roof",
+  "wall"
+ ],
+ "sources": [
+  "https://www.ribevikingecenter.dk/en/explore/viking-farm-buildings",
+  "https://en.wikipedia.org/wiki/Wood_shingle",
+  "https://en.wikipedia.org/wiki/Kizhi_Pogost",
+  "https://commons.wikimedia.org/wiki/File:Wooden_shingles.jpg",
+  "https://commons.wikimedia.org/wiki/File:Freilichtmuseum_Heuneburg_(Rekonstruierte_Geb%C3%A4ude_und_Lehmziegelmauer).jpg",
+  "https://commons.wikimedia.org/wiki/File:Bachritterburg.jpg",
+  "https://commons.wikimedia.org/wiki/File:Kishi_church_detail_roof_01.jpg",
+  "https://commons.wikimedia.org/wiki/File:Bochka_Petropavlovskoi_chirch.JPG"
+ ],
+ "notes": "Base colour: Weathered boards .314 .283 .275, Heuneburg roof .250 .246 .235, castle tower .423 .429 .468 in sun; hue 1.06 : 1 : 0.95."
+}

@@ -1,0 +1,69 @@
+{
+ "id": "common-glass-coated",
+ "name": "Glass with a mirror coating",
+ "cultures": [
+  "common"
+ ],
+ "eras": [
+  6,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.035,
+   0.037,
+   0.035
+  ],
+  "srgb": "#353635"
+ },
+ "secondColor": {
+  "linear": [
+   0.02,
+   0.02,
+   0.02
+  ],
+  "srgb": "#272727"
+ },
+ "roughness": 0.08,
+ "metallic": 0,
+ "ior": 1.5,
+ "reference": "Glass",
+ "pattern": {
+  "generator": "glass",
+  "params": {},
+  "enlarge": 1.0
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "streaks",
+   "amount": 0.1,
+   "color": {
+    "linear": [
+     0.1,
+     0.075,
+     0.05
+    ],
+    "srgb": "#594D3F"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05
+ },
+ "uses": [
+  "window",
+  "cladding"
+ ],
+ "sources": [
+  "https://www.viracon.com/product/1-4--6mm-monolithic-vs1-08/41/ (search summary)",
+  "https://viracon.com/wp-content/uploads/2025/10/VRE-4423-Sell-Sheet_April_2025.pdf (search summary)",
+  "https://www.viracon.com/product/9-16--14mm-laminated-vle1-70/5181/ (search summary)",
+  "https://en.wikipedia.org/wiki/Curtain_wall_(architecture)",
+  "https://en.wikipedia.org/wiki/Low-iron_glass"
+ ],
+ "notes": "Opaque stand-in for glass: dark, and as bright as what it mirrors. At right angles real panes reflect 0.25, the shader 0.04. Base colour: Reflectance decides the look, not base colour. Exterior visible reflectance: stainless coated VS1-08 0.42; VRE-4423 insulating unit 0.25; laminated low-e VLE1-70 0.13 (Viracon pages, search summaries). Base .25 as ior 3.0 for one opaque surface; 0.42 needs ior 4.7, 0.13 needs 2.13. Tint of base: estimate."
+}

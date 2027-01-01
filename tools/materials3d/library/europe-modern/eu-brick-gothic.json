@@ -1,0 +1,95 @@
+{
+ "id": "eu-brick-gothic",
+ "name": "Brick Gothic of the Baltic",
+ "cultures": [
+  "NorthEurope",
+  "EastEurope"
+ ],
+ "eras": [
+  2,
+  4
+ ],
+ "baseColor": {
+  "linear": [
+   0.25,
+   0.115,
+   0.07
+  ],
+  "srgb": "#895F4B"
+ },
+ "secondColor": {
+  "linear": [
+   0.5,
+   0.46,
+   0.38
+  ],
+  "srgb": "#BCB5A6"
+ },
+ "roughness": 0.88,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "brick",
+  "params": {
+   "length": 0.28,
+   "height": 0.09,
+   "joint": 0.015,
+   "bond": "flemish"
+  },
+  "enlarge": 3.0,
+  "smallest": 0.09
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.1,
+     0.075,
+     0.05
+    ],
+    "srgb": "#594D3F"
+   }
+  },
+  {
+   "kind": "soot",
+   "where": "streaks",
+   "amount": 0.15,
+   "color": {
+    "linear": [
+     0.03,
+     0.029,
+     0.028
+    ],
+    "srgb": "#30302F"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05
+ },
+ "uses": [
+  "wall",
+  "fortification",
+  "trim"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Brick_Gothic",
+  "https://api.physicallybased.info/materials",
+  "https://www.baunetzwissen.de/glossar/k/klosterformat-1326607",
+  "https://en.wikipedia.org/wiki/Malbork_Castle",
+  "https://commons.wikimedia.org/wiki/File:Malbork_(DerHexer)_2010-07-14_122.jpg",
+  "https://commons.wikimedia.org/wiki/File:Malbork_(DerHexer)_2010-07-14_322.jpg",
+  "https://commons.wikimedia.org/wiki/File:Formstein_glasiert.JPG",
+  "https://commons.wikimedia.org/wiki/File:Germany_Luebeck_townhall_bricks_(detail).JPG",
+  "https://commons.wikimedia.org/wiki/File:2016-08_Malbork_(3).jpg",
+  "https://commons.wikimedia.org/wiki/File:2016-08_Malbork_(4).jpg",
+  "https://commons.wikimedia.org/wiki/File:2016-08_Malbork_(34).jpg"
+ ],
+ "notes": "Bricks 28 x 14 x 9 cm. Black glazed headers, and recesses plastered white. Base colour: Malbork single bricks .266 .127 .072, unglazed side of a moulded brick .376 .125 .061 (flash), physicallybased Brick .262 .095 .061."
+}

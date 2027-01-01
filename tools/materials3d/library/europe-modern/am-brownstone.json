@@ -1,0 +1,89 @@
+{
+ "id": "am-brownstone",
+ "name": "Brownstone fronts of New York",
+ "cultures": [
+  "America"
+ ],
+ "eras": [
+  4,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.2,
+   0.125,
+   0.095
+  ],
+  "srgb": "#7C6357"
+ },
+ "secondColor": {
+  "linear": [
+   0.13,
+   0.085,
+   0.065
+  ],
+  "srgb": "#655248"
+ },
+ "roughness": 0.9,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "ashlar",
+  "params": {
+   "course": 0.45,
+   "length": 0.95,
+   "joint": 0.004,
+   "jointDepth": 0.012,
+   "chamfer": 0.008,
+   "tooling": 0.25
+  },
+  "enlarge": 1.2,
+  "smallest": 0.45
+ },
+ "weathering": [
+  {
+   "kind": "soot",
+   "where": "streaks",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.03,
+     0.029,
+     0.028
+    ],
+    "srgb": "#30302F"
+   }
+  },
+  {
+   "kind": "soot",
+   "where": "down",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.03,
+     0.029,
+     0.028
+    ],
+    "srgb": "#30302F"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05
+ },
+ "uses": [
+  "wall",
+  "trim"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Brownstone",
+  "https://commons.wikimedia.org/wiki/File:116-120_East_38th_Street.jpg",
+  "https://commons.wikimedia.org/wiki/File:1175-77_Dean_Street_Crown_Heights.jpg",
+  "https://commons.wikimedia.org/wiki/File:138-162_St._John's_Place_Park_Slope.jpg",
+  "https://commons.wikimedia.org/wiki/File:Old_Queens,_New_Brunswick,_NJ_-_looking_north,_2014.jpg"
+ ],
+ "notes": "Base colour: Five fronts: .31 .19 .16; .16 .11 .095; .28 .20 .14 (incl. windows); ashlar Old Queens .35 .20 .14 in sun; painted neighbour .64 .41 .38 excluded. Base at albedo 0.14, hue of the mean."
+}

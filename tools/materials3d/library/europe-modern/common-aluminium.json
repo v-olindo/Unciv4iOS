@@ -1,0 +1,58 @@
+{
+ "id": "common-aluminium",
+ "name": "Aluminium and stainless steel",
+ "cultures": [
+  "common"
+ ],
+ "eras": [
+  5,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.8,
+   0.81,
+   0.81
+  ],
+  "srgb": "#E7E8E8"
+ },
+ "roughness": 0.38,
+ "metallic": 1,
+ "reference": "Aluminum",
+ "pattern": {
+  "generator": "metal_plain",
+  "params": {},
+  "enlarge": 1.0
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "streaks",
+   "amount": 0.15,
+   "color": {
+    "linear": [
+     0.1,
+     0.075,
+     0.05
+    ],
+    "srgb": "#594D3F"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05
+ },
+ "uses": [
+  "cladding",
+  "trim",
+  "metalwork"
+ ],
+ "sources": [
+  "https://api.physicallybased.info/materials",
+  "https://commons.wikimedia.org/wiki/File:Torvehuset_(vestfacade).jpg"
+ ],
+ "notes": "Base colour: physicallybased Aluminum (light end) and Stainless Steel (dark end); base = anodised aluminium, estimate. The photograph only confirms a neutral sky-coloured surface."
+}

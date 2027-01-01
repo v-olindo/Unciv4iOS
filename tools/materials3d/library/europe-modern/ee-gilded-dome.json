@@ -1,0 +1,59 @@
+{
+ "id": "ee-gilded-dome",
+ "name": "Gilded domes",
+ "cultures": [
+  "EastEurope"
+ ],
+ "eras": [
+  2,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   1.0,
+   0.773,
+   0.307
+  ],
+  "srgb": "#FFE496"
+ },
+ "roughness": 0.28,
+ "metallic": 1,
+ "reference": "Gold",
+ "pattern": {
+  "generator": "metal_plain",
+  "params": {},
+  "enlarge": 1.0
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "streaks",
+   "amount": 0.1,
+   "color": {
+    "linear": [
+     0.1,
+     0.075,
+     0.05
+    ],
+    "srgb": "#594D3F"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05
+ },
+ "uses": [
+  "ornament",
+  "roof"
+ ],
+ "sources": [
+  "https://api.physicallybased.info/materials",
+  "https://en.wikipedia.org/wiki/Golden_Gate,_Kyiv",
+  "https://en.wikipedia.org/wiki/Saint_Basil's_Cathedral",
+  "https://commons.wikimedia.org/wiki/File:Assumption_Cathedral,_Yaroslavl,_Russia.jpg"
+ ],
+ "notes": "Blue (.05 .13 .33) and green (.04 .16 .09) domes are paint: not metallic. Base colour: physicallybased Gold, red clipped to 1. Sunlit photograph .503/.354/.150 only confirms the hue."
+}

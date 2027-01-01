@@ -1,0 +1,87 @@
+{
+ "id": "common-setts-granite",
+ "name": "Granite setts in courses",
+ "cultures": [
+  "common"
+ ],
+ "eras": [
+  3,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.249,
+   0.251,
+   0.244
+  ],
+  "srgb": "#898987"
+ },
+ "secondColor": {
+  "linear": [
+   0.1,
+   0.088,
+   0.07
+  ],
+  "srgb": "#59544B"
+ },
+ "roughness": 0.72,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "setts",
+  "params": {},
+  "enlarge": 3.0,
+  "smallest": 0.1
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "cavity",
+   "amount": 0.6,
+   "color": {
+    "linear": [
+     0.1,
+     0.075,
+     0.05
+    ],
+    "srgb": "#594D3F"
+   }
+  },
+  {
+   "kind": "soot",
+   "where": "everywhere",
+   "amount": 0.08,
+   "color": {
+    "linear": [
+     0.03,
+     0.029,
+     0.028
+    ],
+    "srgb": "#30302F"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05
+ },
+ "uses": [
+  "street",
+  "paving",
+  "harbour",
+  "road"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Sett_(paving)",
+  "https://www.bauprofessor.de/kopfsteinpflaster/",
+  "https://camdocs.camden.gov.uk/CMWebDrawer/Record/7198113/file/document",
+  "https://www.bradstone.com/natural-granite-setts/",
+  "https://www.clean-invoice.com/lexikon/granitpflaster",
+  "https://commons.wikimedia.org/wiki/File:Granite_Setts.jpg",
+  "https://commons.wikimedia.org/wiki/File:Granite_sett_paving_-_geograph.org.uk_-_1446361.jpg",
+  "https://commons.wikimedia.org/wiki/File:Klosterneuburger_H%C3%B6henstra%C3%9Fe.jpg"
+ ],
+ "notes": "City street of eras 4 and 5; the kerb beside it is common-kerb-granite. Base colour: Hue: mean of the measured medians, each scaled to equal luminance. Luminance set to 0.250: weathered granite in traffic, estimate 0.2-0.3; pictures 0.24-0.47. The light/dark spread is an estimate guided by the 20% lightest and darkest pixels, which also contain shadow, gaps and noise."
+}

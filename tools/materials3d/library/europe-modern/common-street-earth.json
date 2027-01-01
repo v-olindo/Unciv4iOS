@@ -1,0 +1,59 @@
+{
+ "id": "common-street-earth",
+ "name": "Trodden and rutted earth",
+ "cultures": [
+  "common"
+ ],
+ "eras": [
+  0,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.281,
+   0.208,
+   0.154
+  ],
+  "srgb": "#907E6D"
+ },
+ "roughness": 0.97,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "dirt_road",
+  "params": {},
+  "enlarge": 1.0
+ },
+ "weathering": [
+  {
+   "kind": "wetness",
+   "where": "patches",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.119,
+     0.097,
+     0.073
+    ],
+    "srgb": "#61584C"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05
+ },
+ "uses": [
+  "street",
+  "road"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Road_surface",
+  "https://commons.wikimedia.org/wiki/File:%22Dr%C3%A8ve_des_Comtes%22_from_%22Chemin_des_Cochons%22_-_panoramio.jpg",
+  "https://commons.wikimedia.org/wiki/File:-_panoramio_(1883).jpg",
+  "https://commons.wikimedia.org/wiki/File:%21%D0%9B%D1%8F%D1%81%D0%BD%D1%8B_%D0%B7%D0%B0%D0%B2%D1%83%D0%BB%D0%B0%D0%BA_%D0%9F%D1%96%D0%BB%D1%8C%D0%BD%D1%96%D1%86%D1%8B_(%D0%9C%D0%B5%D0%BD%D1%81%D0%BA%D1%96_%D1%80%D0%B0%D1%91%D0%BD,_2021_%D0%B3%D0%BE%D0%B4).jpg"
+ ],
+ "notes": "Default street of eras 0 and 1, of villages and of farm tracks for longer. Wet places are darker and smoother. Base colour: Hue: mean of the measured medians, each scaled to equal luminance. Luminance set to 0.220: estimate, dry trodden loam taken as 0.2-0.25 (pictures give 0.23-0.28 uncalibrated). The light/dark spread is an estimate guided by the 20% lightest and darkest pixels, which also contain shadow, gaps and noise."
+}

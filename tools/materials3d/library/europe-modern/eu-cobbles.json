@@ -1,0 +1,89 @@
+{
+ "id": "eu-cobbles",
+ "name": "Field stones and river cobbles set in earth",
+ "cultures": [
+  "NorthEurope",
+  "EastEurope",
+  "America"
+ ],
+ "eras": [
+  1,
+  4
+ ],
+ "baseColor": {
+  "linear": [
+   0.225,
+   0.203,
+   0.178
+  ],
+  "srgb": "#827C75"
+ },
+ "secondColor": {
+  "linear": [
+   0.16,
+   0.125,
+   0.09
+  ],
+  "srgb": "#6F6355"
+ },
+ "roughness": 0.8,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "cobbles",
+  "params": {},
+  "enlarge": 2.5,
+  "smallest": 0.12
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "cavity",
+   "amount": 0.7,
+   "color": {
+    "linear": [
+     0.1,
+     0.075,
+     0.05
+    ],
+    "srgb": "#594D3F"
+   }
+  },
+  {
+   "kind": "moss",
+   "where": "patches",
+   "amount": 0.12,
+   "color": {
+    "linear": [
+     0.075,
+     0.082,
+     0.018
+    ],
+    "srgb": "#4D5124"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05
+ },
+ "uses": [
+  "street",
+  "paving",
+  "road"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Cobblestone",
+  "https://www.intarch.ac.uk/journal/issue71/7/ia.71.7.pdf",
+  "https://nhe.esdm.co.uk/Monument/MNF1180",
+  "https://her.northamptonshire.gov.uk/Monument/MNN19840",
+  "https://journals.ub.uni-heidelberg.de/index.php/amold/article/view/35659/29308",
+  "https://commons.wikimedia.org/wiki/File:Kullerstenar.jpg",
+  "https://commons.wikimedia.org/wiki/File:Acorn_Street,_Boston,_Massachusetts.jpg",
+  "https://commons.wikimedia.org/wiki/File:12-16_Elm_Hill_-_geograph.org.uk_-_2897949.jpg",
+  "https://commons.wikimedia.org/wiki/File:Butser_Farm_Little_Woodbury.jpg"
+ ],
+ "notes": "Pink, grey and brown stones side by side. Brightness between the two records (0.17 and 0.26). Base colour: Hue: mean of the measured medians, each scaled to equal luminance. Luminance set to 0.240: estimate, weathered mixed glacial stone 0.2-0.3; pictures 0.26 and 0.18. The light/dark spread is an estimate guided by the 20% lightest and darkest pixels, which also contain shadow, gaps and noise."
+}

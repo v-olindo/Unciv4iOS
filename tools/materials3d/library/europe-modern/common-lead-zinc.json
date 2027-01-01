@@ -1,0 +1,78 @@
+{
+ "id": "common-lead-zinc",
+ "name": "Lead and zinc sheet with its grey patina",
+ "cultures": [
+  "common"
+ ],
+ "eras": [
+  2,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.24,
+   0.245,
+   0.245
+  ],
+  "srgb": "#868888"
+ },
+ "roughness": 0.7,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "sheet_seamed",
+  "params": {},
+  "enlarge": 1.3,
+  "smallest": 0.6
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "cavity",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.1,
+     0.075,
+     0.05
+    ],
+    "srgb": "#594D3F"
+   }
+  },
+  {
+   "kind": "salt",
+   "where": "streaks",
+   "amount": 0.15,
+   "color": {
+    "linear": [
+     0.6,
+     0.59,
+     0.56
+    ],
+    "srgb": "#CBCAC5"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05
+ },
+ "uses": [
+  "roof",
+  "trim"
+ ],
+ "sources": [
+  "https://theleadlads.co.uk/lead-hollow-rolls-wood-rolls-geometry-centres/ (search summary)",
+  "https://www.rheinzink.us/ standing seam manual (search summary)",
+  "https://api.physicallybased.info/materials",
+  "https://buildingconservation.com/articles/sandcast_lead/sandcast_lead.html",
+  "https://camdocs.camden.gov.uk/CMWebDrawer/Record/7308678/file/document",
+  "https://commons.wikimedia.org/wiki/File:Dalkeith_Palace_lead_roof_stamp.jpg",
+  "https://commons.wikimedia.org/wiki/File:Exterieur_LOODBEDEKKING,_DETAIL_-_Amsterdam_-_20260331_-_RCE.jpg",
+  "https://commons.wikimedia.org/wiki/File:K%C3%B6ln_Dom_Dach.JPG",
+  "https://commons.wikimedia.org/wiki/File:K%C3%B6lner_Dom_von_Osten.jpg"
+ ],
+ "notes": "Not metallic: what one sees is carbonate. New sheet would be. Base colour: lead: Dalkeith Palace (stamped 1740s) .202 .212 .220; Amsterdam bare patches .089 .087 .078, white patina .78 in an overexposed picture, taken down to .45."
+}

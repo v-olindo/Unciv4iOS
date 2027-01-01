@@ -1,0 +1,76 @@
+{
+ "id": "am-white-stone",
+ "name": "Sandstone painted white (White House); marble of the Capitol is close to it",
+ "cultures": [
+  "America"
+ ],
+ "eras": [
+  3,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.74,
+   0.735,
+   0.68
+  ],
+  "srgb": "#DFDFD7"
+ },
+ "secondColor": {
+  "linear": [
+   0.62,
+   0.61,
+   0.57
+  ],
+  "srgb": "#CECDC7"
+ },
+ "roughness": 0.6,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "ashlar",
+  "params": {
+   "course": 0.45,
+   "length": 0.95,
+   "joint": 0.004,
+   "jointDepth": 0.012,
+   "chamfer": 0.008,
+   "tooling": 0.25
+  },
+  "enlarge": 1.2,
+  "smallest": 0.45
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "streaks",
+   "amount": 0.15,
+   "color": {
+    "linear": [
+     0.1,
+     0.075,
+     0.05
+    ],
+    "srgb": "#594D3F"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05
+ },
+ "uses": [
+  "wall",
+  "trim",
+  "column"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/White_House",
+  "https://api.physicallybased.info/materials (value as given in the brief)",
+  "https://commons.wikimedia.org/wiki/File:1122-WAS-The_White_House.JPG",
+  "https://commons.wikimedia.org/wiki/File:Poplar_Forest_front.jpg"
+ ],
+ "notes": "Base colour: White House .70 .71 .64 measured in even light, no reference in the picture; set a little higher for paint (reasoned 0.7-0.8). Marble: physicallybased .83 .791 .753, for the Capitol weather it to about [.68,.66,.62]."
+}

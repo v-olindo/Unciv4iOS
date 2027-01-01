@@ -1,0 +1,59 @@
+{
+ "id": "common-steel-weathering",
+ "name": "Weathering steel",
+ "cultures": [
+  "common"
+ ],
+ "eras": [
+  6,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.19,
+   0.09,
+   0.055
+  ],
+  "srgb": "#795542"
+ },
+ "roughness": 0.9,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "metal_plain",
+  "params": {},
+  "enlarge": 1.0
+ },
+ "weathering": [
+  {
+   "kind": "rust",
+   "where": "streaks",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.1,
+     0.045,
+     0.028
+    ],
+    "srgb": "#593C2F"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05
+ },
+ "uses": [
+  "cladding",
+  "bridge",
+  "metalwork"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Weathering_steel",
+  "https://commons.wikimedia.org/wiki/File:Den_Helder_-_Brug_Duinpark_detail.jpg",
+  "https://commons.wikimedia.org/wiki/File:Hunslet_Viaduct_under_construction_-_geograph.org.uk_-_629410.jpg"
+ ],
+ "notes": "Not metallic: a skin of rust. Base colour: hue from two sites: r/g 2.56 and 1.89 on a fence at Den Helder in sun, 3.85 on new girders at Hunslet; base between, brightness .11 within .05-.15."
+}
