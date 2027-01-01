@@ -16,11 +16,11 @@ import materials as M
 
 U = 'macrodetails/universal-male-young-'
 MEN = (
-    dict(body=dict(muscle=1.0, weight=0.50, tall=0.52, ideal=0.8), skin='young_caucasian_male', tint=(0.86, 0.72, 0.62), hair=(0.055, 0.028, 0.014), iris=(0.13, 0.07, 0.03),
+    dict(body=dict(muscle=1.0, weight=0.50, tall=0.52, ideal=0.8), skin='young_caucasian_male', tint=(0.86, 0.72, 0.62), hair=(0.105, 0.055, 0.028), iris=(0.13, 0.07, 0.03),
          face={'chin/chin-width-incr': .5, 'nose/nose-hump-incr': .6}, scowl=0.8, beard=0.075, weapon='club'),
-    dict(body=dict(muscle=0.95, weight=0.60, tall=0.46, ideal=0.5, people={'caucasian': .6, 'asian': .4}), skin='middleage_caucasian_male', tint=(0.80, 0.64, 0.52), hair=(0.10, 0.045, 0.018), iris=(0.10, 0.12, 0.07),
+    dict(body=dict(muscle=0.95, weight=0.60, tall=0.46, ideal=0.5, people={'caucasian': .6, 'asian': .4}), skin='middleage_caucasian_male', tint=(0.80, 0.64, 0.52), hair=(0.21, 0.095, 0.036), iris=(0.10, 0.12, 0.07),
          face={'nose/nose-width1-incr': .6, 'head/head-square': .5}, scowl=0.4, beard=0.13, weapon='axe'),
-    dict(body=dict(muscle=0.95, weight=0.35, tall=0.58, ideal=0.7, people={'caucasian': .6, 'african': .4}), skin='young_caucasian_male', tint=(0.70, 0.54, 0.43), hair=(0.018, 0.013, 0.010), iris=(0.07, 0.04, 0.02),
+    dict(body=dict(muscle=0.95, weight=0.35, tall=0.58, ideal=0.7, people={'caucasian': .6, 'african': .4}), skin='young_caucasian_male', tint=(0.70, 0.54, 0.43), hair=(0.045, 0.034, 0.026), iris=(0.07, 0.04, 0.02),
          face={'cheek/l-cheek-bones-incr': .6, 'cheek/r-cheek-bones-incr': .6}, scowl=1.0, beard=0.03, weapon='club'),
 )
 
@@ -37,6 +37,18 @@ def person(k):
     body.data.materials.clear()
     body.data.materials.append(M.skin(f'skin {k}', who['skin'], who['tint']))
     return body, rig, human.eyes(rig, who['iris'])
+
+
+LOCKS = {}
+
+
+def grow(put, kind, thing, count, few, length, name, material, steps=5, thick=0.003, clump=0.0, **how):
+    """Strands for the tall mesh, and a few broad locks that grow the same way for the low one"""
+    put(kind, craft.coat(thing, count, length, name, material, steps=steps, thick=thick, clump=clump, **how))
+    how['seed'] = how.get('seed', 0) + 7
+    low = craft.coat(thing, few, (lambda p: length(p) * 1.12) if callable(length) else length * 1.12, 'locks', None, steps=3, thick=0.0125, flat=0.55, **how)
+    low.hide_render = True
+    LOCKS.setdefault(name, []).append(low)
 
 
 def kilt(body, tree, waist, k):
@@ -70,11 +82,12 @@ def kilt(body, tree, waist, k):
 
 
 def build(k=0):
+    LOCKS.clear()
     who = MEN[k]
     body, rig, balls = person(k)
     tree = craft.tree_of(body)
     hair_look = M.strands(f'hair {k}', who['hair'], 1.3)
-    fur_color = ((0.20, 0.145, 0.10), (0.11, 0.065, 0.035), (0.30, 0.22, 0.145))[k]
+    fur_color = ((0.30, 0.225, 0.16), (0.20, 0.115, 0.06), (0.40, 0.30, 0.20))[k]
     fur_look = M.strands(f'fur {k}', fur_color, 1.5)
     leather = M.hide(f'leather {k}', (0.15, 0.075, 0.035), rough=0.6)
     cord = M.plain('sinew', (0.42, 0.32, 0.20), 0.8)
@@ -95,7 +108,7 @@ def build(k=0):
     put('kilt', skirt)
     worn = craft.tree_of(skirt)
     def edge(p): return p.z < waist.z - 0.33
-    put('fur', craft.coat(skirt, 2600, 0.055, 'fringe', fur_look, flow=(0, 0, -1), lift=0.5, seed=k, where=edge, steps=3, clump=0.5))
+    grow(put, 'fur', skirt, 1500, 90, 0.060, 'fringe', fur_look, flow=(0, 0, -1), lift=0.45, seed=k, where=edge, steps=3, clump=0.7, thick=0.0034)
 
     # Belt: a broad strap, knotted in front, one end hanging
     points, normals = craft.around(worn, waist - Vector((0, 0, 0.018)), (0, 0, 1), count=64, off=0.006)
@@ -117,8 +130,8 @@ def build(k=0):
         craft.modify(skin, 'SOLIDIFY', thickness=0.010, offset=1)
         craft.settle(skin)
         put('pelt', skin)
-        put('fur', craft.coat(skin, 9000, lambda p: 0.045 + 0.02 * math.sin(p.x * 40) , 'pelt fur', fur_look,
-                              flow=lambda p, n: (0.25 * (1 if p.x > 0 else -1), 0.05, -1), lift=0.55, seed=k + 20, steps=4, hits=tree, clump=0.55, curl=0.22))
+        grow(put, 'fur', skin, 5200, 120, lambda p: 0.060 + 0.02 * math.sin(p.x * 40), 'pelt fur', fur_look,
+                              flow=lambda p, n: (0.25 * (1 if p.x > 0 else -1), 0.05, -1), lift=0.50, seed=k + 20, steps=4, hits=tree, clump=0.78, curl=0.20, thick=0.0036)
 
     # Shins wrapped in fur and bound crosswise
     for side in 'LR':
@@ -128,15 +141,16 @@ def build(k=0):
         craft.modify(wrap, 'SOLIDIFY', thickness=0.006, offset=1)
         craft.settle(wrap)
         put('wraps', wrap)
-        put('fur', craft.coat(wrap, 2400, 0.030, 'shin fur', fur_look, flow=(0, 0, -1), lift=0.5, seed=k + 40, steps=3, clump=0.4))
+        grow(put, 'fur', wrap, 1500, 34, 0.040, 'shin fur', fur_look, flow=(0, 0, -1), lift=0.45, seed=k + 40, steps=3, clump=0.7, thick=0.0033)
         over = craft.tree_of(wrap)
         for turns, start in ((3.0, 0.0), (-3.0, 0.6)):
-            points, normals = craft.around(over, (a + c) / 2 - Vector((0, 0, 0.13)), (0, 0, 1), turns, 0.24, 70, 0.014, 0.16, start)
-            put('belt', craft.rope(points, 0.0042, 'binding', leather))
+            points, normals = craft.around(over, (a + c) / 2 - Vector((0, 0, 0.13)), (0, 0, 1), turns, 0.24, 70, 0.020, 0.16, start)
+            put('belt', craft.rope(points, 0.0062, 'binding', leather))
         # Hide shoe
         def foot(p, c=c): return p.z < c.z + 0.02 and abs(p.x - c.x) < 0.11
         shoe = craft.skin_of(body, foot, 'shoe', M.hide(f'shoe {k}', (0.20, 0.11, 0.055)), 0.006)
-        craft.modify(shoe, 'LAPLACIANSMOOTH', iterations=6, lambda_factor=0.6)
+        craft.modify(shoe, 'SMOOTH', factor=0.8, iterations=22)  # no toes
+        craft.modify(shoe, 'DISPLACE', strength=0.011, mid_level=0.0)
         craft.modify(shoe, 'SOLIDIFY', thickness=0.005, offset=1)
         put('wraps', craft.settle(shoe))
 
@@ -180,12 +194,15 @@ def hair_and_beard(put, body, rig, tree, look, who, k):
         line = eye.z + 0.066 - max(0, back - 0.18) * 0.30
         if back > 0.42 and abs(p.x) > 0.060: line = min(line, eye.z + 0.02)
         return p.z > line and back > -0.02
+    whorl = Vector((0, middle.y + 0.045, top))
     def comb(p, n):
-        d = Vector((p.x, p.y - middle.y, 0))
-        return Vector((d.x * 1.5, 0.55 if p.y > middle.y - 0.06 else 0.25, -0.75 if p.z < middle.z + 0.06 else -0.15))
+        """Along the skull, away from the whorl at the back of the crown, and down where there is no skull any more"""
+        away = p - whorl
+        along = away - n * away.dot(n)
+        return along.normalized() + Vector((0, 0.15, -1.1 if p.z < middle.z + 0.06 else -0.45))
     long = (0.15, 0.20, 0.055)[k]
-    put('hair', craft.coat(body, 5200 if k < 2 else 4200, lambda p: long * (0.65 + 0.35 * min(1, max(0, (p.y - eye.y) / 0.15))), 'hair', look, flow=comb, lift=(0.75, 0.6, 0.9)[k], curl=(0.28, 0.20, 0.5)[k],
-                           thick=0.0022, seed=k + 60, where=scalp, steps=7, hits=tree, clump=0.72))
+    grow(put, 'hair', body, 3600 if k < 2 else 3000, 110 if k < 2 else 70, lambda p: long * (0.40 + 0.60 * min(1, max(0, (p.y - eye.y) / 0.13))), 'hair', look, flow=comb, lift=(0.22, 0.16, 0.34)[k], curl=(0.28, 0.20, 0.5)[k],
+                           thick=0.0032, seed=k + 60, where=scalp, steps=7, hits=tree, clump=0.80)
     mouth = (human.at(rig, 'oris05') + human.at(rig, 'oris01')) / 2
     def chin(p):
         if p.y > eye.y + 0.075 or p.z < jaw.z - 0.13: return False
@@ -193,8 +210,8 @@ def hair_and_beard(put, body, rig, tree, look, who, k):
         if p.z > mouth.z + 0.022 + max(0, side - 0.045) * 0.9: return False
         lips = side < 0.030 and abs(p.z - mouth.z) < 0.011
         return not lips and (p - head).length < 0.24 and p.z > mouth.z - 0.075 and not (side < 0.02 and p.z > mouth.z + 0.016)
-    put('hair', craft.coat(body, 3600, lambda p: who['beard'] * (1.0 if p.z < mouth.z - 0.012 else 0.28) * (1 - min(0.7, abs(p.x) * 7)) + 0.014, 'beard', look,
-                           flow=lambda p, n: (p.x * 2.0, -0.28, -1), lift=0.5, curl=0.3, thick=0.0020, seed=k + 80, where=chin, steps=6, hits=tree, clump=0.6))
+    grow(put, 'hair', body, 2400, 46, lambda p: who['beard'] * (1.0 if p.z < mouth.z - 0.012 else 0.28) * (1 - min(0.7, abs(p.x) * 7)) + 0.014, 'beard', look,
+                           flow=lambda p, n: (p.x * 2.0, -0.28, -1), lift=0.5, curl=0.3, thick=0.0028, seed=k + 80, where=chin, steps=6, hits=tree, clump=0.72)
     for s in (-1, 1):  # brows
         e = human.at(rig, 'eye.L' if s > 0 else 'eye.R')
         put('hair', craft.coat(body, 150, 0.010, 'brow', look, flow=(s * 1.0, 0, 0.15), lift=0.25, curl=0.15, thick=0.0009, seed=k + 90 + s, steps=3, hits=tree,
@@ -213,8 +230,8 @@ def held(rig, side):
 
 def placed(things, middle, out, back):
     """From z up, front -y to where the hand holds it"""
-    side = back.cross(out).normalized()
-    turn = Matrix((side, -back, out)).transposed()
+    turn = Matrix((out.cross(back).normalized(), -back, out)).transposed()
+    assert turn.determinant() > 0  # or everything would be inside out
     m = Matrix.Translation(middle) @ turn.to_4x4()
     for thing in things: thing.data.transform(m)
     return things
@@ -276,6 +293,14 @@ def weapon(put, rig, who, k, cord):
     put('weapon', *placed(made, middle, out, back))
 
 
+def shield_place(rig):
+    """The hand closes around the grip; the face looks away from the knuckles"""
+    middle, out, back = held(rig, 'L')
+    turn = Matrix((out.cross(back).normalized() * -1, out, back)).transposed()
+    if turn.determinant() < 0: turn = Matrix((out.cross(back).normalized(), out, back)).transposed()
+    return Matrix.Translation(middle + back * 0.006) @ turn.to_4x4()
+
+
 def shield(put, rig, k, leather):
     """Raw hide stretched over a wicker frame, sewn around the rim, painted in the nation's colours"""
     made = []
@@ -313,13 +338,97 @@ def shield(put, rig, k, leather):
                 path.append(Vector((*p, dome(math.hypot(*p)) - 0.014 - 0.006 * way)))
             made.append(craft.rope(path, 0.006, 'withy', twig))
     made.append(craft.rope([(0, -0.11, 0.020), (0, -0.075, -0.004), (0, 0, -0.008), (0, 0.075, -0.004), (0, 0.11, 0.020)], 0.013, 'grip', M.wood('withy', (0.30, 0.19, 0.10))))
-    # The hand closes around the grip; the face looks away from the knuckles
-    middle, out, back = held(rig, 'L')
-    turn = Matrix((out.cross(back).normalized() * -1, out, back)).transposed()
-    if turn.determinant() < 0: turn = Matrix((out.cross(back).normalized(), out, back)).transposed()
-    m = Matrix.Translation(middle + back * 0.006) @ turn.to_4x4()
+    m = shield_place(rig)
     for thing in made: thing.data.transform(m)
     put('shield', *made)
+
+
+# --- For the game, see unit.py
+
+COUNT, MODEL = 3, 'Warrior'
+SLOTS = [(0.0, 0, 0.30), (-0.44, 0, -0.14), (0.44, 0, -0.12)]
+LARGER = {'stone': 1.2}
+
+
+def pieces(body, rig, parts, k):
+    """The low meshes, and what is baked onto each"""
+    import maps
+    from unit import Piece
+    named = {}
+    for things in parts.values():
+        for t in things: named.setdefault(t.name.split('.')[0], []).append(t)
+    waist = (human.at(rig, 'spine05') + human.at(rig, 'spine04')) / 2
+    head = human.at(rig, 'head')
+    hands = [human.at(rig, 'finger3-1.' + s) for s in 'RL']
+    ankle, knee = human.at(rig, 'foot.R').z, human.at(rig, 'lowerleg01.R').z
+    fur_look, hair_look = bpy.data.materials[f'fur {k}'], bpy.data.materials[f'hair {k}']
+    crown = head + Vector((0, 0, 0.11))
+    out = []
+
+    # The body, without what kilt, wraps and shoes hide for good
+    low = craft.skin_of(body, lambda p: not (waist.z - 0.27 < p.z < waist.z - 0.035 and abs(p.x) < 0.24 and min((p - h).length for h in hands) > 0.13) and p.z > knee - 0.125, 'low body')
+    low.data.uv_layers[0].name = 'atlas'
+    regions = [(lambda p: p.z > head.z + 0.0 and p.y < head.y - 0.01, 2000), (lambda p: p.z > head.z + 0.02, 350), (lambda p: min((p - h).length for h in hands) < 0.11, 1100), (lambda p: True, 1750)]
+    out.append(Piece(maps.thin(low, 4250, regions), [body, *named['brow']], 'skin', reach=0.012))
+    eyes = maps.duplicate(named['eye L'] + named['eye R'], 'low eyes')
+    out.append(Piece(maps.thin(eyes, 160), named['eye L'] + named['eye R'], 'skin', 'head', far=False, reach=0.004))
+
+    def skirt(p, w):
+        down = min(1.0, max(0.0, (waist.z - 0.03 - p.z) / 0.20))
+        share = 0.88 * down * min(1.0, abs(p.x) / 0.07)
+        return {'hips': 1 - share, 'legL' if p.x > 0 else 'legR': share}
+    out.append(Piece(maps.thin(maps.duplicate(named['kilt'], 'low kilt'), 640), named['kilt'], 'leather', skirt))
+    out.append(Piece(maps.tufts(named['fringe'], LOCKS['fringe'][0], 'low fringe', 1050, waist), named['fringe'], 'fur', skirt, hair=fur_look))
+    straps = named['belt'] + named['knot']
+    out.append(Piece(maps.thin(maps.duplicate(straps, 'low belt'), 420), straps, 'leather', 'hips'))
+    if 'pelt' in named:
+        fur = named['pelt'] + named['pelt fur']
+        out.append(Piece(maps.tufts(fur, LOCKS['pelt fur'][0], 'low pelt', 1600, Vector((0, 0.02, head.z - 0.30))), fur, 'fur', hair=fur_look))
+    for s in (1, -1):
+        mine = lambda name: [t for t in named[name] if sum(v.co.x for v in t.data.vertices) * s > 0]
+        legs = [t for t in mine('binding') if max(v.co.z for v in t.data.vertices) < knee]
+        fur = mine('wrap') + mine('shin fur')
+        out.append(Piece(maps.thin(maps.duplicate(legs, 'low binding'), 300), legs, 'leather', 'shinL' if s > 0 else 'shinR', far=False, reach=0.005))
+        out.append(Piece(maps.tufts(fur, LOCKS['shin fur'][0 if s > 0 else 1], 'low shin', 640, human.at(rig, 'lowerleg01.' + ('L' if s > 0 else 'R')) + Vector((0, 0, 0.1))), fur, 'fur', 'shinL' if s > 0 else 'shinR', hair=fur_look))
+        out.append(Piece(maps.thin(maps.duplicate(mine('shoe'), 'low shoe'), 230), mine('shoe'), 'leather', 'footL' if s > 0 else 'footR'))
+        arms = [t for t in mine('binding') if t not in legs]
+        out.append(Piece(maps.thin(maps.duplicate(mine('cuff'), 'low cuff'), 150), mine('cuff') + arms, 'leather', 'foreL' if s > 0 else 'foreR'))
+    beads = named['cord'] + named['claw']
+    out.append(Piece(maps.thin(maps.duplicate(beads, 'low beads'), 240), beads, 'stone', 'torso', far=False, reach=0.006))
+    out.append(Piece(maps.tufts(named['hair'], LOCKS['hair'][0], 'low hair', 1320, crown), named['hair'], 'fur', 'head', hair=hair_look))
+    out.append(Piece(maps.tufts(named['beard'], LOCKS['beard'][0], 'low beard', 900, crown), named['beard'], 'fur', 'head', hair=hair_look))
+
+    cords = named.get('lashing', [])
+    if cords: out.append(Piece(maps.thin(maps.duplicate(cords, 'low lashing'), 220), cords, 'leather', 'handR', far=False, alone=True, reach=0.004))
+    arm = [t for t in parts['weapon'] if t not in cords]
+    out.append(Piece(maps.thin(maps.duplicate(arm, 'low weapon'), 650), arm, 'wood', 'handR', alone=True, reach=0.008))
+    out.append(low_shield(rig, parts['shield'], k))
+    return out
+
+
+def low_shield(rig, tall, k):
+    from unit import Piece
+    radius = 0.298
+    def dome(r): return 0.063 * max(0.0, 1 - (r / 0.285) ** 2)
+    front = [(0.0, dome(0) + 0.004), (0.075, dome(0.075) + 0.004), (0.10, dome(0.10) + 0.004), (0.17, dome(0.17) + 0.003), (0.225, dome(0.225) + 0.003), (0.262, dome(0.262) + 0.004)]
+    rim = [(0.283, 0.0125), (radius, 0.0), (0.285, -0.0125), (0.262, 0.004)]
+    behind = [(0.17, dome(0.17) - 0.020), (0.0, dome(0) - 0.020)]
+    low = craft.lathe(front + rim + behind, 'low shield', None, 32)
+    marks = {}
+    for f in low.data.polygons:
+        c = f.center
+        r, a = math.hypot(c.x, c.y), (math.atan2(c.y, c.x) / (2 * math.pi)) % 1
+        marks[f.index] = 1.0 if r > 0.250 or f.normal.z < 0.3 else 0.0 if r < 0.075 or (0.10 < r < 0.225 and (a * 8) % 1 < 0.5) else 0.5
+    a = low.data.attributes.new('team', 'FLOAT', 'FACE')
+    a.data.foreach_set('value', [marks[i] for i in range(len(low.data.polygons))])
+    low.data.transform(shield_place(rig))
+    handle = [t for t in tall if t.name.split('.')[0] == 'grip']
+    return Piece(low, [t for t in tall if t not in handle], 'leather', 'handL', team=lambda f: marks[f.index], alone=True, reach=0.016)
+
+
+def actions(rig):
+    import fighters
+    return fighters.actions(rig)
 
 
 if __name__ == '__main__':

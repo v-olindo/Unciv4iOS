@@ -156,7 +156,7 @@ def drape(cloth, *bodies, frames=35, pin=None, mass=0.4, stiff=18.0, gap=0.006, 
     return cloth
 
 
-def coat(thing, count, length, name, material, flow=(0, 0, -1), lift=0.35, thick=0.0016, curl=0.15, seed=1, where=None, steps=5, hits=None, clump=0.0):
+def coat(thing, count, length, name, material, flow=(0, 0, -1), lift=0.35, thick=0.0016, curl=0.15, seed=1, where=None, steps=5, hits=None, clump=0.0, flat=None):
     """
     Hair or fur: strands that grow out of a surface, bend along [flow] (a direction or a function of place and normal) and stay outside of [hits].
     [length]: one, or a function of the place. [clump]: how far tips are drawn together into locks, 0 to 1.
@@ -205,6 +205,32 @@ def coat(thing, count, length, name, material, flow=(0, 0, -1), lift=0.35, thick
         for k, at in enumerate(path):
             line.points[k].co = (*at, 1)
             line.points[k].radius = thick * (1.0 - 0.75 * k / (len(path) - 1))
+    if flat:  # a few broad locks for the low mesh: three sides, a point at the end
+        bpy.data.curves.remove(curve)
+        b = bmesh.new()
+        spots = {}  # where on the swatch of hair it lies, in metres: along the strands
+        for path, (_, n) in zip(locks, roots):
+            rings = []
+            for k, at in enumerate(path[:-1]):
+                way = (path[k + 1] - path[max(0, k - 1)]).normalized()
+                side = way.cross(n).normalized()
+                up = side.cross(way).normalized()
+                r = thick * (1.0 - 0.45 * k / (len(path) - 1))
+                rings.append([b.verts.new(at + side * r), b.verts.new(at + up * r * flat), b.verts.new(at - side * r)])
+            tip = b.verts.new(path[-1])
+            shift, long = (rnd.uniform(0, 0.24), rnd.uniform(0, 0.10)), (path[-1] - path[0]).length / (len(path) - 1)
+            for k, ring in enumerate(rings):
+                for i, v in enumerate(ring): spots[v] = (shift[0] + (i - 1) * thick, shift[1] + k * long)
+            spots[tip] = (shift[0], shift[1] + (len(path) - 1) * long)
+            for one, two in zip(rings, rings[1:]):
+                for i in range(2): b.faces.new((one[i], one[i + 1], two[i + 1], two[i]))
+            for i in range(2): b.faces.new((rings[-1][i], rings[-1][i + 1], tip))
+        b.normal_update()
+        layer = b.loops.layers.uv.new('atlas')
+        for f in b.faces:
+            for l in f.loops: l[layer].uv = spots[l.vert]
+        out = from_bmesh(b, name, material)
+        return out
     temp = bpy.data.objects.new(name, curve)
     bpy.context.collection.objects.link(temp)
     out = bpy.data.meshes.new_from_object(temp.evaluated_get(bpy.context.evaluated_depsgraph_get()))

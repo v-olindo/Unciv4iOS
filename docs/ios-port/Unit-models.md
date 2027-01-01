@@ -3,7 +3,12 @@
 The owner, about the remodelled [Mount Fuji](screenshots/wonders/MountFuji-moment-after.jpg): "That's the kind of quality I'm looking for across the board with our 3D models." Earlier: units are "blocky and without detail".
 This is the plan and the record for units. How models are built: `tools/models3d/README.md`. How they move: [Unit-locomotion.md](Unit-locomotion.md).
 
-**State: stage 1 of several.** The ten units seen most in the first hour are done, for all 14 groups of cultures. All other units are as they were. Nothing of this has been seen on a phone.
+**State: the method has changed.** Units are now modelled in Blender, one by one: [tools/models3d/studio](../../tools/models3d/studio/README.md). Made that way: **1** of the 729 model files, the Warrior
+(three men; also worn by the nations of Northern Europe). Still from the older generator: all others. [High mesh, phone mesh, wires and maps](screenshots/unit-models/studio/Warrior-modelled.jpg),
+[closest zoom](screenshots/unit-models/studio/Warrior-closest.jpg), [hands](screenshots/unit-models/studio/Warrior-hands.jpg); before and after side by side: [waiting](screenshots/unit-models/studio/Warrior-idle.gif),
+[running](screenshots/unit-models/studio/Warrior-walk.gif), [fighting](screenshots/unit-models/studio/Warrior-fight.gif). What is below tells how it was before.
+
+**Stage 1 of several.** The ten units seen most in the first hour are done, for all 14 groups of cultures. All other units are as they were. Nothing of this has been seen on a phone.
 
 ## Stage 1 at a glance
 

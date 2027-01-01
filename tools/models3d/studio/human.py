@@ -3,6 +3,7 @@ The human of the Blender studio: the CC0 base body of MakeHuman with its shapes,
 Nothing of it ships; the finished units are exported by export.py. Where the data comes from and how to get it: README.md.
 """
 import gzip
+import math
 import json
 import os
 import struct
@@ -140,7 +141,7 @@ def turn(rig, bone, axis, degrees):
     bpy.context.view_layer.update()
 
 
-def grip(rig, side, curl=(58, 74, 48), thumb=(20, 28, 30), spread=0.0):
+def grip(rig, side, curl=(58, 74, 48), thumb=(62, 48, 60), spread=0.0):
     """Closes a hand around a shaft. [curl]: degrees at the three joints of each finger."""
     def head(b): return rig.pose.bones[f'{b}.{side}'].head.copy()
     across = (head('finger2-1') - head('finger5-1')).normalized()
@@ -152,13 +153,20 @@ def grip(rig, side, curl=(58, 74, 48), thumb=(20, 28, 30), spread=0.0):
     if palm.dot(inwards) < 0: palm, sign = -palm, -1
     for finger in range(2, 6):
         for joint in range(3): turn(rig, f'finger{finger}-{joint + 1}.{side}', across, (curl[joint] + (finger - 2) * 3) * (1 if across.cross(along).dot(palm) > 0 else -1))
-    # The thumb comes across from the other side
-    way = along.cross(palm).normalized()
-    for joint in range(3):
-        bone = rig.pose.bones[f'finger1-{joint + 1}.{side}']
-        d = (bone.tail - bone.head).normalized()
-        axis = d.cross((palm * 0.9 - across * 0.9 + along * 0.15).normalized()).normalized()
-        turn(rig, bone.name, axis, thumb[joint])
+    # The thumb reaches around the shaft until it lies on the closed index and middle finger, joint by joint from its tip
+    def middle(b): return (rig.pose.bones[f'{b}.{side}'].head + rig.pose.bones[f'{b}.{side}'].tail) / 2
+    knuckles = (middle('finger2-2') + middle('finger3-2')) / 2
+    hollow = (head('finger2-1') + head('finger3-1') + middle('finger2-3') + middle('finger3-3')) / 4
+    target = knuckles + (knuckles - hollow).normalized() * 0.013 * rig.pose.bones['wrist.' + side].scale[0] + across * 0.004
+    used = [0.0, 0.0, 0.0]
+    for _ in range(14):
+        for joint in (2, 1, 0):
+            bone, tip = rig.pose.bones[f'finger1-{joint + 1}.{side}'], rig.pose.bones[f'finger1-3.{side}'].tail
+            now, wanted = tip - bone.head, target - bone.head
+            angle = min(math.degrees(now.angle(wanted)), 7.0, thumb[joint] - used[joint])
+            if angle < 0.2: continue
+            used[joint] += angle
+            turn(rig, bone.name, now.cross(wanted).normalized(), angle)
 
 
 def neutral(rig, arms=24, legs=4, head=1.0, hands=1.0):

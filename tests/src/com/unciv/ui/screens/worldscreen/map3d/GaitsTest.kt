@@ -54,7 +54,7 @@ class GaitsTest {
     private fun check(name: String, bearing: Bearing, speed: Float, grade: Float): Pair<Float, Float> {
         val walker = Walker(name)
         val isAnimal = walker.gaits.skeleton.find("foreShinR") >= 0
-        val shins = if (isAnimal) listOf("foreShinR", "foreShinL", "hindShinR", "hindShinL") else listOf("shinR", "shinL")
+        val shins = if (isAnimal) listOf("foreShinR", "foreShinL", "hindShinR", "hindShinL") else if (walker.gaits.skeleton.find("footR") >= 0) listOf("footR", "footL") else listOf("shinR", "shinL")
         val slope = if (bearing.isLong) 0f else grade
         val hip = walker.gaits.skeleton.y(walker.gaits.skeleton.find(if (isAnimal) "foreLegR" else "legR"))
         val toe = if (isAnimal) 0.035f else 0.150f * hip

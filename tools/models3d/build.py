@@ -20,6 +20,10 @@ import share
 from figure import OUTFITS, together
 from units import UNITS
 
+# Modelled in Blender, see studio/README.md. Northern Europe has no file of its own any more and takes the general one.
+STUDIO = {'Warrior', 'Warrior-NorthEurope'}
+for made in STUDIO: UNITS.pop(made, None)
+
 FLAG_TRIANGLES = 68  # of one flag from afar, both sides, and its staff, see Figure._flag_rows
 MAX_TRIANGLES = 4500  # for all figures of a unit together, in what they wear
 MAX_STORED = 7200  # the same with the outfits they do not wear. Only units whose people have little in common come near it

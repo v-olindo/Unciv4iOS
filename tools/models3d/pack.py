@@ -57,7 +57,11 @@ def _walk(triangles):
 
 
 def packed(rows, order, unit, pattern):
-    """[rows]: per vertex 3 whole numbers for its place, then [LOOKS] for its looks. [order]: three of them for each triangle."""
+    """
+    [rows]: per vertex 3 whole numbers for its place, then [LOOKS] for its looks. [order]: three of them for each triangle.
+    Models with pictures of their own (studio/export.py) have two more in each row, the place in the picture. [pattern] is then negative, and they follow at the end.
+    """
+    pictured = []
     places, number, looks = [], {}, []
     place_of = []
     for r in rows:
@@ -75,7 +79,7 @@ def packed(rows, order, unit, pattern):
     visits, coded = _walk(triangles)
 
     steps, jumps, known, corners, guesses, columns = [], [], [], [], [[], [], []], [[] for _ in range(LOOKS)]
-    new, met, last_place, last_look, vertices = {}, {}, (0, 0, 0), (0,) * LOOKS, 0
+    new, met, last_place, last_look, vertices = {}, {}, (0, 0, 0), (0,) * (LOOKS + 2), 0
     def place(p, guess):
         """Writes whether a place is new, and where it is if so"""
         nonlocal last_place
@@ -112,6 +116,7 @@ def packed(rows, order, unit, pattern):
             if k == len(there):
                 near = there[0] if there else last_look
                 for j in range(LOOKS): columns[j].append(look[j] - near[j])
+                if len(look) > LOOKS: pictured.append(look[LOOKS:])
                 vertices += 1
             else: there.pop(k)
             there.insert(0, look)
@@ -129,5 +134,8 @@ def packed(rows, order, unit, pattern):
     narrow(corners)
     for g in guesses: wide(signed(g))
     for c in columns: narrow(signed(c))
+    if pictured:
+        assert pattern < 0
+        for k in (0, 1): wide([at[k] for at in pictured])
     assert len(new) < 65536 and vertices < 65536
     return bytes(out)

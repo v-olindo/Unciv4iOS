@@ -2,6 +2,7 @@ package com.unciv.ui.screens.worldscreen.worldmap.map3d
 
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.Crowd
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.FlagTexture
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.PackedModel
 import com.badlogic.gdx.graphics.glutils.ShaderProgram
 import com.badlogic.gdx.utils.Disposable
 import com.unciv.utils.DebugUtils
@@ -80,7 +81,7 @@ class Map3DShaders(val isEconomical: Boolean, val hasShadowMap: Boolean) : Dispo
 
     /** They can use everything in [SCENE], and in fragment shaders [LIGHT] and [VIGNETTE] */
     private fun compile(name: String, vertex: String, fragment: String): ShaderProgram {
-        val defines = (if (isEconomical) "#define ECONOMY\n" else "") + (if (hasShadowMap) "#define SHADOW_MAP\n" else "")
+        val defines = DERIVATIVES + (if (isEconomical) "#define ECONOMY\n" else "") + (if (hasShadowMap) "#define SHADOW_MAP\n" else "")
         val shader = ShaderProgram(defines + PRECISION_VERTEX + SCENE + vertex, defines + PRECISION_FRAGMENT + SCENE + LIGHT + VIGNETTE + fragment + (if (DebugUtils.BREAK_3D_MAP) "#error broken on purpose" else ""))
         compiled.add(shader)
         if (shader.isCompiled) return shader
@@ -90,6 +91,8 @@ class Map3DShaders(val isEconomical: Boolean, val hasShadowMap: Boolean) : Dispo
     }
 
     companion object {
+        /** For the reliefs of units. Has to come before anything else; desktops have it anyway. */
+        private const val DERIVATIVES = "#ifdef GL_ES\n#extension GL_OES_standard_derivatives : enable\n#endif\n"
         /** Bones per model. Four uniform vectors each; GLES 2 guarantees 128 vectors in total. */
         const val MAX_BONES = 24
 
@@ -1238,6 +1241,7 @@ vec3 dyed(vec3 color) {
 }
 varying vec3 v_surface;       // texture coordinates; material: 0 cloth, 1 skin, 2 leather and wood, 3 metal, 4 fur, 5 paint of ships, 6 flags
 #ifndef ECONOMY
+uniform float u_pictured;     // 1: it has pictures of its own
 ${UnitShader.MATTER_OF}#endif
 void main() {
     float material = materialOf(a_boneWeight0.w);
@@ -1258,6 +1262,7 @@ void main() {
     float repeated = matterOf(a_normal.w);
     if (a_texCoord0.x + a_texCoord0.y <= 0.0) v_pattern = 8.0; // no pattern is laid on things seen from afar
     if (!isFlag) v_surface.xy *= repeated;
+    if (u_pictured > 0.5) { v_surface.xy = a_texCoord0 * ${PackedModel.UV_SCALE}; v_pattern = 8.0; }
 #endif
     if (isFlag) v_color = vec3(foldOf(onFlag.xy, size, u_world[3].x));
     vec4 placed = u_world * vec4(at, 1.0);

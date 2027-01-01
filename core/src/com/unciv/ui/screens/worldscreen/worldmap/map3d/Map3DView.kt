@@ -4177,7 +4177,7 @@ internal class Map3DView(
                 val person = figure.people[i]
                 person.setOutfit(shader)
                 if (!isShadow) person.setLooks(shader)
-                model.draw(shader, world, figure.isDetailed && !isShadow)
+                model.draw(shader, world, figure.isDetailed && !isShadow, person.outfit)
                 if (figure.isDetailed && !isShadow) scene.countDraw(model.detailTriangles, model.detailVertices) else scene.countDraw(model.triangles, model.vertices)
             }
             if (alpha < 1f) Gdx.gl.glDisable(GL20.GL_BLEND)

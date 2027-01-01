@@ -56,6 +56,8 @@ object PackedModel {
     private const val ELSEWHERE = 16
     private const val BONES_AT = 5
     private const val TEXTURE_SHIFT = 32f
+    /** Of places on a picture: its width is 32256 (UV_STEPS in studio/export.py), which the GPU reads as a fraction of 32767 */
+    const val UV_SCALE = 1.015842f
 
     /** 28 bytes a vertex. Whole numbers of 8 and 16 bits are read by the GPU as fractions of 255 and 32767. */
     internal fun attributes() = arrayOf(
@@ -133,6 +135,30 @@ object PackedModel {
         }
     }
 
+    /**
+     *  People modelled one by one share nothing with each other, so each only needs a stretch of the indices. Where those of each outfit begin and end,
+     *  or `null` if they share triangles, as older models do, or lie mixed up.
+     */
+    fun stretches(vertices: FloatArray, indices: ShortArray): IntArray? {
+        val out = intArrayOf(-1, -1, -1, -1, -1, -1)
+        var last = -1
+        for (i in indices.indices) {
+            val outfit = when ((java.lang.Float.floatToRawIntBits(vertices[(indices[i].toInt() and 0xFFFF) * FLOATS_PER_VERTEX + BONES_AT]) ushr 24) shr 3) {
+                1 -> 0
+                2 -> 1
+                4 -> 2
+                else -> return null
+            }
+            if (outfit != last) {
+                if (out[outfit * 2] >= 0) return null
+                out[outfit * 2] = i
+                last = outfit
+            }
+            out[outfit * 2 + 1] = i + 1
+        }
+        return out.takeIf { -1 !in it }
+    }
+
     /** The first bone of a vertex, given all vertices of a mesh and where this one starts */
     fun boneOf(vertices: FloatArray, at: Int) = java.lang.Float.floatToRawIntBits(vertices[at + BONES_AT]) and 0xFF
 
@@ -200,6 +226,9 @@ object PackedModel {
         val corners = input.readBytes(cornerCount)
         val differences = kotlin.Array(3) { input.readWide(placeCount) }
         val looks = kotlin.Array(LOOKS) { input.readBytes(count) }
+        // Models with pictures of their own say where on them each vertex is
+        val isPictured = pattern < 0f
+        val inPicture = if (isPictured) kotlin.Array(2) { input.readWide(count) } else emptyArray()
 
         // Places: x, y and z of each
         val places = IntArray(placeCount * 3)
@@ -297,7 +326,7 @@ object PackedModel {
             for (k in 0..2) vertices[at + k] = places[placeOf[i] * 3 + k] * unit
             // The last byte of each four stays below 127 or, for colours, is even: 127 or more could make a float that is not a number, and those may not survive copying
             unfold(looks[0][i] / NORMAL_STEPS, looks[1][i] / NORMAL_STEPS, normal)
-            vertices[at + 3] = fourBytes((normal.x * 126f).roundToInt(), (normal.y * 126f).roundToInt(), (normal.z * 126f).roundToInt(), looks[10][i].toInt() shr 2)
+            vertices[at + 3] = fourBytes((normal.x * 126f).roundToInt(), (normal.y * 126f).roundToInt(), (normal.z * 126f).roundToInt(), looks[10][i].toInt().shr(2).let { if (it != 0) it else usualMatter(looks[9][i].toInt() and 7, looks[3][i].toInt(), looks[2][i].toInt(), looks[4][i].toInt()) })
             val green = looks[2][i].toInt()
             vertices[at + 4] = fourBytes((green + looks[3][i]) * 4, green * 4, (green + looks[4][i]) * 4, looks[5][i] * 127 and 0xFE)
             vertices[at + BONES_AT] = fourBytes(looks[6][i].toInt(), looks[7][i].toInt(), looks[8][i] * 17, looks[9][i].toInt())
@@ -305,7 +334,7 @@ object PackedModel {
             val axis = looks[10][i].toInt() and 3
             val across = vertices[at + (if (axis == 0) 1 else 0)] * pattern
             val along = vertices[at + (if (axis == 2) 1 else 2)] * pattern
-            vertices[at + 6] = if (axis == 3) 0f else java.lang.Float.intBitsToFloat(textureShort(across) or (textureShort(along) shl 16))
+            vertices[at + 6] = if (isPictured) java.lang.Float.intBitsToFloat(inPicture[0][i] or (inPicture[1][i] shl 16)) else if (axis == 3) 0f else java.lang.Float.intBitsToFloat(textureShort(across) or (textureShort(along) shl 16))
         }
 
         return ModelMesh().apply {
@@ -318,6 +347,16 @@ object PackedModel {
                 this.indices = indices
             })
         }
+    }
+
+    /** Files from before there was [Matter] only tell kinds of material. Metals are told apart by their hue, as `of` in tools/models3d/matter.py does. */
+    private fun usualMatter(material: Int, redder: Int, green: Int, bluer: Int): Int = when (material) {
+        1 -> 2 // skin
+        2 -> 3 // leather
+        3 -> if (redder - bluer > 9) 5 else if (3 * green + redder + bluer > 123) 7 else 6 // bronze, steel, iron; in 64 shades
+        4 -> 12 // fur
+        5 -> 2 // paint: as rough as skin, and as smooth
+        else -> 0
     }
 
     /** Directions are stored as places on a square, onto which an octahedron is unfolded */

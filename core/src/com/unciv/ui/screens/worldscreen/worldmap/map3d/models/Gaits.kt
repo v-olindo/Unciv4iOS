@@ -158,9 +158,11 @@ class Gaits(part: NodePart, clips: Array<Animation>,
     private val props = (0..3).map { bone("prop$it") }.filter { it >= 0 }.toIntArray()
 
     /** Upper and lower part of a leg, where it is at rest */
-    private inner class Leg(upperName: String, lowerName: String) {
+    private inner class Leg(upperName: String, lowerName: String, footName: String = "") {
         val upper = bone(upperName)
         val lower = bone(lowerName)
+        /** Or below 0: shin and foot are one */
+        val foot = bone(footName)
         val y = skeleton.y(upper)
         val z = skeleton.z(upper)
         val bendY = skeleton.y(lower)
@@ -169,13 +171,18 @@ class Gaits(part: NodePart, clips: Array<Animation>,
         /** Down to the sole */
         val shin = bendY
         val reach = thigh + shin
+        /** From the knee to the ankle, and how the shin is turned at rest. Without an ankle the shin goes straight down to the sole. */
+        val ankleY = if (foot < 0) 0f else skeleton.y(foot)
+        val calf = if (foot < 0) shin else length(bendY - ankleY, skeleton.z(foot) - bendZ)
+        val calfTurn = if (foot < 0) 0f else atan2(-(skeleton.z(foot) - bendZ), bendY - ankleY) * MathUtils.radiansToDegrees
+        val full = if (foot < 0) reach else thigh + calf
         /** Turn of the thigh at rest against one that hangs straight down */
         val restTurn = atan2(-(bendZ - z), y - bendY) * MathUtils.radiansToDegrees
         /** Turn of the shin last time: where the sole touches the ground depends on it */
         var lastTurn = 0f
     }
 
-    private val people = if (bone("legR") >= 0 && bone("shinR") >= 0 && hips >= 0) arrayOf(Leg("legR", "shinR"), Leg("legL", "shinL")) else emptyArray()
+    private val people = if (bone("legR") >= 0 && bone("shinR") >= 0 && hips >= 0) arrayOf(Leg("legR", "shinR", "footR"), Leg("legL", "shinL", "footL")) else emptyArray()
     /** Fore right, fore left, hind right, hind left */
     private val animal = if (body >= 0 && bone("foreLegR") >= 0) arrayOf(Leg("foreLegR", "foreShinR"), Leg("foreLegL", "foreShinL"), Leg("hindLegR", "hindShinR"), Leg("hindLegL", "hindShinL")) else emptyArray()
 
@@ -306,24 +313,31 @@ class Gaits(part: NodePart, clips: Array<Animation>,
      *  @param toe,heel how far the sole reaches from under the ankle
      *  @param rolls how much of the foot's own tilt is made up for: all of it on the ground, none in the air
      */
-    private fun reachFor(leg: Leg, hipY: Float, hipZ: Float, footY: Float, footZ: Float, pitch: Float, toe: Float, heel: Float, rolls: Float) {
+    private fun reachFor(leg: Leg, hipY: Float, hipZ: Float, footY: Float, footZ: Float, pitch: Float, toe: Float, heel: Float, rolls: Float, grade: Float = 0f) {
         var thighTurn = 0f
         var shinTurn = leg.lastTurn
+        // An ankle keeps the sole down, though not all the way: heels come down first and leave first. In the air toes hang.
+        val stiff = if (leg.foot < 0) 1f else mix(0.75f, ANKLE, rolls)
+        val slope = if (leg.foot < 0) 0f else MathUtils.atanDeg(grade) * rolls
         for (round in 0..1) {
-            val tilt = MathUtils.sinDeg(shinTurn)
+            val tilt = MathUtils.sinDeg((shinTurn - leg.calfTurn) * stiff)
             val lift = max(toe * tilt, -heel * tilt) * rolls
-            val dy = hipY - (footY + lift)
+            val dy = hipY - (footY + lift + leg.ankleY)
             val dz = footZ - hipZ
-            val far = min(sqrt(dy * dy + dz * dz), leg.reach * 0.9995f)
+            val far = min(sqrt(dy * dy + dz * dz), leg.full * 0.9995f)
             val towards = atan2(-dz, dy) * MathUtils.radiansToDegrees
-            thighTurn = towards - angle(leg.thigh, far, leg.shin)
-            shinTurn = towards + angle(leg.shin, far, leg.thigh)
+            thighTurn = towards - angle(leg.thigh, far, leg.calf)
+            shinTurn = towards + angle(leg.calf, far, leg.thigh)
         }
         leg.lastTurn = shinTurn
         skeleton.straighten(leg.upper)
         skeleton.straighten(leg.lower)
         skeleton.turn(leg.upper, thighTurn - leg.restTurn - pitch)
-        skeleton.turn(leg.lower, shinTurn - thighTurn + leg.restTurn)
+        skeleton.turn(leg.lower, shinTurn - leg.calfTurn - thighTurn + leg.restTurn)
+        if (leg.foot >= 0) {
+            skeleton.straighten(leg.foot)
+            skeleton.turn(leg.foot, -(shinTurn - leg.calfTurn) * (1 - stiff) - slope)
+        }
     }
 
     /** Between the sides [a] and [b] of a triangle, across from [c] */
@@ -357,7 +371,32 @@ class Gaits(part: NodePart, clips: Array<Animation>,
     //endregion
     //region People on foot
 
+    private val acting = intArrayOf(torso, head, armR, armL, foreR, foreL, handR, handL)
+
+    /**
+     *  People animated in Blender: the run is theirs, only the feet are put where the land is.
+     *  Everything that has to do with the way, slopes, turns and getting under way, comes on top of it.
+     */
+    private fun act(step: Step) {
+        val going = smoothStep(0f, 0.7f, step.speed)
+        val uphill = max(0f, step.grade).coerceAtMost(0.8f)
+        val downhill = max(0f, -step.grade).coerceAtMost(0.8f)
+        val running = smoothStep(1.7f, 2.6f, step.stride / leg)
+        val lean = 24f * uphill - 11f * downhill + step.acceleration.coerceIn(-9f, 9f) * 0.9f + 6f * step.strain - 9f * (1 - running) * going
+        // Legs are worked out from upright hips. That they lean is part of the trunk's turn.
+        skeleton.straighten(hips)
+        skeleton.shift(hips, 0f, carriedHeight, 0f)
+        walk(step, going, running, step.bearing.crouch + 0.10f * uphill + 0.06f * downhill, (lean + step.bearing.lean * going) * 0.0028f, 1f)
+        for (bone in acting) skeleton.act(step.outfit, step.phase, bone, going)
+        val swing = MathUtils.cos(MathUtils.PI2 * step.phase) * going
+        skeleton.turn(hips, 0f, -5f * swing)
+        skeleton.turn(torso, lean, 5f * swing, -step.turning * 0.018f)
+        skeleton.turn(head, -lean * 0.72f)
+        rest(step)
+    }
+
     private fun onFoot(step: Step) {
+        if (skeleton.isActed) return act(step)
         val bearing = step.bearing
         val isDrilled = bearing == Bearing.Drilled
         // Not everybody carries things in the same way
@@ -440,6 +479,9 @@ class Gaits(part: NodePart, clips: Array<Animation>,
         val longestStep = length * mix(1.12f, 1.0f, running)
         val duty = min(mix(0.60f, 0.42f, running), longestStep / max(stride, 0.01f)).coerceAtLeast(0.26f)
         val onGround = duty * stride * going
+        // With ankles they reach less far on tiptoe
+        val ankle = people[0].ankleY
+        val give = if (ankle > 0f) ANKLE else 1f
         val lift = length * (0.10f + 0.20f * running + 0.16f * max(0f, step.grade).coerceAtMost(0.8f) + 0.12f * step.strain) * going
         val toe = 0.150f * hipY
         val heel = 0.055f * hipY
@@ -451,14 +493,14 @@ class Gaits(part: NodePart, clips: Array<Animation>,
             // The leg that is down has to reach, and the other one soon. At the end of a step it does so with the tip of the foot.
             val z = footZ - ahead
             val tip = if (z < 0f) toe * min(1f, -z / length * 1.3f) else heel * min(1f, z / length)
-            y = min(y, step.grade * footZ + footLift + tip * footRoll + reachable(length, z))
+            y = min(y, step.grade * footZ + footLift + tip * footRoll * give + reachable(length - ankle, z) + ankle)
         }
         val aside = 0.020f * MathUtils.sin(MathUtils.PI2 * step.phase + 0.6f) * going * hipY
         skeleton.shift(hips, -aside, y - hipY - carriedHeight, ahead)
         for (i in 0..1) {
             foot(step.phase + 0.5f * i, duty, onGround, lift)
             val ground = step.grade * footZ
-            reachFor(people[i], y, ahead, ground + footLift, footZ, 0f, toe, heel, 0.6f + 0.4f * footRoll)
+            reachFor(people[i], y, ahead, ground + footLift, footZ, 0f, toe, heel, 0.6f + 0.4f * footRoll, step.grade)
         }
     }
 
@@ -832,6 +874,8 @@ class Gaits(part: NodePart, clips: Array<Animation>,
         private const val PI_F = PI.toFloat()
         /** Until they have got their breath back */
         const val REST_SECONDS = 1.5f
+        /** How much of the shin's turn the foot takes part in while it is down */
+        const val ANKLE = 0.35f
         const val WEARY = 0.35f
 
         private fun length(a: Float, b: Float) = sqrt(a * a + b * b)

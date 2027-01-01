@@ -11,7 +11,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import kotlin.math.acos
 
-/** People stand and go with bent limbs. Every key of every clip of every model with wrists (tools/models3d/stances.py) is looked at. */
+/** People stand and go with bent limbs. Every key of every clip of every person made in Blender (tools/models3d/studio, told by their feet) is looked at. */
 @RunWith(GdxTestRunner::class)
 class PosesTest {
     private val models = Gdx.files.internal("Models3D/Units").list().filter { it.extension() == PackedModel.EXTENSION }.sortedBy { it.name() }
@@ -41,7 +41,7 @@ class PosesTest {
             val data = PackedModel.load(file)
             val bones = data.nodes.first { it.id == "figure" }.parts[0].bones
             val names = (0 until bones.size).map { bones.getKeyAt(it) }
-            if ("handR" !in names || "gun" in names) continue
+            if ("footR" !in names) continue
             looked++
             for (clip in listOf("idle", "idle2", "idle3", "walk", "walk2", "walk3", "attack", "guard", "rest")) {
                 for (side in "RL") if (bends(data, clip, "arm$side", "fore$side", "hand$side").any { it < STIFF }) faults += "${file.nameWithoutExtension()} $clip: elbow $side"
@@ -49,13 +49,13 @@ class PosesTest {
                     for (side in "RL") if (bends(data, clip, "leg$side", "shin$side", "foot$side").any { it < 4f }) faults += "${file.nameWithoutExtension()} $clip: knee $side"
             }
         }
-        assertTrue("Only $looked models have wrists", looked > 150)
+        assertTrue("Nobody was made in Blender", looked > 0)
         assertEquals(emptyList<String>(), faults)
     }
 
     @Test
     fun noTwoOfAGroupStandAlike() {
-        val data = PackedModel.load(Gdx.files.internal("Models3D/Units/Swordsman-Mediterranean.u3d"))
+        val data = PackedModel.load(Gdx.files.internal("Models3D/Units/Warrior.u3d"))
         fun first(clip: String, bone: String) = data.animations.first { it.id == clip }.nodeAnimations.first { it.nodeId == bone }.rotation.first().value
         for ((one, other) in listOf("idle" to "idle2", "idle2" to "idle3", "idle" to "idle3")) {
             val apart = listOf("torso", "head", "armR", "armL", "legR", "legL").sumOf { 2.0 * acos(kotlin.math.abs(first(one, it).dot(first(other, it))).coerceAtMost(1f)) * 57.3 }

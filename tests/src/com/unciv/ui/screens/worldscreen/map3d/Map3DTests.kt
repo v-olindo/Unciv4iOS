@@ -331,10 +331,12 @@ class Map3DTests {
                 mask == 0 || mask shr k and 1 != 0
             } }
             assertTrue(file.name(), figures * shown <= 4500)
-            assertTrue(file.name(), figures * indices.size / 3 <= 7200)
+            assertTrue(file.name(), (if (PackedModel.stretches(far.vertices, indices) != null) 1 else figures) * indices.size / 3 <= 7200)
             if (PackedModel.hasDetail(file)) {
                 val detail = PackedModel.loadDetail(file)
-                assertTrue(file.name(), figures * detail.parts.single().indices.size / 3 <= 45000)
+                // People made one by one are all in it, each once
+                val drawn = if (PackedModel.stretches(detail.vertices, detail.parts.single().indices) != null) 1 else figures
+                assertTrue(file.name(), drawn * detail.parts.single().indices.size / 3 <= 45000)
                 assertTrue(file.name(), detail.vertices.none { it.isNaN() })
             }
             assertTrue(file.name(), data.nodes.first { it.id == "figure" }.parts.all { it.bones.size <= Map3DShaders.MAX_BONES })

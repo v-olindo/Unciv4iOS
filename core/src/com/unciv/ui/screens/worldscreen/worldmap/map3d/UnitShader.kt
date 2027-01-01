@@ -28,6 +28,32 @@ uniform sampler2D u_surface2; // quilt, mail, lames, grain of wood
 varying vec4 v_matter;
 varying float v_pattern;
 
+#ifndef CROWD
+uniform float u_pictured;     // 1: modelled and baked in Blender with pictures of its own, see tools/models3d/studio
+uniform sampler2D u_picture;  // its colours
+uniform sampler2D u_relief;   // red, green: normals against the surface, blue: hollows
+// Which way the picture lies on the surface follows from how both change from pixel to pixel (after Mikkelsen)
+vec3 embossed(vec3 normal, vec2 slope) {
+#if !defined(GL_ES) || defined(GL_OES_standard_derivatives)
+    vec3 px = dFdx(v_world);
+    vec3 py = dFdy(v_world);
+    vec2 ux = dFdx(v_surface.xy);
+    vec2 uy = dFdy(v_surface.xy);
+    vec3 a = cross(py, normal);
+    vec3 b = cross(normal, px);
+    vec3 along = a * ux.x + b * uy.x;
+    vec3 down = a * ux.y + b * uy.y;
+    float size = max(dot(along, along), dot(down, down));
+    if (size <= 0.0) return normal;
+    size = inversesqrt(size);
+    // Up in the picture is towards smaller coordinates
+    return normalize(along * (slope.x * size) - down * (slope.y * size) + normal * sqrt(max(0.06, 1.0 - dot(slope, slope))));
+#else
+    return normal;
+#endif
+}
+#endif
+
 // albedo: linear. hollow: how much of the sky its own relief leaves. skin: 0 or 1
 vec3 physical(vec3 albedo, vec3 normal, float rough, float metal, float sunlit, float hollow, float skin) {
     vec3 toEye = u_toEye;
@@ -42,7 +68,7 @@ vec3 physical(vec3 albedo, vec3 normal, float rough, float metal, float sunlit, 
     vec3 sun = vec3(3.02, 2.48, 1.74) * sunlit;
     vec3 direct = sun * (nl * clamp(nl + 2.0 * hollow * hollow - 1.0, 0.0, 1.0));
     // Light goes a little way into skin and comes out red where the surface turns away from the sun
-    direct += skin * sun * vec3(0.85, 0.40, 0.25) * (clamp((toSun + 0.45) / 1.45, 0.0, 1.0) - nl) * hollow;
+    direct += skin * sun * vec3(0.85, 0.40, 0.25) * (clamp((toSun + 0.45) / 1.45, 0.0, 1.0) - nl) * hollow * hollow;
     // GGX with Fresnel and shadowing folded into the divisor, after Zioma
     float a2 = rough * rough * rough * rough;
     float q = nh * nh * (a2 - 1.0) + 1.0;
@@ -72,6 +98,12 @@ vec3 physical(vec3 albedo, vec3 normal, float rough, float metal, float sunlit, 
     /** What is not a flag. [Map3DShaders] puts it after the uniforms of the model shader. */
     const val MAIN = """
     vec3 normal = normalize(v_normal);
+#ifndef CROWD
+    // Sampled before the branch: their mipmaps are chosen by the neighbouring pixels
+    vec3 picture = texture2D(u_picture, v_surface.xy, -0.5).rgb;
+    vec3 relief = texture2D(u_relief, v_surface.xy, -0.5).rgb;
+    if (u_pictured > 0.5) normal = embossed(normal, relief.xy * 2.0 - 1.0);
+#endif
 #ifdef SHADOW_MAP
     float sunlit = sunlitAt(v_world, normal);
 #else
@@ -94,6 +126,13 @@ vec3 physical(vec3 albedo, vec3 normal, float rough, float metal, float sunlit, 
     float isCloth = clamp(1.0 - abs(v_surface.z), 0.0, 1.0);
     float isFur = clamp(1.0 - abs(v_surface.z - 4.0), 0.0, 1.0);
     vec3 base = v_color * v_color * clamp(1.0 + 0.9 * depth + 0.22 * worn, 0.2, 1.5);
+#ifndef CROWD
+    if (u_pictured > 0.5) {
+        // Hollows that were baked from the modelled detail, never quite black: light gets between hairs
+        hollow = 0.22 + 0.78 * sqrt(relief.z);
+        base = picture * picture * v_color * v_color;
+    }
+#endif
     // Less pink than paint makes it; leather, wood and coats of animals less pure
     base *= mix(vec3(1.0), vec3(1.00, 0.91, 0.84), isSkin);
     float isHide = clamp(1.0 - abs(v_surface.z - 2.0), 0.0, 1.0);

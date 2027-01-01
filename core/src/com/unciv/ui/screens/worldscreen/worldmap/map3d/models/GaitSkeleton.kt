@@ -38,8 +38,9 @@ class GaitSkeleton(part: NodePart, clips: Array<Animation>) {
     private val axes = FloatArray(count * 9)
     private val at = FloatArray(count * 3)
 
+    private val nodes = List<Node>(count) { part.invBoneBindTransforms.getKeyAt(it) }
+
     init {
-        val nodes = List<Node>(count) { part.invBoneBindTransforms.getKeyAt(it) }
         for ((i, node) in nodes.withIndex()) {
             rest[i * 3] = node.translation.x
             rest[i * 3 + 1] = node.translation.y
@@ -66,6 +67,60 @@ class GaitSkeleton(part: NodePart, clips: Array<Animation>) {
                 carried[carry][to + 6] = shift.z - node.translation.z
             }
         }
+    }
+
+    /**
+     *  People animated in Blender (tools/models3d/studio, told by their feet) have whole cycles of running: turns of the bones by outfit, moment and bone. Trunks are as they
+     *  stand over the ground, with the turn of the hips in it, because here hips only follow the feet.
+     */
+    private val acted: kotlin.Array<FloatArray>? = if (names.indexOf("footR") < 0) null else kotlin.Array(3) { outfit ->
+        val clip = clips.firstOrNull { it.id == RUNS[outfit] } ?: clips.firstOrNull { it.id == RUNS[0] }
+        val values = FloatArray(MOMENTS * count * 4)
+        val turn = Quaternion()
+        val below = Quaternion()
+        val hips = names.indexOf("hips")
+        val torso = names.indexOf("torso")
+        fun track(bone: Int) = clip?.nodeAnimations?.firstOrNull { it.node === nodes[bone] }?.rotation
+        for (moment in 0 until MOMENTS) for (bone in 0 until count) {
+            val time = (clip?.duration ?: 0f) * moment / MOMENTS
+            rotationAt(track(bone), time, turn)
+            if (bone == torso && hips >= 0) {
+                rotationAt(track(hips), time, below)
+                turn.mulLeft(below)
+            }
+            val to = (moment * count + bone) * 4
+            values[to] = turn.x
+            values[to + 1] = turn.y
+            values[to + 2] = turn.z
+            values[to + 3] = turn.w
+        }
+        values
+    }
+    val isActed get() = acted != null
+
+    /** A bone as it is in the run of an outfit, [phase] of the way through. [share]: how much of that, against what it is now. */
+    fun act(outfit: Int, phase: Float, bone: Int, share: Float) {
+        val values = acted ?: return
+        if (bone < 0 || share <= 0f) return
+        val at = (phase - MathUtils.floor(phase)) * MOMENTS
+        val first = at.toInt().coerceIn(0, MOMENTS - 1)
+        val a = (first * count + bone) * 4
+        val b = ((first + 1) % MOMENTS * count + bone) * 4
+        val to = bone * 4
+        val run = values[outfit]
+        // Neighbouring moments are so close that going straight is as good as going round. Towards the pose it stands in, the shorter way.
+        val k = at - first
+        val near = if (run[a] * run[b] + run[a + 1] * run[b + 1] + run[a + 2] * run[b + 2] + run[a + 3] * run[b + 3] < 0f) -k else k
+        var dot = 0f
+        for (i in 0..3) dot += (run[a + i] * (1 - k) + run[b + i] * near) * turns[to + i]
+        val sign = if (dot < 0f) -share else share
+        var size = 0f
+        for (i in 0..3) {
+            turns[to + i] = turns[to + i] * (1 - share) + (run[a + i] * (1 - k) + run[b + i] * near) * sign
+            size += turns[to + i] * turns[to + i]
+        }
+        size = 1f / kotlin.math.sqrt(size)
+        for (i in 0..3) turns[to + i] *= size
     }
 
     private fun rotationAt(keys: Array<NodeKeyframe<Quaternion>>?, time: Float, into: Quaternion) {
@@ -250,6 +305,9 @@ class GaitSkeleton(part: NodePart, clips: Array<Animation>) {
         /** As on the march, for the second and the third of a group. Models without clips of that name all go like the first. */
         const val READY_SECOND = 4
         const val READY_THIRD = 5
+        private val RUNS = arrayOf("walk", "walk2", "walk3")
+        /** Of a cycle, that are kept */
+        private const val MOMENTS = 24
         /** From which clip, at which moment. In the middle of a step the arms are in the middle of their swing. */
         private val CARRIES = arrayOf("walk" to 0.18f, "idle2" to 0f, "idle3" to 0f, "idle" to 0f, "walk2" to 0.18f, "walk3" to 0.18f)
     }
