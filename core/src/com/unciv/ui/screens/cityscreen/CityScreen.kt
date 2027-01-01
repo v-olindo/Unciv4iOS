@@ -45,6 +45,8 @@ import com.unciv.ui.screens.basescreen.BaseScreen
 import com.unciv.ui.screens.basescreen.RecreateOnResize
 import com.unciv.ui.screens.cityscreen.panels.CityPanels
 import com.unciv.ui.screens.cityscreen.panels.CityTileMarkers
+import com.unciv.ui.screens.cityscreen.phone.CityLayoutMockups
+import com.unciv.ui.screens.cityscreen.phone.TileMode
 import com.unciv.ui.screens.worldscreen.WorldScreen
 import com.unciv.ui.theme.showReason
 import com.unciv.utils.Concurrency
@@ -121,6 +123,10 @@ class CityScreen(
     internal val panels = if (game.settings.useClassicCityScreen) null else CityPanels(this)
 
 
+    /** What the tiles are shown for, on the screen for phones. `null` on the others, which show everything at once */
+    internal var tileMode: TileMode? = null
+    private val mockup = if (CityLayoutMockups.shown == null) null else CityLayoutMockups(this)
+
     /** Holds City tiles group*/
     private var tileGroups = ArrayList<CityTileGroup>()
 
@@ -171,7 +177,8 @@ class CityScreen(
 
         addTiles()
 
-        if (panels != null) {
+        if (mockup != null) mockup.addToStage()
+        else if (panels != null) {
             panels.addToStage()
             centerMapIn(panels.mapArea)
         } else {
@@ -329,7 +336,7 @@ class CityScreen(
         }
 
         return when {
-            tileGroup.tileView == nextTileToOwn -> colorFromRGB(200, 20, 220)
+            tileGroup.tileView == nextTileToOwn && tileMode != TileMode.Citizens -> colorFromRGB(200, 20, 220)
             /** Support for [UniqueType.CreatesOneImprovement] */
             tileGroup.tileView == selectedQueueEntryTargetTile -> Color.BROWN
             pickTileData != null && cityView.isOwnedTile(tileGroup.tileView) && cityView.isInRange(tileGroup.tileView) ->
@@ -353,6 +360,7 @@ class CityScreen(
                 fireworks.setActorBounds(tileGroup)
         }
         panels?.updateLand(tileGroups)
+        mockup?.updateLand(tileGroups)
     }
 
     private fun updateAnnexAndRazeCityButton() {
@@ -441,7 +449,7 @@ class CityScreen(
                 .map { CityTileGroup(cityView, it, tileSetStrings, false, isSpying) }
                 .toList()
         if (panels != null) {
-            val markers = CityTileMarkers(cityView, nextTileToOwn, showPrices = !isSpying, panels::isManagingCitizens)
+            val markers = CityTileMarkers(cityView, nextTileToOwn, showPrices = !isSpying, panels::isManagingCitizens) { tileMode }
             for (tileGroup in cityTileGroups) tileGroup.markers = markers
         }
 

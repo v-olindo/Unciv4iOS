@@ -1,5 +1,166 @@
 # City screen
 
+> **Being replaced on phones.** The owner on the iPhone 16 Pro: *"This screen is incredibly messy and hard to navigate. The side
+> windows [...] take up massive amounts of real estate and it's hard to see the main city screen and what to do."* And: *"it's not
+> very clear that the monument is in build."* Stage 1, mockups, is below. Until stage 2 is built, the game still shows the screen
+> described from "The panels" on.
+
+# The phone screen, stage 1: jobs, principles, mockups
+
+Pictures: `screenshots/city-screen-phone/mockups/`. They are the real game in the sim at iPhone 16 Pro size with real saves, not drawings;
+the buttons in them do nothing yet.
+
+## What the screen is for
+
+How often is a judgement from the rules and from the saves of the playtests. Nobody has counted taps.
+
+| Rank | Job | How often | Needs |
+|---|---|---|---|
+| 1 | **See what is being built, choose what comes next**, or buy it | Nearly every visit; the game itself opens the screen for it | Name, progress, turns, queue, choices with effect and price |
+| 2 | **See how the city is doing** and go to the next one | Every visit, at a glance | Name, citizens and growth, yields, borders, defence |
+| 3 | **Citizens and tiles**: move or lock a citizen, set a focus, buy a tile | Every few visits | The land from above, who works where, prices |
+| 4 | Look up a building, specialists, great people, religion | Now and then | Lists |
+| 5 | Sell, rename, annex, raze, statistics, bulk production, disable | Rarely | A menu |
+
+Jobs 1 and 2 are the reason for about every visit, and 3 for most of the rest. The old screen gives all five the same weight, all the time.
+
+## What other 4X and strategy games learned
+
+The owner: *"they have hard learned lessons."* Principles only: no art, icons, layouts or texts are taken over.
+
+**How far this can be trusted.** The network here refuses nearly every site, so apart from the CQUI readme and the two Apple pages below
+**nothing was read in full**: the rest is what a web search extracted from the linked pages. Much of it is players' opinion, some from betas. No
+screenshots could be looked at, so where panels sit in those games is only said where a source says it.
+
+| Game | What it does, or what went wrong | Lesson | For us |
+|---|---|---|---|
+| Civilization VII | Its interface was the most criticised part at launch, "top priority" for Firaxis ([PC Gamer](https://www.pcgamer.com/games/strategy/as-civilization-7-languishes-with-a-mixed-rating-on-steam-developers-say-theyre-looking-into-feedback-about-its-wildly-unpopular-ui/)). One [analysis](https://blog.woojinkim.org/civilization-7-interface): the city screen takes about 40 % of the display with much empty space, and one has to switch back for every further building bought | Empty panels are what people resent most. Buying must not throw you out | **Adopted**: panels as large as their content. Build and buy are in the same row, and the drawer stays after buying |
+| | Reviews: what took two clicks in VI is now in nested menus | Hiding everything is the opposite mistake | **Adopted**: nothing used in most visits is deeper than one tap; the header says the rest |
+| Civilization VI | Purchase Tile and Manage Citizens are two switches on the city panel, each with its own view of the land ([wiki](https://civ6.fandom.com/wiki/City)) | Prices and workers are different questions | **Adopted**: two modes |
+| | A popular mod [merged the two](https://steamcommunity.com/workshop/filedetails/discussion/1671978687/1841314700720486548) | Going back and forth between them annoys | **Adopted in part**: still two, so that prices do not drown the workers, but the bar switches straight from one to the other |
+| | iPhone reviews: a lot of small text ([Gamereactor](https://www.gamereactor.eu/civilization-vi-switch/)); three fingers to close things feels out of place on a phone ([AppleInsider](https://appleinsider.com/articles/18/10/04/hands-on-civilization-vi-in-its-entirety-has-made-its-way-to-the-iphone)) | A desktop layout made smaller is not a phone layout. No secret gestures | **Adopted**: fewer things, not smaller ones; a swipe always has a button that does the same |
+| [CQUI](https://github.com/bestekov/cqui), a mod for VI (read) | *"Growth/Production progress is enumerated in the city panel"*, *"Growth/Amenities/Bordergrowth info baked into city banners"*, the production panel *"compressed and reordered"* | What players add themselves: progress in numbers, growth and borders at a glance | **Adopted**: numbers and turns on the card, rings in the header |
+| Civilization V | Praised for sparse information without clutter ([Quarter to Three](https://www.quartertothree.com/fp/2016/11/02/civilization-vi-tries-make-best-civilization-v/)), blamed for abstract lists of numbers where the first game showed its citizens ([Scientific Gamer](https://scientificgamer.com/in-praise-of-civilizations-city-view/)) | A city should be seen, not only counted | **Adopted**: the 3D city is the screen, workers are on their tiles |
+| Old World | Its designer calls the city screen of early Civ *"opaque and intimidating"* and sees priorities for an AI governor as a warning sign ([notes](https://x.com/SorenJohnson/status/1432778901839831041)) | If only a machine can handle it, it is too complicated | **In part**: placing citizens becomes one tap away and has room. Focus stays, as the rules have it |
+| | Tooltips within tooltips are praised; the queue shows nine entries instead of four since an [update](https://mohawkgames.com/2025/02/19/old-world-update-132/) | Explain on demand. Show the whole queue | **Tooltips rejected**, there is no hovering: **i** and holding instead. **Queue adopted** in the drawer; the card shows two and "+3" |
+| Humankind | Testers: small, cramped building icons while most of the screen is unused, the often used choices on a second screen ([forum](https://community.amplitude-studios.com/amplitude-studios/humankind/forums/169-game-design/threads/38586-city-management-ui-%E2%80%94-beautiful-but-difficult-to-use)); too many factors at once | Frequent choices need the room | **Adopted**: rows with names, effects and prices. **It speaks against B**, whose cells are small. It also speaks against A's extra tap; the gold card makes that tap obvious |
+| Endless Legend 2 | Amplitude found players did not understand priorities and districts, and turned the order round: first choose what, then where, with a recommendation ([1](https://community.amplitude-studios.com/amplitude-studios/endless-legend-2/blogs/996-ui-ux-next-steps), [2](https://community.amplitude-studios.com/amplitude-studios/endless-legend-2/blogs/1007-state-of-the-game-october-2025)) | What before where, and say which is good | **Adopted** where a building needs a tile. For buying land, the cheapest price is on the button |
+| Age of Wonders 4 | The list of what is built sits behind a gear, "kinda hidden" ([forum](https://steamcommunity.com/app/1669000/discussions/0/3828666283438561033/)); too many clicks to the queue; a [patch](https://www.gogdb.org/product/1915432764/releasenotes) keeps the panel open after annexing a province | Name the way to things. Let people do the same thing several times | **Adopted**: buttons with words; Buy tile stays until "Done" |
+| | Units and buildings have separate queues | | **Rejected**: that is a rule, and Unciv's rules stay |
+| The Battle of Polytopia | Everything by single taps; growth is a row of bars right under the city's name ([wiki](https://polytopia.fandom.com/wiki/City)); a balance between what is visible and what is in menus | Growth belongs to the name | **Adopted**: the ring around the number of citizens |
+| Northgard on phones | Rebuilt for touch and still cramped on a phone, comfortable on a tablet ([strategygame.org](https://strategygame.org/best-mobile-real-time-strategy-games-for-touch/)) | A phone needs its own layout | **Adopted**: made for the phone first |
+| Unciv itself | [#12746](https://github.com/yairm210/Unciv/issues/12746): long city names move the arrows about; [#12341](https://github.com/yairm210/Unciv/pull/12341): a queue that folds up | A button tapped repeatedly must not move | **Adopted**, and a fault of the mockups: there the right arrow moves with the name. It gets a fixed place |
+
+**What this changes in A**, not yet in the pictures:
+1. The arrows to the previous and next city stay where they are whatever the name.
+2. The bar of the two tile modes switches between Citizens and Buy tile without going back first.
+3. The drawer stays open after buying.
+
+The choice of A stands. C would repeat what Civilization VII was blamed for, and B what Humankind's testers complained about.
+
+## Principles
+
+| Principle | From |
+|---|---|
+| The world fills the screen, menus stay legible *"without obscuring other content"* | Apple, [Designing for games](https://developer.apple.com/design/human-interface-guidelines/designing-for-games) |
+| Targets of 44 pt by default, text not below 11 pt, safe areas respected | the same |
+| A sheet is for one task that belongs to what is behind it; only one at a time; it is as high as it needs to be | Apple, [Sheets](https://developer.apple.com/design/human-interface-guidelines/sheets) |
+| Decide what is always visible and what goes into a menu; do not show too much at once | Midjiwan on Polytopia ([interview](https://mobidictum.com/christian-lovstedt-midjiwan-polytopia-minimalism/)) |
+| More of the game, less interface; elaborate controls went unused | Hypemasters on a mobile RTS ([article](https://medium.com/hypemasters/mobile-rts-interface-the-story-of-how-hypemasters-rediscovered-the-genre-dc7fbaa5b05c)) |
+| Prices, workers and yields answer different questions, so each has a mode of its own | our own screenshots |
+| Say it in words: "7 turns left", not a number beside an hourglass | the owner's remark |
+
+The two Apple pages were read in full, the two articles were not, as above.
+
+## Three layouts
+
+![landscape](screenshots/city-screen-phone/mockups/compare-land.jpg)
+![upright](screenshots/city-screen-phone/mockups/compare-port.jpg)
+
+Share of the window that no panel covers, measured on the same city:
+
+| State | Now, landscape | A | B | C | Now, upright | A | B | C |
+|---|---|---|---|---|---|---|---|---|
+| Just opened | 43 % | **85 %** | 73 % | 69 % | 40 % | **76 %** | 71 % | 59 % |
+| Choosing, 2 rows | 43 % | 72 % | 73 % | 69 % | 40 % | 66 % | 71 % | 59 % |
+| Choosing, late game, long queue | 43 % | 65 % | - | - | - | - | - | - |
+| Tile tapped | not measured | 85 % | - | - | not measured | 80 % | - | - |
+| Details open | 43 % | 75 % | - | - | 40 % | 72 % | - | - |
+
+"Now" is flattering in landscape: part of its 43 % is land outside the panels, left and right of them, where the city never is.
+
+- **A, drawers (chosen).** The city fills the screen. One line on top, "Now building" bottom left, three buttons bottom right. Each opens
+  one thing, as large as its content, and only one at a time.
+- **B, a rail.** Choices always lie along the bottom, one tap instead of two. But a cell has no room for what a building does or costs, 30 units
+  and buildings mean scrolling sideways, and the rail is there also when nothing has to be chosen.
+- **C, one column.** The nearest to today: one panel at the side instead of two. Everything in one place, but a third of the screen is
+  taken for good, and mostly empty in the early game. That is what the complaint was about.
+
+**Why A.** It is the only one in which the city is the subject when nothing is to be decided, and the first look falls on city, then on the
+card, which says what is going on. The price is one tap more than B for choosing. If that turns out to annoy, B's rail can replace A's drawer without touching
+the rest.
+
+## A in detail
+
+![states](screenshots/city-screen-phone/mockups/a-states-land.jpg)
+![states upright](screenshots/city-screen-phone/mockups/a-states-port.jpg)
+
+- **Header.** Previous, name, next; citizens in a ring that fills until the next one; turns until the borders grow, likewise; defence, with a health bar if
+  damaged; the yields. Upright it takes two lines. A tap opens Details.
+- **Now building.** The words "Now building" ("Now training", "Now producing", "Puppet is building"), the name, a bar, "7 turns left · 0/123", and a ring around the picture whose
+  pale part is what this turn will add. What comes next is numbered 2, 3, ... With nothing in production the card is **gold: "Nothing is being built"**.
+- **Choosing.** What is in production stands apart at the top, framed, and is not in the list below, which is headed "Add to the queue". Queued ones keep
+  their number there. A price is shown only where the gold is there. The drawer closes when the choice went into production, and stays when it went into
+  the queue or was bought, so that several can be; a tap on the city closes it.
+- **Citizens** and **Buy tile** are modes, one tap from each other, with the land from above. Only the second shows prices. One bar at the foot says what to do, and turns into the
+  tile's card when one is tapped, so nothing ever lies on the land.
+- **One way back.** The corner shows an arrow while something is open and a cross otherwise. "Done" in the bar and Back do the same.
+- **What needs a decision is gold**: nothing in production, an idle citizen. A tile that can be paid for only shows its price on the button.
+
+![German, font 150 %](screenshots/city-screen-phone/mockups/a-font150-german.jpg)
+
+## Everything the old screen did, and where it goes
+
+"Tried" is ticked in stage 2, when it has been done in the sim.
+
+| Action or information | Old | A | Tried |
+|---|---|---|---|
+| Queue something | Row in the left panel | Now building > row | |
+| What it does, unlocks, needs | **i** or hold | the same | |
+| Buy with gold | i > card > Buy | Price on the row, or the card | |
+| Buy with faith and the like | card | card | |
+| Reorder, remove | Queue strip | Now building > Next > Change | |
+| Add to all cities, to the top, disable, saved promotions | card > ... | the same | |
+| Pick a tile for a building that needs one | Hint over the map | The bar at the foot | |
+| Assign, free, lock a citizen | Citizens tab, tap or double tap | Citizens | |
+| Focus, avoid growth, reset | Yields, Citizens tab | Citizens > Focus | |
+| Specialists, great people | Citizens tab | Citizens > Focus, Details > Citizens | |
+| Buy a tile, buy a ring of tiles | Tap a price > card | Buy tile > tap | |
+| Tile's full text, other city on the tile | card > i | bar > i | |
+| Growth, borders, resistance, king day, demanded resource, city resources, units | Growth tab, chips | Header, Details > City | |
+| Buildings, find on the picture, sell | Buildings tab > card | Details > Buildings > card | |
+| Religion | Religion tab | Details > Religion | |
+| Statistics, rename, annex, raze, stop razing | Stats, ... | Details > City | |
+| Next and previous city | Arrows | Arrows, swipe on the city | |
+| Leave | X, Back | the same | |
+| Spying on a foreign city | No production panel | No card, no modes | |
+| Keyboard shortcuts | on the widgets | the same | |
+
+## Found in the mockups, to be solved while building
+
+- At 150 % the price on a row is cut off (1,000 reads "1.0").
+- "Buy tile" must go or say why when there is nothing left to buy.
+- The new texts are English only.
+- Status such as resistance or a demanded resource is not in the mockups yet.
+- In the modes, yields are small below the markers in a city with much land.
+- Suggestion for the sessions that own the 3D cities: scaffolding in the city for what is being built.
+- A moving camera is not planned: the city is a still picture, and every step of a move would cost a full frame of the 3D map.
+
+The mockups are in `cityscreen/phone/CityLayoutMockups.kt`. Nothing in the game leads there, and the file goes away in stage 2; the header, the card and
+the rows next to it (`SummaryBar`, `NowBuilding`, `BuildChooser`) stay.
+
+# The panels (the screen until stage 2)
+
 Audit item 12. Look and tokens: `Design-system.md`. Screenshots: `screenshots/city-screen/`.
 
 **Idea:** the city's land is the picture, two brass-framed panels stand beside it, and everything that asks for a
