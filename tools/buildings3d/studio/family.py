@@ -5,6 +5,7 @@ import time
 import bpy
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
+bpy.context.preferences.filepaths.save_version = 0
 import craft      # noqa: E402
 import export     # noqa: E402
 import look       # noqa: E402

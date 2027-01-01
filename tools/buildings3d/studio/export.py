@@ -49,6 +49,7 @@ def unwrap(thing):
             up = up.normalized() if up.length > 0.05 else Vector((0, 1, 0))
             level = up.cross(n)
             pairs = [(p.dot(level), p.dot(up)) for p in points]
+            if thing.get("turned") and abs(n.z) < 0.5: pairs = [(b, a) for a, b in pairs]        # boards that lie
         for loop, (u, v) in zip(f.loop_indices, pairs): layer.data[loop].uv = (u * k / slots.WIDTH + shift, v * k / height)
     if fit:
         v = np.array([d.uv[1] for d in layer.data]); low, high = v.min(), v.max()
@@ -146,11 +147,15 @@ def light(corners, source, rays=128):
 def arrays(thing, source=None):
     """As mesh.Model.arrays gives them: y up, the front towards +z, in radii of a tile"""
     corners, material = cut(triangles(thing))
-    hidden = [o for o in bpy.context.scene.objects if o is not thing and o is not source]
+    hidden = [o for o in bpy.context.scene.objects if o is not thing]
     for o in hidden: o.hide_render = True
-    if source: thing.hide_render = True
-    ao = light(corners, source or thing)
-    thing.hide_render = False
+    ao = light(corners, thing)
+    if source:
+        thing.hide_render, source.hide_render = True, False
+        fine = light(corners, source)
+        # Where the sculpted surface lies over that of the game's model the probe is inside of it and sees nothing
+        ao = np.where(fine < 0.7 * ao, ao, fine)
+        thing.hide_render = False
     for o in hidden: o.hide_render = False
     ao = 0.10 + 0.90 * np.clip(ao, 0, 1) ** 0.85
     paints = [(m["strip"], tuple(m["color"]), m["kind"]) for m in thing.data.materials]
@@ -179,7 +184,10 @@ def build(name, make, pictures=None):
             craft.L.at = craft.HIGH
             parts = make()
             fuzz = [t for t in parts if t.get("fuzz")]
-            source = joined([t for t in parts if t not in fuzz], "high")
+            # Beam ends and the like are too small to darken a wall: the corner beside one would carry its shade over metres
+            slight = [t for t in parts if t.get("slight")]
+            source = joined([t for t in parts if t not in fuzz and t not in slight], "high")
+            fuzz += slight
             for t in fuzz: unwrap(t); craft.paint(t, lambda p, n: 1.0)
         craft.L.at = level
         thing = joined(make(), name)

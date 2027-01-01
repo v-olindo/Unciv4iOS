@@ -4,7 +4,7 @@ import random
 import bpy
 import bmesh
 from mathutils import Vector, noise
-from craft import L, add, array, box, carve, face, from_bmesh, grid, lathe, lumps, modify, move, paint, place, pole, settle, speckle, strands
+from craft import L, add, array, box, carve, face, from_bmesh, grid, lathe, lumps, modify, move, paint, place, pole, settle, slight, speckle, strands
 from slots import NATION1, NATION2, PLAIN, ROOF, WALL, slot
 
 GROUND = -3.0
@@ -96,6 +96,11 @@ def thatch(w, d, eave, top, ridge=0.0, power=2.0, courses=3, thick=0.42, seed=1,
 
     rows = []
     angles = [2 * math.pi * k / around for k in range(around)]
+    if power > 3.5:                     # its corners have to be points of it
+        corners = [math.atan2(b * d, a * w) % (2 * math.pi) for a, b in ((1, 1), (-1, 1), (-1, -1), (1, -1))]
+        if not L.fine: angles = sorted(corners + [0, math.pi / 2, math.pi, 1.5 * math.pi]); around = 8
+        else:
+            for c in corners: k = min(range(around), key=lambda i: abs(angles[i] - c)); angles[k] = c
     ragged = lambda a, c: rag * (noise.noise((math.cos(a) * 6 + c * 3.3, math.sin(a) * 6, seed * 2.1)) + 0.5 * noise.noise((math.cos(a) * 17, math.sin(a) * 17 + c, seed)))
     strips = []
     if L.fine:
@@ -117,7 +122,7 @@ def thatch(w, d, eave, top, ridge=0.0, power=2.0, courses=3, thick=0.42, seed=1,
     else: rows.append([Vector((max(-ridge / 2, min(ridge / 2, edge(a)[0] * ridge / w)), 0, top + 0.06)) for a in angles])
     while len(strips) < len(rows) - 1: strips.append((courses - 1, False, 0.8, 1.0))
     girth = math.pi * (w + d) / 2 * 0.8
-    roof = grid(rows, material, "thatch", closed=True, bands=bands(strips) if L.fine else None, across=[girth * k / around for k in range(around + 1)])
+    roof = grid(rows, material, "thatch", closed=True, bands=bands(strips) if L.fine else None, across=[girth * a / (2 * math.pi) for a in angles + [2 * math.pi]])
     b = bmesh.new(); b.from_mesh(roof.data)
     bmesh.ops.recalc_face_normals(b, faces=b.faces)
     if sum(f.normal.z * f.calc_area() for f in b.faces) < 0: bmesh.ops.reverse_faces(b, faces=b.faces)
@@ -337,7 +342,7 @@ def banner(x, y, z, w, h, material=None, turn=0.0):
     out = [sheet]
     if L.fine: out.append(grid([[Vector((-w / 2 + w * k / n, 0.05 * math.sin(k * 2.0 + 2.6) - 0.02, -h * q)) for k in range(n + 1)] for q in (0.84, 1.0)], M.cloth2, "border"))
     for t in out: modify(t, "SOLIDIFY", thickness=0.03, offset=0); settle(t)
-    return place(out, (x, y, z), turn)
+    return slight(place(out, (x, y, z), turn))
 
 
 def standard(x, y, h=7.5, w=1.1, long=2.6, turn=0.0):

@@ -153,7 +153,7 @@ def face(points, material, name="face"):
 def carve(thing, *cutters):
     """Takes cutters out of a solid, and leaves their material on what is cut"""
     for cutter in cutters:
-        modify(thing, "BOOLEAN", object=cutter, operation='DIFFERENCE', solver='EXACT')
+        modify(thing, "BOOLEAN", object=cutter, operation='DIFFERENCE', solver='EXACT', material_mode='TRANSFER')
         settle(thing)
         bpy.data.objects.remove(cutter)
     return thing
@@ -228,3 +228,9 @@ def strands(points, normals, flow, length, material, count, thick=0.02, seed=1, 
 def decimate(thing, ratio):
     modify(thing, "DECIMATE", ratio=ratio)
     return settle(thing)
+
+
+def slight(things):
+    """Too small to shade what it is fixed to"""
+    for t in things: t["slight"] = 1
+    return things

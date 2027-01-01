@@ -140,7 +140,7 @@ def main():
     else:
         places, height, _ = textures.build(png)
         assert all(places[n][1] == h for n, h in strip_heights().items())
-    with ProcessPoolExecutor(4) as pool: results = list(pool.map(_one, sorted(MODELS), chunksize=4))
+    with ProcessPoolExecutor(4) as pool: results = list(pool.map(_one, sorted(set(MODELS) | {n for n in modelled() if not n.startswith("works/")}), chunksize=4))
     body = [struct.pack(">HH", len(places), len(results))]
     def text(s): return struct.pack(">H", len(s.encode())) + s.encode()
     for name, (top, h) in places.items(): body.append(text(name) + struct.pack(">ff", (top + 0.75) / height, (top + h - 0.75) / height))

@@ -40,7 +40,7 @@ def main():
         places[name] = (top, heights[name])
         top += heights[name]
     height = 2048
-    names = sorted(works.MODELS)
+    names = sorted(set(works.MODELS) | {n for n in build.modelled() if n.startswith("works/")})
     with ProcessPoolExecutor(4) as pool: results = list(pool.map(_one, names, chunksize=2))
     def text(s): return struct.pack(">H", len(s.encode())) + s.encode()
     body = [struct.pack(">HH", len(places), len(results))]
