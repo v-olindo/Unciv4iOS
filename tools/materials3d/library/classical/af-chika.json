@@ -1,0 +1,83 @@
+{
+ "id": "af-chika",
+ "name": "Chika: mud and straw on eucalyptus poles",
+ "cultures": [
+  "SubSaharan"
+ ],
+ "eras": [
+  0,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.254,
+   0.144,
+   0.076
+  ],
+  "srgb": "#8A6A4E"
+ },
+ "roughness": 0.95,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "hand_render",
+  "params": {},
+  "enlarge": 1.0,
+  "smallest": 0.12
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.4,
+   "color": {
+    "linear": [
+     0.147,
+     0.089,
+     0.047
+    ],
+    "srgb": "#6B543D"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "streaks",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.195,
+     0.117,
+     0.065
+    ],
+    "srgb": "#7A6048"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "wall",
+  "wall_ground"
+ ],
+ "sources": [
+  "https://hdm.lth.se/fileadmin/hdm/alumni/papers/ad1999/ad1999-07.pdf",
+  "https://www.slideshare.net/slideshow/lecture3ppt/262805280",
+  "https://commons.wikimedia.org/wiki/File:Along_The_Trail_(2210448349).jpg"
+ ],
+ "buildUp": {
+  "unitsMm": "",
+  "range": "poles 60-100 dia set close together; wall 120-200 thick (ESTIMATE)",
+  "laying": "Upright poles with 2-3 split horizontal laths per metre each side, filled and covered in mud with teff straw in 2-3 coats; faint vertical pole ripple",
+  "joints": "0 mm wide, 0 mm deep, mud with chopped teff straw",
+  "overlapMm": null,
+  "surface": "smoothed by hand, straw flecks 10-40 mm, shrinkage cracks 1-3 mm",
+  "fixing": "thrown and pressed on the laths",
+  "wear": "falls off in sheets, showing laths"
+ },
+ "measured": [],
+ "confidence": "colour estimated, no photograph measured",
+ "notes": "Only a house with its mud fallen was found (tukul photo: dark upright poles, rings of withies); ESTIMATE from highland red-brown clay at 0.16 linear straw mud Research: docs/ios-port/materials/classical/subsaharan.md, `chika_mud`."
+}

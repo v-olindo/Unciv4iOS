@@ -1,0 +1,126 @@
+{
+ "id": "mo-azulejo-facade",
+ "name": "Patterned azulejo facade tiles",
+ "cultures": [
+  "Mediterranean"
+ ],
+ "eras": [
+  4,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.61,
+   0.552,
+   0.456
+  ],
+  "srgb": "#CDC4B4"
+ },
+ "secondColor": {
+  "linear": [
+   0.114,
+   0.212,
+   0.381
+  ],
+  "srgb": "#5F7FA6"
+ },
+ "roughness": 0.15,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "glazed_tile_wall",
+  "params": {
+   "width": 0.14,
+   "height": 0.14,
+   "motif": "star"
+  },
+  "enlarge": 1.0,
+  "smallest": 0.14
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "cavity",
+   "amount": 0.5,
+   "color": {
+    "linear": [
+     0.27,
+     0.198,
+     0.122
+    ],
+    "srgb": "#8E7B62"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "streaks",
+   "amount": 0.15,
+   "color": {
+    "linear": [
+     0.352,
+     0.254,
+     0.15
+    ],
+    "srgb": "#A08A6C"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "cladding"
+ ],
+ "sources": [
+  "https://commons.wikimedia.org/wiki/File:Azulejos_Lisboa_Gra%C3%A7a_S%C3%A3o_Vicente_Portugal.jpg",
+  "https://comum.rcaap.pt/bitstreams/1e36e065-33bc-4d7f-8f71-6ec923b0405f/download",
+  "https://repositorio.lnec.pt/bitstream/123456789/1001892/3/Rel%2023_11.pdf",
+  "https://repositorio.lnec.pt/bitstream/123456789/1007970/2/09%20Jorge%20Colaco%20artista%20multifacetado.pdf"
+ ],
+ "buildUp": {
+  "unitsMm": "140 x 140 x 10",
+  "range": "14 x 14 cm format catalogued for a 2nd half 19th c. stencilled tile; bodies 7-13 mm thick (17th-20th c. study, search snippet). Border (frieze) tile is half width 70 x 140",
+  "laying": "straight grid, joints aligned both ways; one motif tile rotated in 2x2 (or a single-tile motif as in the photo: interlaced white bands, blue fields, yellow ground, green stars split over four corners); field framed at every opening and edge by 70 mm border tiles and then a stone surround",
+  "joints": "2 mm wide, 0.5 mm deep, lime mortar, pale beige, often crumbling",
+  "overlapMm": null,
+  "surface": "glaze smooth, slight waviness 0.3-0.5 mm, pigment shows brush/stencil strokes; glaze ~0.12 mm on one measured Porto sample; dark manganese outlines ~1 mm",
+  "fixing": "bedded on lime mortar over masonry",
+  "wear": "chipped edges show buff body; missing tiles leave grey mortar; crazing"
+ },
+ "measured": [
+  {
+   "srgb": "#24568B",
+   "file": "File:Azulejos Lisboa Graça São Vicente Portugal.jpg",
+   "light": "bright shade, neutral limestone beside it: blue"
+  },
+  {
+   "srgb": "#B8A12D",
+   "file": "File:Azulejos Lisboa Graça São Vicente Portugal.jpg",
+   "light": "yellow ground"
+  },
+  {
+   "srgb": "#A7A9A4",
+   "file": "File:Azulejos Lisboa Graça São Vicente Portugal.jpg",
+   "light": "white band"
+  },
+  {
+   "srgb": "#153B32",
+   "file": "File:Azulejos Lisboa Graça São Vicente Portugal.jpg",
+   "light": "dark green star"
+  },
+  {
+   "srgb": "#997522",
+   "file": "File:Azulejos Lisboa Graça São Vicente Portugal.jpg",
+   "light": "ochre of border"
+  },
+  {
+   "srgb": "#375132",
+   "file": "File:Azulejos Lisboa Graça São Vicente Portugal.jpg",
+   "light": "mid green of border"
+  }
+ ],
+ "confidence": "measured on 1 photographs, corrected for exposure",
+ "notes": "white ground lifted from #A8A9A4 (Y 0.39) to Y 0.56, usual for old tin glaze; other colours: blue #2A6099, yellow #C9B036, dark green #1A4A3E, ochre #A98226 (measured x about 1.15-1.25) gloss glaze; 0.25 where crazed and dusty Research: docs/ios-port/materials/classical/med_modern.md, `azulejo_facade`."
+}

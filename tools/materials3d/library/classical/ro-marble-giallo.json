@@ -1,0 +1,58 @@
+{
+ "id": "ro-marble-giallo",
+ "name": "Coloured marbles: giallo antico, pavonazzetto, cipollino, porphyry, serpentine, verde antico",
+ "cultures": [
+  "Mediterranean"
+ ],
+ "eras": [
+  1,
+  2
+ ],
+ "baseColor": {
+  "linear": [
+   0.584,
+   0.366,
+   0.102
+  ],
+  "srgb": "#C9A35A"
+ },
+ "roughness": 0.2,
+ "metallic": 0,
+ "ior": 1.5,
+ "reference": "Marble",
+ "pattern": {
+  "generator": "marble_polished",
+  "params": {
+   "veins": 0.25
+  },
+  "enlarge": 1.0,
+  "smallest": null
+ },
+ "weathering": [],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "cladding",
+  "floor"
+ ],
+ "sources": [
+  "https://press.uni-mainz.de/less-wastage-during-production-of-marble-slabs-in-the-roman-imperial-period-than-today/",
+  "https://livius.org/articles/misc/natural-stones-and-minerals"
+ ],
+ "buildUp": {
+  "unitsMm": "890 x 890 x 30",
+  "range": "Paving modules of 2-3 RF (590-890), thickness 20-40; ESTIMATE",
+  "laying": "Opus sectile: squares in frames, alternating with disc-in-square, one colour each; wall slabs in book-match. Column shafts monolithic.",
+  "joints": "1 mm wide, 0 mm deep, Lime",
+  "overlapMm": null,
+  "surface": "Polished",
+  "fixing": "Mortar bed",
+  "wear": "Foot polish; cracks"
+ },
+ "measured": [],
+ "confidence": "colour estimated, no photograph measured",
+ "notes": "No photograph measured (Commons queue rate-limited). ESTIMATE: base given is giallo antico (Chemtou yellow). Polished stone Research: docs/ios-port/materials/classical/med_roman.md, `marble_coloured`."
+}

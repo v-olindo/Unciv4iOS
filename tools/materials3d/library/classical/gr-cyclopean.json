@@ -1,0 +1,109 @@
+{
+ "id": "gr-cyclopean",
+ "name": "Cyclopean masonry",
+ "cultures": [
+  "Mediterranean"
+ ],
+ "eras": [
+  0,
+  0
+ ],
+ "baseColor": {
+  "linear": [
+   0.434,
+   0.332,
+   0.209
+  ],
+  "srgb": "#B09C7E"
+ },
+ "roughness": 0.9,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "polygonal",
+  "params": {
+   "size": 1.3,
+   "sizeJitter": 0.6,
+   "joint": 0.035,
+   "bulge": 0.1
+  },
+  "enlarge": 1.0,
+  "smallest": 1.1
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.195,
+     0.144,
+     0.091
+    ],
+    "srgb": "#7A6A55"
+   }
+  },
+  {
+   "kind": "soot",
+   "where": "streaks",
+   "amount": 0.25,
+   "color": {
+    "linear": [
+     0.107,
+     0.091,
+     0.07
+    ],
+    "srgb": "#5C554B"
+   }
+  },
+  {
+   "kind": "lichen",
+   "where": "up",
+   "amount": 0.15
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "fortification"
+ ],
+ "sources": [
+  "https://commons.wikimedia.org/wiki/File:Cyclopean_wall_before_Lion_Gate,_Mycenae,_201506.jpg",
+  "https://en.wikipedia.org/wiki/Cyclopean_masonry",
+  "https://bmcr.brynmawr.edu/?p=71853",
+  "https://webhelper.brown.edu/joukowsky/courses/greekpast/4761.html"
+ ],
+ "buildUp": {
+  "unitsMm": "1100 x 700 x 1000",
+  "range": "~500-2000 long; estimate. Measured study finds blocks smaller than traditional claims and four size classes, so do not make them all giant",
+  "laying": "Roughly levelled courses of unworked or hammer-dressed boulders, longest side horizontal, rounded arrises; beds step up and down by a third of a block; chocks of 80-250 mm limestone fill gaps. Wall faces two-sided with rubble and clay core; total thickness up to ~8 m Mycenae, 10 m and more at Tiryns",
+  "joints": "35 mm wide, 80 mm deep, small stones and clay or open",
+  "overlapMm": null,
+  "surface": "natural/hammered, relief 20-60 mm, edge radius 60-150 mm (read from photo, estimate)",
+  "fixing": "weight only",
+  "wear": "boulders rounded; lower courses sit directly on shaped bedrock"
+ },
+ "measured": [
+  {
+   "srgb": "#B8A07F",
+   "file": "File:Cyclopean wall before Lion Gate, Mycenae, 201506.jpg",
+   "light": "sun, blue-white sky"
+  },
+  {
+   "srgb": "#CBB89A",
+   "file": "File:Cyclopean wall before Lion Gate, Mycenae, 201506.jpg",
+   "light": "sun"
+  },
+  {
+   "srgb": "#8A8579",
+   "file": "File:Cyclopean wall before Lion Gate, Mycenae, 201506.jpg",
+   "light": "sunlit bedrock, grey"
+  }
+ ],
+ "confidence": "measured on 1 photographs, corrected for exposure",
+ "notes": "Median of sunlit blocks is linear 0.37-0.49; lowered to 0.34 because photo has bright whites at 0.9 weathered boulder Research: docs/ios-port/materials/classical/med_greek.md, `limestone_cyclopean`."
+}

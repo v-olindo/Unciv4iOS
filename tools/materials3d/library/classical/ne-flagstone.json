@@ -1,0 +1,91 @@
+{
+ "id": "ne-flagstone",
+ "name": "Limestone slab paving",
+ "cultures": [
+  "NearEast"
+ ],
+ "eras": [
+  2,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.509,
+   0.445,
+   0.361
+  ],
+  "srgb": "#BDB2A2"
+ },
+ "roughness": 0.6,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "flagstones",
+  "params": {
+   "size": 0.9,
+   "sizeJitter": 0.25,
+   "joint": 0.01,
+   "wear": 0.4
+  },
+  "enlarge": 1.3,
+  "smallest": 0.9
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "cavity",
+   "amount": 0.5,
+   "color": {
+    "linear": [
+     0.195,
+     0.144,
+     0.091
+    ],
+    "srgb": "#7A6A55"
+   }
+  },
+  {
+   "kind": "wetness",
+   "where": "patches",
+   "amount": 0.1
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "paving",
+  "street"
+ ],
+ "sources": [
+  "https://commons.wikimedia.org/wiki/File:StoneJerusalemWall.jpg",
+  "https://commons.wikimedia.org/wiki/File:Azem_Palace_02.jpg",
+  "https://www.mdpi.com/2571-9408/8/11/490"
+ ],
+ "buildUp": {
+  "unitsMm": "450 x 300 x 80",
+  "range": "250-700 x 250-400 (estimate from photo)",
+  "laying": "Parallel rows of equal width with random lengths, rows across the street; Damascus courts: white, black and ochre strips or diagonal checkers about 300-400 square around an octagonal fountain.",
+  "joints": "8 mm wide, 5 mm deep, lime or cement, grass in old joints",
+  "overlapMm": null,
+  "surface": "pecked, worn slick on walking line",
+  "fixing": "bedded in lime/earth",
+  "wear": "edges rounded R 5-10, dish 5-10 deep"
+ },
+ "measured": [
+  {
+   "srgb": "#D6D5D3",
+   "file": "File:StoneJerusalemWall.jpg",
+   "light": "high sun, near clipping"
+  },
+  {
+   "srgb": "#625758",
+   "file": "File:Azem Palace 02.jpg",
+   "light": "Damascus court, mixed black and white pattern"
+  }
+ ],
+ "confidence": "measured on 2 photographs, corrected for exposure",
+ "notes": "Lum. about 0.45; sunlit patch is close to clipping, so lowered. Polished by feet: 0.35 on the path, 0.75 at edges. Research: docs/ios-port/materials/classical/ne_islamic.md, `flagstone_limestone`."
+}

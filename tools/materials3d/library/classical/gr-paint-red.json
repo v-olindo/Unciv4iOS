@@ -1,0 +1,59 @@
+{
+ "id": "gr-paint-red",
+ "name": "Red ochre (hematite) paint on temple order",
+ "cultures": [
+  "Mediterranean"
+ ],
+ "eras": [
+  0,
+  1
+ ],
+ "baseColor": {
+  "linear": [
+   0.27,
+   0.044,
+   0.023
+  ],
+  "srgb": "#8E3B2A"
+ },
+ "roughness": 0.65,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "plaster",
+  "params": {
+   "trowel": 0.5,
+   "cracks": 0.15,
+   "patches": 0.3
+  },
+  "enlarge": 1.0,
+  "smallest": null
+ },
+ "weathering": [],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "trim",
+  "ornament"
+ ],
+ "sources": [
+  "https://www.mdpi.com/2571-9408/5/2/42/xml",
+  "https://webhelper.brown.edu/joukowsky/courses/greekpast/4796.html"
+ ],
+ "buildUp": {
+  "unitsMm": "",
+  "range": "film ~0.1-0.3 mm (estimate)",
+  "laying": "Doric: viae (gaps between mutules) red; horizontal fillets and soffits commonly red, taenia in most reconstructions (estimate); metope ground red or plain. Minoan/Mycenaean: whole downward-tapering timber column shaft red or black, capital in counterchanged colour, white or yellow details",
+  "joints": "0 mm wide, 0 mm deep, ",
+  "overlapMm": null,
+  "surface": "smooth matt",
+  "fixing": "wax/lime",
+  "wear": "as blue"
+ },
+ "measured": [],
+ "confidence": "colour estimated, no photograph measured",
+ "notes": "Estimate for hematite earth paint, linear 0.09. Cinnabar #B5352B is brighter and costly: only a 19th c. analysis names it on the Parthenon, the 2022 study names red ochre and red lead earth pigment in wax Research: docs/ios-port/materials/classical/med_greek.md, `paint_red_ochre`."
+}

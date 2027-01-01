@@ -1,0 +1,116 @@
+{
+ "id": "mo-tile-barrel",
+ "name": "Barrel tiles (coppi / teja arabe / tuile canal)",
+ "cultures": [
+  "Mediterranean"
+ ],
+ "eras": [
+  4,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.479,
+   0.254,
+   0.122
+  ],
+  "srgb": "#B88A62"
+ },
+ "roughness": 0.9,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "tile_mission",
+  "params": {
+   "width": 0.24,
+   "exposure": 0.33,
+   "rise": 0.07,
+   "slip": 0.4
+  },
+  "enlarge": 1.8,
+  "smallest": 0.24
+ },
+ "weathering": [
+  {
+   "kind": "lichen",
+   "where": "patches",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.262,
+     0.238,
+     0.168
+    ],
+    "srgb": "#8C8672"
+   }
+  },
+  {
+   "kind": "soot",
+   "where": "cavity",
+   "amount": 0.4,
+   "color": {
+    "linear": [
+     0.05,
+     0.04,
+     0.036
+    ],
+    "srgb": "#3F3835"
+   }
+  },
+  {
+   "kind": "bleaching",
+   "where": "up",
+   "amount": 0.2
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "roof",
+  "ridge"
+ ],
+ "sources": [
+  "https://commons.wikimedia.org/wiki/File:Roman_rooftops.JPG",
+  "https://commons.wikimedia.org/wiki/File:Tuiles_marseillaises_(22463161427).jpg",
+  "https://commons.wikimedia.org/wiki/File:Palazzo_Villa,_Torino,_piazza_San_Carlo.jpg",
+  "https://www.edilizia.com/prodotto/coppo-antica-possagno-di-piu/",
+  "https://www.ladrilleramecanizada.com/storage/products/June2025/Ficha%20Tecnica%20Teja%20Arabe%202025.pdf"
+ ],
+ "buildUp": {
+  "unitsMm": "450 x 70 x 180",
+  "range": "450 x 180/145 mm, 1.9 kg, 15 cover + 15 channel per m2; or 400 x 199/168 mm, 24 per m2, 1.8 kg; generic 450-500 x 130-170, 28-30 per m2",
+  "laying": "channel row laid hollow up, cover row hollow down over the gap; rows run up the slope; eaves show a scalloped edge",
+  "joints": "0 mm wide, 0 mm deep, mortar at eaves, ridge and every few courses",
+  "overlapMm": 90,
+  "surface": "hand-made: length bow 3-5 mm, sand marks; thickness 12-15 mm (ESTIMATE (no source found for this number))",
+  "fixing": "loose on boards or mortar, slope 25-35 %; overlap 70-110 mm is an ESTIMATE derived from count",
+  "wear": "slipped and replaced tiles of other tone"
+ },
+ "measured": [
+  {
+   "srgb": "#8C7258",
+   "file": "File:Roman rooftops.JPG",
+   "light": "low sun raking, half shadow"
+  },
+  {
+   "srgb": "#9A8868",
+   "file": "File:Roman rooftops.JPG",
+   "light": "low sun"
+  },
+  {
+   "srgb": "#B88967",
+   "file": "File:Tuiles marseillaises (22463161427).jpg",
+   "light": "full sun, contrasty picture, includes joint shadow"
+  },
+  {
+   "srgb": "#392927",
+   "file": "File:Palazzo Villa, Torino, piazza San Carlo.jpg",
+   "light": "raking light, very dark old roof"
+  }
+ ],
+ "confidence": "measured on 3 photographs, corrected for exposure",
+ "notes": "sunlit old Roman tile with its shadow gaps removed porous clay Research: docs/ios-port/materials/classical/med_modern.md, `tile_barrel`."
+}

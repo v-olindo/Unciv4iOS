@@ -1,0 +1,79 @@
+{
+ "id": "eg-alabaster",
+ "name": "Egyptian alabaster (travertine, Hatnub and Beni Suef)",
+ "cultures": [
+  "Egypt"
+ ],
+ "eras": [
+  0,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.694,
+   0.571,
+   0.381
+  ],
+  "srgb": "#D9C7A6"
+ },
+ "roughness": 0.25,
+ "metallic": 0,
+ "ior": 1.5,
+ "reference": "Marble",
+ "pattern": {
+  "generator": "marble_polished",
+  "params": {
+   "veins": 0.25
+  },
+  "enlarge": 1.0,
+  "smallest": null
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "patches",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.521,
+     0.397,
+     0.254
+    ],
+    "srgb": "#BFA98A"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "floor",
+  "cladding"
+ ],
+ "sources": [
+  "https://journals.ekb.eg/article_7484_35220445e601c81c3689d7cfc8624d5a.pdf",
+  "https://www.oum.ox.ac.uk/corsi/stones/view/294",
+  "https://commons.wikimedia.org/wiki/File:Al-Ghuri_2019-11-08a.jpg"
+ ],
+ "buildUp": {
+  "unitsMm": "900 x 450 x 40",
+  "range": "cladding slabs c. 900 x 450 x 20-40 (estimate); ancient slabs 100-300 thick (estimate)",
+  "laying": "Slabs in straight courses, butt-jointed; banding set vertical or book-matched on walls",
+  "joints": "1 mm wide, 0 mm deep, gypsum or lime putty",
+  "overlapMm": null,
+  "surface": "polished; wavy bands 2-40 mm",
+  "fixing": "bedded; later metal hooks",
+  "wear": "goes chalky and opaque outdoors"
+ },
+ "measured": [
+  {
+   "srgb": "#DCCAB0",
+   "file": "File:Al-Ghuri 2019-11-08a.jpg",
+   "light": "honey-banded colonnette, indoor lamps and daylight, warm"
+  }
+ ],
+ "confidence": "measured on 1 photographs, corrected for exposure",
+ "notes": "measured Y 0.61, lamp warmth slightly removed; whitish and honey bands average polished, translucent: add subsurface or a soft glow at edges Research: docs/ios-port/materials/classical/egypt.md, `travertine`."
+}

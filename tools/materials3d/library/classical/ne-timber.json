@@ -1,0 +1,84 @@
+{
+ "id": "ne-timber",
+ "name": "Doors, beams and columns (plane, poplar, walnut, tamarisk)",
+ "cultures": [
+  "NearEast"
+ ],
+ "eras": [
+  2,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.159,
+   0.076,
+   0.037
+  ],
+  "srgb": "#6F4E36"
+ },
+ "roughness": 0.65,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "planks",
+  "params": {
+   "width": 0.18,
+   "direction": "vertical"
+  },
+  "enlarge": 1.6,
+  "smallest": 0.18
+ },
+ "weathering": [
+  {
+   "kind": "bleaching",
+   "where": "patches",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.323,
+     0.279,
+     0.231
+    ],
+    "srgb": "#9A9084"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.147,
+     0.089,
+     0.047
+    ],
+    "srgb": "#6B543D"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "door",
+  "beam"
+ ],
+ "sources": [
+  "https://commons.wikimedia.org/wiki/File:The_architecture_of_Yazd%27s_historic_houses_is_derived_from_clay_and_mud.jpg"
+ ],
+ "buildUp": {
+  "unitsMm": "1000 x 2000 x 60",
+  "range": "double leaf door 1.0-1.4 x 2.0-2.4 (estimate)",
+  "laying": "Two leaves of 3-4 planks, iron bosses 40-60 across in rows, one ring and one bar knocker; Iranian courtyard doors: lattice panes with coloured glass under a fanlight.",
+  "joints": "2 mm wide, 3 mm deep, none",
+  "overlapMm": null,
+  "surface": "planed, grain relief 1",
+  "fixing": "pivot hinges, iron straps",
+  "wear": "lower 300 bleached and worn"
+ },
+ "measured": [],
+ "confidence": "colour estimated, no photograph measured",
+ "notes": "Lum. about 0.09, estimate for aged oiled hardwood. Oiled timber. Research: docs/ios-port/materials/classical/ne_islamic.md, `cedar_wood`."
+}

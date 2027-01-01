@@ -1,0 +1,100 @@
+{
+ "id": "ne-plaster-early",
+ "name": "Gypsum (juss) and lime plaster, white",
+ "cultures": [
+  "NearEast"
+ ],
+ "eras": [
+  0,
+  1
+ ],
+ "baseColor": {
+  "linear": [
+   0.687,
+   0.624,
+   0.515
+  ],
+  "srgb": "#D8CFBE"
+ },
+ "roughness": 0.7,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "plaster",
+  "params": {
+   "trowel": 0.5,
+   "cracks": 0.15,
+   "patches": 0.3
+  },
+  "enlarge": 1.0,
+  "smallest": null
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.45,
+   "color": {
+    "linear": [
+     0.258,
+     0.191,
+     0.12
+    ],
+    "srgb": "#8B7961"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "streaks",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.238,
+     0.202,
+     0.15
+    ],
+    "srgb": "#867C6C"
+   }
+  },
+  {
+   "kind": "limewashWear",
+   "where": "patches",
+   "amount": 0.25,
+   "color": {
+    "linear": [
+     0.451,
+     0.342,
+     0.22
+    ],
+    "srgb": "#B39E81"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "wall",
+  "wall_ground"
+ ],
+ "sources": [
+  "https://archeologie.culture.gouv.fr/mari/en/palaces-painted-decorations",
+  "https://blogs.uakron.edu/ziyaret/?p=1194",
+  "https://cris.unibo.it/retrieve/427c0b7a-faea-41c6-8e4e-c3b354c4c316/Matin2024-ACSS-PostPrint.pdf"
+ ],
+ "buildUp": {
+  "unitsMm": "0 x 0 x 0",
+  "range": "Coat 5-20 mm ESTIMATED; Persepolis floor: 20 mm white calcite/stone layer under thin red",
+  "laying": "Seamless over mud backing; flat to 3 mm per metre",
+  "joints": "0 mm wide, 0 mm deep, n/a",
+  "overlapMm": null,
+  "surface": "Smoothed or burnished, faint trowel arcs",
+  "fixing": "On mud render",
+  "wear": "Yellows and flakes to mud beneath at corners and foot"
+ },
+ "measured": [],
+ "confidence": "colour estimated, no photograph measured",
+ "notes": "ESTIMATE, no clean ancient sample: lime/gypsum 0.6-0.8 linear, kept at the dusty low end (Y about 0.62) Fine plaster; burnished 0.45 Research: docs/ios-port/materials/classical/ne_ancient.md, `lime_plaster`."
+}

@@ -1,0 +1,133 @@
+{
+ "id": "ne-front-early-upper",
+ "name": "Mud-straw render (Persian kahgel)",
+ "cultures": [
+  "NearEast"
+ ],
+ "eras": [
+  0,
+  1
+ ],
+ "baseColor": {
+  "linear": [
+   0.397,
+   0.292,
+   0.195
+  ],
+  "srgb": "#A9937A"
+ },
+ "roughness": 0.93,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "front_mud_upper",
+  "params": {},
+  "enlarge": 1.0,
+  "smallest": null
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.4,
+   "color": {
+    "linear": [
+     0.147,
+     0.089,
+     0.047
+    ],
+    "srgb": "#6B543D"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "streaks",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.195,
+     0.117,
+     0.065
+    ],
+    "srgb": "#7A6048"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "palette": [
+   {
+    "linear": [
+     0.397,
+     0.292,
+     0.195
+    ],
+    "srgb": "#A9937A"
+   },
+   {
+    "linear": [
+     0.497,
+     0.376,
+     0.246
+    ],
+    "srgb": "#BBA588"
+   },
+   {
+    "linear": [
+     0.332,
+     0.231,
+     0.138
+    ],
+    "srgb": "#9C8468"
+   },
+   {
+    "linear": [
+     0.552,
+     0.445,
+     0.305
+    ],
+    "srgb": "#C4B296"
+   }
+  ]
+ },
+ "uses": [
+  "wall"
+ ],
+ "sources": [
+  "https://www.worldhistory.org/image/10313/city-wall-of-hattusa-reconstruction/",
+  "https://www.iranicaonline.org/?p=6690",
+  "https://commons.wikimedia.org/wiki/File:Hattusa_-_Hittite_city_wall_02.jpg",
+  "https://commons.wikimedia.org/wiki/File:Roofs_of_Mazra_Kalantar.JPG"
+ ],
+ "buildUp": {
+  "unitsMm": "0 x 0 x 0",
+  "range": "Coat 20-30 mm a year (that figure is for Iranian roofs, Iranica); wall coat 20-50 mm ESTIMATED",
+  "laying": "Seamless coat over the brickwork; broad shallow undulation 10-20 mm over 1-2 m, no brick pattern except where the coat has fallen",
+  "joints": "0 mm wide, 0 mm deep, n/a",
+  "overlapMm": null,
+  "surface": "Hand and float sweeps 100-300 mm long, arcs; chopped straw 10-50 mm, 1-2 mm wide, flush or 1 mm proud; fine drying cracks 1 mm wide in 50-150 mm cells",
+  "fixing": "Adheres to raked/open mud joints",
+  "wear": "Renewed yearly or after the rains; patches of a different tone 0.5-2 m wide where renewed; corners rounded to 30-60 mm radius"
+ },
+ "measured": [
+  {
+   "srgb": "#AA9470",
+   "file": "File:Hattusa - Hittite city wall 02.jpg",
+   "light": "bright cloudy sun; clouds neutral; modern reconstruction at Hattusa, 2003-05"
+  },
+  {
+   "srgb": "#AE9773",
+   "file": "File:Hattusa - Hittite city wall 02.jpg",
+   "light": "same"
+  },
+  {
+   "srgb": "#AE7D5A",
+   "file": "File:Roofs of Mazra Kalantar.JPG",
+   "light": "low warm evening sun, Iran"
+  }
+ ],
+ "confidence": "measured on 2 photographs, corrected for exposure",
+ "notes": "Hattusa patches Y 0.31-0.32 under bright cloud, warm evening light of the Iranian picture discounted; kept at Y 0.31 and a little greyer for Iraqi silt Matt earth; straw gives tiny highlights only Research: docs/ios-port/materials/classical/ne_ancient.md, `mud_render`."
+}

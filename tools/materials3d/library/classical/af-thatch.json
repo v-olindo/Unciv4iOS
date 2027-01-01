@@ -1,0 +1,72 @@
+{
+ "id": "af-thatch",
+ "name": "Sahel straw thatch, stepped rings (granary, round house)",
+ "cultures": [
+  "SubSaharan"
+ ],
+ "eras": [
+  0,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.366,
+   0.279,
+   0.159
+  ],
+  "srgb": "#A3906F"
+ },
+ "roughness": 0.9,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "thatch_coat",
+  "params": {
+   "course": 0.5,
+   "step": 0.03,
+   "stem": 0.008,
+   "raggedness": 0.5
+  },
+  "enlarge": 1.5,
+  "smallest": 0.2
+ },
+ "weathering": [],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "roof",
+  "ridge"
+ ],
+ "sources": [
+  "https://www.fao.org/4/s1250e/S1250E0l.htm",
+  "https://commons.wikimedia.org/wiki/File:Ségou.jpg",
+  "https://commons.wikimedia.org/wiki/File:Dogon.jpg"
+ ],
+ "buildUp": {
+  "unitsMm": "700 x 60 x -",
+  "range": "granary cones about 1.5-2.5 m wide (ESTIMATE)",
+  "laying": "Bundles tied butt-down in 4-6 concentric steps, each ring bound with a twisted grass rope, twisted finial at the apex; ragged fringe at the eave",
+  "joints": "0 mm wide, 0 mm deep, bark or grass rope",
+  "overlapMm": 450,
+  "surface": "parallel stalks 3-6 mm, step at each ring 40-80 mm",
+  "fixing": "tied to millet-stalk or pole rafters",
+  "wear": "settles and thins; rethatch in 5-8 years is for palm (sourced), grass assumed similar"
+ },
+ "measured": [
+  {
+   "srgb": "#DEC1A8",
+   "file": "File:Ségou.jpg",
+   "light": "strong sun, overexposed"
+  },
+  {
+   "srgb": "#BAB298",
+   "file": "File:Dogon.jpg",
+   "light": "strong sun, part clipped"
+  }
+ ],
+ "confidence": "measured on 2 photographs, corrected for exposure",
+ "notes": "Both patches overexposed; 0.28 linear for dry grey straw matte dry stalk Research: docs/ios-port/materials/classical/subsaharan.md, `thatch_grass`."
+}

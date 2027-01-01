@@ -19,7 +19,8 @@ USES = {"wall", "wall_ground", "plinth", "roof", "ridge", "trim", "column", "bea
 # What a place on an object can be, for tools/materials3d/assign/*.json
 ROLES = {"wall", "wall_ground", "wall_rich", "plinth", "roof", "roof_rich", "ridge", "trim", "column", "beam", "door", "shutter", "street", "plaza", "fortification",
          "fortification_trim", "palace_wall", "palace_roof", "temple_wall", "temple_roof", "market_wall", "market_roof", "harbour", "farm_wall", "farm_roof",
-         "field_wall", "hall_front", "wall_mat", "fortification_brick", "road", "road_paved", "road_asphalt", "road_edge", "bridge", "rail", "sleeper", "ballast", "chimney", "ornament"}
+         "field_wall", "hall_front", "wall_mat", "fortification_brick", "road", "road_paved", "road_asphalt", "road_edge", "bridge", "rail", "sleeper", "ballast", "chimney", "ornament",
+         "dome", "terrace", "earth_wall", "tile_blue", "tile_turquoise", "mosque_front"}      # only where a culture has them: what they fall back to is in buildings3d/materials.py
 
 # name: (params with their defaults, lengths in metres; what it is). "modelled" are patches of real geometry in Blender, "code" are noise only.
 PATTERNS = {
@@ -77,6 +78,24 @@ PATTERNS = {
     "front_india_ground": ("modelled", {}),
     "front_inca": ("modelled", {}),
     "front_asian_hall": ("modelled", {}),       # columns, doors and painted beams of palaces and temples: role "hall_front"
+    "front_italian_upper": ("modelled", {}),    # from here on: patterns/classical.py
+    "front_italian_ground": ("modelled", {}),
+    "front_persian_upper": ("modelled", {}),
+    "front_persian_ground": ("modelled", {}),
+    "front_cairo_upper": ("modelled", {}),
+    "front_cairo_ground": ("modelled", {}),
+    "front_iwan": ("modelled", {"glazed": True}),       # arcades of mosques: role "hall_front"
+    "front_sahel_upper": ("modelled", {}),
+    "front_sahel_ground": ("modelled", {}),
+    "front_framed_upper": ("modelled", {"length": 0.215, "height": 0.065, "joint": 0.010, "larger": 2.7}),
+    "front_framed_ground": ("modelled", {"length": 0.215, "height": 0.065, "joint": 0.010, "larger": 2.7}),
+    "banded": ("modelled", {"stones": 7, "course": 0.185, "length": 0.33, "bricks": 5, "brick": 0.08, "brickLength": 0.35, "joint": 0.015, "clay": "rose"}),
+    "striped_ashlar": ("modelled", {"course": 0.39, "length": 0.60, "joint": 0.004, "jointDepth": 0.006}),
+    "reticulate": ("modelled", {"size": 0.085, "joint": 0.012, "jointDepth": 0.008}),
+    "hand_render": ("modelled", {"stroke": 0.12, "cracks": 0.2}),
+    "bannai": ("modelled", {"module": 0.062, "joint": 0.012, "jointDepth": 0.004}),
+    "ishtar": ("modelled", {"length": 0.33, "height": 0.09, "joint": 0.010}),
+    "egyptian_relief": ("modelled", {"course": 0.69, "length": 1.40, "sunk": 0.03, "worn": 0.35}),
     "plaster": ("code", {"trowel": 0.5, "cracks": 0.1, "patches": 0.2, "scale": 0.6}),
     "packed_earth": ("code", {"stones": 0.2, "scale": 0.5}),
     "asphalt": ("code", {"aggregate": 0.012, "patches": 0.1, "cracks": 0.1}),

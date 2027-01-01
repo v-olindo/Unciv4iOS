@@ -58,6 +58,23 @@ def wanted(culture, era, role):
     return name if low <= era <= high else None
 
 
+def earthen(c):
+    """Painted in the colour of mud or sand: neither white nor a pigment"""
+    return c[0] > c[1] > c[2] and 0.38 < c[2] / c[0] < 0.80 and c.max() > 0.55
+
+
+def particular(strip, slot, what, c, early):
+    """Roles that only some cultures fill, such as domes of glazed tile over roofs of mud. Where they do not, roles_of decides as ever"""
+    if slot == mesh.PLAIN:
+        if strip == "glazed": return ["tile_turquoise" if c[1] > 0.8 * c[2] else "tile_blue"] if c[2] > c[0] else ["dome"]
+        if strip == "sheet" and what.startswith(HALLS): return ["dome"]
+        if strip == "flat" or strip == "dirt" and early: return ["terrace"]
+        if strip in mesh.STOREYS and what.startswith(("centre", "temple")): return ["mosque_front"]
+        if strip in ("plaster", "mudbrick") and what.startswith(FORTS + HALLS) and earthen(c): return ["earth_wall"]
+    elif strip == "dirt" and early: return ["terrace"]
+    return []
+
+
 def roles_of(strip, slot, what, era):
     """The most particular first: a culture that has no material of its own for its halls builds them like its houses"""
     if slot == mesh.PLAIN and what.startswith(HALLS):
@@ -101,24 +118,30 @@ def assign(name, a):
         # Metal is metal wherever it is, in the colour it was painted with: gilding, bronze, iron
         if strip == "metal" and s == mesh.PLAIN: matter[i] = 128 + 80
         roles = [r for r in roles_of(strip, s, what, era) if r]
-        if not roles or s in (mesh.NATION1, mesh.NATION2): continue
+        if not roles and strip != "dirt" or s in (mesh.NATION1, mesh.NATION2): continue
         c = a["col"][i]
+        special = next((w for w in (wanted(culture, era, r) for r in particular(strip, s, what, c, what + "@" + since in first_era())) if w), None)
         if c.max() < 0.22: continue         # the dark of a door or a shaft is not made of anything
         # In the finely modelled first era plaster stands for bones, ashes, hides and heaps of earth as well, but what has the colour of walls is a wall
         if what + "@" + since in first_era() and strip == "rock" and s != mesh.WALL: continue
         # but what is pale, as walls are, gets their relief under its own colour
-        painted = what + "@" + since in first_era() and strip == "plaster" and s != mesh.WALL
+        painted = special is None and what + "@" + since in first_era() and strip == "plaster" and s != mesh.WALL
         if painted and (c.max() < 0.45 or not what.startswith(FORTS + HALLS)): continue
         # Painted in a colour on purpose, or another metal than the culture's ornaments
-        if not painted and s == mesh.PLAIN and strip in ("plaster", "marble", "ashlar") and c.max() - c.min() > 0.45 * c.max(): continue
+        if special is None and not painted and s == mesh.PLAIN and strip in ("plaster", "marble", "ashlar") and c.max() - c.min() > 0.45 * c.max(): continue
         if strip == "metal" and c[0] - c[2] < 0.3: continue
         keeps = strip in mesh.STOREYS and (what.startswith("palace") or culture == "common") and strip.partition("_")[0] in FRONTS
-        if keeps: material = wanted(culture, era, "hall_front") or front_of(strip)
+        if special: material = special
+        elif keeps: material = wanted(culture, era, "hall_front") or front_of(strip)
         else: material = next((w for w in (wanted(culture, era, r) for r in roles) if w), None)
         # Roofs that are modelled as thatch stay thatch, also where later houses are shingled
         if strip == "thatch" and material and not library()[material]["pattern"]["generator"].startswith("thatch"): material = "eu-thatch"
         if material is None: continue
         m = library()[material]
+        # Figures and patterns are for walls: what lies level on them is plain stone
+        if m["pattern"]["generator"] in ("egyptian_relief", "bannai", "ishtar") and not upright[i]:
+            material = wanted(culture, era, "plinth") or material
+            m = library()[material]
         if (strip in mesh.STOREYS) != m["pattern"]["generator"].startswith("front_"): continue
         where, tint, kind = found[material]
         light = a["light"][i].copy()
