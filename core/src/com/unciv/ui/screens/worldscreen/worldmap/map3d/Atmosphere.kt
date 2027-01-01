@@ -325,7 +325,7 @@ internal class Atmosphere(private val grid: HexGrid3D, private val field: Terrai
     }
 
     private fun fishPoint(localX: Float, localZ: Float, aheadX: Float, aheadZ: Float, ahead: Float, aside: Float, paint: Paint) = builder.vertex(
-        x + localX + (aheadX * ahead - aheadZ * aside) * REEF_FISH_SIZE, 0.016f, z + localZ + (aheadZ * ahead + aheadX * aside) * REEF_FISH_SIZE, 0f, 1f, 0f, paint
+        x + localX + (aheadX * ahead - aheadZ * aside) * REEF_FISH_SIZE, 0.030f, z + localZ + (aheadZ * ahead + aheadX * aside) * REEF_FISH_SIZE, 0f, 1f, 0f, paint
     )
 
     private fun splash(localX: Float, localZ: Float, since: Float, strength: Float) {
@@ -368,7 +368,7 @@ internal class Atmosphere(private val grid: HexGrid3D, private val field: Terrai
     private fun geyser() {
         val y = ground(0f, 0f) + 0.15f
         val cycle = part(time / GEYSER_EVERY)
-        val force = smoothStep(0.02f, 0.09f, cycle) * smoothStep(0.72f, 0.52f, cycle)
+        val force = 0.16f + 0.84f * smoothStep(0.02f, 0.09f, cycle) * smoothStep(0.80f, 0.60f, cycle)
         for (i in 0 until 26) {
             val t = part(time * 0.42f + i / 26f)
             val side = chance(40, i) - 0.5f
@@ -403,7 +403,7 @@ internal class Atmosphere(private val grid: HexGrid3D, private val field: Terrai
         for (i in 0 until 7) {
             val t = part(time * 0.22f + i / 7f)
             val localX = (chance(43, i) - 0.5f) * 0.30f
-            puff(localX, ground(localX, 0f) + 0.03f + 0.10f * t, -0.06f + 0.10f * t, 0.14f + 0.16f * t, 0.09f + 0.08f * t, 0.94f, 0.98f, 1f, 0.42f * fade(t, 0.25f))
+            puff(localX, ground(localX, -0.3f) + 0.13f + 0.10f * t, -0.30f + 0.14f * t, 0.14f + 0.16f * t, 0.09f + 0.08f * t, 0.94f, 0.98f, 1f, 0.42f * fade(t, 0.25f))
         }
     }
 
@@ -430,7 +430,7 @@ internal class Atmosphere(private val grid: HexGrid3D, private val field: Terrai
         private val GULL = Paint(0.97f, 0.97f, 0.96f)
         private val GULL_TIP = Paint(0.50f, 0.52f, 0.56f)
         private val SONGBIRD = Paint(0.13f, 0.12f, 0.13f)
-        private const val REEF_FISH_SIZE = 0.036f
+        private const val REEF_FISH_SIZE = 0.015f
         private val REEF_FISH = arrayOf(Paint(1.0f, 0.62f, 0.10f), Paint(1.0f, 0.92f, 0.28f), Paint(0.24f, 0.52f, 1.0f))
         private val FISH = Paint(0.86f, 0.93f, 0.95f)
         private val FISH_BACK = Paint(0.34f, 0.52f, 0.62f)

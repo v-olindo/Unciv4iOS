@@ -12,8 +12,10 @@ import java.io.DataInputStream
 import java.util.concurrent.FutureTask
 import java.util.zip.InflaterInputStream
 import kotlin.concurrent.thread
+import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.sin
 import kotlin.math.sqrt
 
 /** The model of a natural wonder, made by tools/landmarks3d. Positions are relative to the middle of its tile. */
@@ -292,9 +294,44 @@ internal class Landmarks(private val grid: HexGrid3D, private val field: Terrain
                         details.box(x, y - s * 0.6f, z + s * 0.42f, s * 0.72f, s * 1.05f, s * 0.04f, 0f, DARK)
                     }
                     16 -> monastery(props, x, y, z, s)
+                    20 -> raft(props, details, x, y, z, s)
+                    21 -> {
+                        // Round, of wattle, with a high roof of straw
+                        props.cone(x, y - 0.01f, z, s * 0.40f, s * 0.40f, s * 0.42f, 9, Paint(0.66f, 0.52f, 0.34f), 0f)
+                        props.cone(x, y + s * 0.34f, z, s * 0.62f, 0f, s * 0.72f, 9, CityBuilder.THATCH, 0.6f)
+                        details.box(x, y, z + s * 0.39f, s * 0.18f, s * 0.28f, s * 0.03f, 0f, DARK)
+                        props.blob(x, y + s * 1.02f, z, s * 0.05f, s * 0.10f, 5, GOLD)
+                    }
+                    22 -> {
+                        props.box(x, y - 0.01f, z, s * 0.50f, s * 0.30f, s * 0.42f, 0f, Paint(0.60f, 0.55f, 0.47f))
+                        golden(props, x, y + s * 0.26f, z, s * 0.95f)
+                    }
+                    23 -> details.tuft(x, y, z, s, calm(Flora.LIME), FLOWERS[random.nextInt(FLOWERS.size)], random)
                     17 -> props.house(x, y, z, s, site.between(-0.25f, 0.25f), WHITEWASH.shade(site.between(0.90f, 1.02f)), CityBuilder.TERRACOTTA.shade(site.between(0.85f, 1.1f)))
                 }
             }
+        }
+
+        /** A figure of gold: body, head and a crown like a fan */
+        private fun golden(props: PropBuilder, x: Float, y: Float, z: Float, size: Float) {
+            props.cone(x, y, z, size * 0.17f, size * 0.12f, size * 0.55f, 6, GOLD.shade(0.9f), 0.2f)
+            props.blob(x, y + size * 0.52f, z, size * 0.11f, size * 0.20f, 6, GOLD)
+            props.box(x, y + size * 0.62f, z - size * 0.03f, size * 0.40f, size * 0.22f, size * 0.03f, 0f, GOLD.shade(1.15f))
+        }
+
+        /** The raft of the Muisca: the one who is to rule, covered in gold, among priests and oarsmen */
+        private fun raft(props: PropBuilder, details: PropBuilder, x: Float, y: Float, z: Float, size: Float) {
+            for (i in -3..3) {
+                val half = size * 0.60f * sqrt(1f - (i / 4.2f) * (i / 4.2f))
+                props.tube(x - half, y + 0.004f, z + i * size * 0.105f, size * 0.055f, x + half, y + 0.004f, z + i * size * 0.105f, size * 0.055f, 5, GOLD.shade(if (i % 2 == 0) 0.78f else 0.92f))
+            }
+            props.cast(x, z, size * 0.5f, size * 0.15f)
+            golden(props, x - size * 0.08f, y + size * 0.05f, z, size * 0.62f)
+            for (i in 0 until 9) {
+                val angle = i * 0.698f
+                golden(details, x + cos(angle) * size * 0.42f, y + size * 0.05f, z + sin(angle) * size * 0.27f, size * 0.26f)
+            }
+            for (side in intArrayOf(-1, 1)) props.cone(x + side * size * 0.52f, y + size * 0.04f, z, size * 0.02f, size * 0.05f, size * 0.24f, 5, Paint(1f, 0.60f, 0.16f))
         }
 
         /** A small white temple on a walled terrace */
@@ -323,6 +360,8 @@ internal class Landmarks(private val grid: HexGrid3D, private val field: Terrain
         }
 
         private const val SHADOW_POSTS = 11
+        private val GOLD = Paint(0.96f, 0.74f, 0.26f)
+        private val FLOWERS = arrayOf(Paint(0.95f, 0.93f, 0.86f), Paint(0.94f, 0.80f, 0.24f), Paint(0.80f, 0.26f, 0.22f))
         private val RED_STONE = Paint(0.60f, 0.42f, 0.32f)
         private val PALE_STONE = Paint(0.74f, 0.69f, 0.60f)
         private val WHITEWASH = Paint(0.90f, 0.87f, 0.80f)
