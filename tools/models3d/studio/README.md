@@ -9,6 +9,8 @@ numpy only measures and packs. Units that are not here yet still come from the o
     blender/bin/python tools/models3d/studio/unit.py warrior join
 
 - `human.py`: the base body of MakeHuman as a Blender character: build, age, people, 1,000 shapes of face and limbs, skin weights, 163 bones. `grip` closes a hand finger by finger around a shaft
+- `human.BUILDS`, `human.somebody`: seven builds and a face of their own for everybody, by descent. Ready for the units to come
+- `horse.py`: the horse of riders and chariots: sculpted from its muscles, 1.46 m at the withers, hooves, mane and tail as strands, a skeleton with IK for four feet, walk, trot and canter. Not in the game yet
 - `craft.py`: modelling: garments cut from the body (`skin_of`), cloth simulation (`drape`), straps and ropes, lathe, displacement, strands (`coat`)
 - `materials.py`: Principled materials: skin, hide, strands, wood, stone; roughness as in `../matter.py`
 - `warrior.py`: a unit: its people, kit and low pieces. One file for each family of units

@@ -128,6 +128,37 @@ def build(name='human', body=None, details=None):
     return thing, rig
 
 
+# --- People to draw on, so that no two units are made of the same man
+
+BUILDS = {
+    'soldier': dict(muscle=0.90, weight=0.48, tall=0.50, ideal=0.7),
+    'lean': dict(muscle=0.72, weight=0.32, tall=0.55, ideal=0.6),
+    'broad': dict(muscle=1.00, weight=0.62, tall=0.48, ideal=0.6),
+    'stout': dict(muscle=0.75, weight=0.76, tall=0.45, ideal=0.5),
+    'youth': dict(muscle=0.62, weight=0.38, tall=0.44, ideal=0.7),
+    'veteran': dict(muscle=0.85, weight=0.55, tall=0.48, ideal=0.5),
+    'woman': dict(sex='female', muscle=0.62, weight=0.42, tall=0.46, ideal=0.6),
+}
+# Shapes of a face that differ from man to man, in pairs of less and more
+_FACE = ('head/head-square', 'nose/nose-hump', 'nose/nose-width1', 'chin/chin-width', 'chin/chin-prominent', 'mouth/mouth-scale-horiz', 'cheek/cheek-bones', 'cheek/cheek-volume')
+
+
+def somebody(build, people, seed, scowl=0.3):
+    """(body, details) for build(): a person of that build and descent, {'african': share, 'asian': share, 'caucasian': share}, with a face of their own"""
+    import random
+    rnd, known = random.Random(seed), set(names())
+    details = {}
+    for shape in _FACE:
+        k = max(-0.34, min(0.34, rnd.gauss(0, 0.17)))  # further than that no face goes
+        where, what = shape.split('/')
+        for side in ('', 'l-', 'r-'):
+            for end in (('-incr', '-decr') if k < 0 else ('-decr', '-incr'))[1:]:
+                if f'{where}/{side}{what}{end}' in known: details[f'{where}/{side}{what}{end}'] = abs(k)
+    kind = max(people, key=people.get)
+    for side in ('left', 'right'): details[f'expression/units/{kind}/eyebrows-{side}-down'] = scowl
+    return dict(BUILDS[build], people=people), details
+
+
 # --- Posing the full skeleton: hands that grip, arms that hang. It is then made the new pose at rest.
 
 def turn(rig, bone, axis, degrees):

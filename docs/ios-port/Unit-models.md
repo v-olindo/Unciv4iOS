@@ -25,6 +25,9 @@ models were made from.
 Measured on a desktop driver; nothing of this has been seen on a phone. Strong: faces, hands, muscles, stance, weight in the run and the blow, three different men. Since then: the kilt rides on the thighs and
 hair swings (three more bones), a sash and headbands show the nation's colour. Weak: hair up close is a few dozen stiff locks. Against Mount Fuji: as well modelled and lit as it, but smaller on the screen.
 
+**Ready for the next units, not in the game yet:** [a horse](screenshots/unit-models/studio/Horse.jpg) sculpted from its muscles, with IK for four feet and [canter and trot](screenshots/unit-models/studio/Horse-gaits.jpg) (and a walk);
+[seven builds and a face for everybody](screenshots/unit-models/studio/Faces.jpg), by descent. The gaits follow general knowledge of how horses move, not measured footage.
+
 Wrists, elbows and knees are measured in every frame (`studio/wrists.py`, `PosesTest`), after the owner saw a wrist that no one could bend that way.
 
 **Stage 1 of several.** The ten units seen most in the first hour are done, for all 14 groups of cultures. All other units are as they were. Nothing of this has been seen on a phone.

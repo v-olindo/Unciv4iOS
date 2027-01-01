@@ -96,6 +96,41 @@ def hide(name, color=(0.30, 0.17, 0.085), dark=0.45, rough=0.78):
     return m
 
 
+def coat_of(name, color, points=None, rough=0.60):
+    """A short coat: lighter below, and with [points] legs, muzzle and the edges of the ears in another colour. Metres of horse.py."""
+    m, tree, shader = _new(name, rough)
+    if not tree: return m
+    at = tree.nodes.new('ShaderNodeTexCoord')
+    split = tree.nodes.new('ShaderNodeSeparateXYZ')
+    tree.links.new(at.outputs['Object'], split.inputs[0])
+    place = _place(tree)
+    base = _ramp(tree, _noise(tree, place, 3.0, 3), (0.35, tuple(c * 0.72 for c in color)), (0.65, tuple(min(1, c * 1.18) for c in color)))
+    belly = _ramp(tree, split.outputs[2], (0.0, (1.25, 1.2, 1.1)), (1.0, (0.92, 0.9, 0.9)))
+    base = _mixed(tree, base, belly)
+    if points:
+        low = _ramp(tree, split.outputs[2], (0.42, (1, 1, 1)), (0.66, (0, 0, 0)))
+        base = _blend(tree, base, points, low)
+        nose = tree.nodes.new('ShaderNodeMath')
+        nose.operation = 'MULTIPLY_ADD'
+        tree.links.new(split.outputs[1], nose.inputs[0])
+        nose.inputs[1].default_value, nose.inputs[2].default_value = -4.5, -5.95  # from y -1.32 on
+        base = _blend(tree, base, points, nose.outputs[0])
+    tree.links.new(base, shader.inputs['Base Color'])
+    short = _noise(tree, _place(tree, (160, 30, 30)), 4, 3)
+    _bump(tree, shader, short, 0.0012, 0.4)
+    return m
+
+
+def _blend(tree, a, color, amount):
+    n = tree.nodes.new('ShaderNodeMix')
+    n.data_type = 'RGBA'
+    n.clamp_factor = True
+    tree.links.new(amount, n.inputs[0])
+    tree.links.new(a, n.inputs[6])
+    n.inputs[7].default_value = (*color, 1)
+    return n.outputs[2]
+
+
 def strands(name, color, tips=1.5, rough=0.55, change=0.5):
     """Hair and fur: every strand a little different, roots darker than tips"""
     m, tree, shader = _new(name, rough)
