@@ -8,13 +8,29 @@ from figure import NATION1, NATION2
 from geometry import scale
 
 
+# Undyed cloth is another one for each role, so that they differ at a glance where the cut is the same. The nation's own colour stays as it is.
+ROLES = {'settler': (0.98, 0.94, 0.86), 'worker': (0.84, 0.74, 0.54), 'scout': (0.55, 0.54, 0.37), 'warrior': (0.66, 0.50, 0.35), 'archer': (0.78, 0.74, 0.58), 'spearman': (0.86, 0.74, 0.60)}
+_role = None
+
+
+def wool(color): return scale(color, 1) if _role not in ROLES else tuple(a * b for a, b in zip(color, ROLES[_role]))
+
+
+def dress(culture, f, role):
+    """Everyday dress in the cloth of a role"""
+    global _role
+    _role = role
+    try: CULTURES[culture].dress(f)
+    finally: _role = None
+
+
 # --- Everyday dress of each culture. A role adds its tools on top, so a new culture dresses every unit at once.
 # Each puts the nation's colour on a large piece of cloth, to be recognised from afar.
 
 def dress_generic(f):
     """Stitched hide and coarse wool of early farmers"""
-    kit.body(f, (0.78, 0.58, 0.44), (0.74, 0.62, 0.44), shoes=kit.LEATHER)
-    kit.tunic(f, (0.74, 0.62, 0.44), 0.40, trim=kit.WHITE, trim_team=NATION1)
+    kit.body(f, (0.78, 0.58, 0.44), wool((0.74, 0.62, 0.44)), shoes=kit.LEATHER)
+    kit.tunic(f, wool((0.74, 0.62, 0.44)), 0.40, trim=kit.WHITE, trim_team=NATION1)
     kit.shoulder_wrap(f, kit.WHITE, NATION1, 0.035)
     kit.belt(f, kit.LEATHER)
     kit.short_hair(f, (0.30, 0.19, 0.11))
@@ -23,7 +39,7 @@ def dress_generic(f):
 def dress_egypt(f):
     """Pleated linen kilt, bare chest, close-cropped or bobbed hair"""
     kit.body(f, (0.60, 0.40, 0.26))
-    kit.kilt(f, kit.LINEN, 0.44, 0.21)
+    kit.kilt(f, wool(kit.LINEN), 0.44, 0.21)
     kit.belt(f, kit.WHITE, NATION1)
     kit.sash_panel(f, kit.WHITE, NATION1, 0.36)
     kit.bobbed_hair(f, kit.BLACK)
@@ -32,7 +48,7 @@ def dress_egypt(f):
 def dress_east_asia(f):
     """Crossed hemp jacket with a sash over trousers, hair in a topknot"""
     kit.body(f, (0.86, 0.68, 0.52), kit.WHITE, NATION1, shoes=kit.BLACK)
-    kit.trousers(f, (0.80, 0.75, 0.64))
+    kit.trousers(f, wool((0.80, 0.75, 0.64)))
     kit.tunic(f, kit.WHITE, 0.30, NATION1)
     kit.belt(f, kit.WHITE, NATION2)
     kit.topknot(f)
@@ -40,8 +56,8 @@ def dress_east_asia(f):
 
 def dress_mediterranean(f):
     """Short wool chiton with a cloak"""
-    kit.body(f, (0.80, 0.60, 0.45), (0.93, 0.89, 0.80), shoes=kit.LEATHER)
-    kit.tunic(f, (0.93, 0.89, 0.80), 0.40, trim=kit.WHITE, trim_team=NATION1)
+    kit.body(f, (0.80, 0.60, 0.45), wool((0.93, 0.89, 0.80)), shoes=kit.LEATHER)
+    kit.tunic(f, wool((0.93, 0.89, 0.80)), 0.40, trim=kit.WHITE, trim_team=NATION1)
     kit.cloak(f, kit.WHITE, NATION1, 0.62)
     kit.belt(f, kit.LEATHER)
     kit.short_hair(f, (0.20, 0.13, 0.09))
@@ -50,7 +66,7 @@ def dress_mediterranean(f):
 def dress_mesoamerica(f):
     """Loincloth (maxtlatl) and a cotton cape (tilmatli) knotted at the shoulder"""
     kit.body(f, (0.66, 0.43, 0.29), shoes=kit.LEATHER)
-    kit.loincloth(f, (0.93, 0.90, 0.82))
+    kit.loincloth(f, wool((0.93, 0.90, 0.82)))
     kit.cloak(f, kit.WHITE, NATION1, 0.60)
     kit.bobbed_hair(f, kit.BLACK)
 
@@ -58,7 +74,7 @@ def dress_mesoamerica(f):
 def dress_sub_saharan(f):
     """Woven cloth wrapped round the body and over one shoulder"""
     kit.body(f, (0.36, 0.23, 0.16))
-    kit.kilt(f, (0.93, 0.88, 0.76), 0.50, 0.20)
+    kit.kilt(f, wool((0.93, 0.88, 0.76)), 0.50, 0.20)
     kit.shoulder_wrap(f, kit.WHITE, NATION1)
     kit.belt(f, kit.WHITE, NATION2)
     kit.cropped_hair(f)
@@ -98,8 +114,8 @@ def dress_steppe(f):
 def dress_south_asia(f):
     """White dhoti, a dyed shawl over the shoulder, gold at neck and arms"""
     kit.body(f, (0.55, 0.36, 0.24))
-    kit.trousers(f, (0.95, 0.92, 0.85))
-    kit.kilt(f, (0.95, 0.92, 0.85), 0.46, 0.20)
+    kit.trousers(f, wool((0.95, 0.92, 0.85)))
+    kit.kilt(f, wool((0.95, 0.92, 0.85)), 0.46, 0.20)
     kit.shoulder_wrap(f, kit.WHITE, NATION1)
     kit.belt(f, kit.WHITE, NATION2)
     kit.necklace(f, armour.GOLD)
@@ -118,9 +134,9 @@ def dress_andes(f):
 
 def dress_east_europe(f):
     """Long linen shirt with an embroidered hem and collar, worn over trousers, and a full beard"""
-    kit.body(f, (0.90, 0.71, 0.58), (0.94, 0.90, 0.82), shoes=(0.70, 0.56, 0.36))
+    kit.body(f, (0.90, 0.71, 0.58), wool((0.94, 0.90, 0.82)), shoes=(0.70, 0.56, 0.36))
     kit.trousers(f, (0.50, 0.44, 0.36))
-    kit.tunic(f, (0.94, 0.90, 0.82), 0.44, trim=kit.WHITE, trim_team=NATION1)
+    kit.tunic(f, wool((0.94, 0.90, 0.82)), 0.44, trim=kit.WHITE, trim_team=NATION1)
     f.put('torso', kit.box((0, 1.33, 0.140), 0.070, 0.24, 0.020), kit.WHITE, NATION1)
     kit.cloak(f, kit.WHITE, NATION1, 0.60)
     kit.belt(f, kit.WHITE, NATION1)
@@ -131,7 +147,7 @@ def dress_east_europe(f):
 def dress_oceania(f):
     """Bark cloth round the hips and over the shoulder, shell necklace"""
     kit.body(f, (0.60, 0.40, 0.27))
-    kit.kilt(f, (0.88, 0.76, 0.56), 0.40, 0.205)
+    kit.kilt(f, wool((0.88, 0.76, 0.56)), 0.40, 0.205)
     kit.hem_band(f, (0.42, 0.25, 0.15))
     kit.shoulder_wrap(f, kit.WHITE, NATION1)
     kit.belt(f, kit.WHITE, NATION2)

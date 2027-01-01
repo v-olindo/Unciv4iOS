@@ -2516,7 +2516,8 @@ internal class Map3DView(
         }
         // Out of proportion on the map, to be seen. On the way in they grow more slowly than the world around them, to come nearer to fitting it:
         // beside a city seen from close by, soldiers must not be as tall as its houses are high.
-        val newUnitScale = USUAL_UNIT_SCALE * zoom.coerceAtLeast(0.5f).pow(if (zoom < 1f) -0.35f else -0.95f)
+        // From [UNITS_GROW_ZOOM] on they do grow on the screen, or going closer would never show more of them. They stay smaller against the land than at that zoom.
+        val newUnitScale = USUAL_UNIT_SCALE * zoom.coerceIn(0.5f, UNITS_GROW_ZOOM).pow(if (zoom < 1f) -0.35f else -0.95f) * (zoom / UNITS_GROW_ZOOM).coerceAtLeast(1f).pow(-0.30f)
         if (newUnitScale != unitScale) {
             unitScale = newUnitScale
             areSpritesStale = true
@@ -4950,6 +4951,7 @@ internal class Map3DView(
         private const val GIANT_HEIGHT = 1.9f
         private const val SPRITE_FLAG_HEIGHT = 0.95f
         private const val USUAL_UNIT_SCALE = 0.80f
+        private const val UNITS_GROW_ZOOM = 2f
         private const val UNIT_SPRITE_SCALE = 1.45f
         private const val SPRITE_ASIDE = 0.55f
         private const val MAX_REST_HEADING = 50f

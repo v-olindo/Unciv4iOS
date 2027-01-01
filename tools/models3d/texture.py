@@ -33,7 +33,8 @@ def rows():
         row = bytearray()
         for x in range(SIZE):
             weave = 0.5 + 0.20 * sin(2 * pi * x * 32 / SIZE) * (1 if (y * 32 // SIZE) % 2 else -1) + 0.16 * sin(2 * pi * y * 64 / SIZE)
-            cloth = 0.55 * weave + 0.25 * n8(x, y) + 0.20 * n32(x, y)
+            # Quiet: seen from where the player is, strong blotches turn cloth into granite. Folds and dye are in the vertex colours.
+            cloth = 0.5 + 0.45 * (0.55 * weave + 0.33 * n8(x, y) + 0.12 * n32(x, y) - 0.5)
             pores = n64(x, y)
             leather = 0.45 * n16(x, y) + 0.30 * n4(x, y) + 0.25 * (pores if pores > 0.35 else pores * 0.3)
             metal = 0.40 * n4(x, y) + 0.32 * scratch(x, y) + 0.16 * scratch2(x, y) + 0.12 * n64(x, y)

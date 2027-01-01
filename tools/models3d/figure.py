@@ -71,6 +71,7 @@ class Figure:
         self.pending, self.dressed, self.armoured, self.wrapped = [], False, False, False
         self.hidden = set()
         self.flags = []  # of the nation, see flag()
+        self.gear = 1.0  # how much larger than life what is held is, on top of the rig's own
         self.tone, self.has_hair, self.has_swapped_colors, self.is_slinging = (0.8, 0.6, 0.5), False, False, False  # see outfits.py
 
     def without_fine(self):
@@ -148,7 +149,7 @@ class Figure:
         side = -1 if bone.endswith('R') else 1
         hand = (side * 0.25, 0.87, 0.02)
         new_hand = self.rig.stylise(bone, hand)
-        k = self.rig.hand_scale
+        k = self.rig.hand_scale * self.gear
         self._add(target, [tuple((tuple(new_hand[i] + (p[i] - hand[i]) * k for i in range(3)), n) for p, n in triangle) for triangle in resting], color, team)
 
     def _add(self, bone, solid, color, team):

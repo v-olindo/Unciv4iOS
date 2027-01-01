@@ -3,6 +3,7 @@ import armour
 import atomic
 import classical
 import commanders
+import early
 import industrial
 import information
 import kit
@@ -15,30 +16,27 @@ import mounts
 import props
 import renaissance
 import ships
-from cultures import CULTURES, IRON
+from cultures import CULTURES, IRON, dress
 from figure import NATION1, NATION2, PAIR, PLAIN, RIDERS, SINGLE, SQUAD, WHOLE, Figure
 from rigs import ARCHER, BATTERING_RAM, CHARIOT, ELEPHANT, HUMANOID, MOUNTED_ARCHER, RIDER, SPEARMAN, ship
 
 
 def warrior_generic():
-    """Late Stone Age fighter: hide kilt, pelt, stone-headed club, painted hide shield"""
+    """Late Stone Age fighter: strips of hide, pelt, stone axe or studded club, painted hide shield"""
     f = Figure(HUMANOID)
+    f.gear = 1.20
     kit.body(f, (0.76, 0.56, 0.42), shoes=kit.LEATHER)
-    kit.kilt(f, kit.HIDE, 0.38, 0.215)
-    kit.sash_panel(f, kit.WHITE, NATION1)
-    kit.belt(f, kit.LEATHER)
-    kit.shoulder_fur(f, kit.FUR)
     kit.short_hair(f, (0.24, 0.15, 0.09))
     kit.beard(f, (0.24, 0.15, 0.09))
-    kit.headband(f, kit.WHITE, NATION2)
-    kit.club(f)
-    kit.round_shield(f)
+    kit.belt(f, kit.LEATHER)
+    _hide_and_stone(f, kit.STONE)
     return f, SQUAD
 
 
 def warrior_egypt():
     """Old to Middle Kingdom foot soldier: linen kilt, bobbed hair, copper axe with a crescent blade, tall cowhide shield"""
     f = Figure(HUMANOID)
+    f.gear = 1.20
     kit.body(f, (0.60, 0.40, 0.26))
     kit.kilt(f, kit.LINEN, 0.42, 0.20)
     kit.sash_panel(f, kit.WHITE, NATION1, 0.30)
@@ -53,6 +51,7 @@ def warrior_egypt():
 def warrior_east_asia():
     """Shang-era foot soldier: hide armour over a robe, bronze helmet with a plume, dagger-axe (ge), framed hide shield"""
     f = Figure(HUMANOID)
+    f.gear = 1.20
     kit.body(f, (0.86, 0.68, 0.52), kit.WHITE, NATION1, shoes=kit.BLACK)
     kit.kilt(f, kit.WHITE, 0.50, 0.22, NATION1)
     kit.scale_vest(f, kit.LEATHER, kit.BRONZE)
@@ -64,55 +63,88 @@ def warrior_east_asia():
     return f, SQUAD
 
 
-# --- Roles
+# --- Roles. What tells them apart is in early.py.
 
 def settler(culture):
-    """Carries a household: basket, bedding, pot, and a staff for the road"""
+    """A family on its way with all it has: pack frame and staff, a basket on the head, a yoke with jar and basket"""
     f = Figure(HUMANOID)
-    CULTURES[culture].dress(f)
-    kit.back_basket(f)
-    kit.bedroll(f, kit.WHITE, NATION2)
-    kit.cooking_pot(f)
-    kit.staff(f, 1.70, hook=culture == '-Egypt')
-    CULTURES[culture].hat(f, 'settler')
-    return f, SINGLE
+    k = early.who()
+    f.gear = 1.15
+    with early.as_woman(k == 1): dress(culture, f, 'settler')
+    if k == 1:
+        early.woman(f, culture)
+    elif k == 2: early.shoulder_yoke(f)
+    else:
+        early.pack_frame(f)
+        kit.staff(f, 1.84, hook=culture == '-Egypt')
+    if k != 1: CULTURES[culture].hat(f, 'settler')
+    return f, early.FAMILY
 
 
 def worker(culture):
-    """Dressed for the sun, with the farming or digging tool of the region"""
+    """Two at it: one with the tool of the region, the other with a log or a spade"""
     f = Figure(HUMANOID)
-    CULTURES[culture].dress(f)
-    kit.waterskin(f)
-    CULTURES[culture].hat(f, 'worker')
-    CULTURES[culture].tool(f)
-    return f, SINGLE
+    k = early.who()
+    f.gear = 1.22
+    dress(culture, f, 'worker')
+    metal = {IRON: armour.STEEL, kit.DARK_WOOD: kit.STONE}.get(CULTURES[culture].tip, CULTURES[culture].tip)  # as far as the culture has any
+    if culture not in early.WARM: early.apron(f)
+    if k == 1:
+        early.log_on_shoulder(f)
+        early.big_axe(f, metal)
+    elif k == 2:
+        early.tool_belt(f)
+        early.spade(f, metal)
+    else:
+        kit.waterskin(f)
+        CULTURES[culture].tool(f)
+    if k != 1: CULTURES[culture].hat(f, 'worker')
+    return f, early.PARTY
 
 
 def scout(culture):
-    """Travels light: spear and waterskin"""
+    """Travels light, in the colours of the land: hide cape, scarf, satchel, spear, what was hunted on the way"""
     f = Figure(SPEARMAN)
-    CULTURES[culture].dress(f)
-    kit.waterskin(f)
-    kit.spear(f, CULTURES[culture].tip)
+    f.gear = 1.15
+    dress(culture, f, 'scout')
+    if culture not in early.WARM:
+        early.scout_cape(f)
+        early.scout_scarf(f)
+    early.satchel(f)
+    if early.who() != 1: early.hare(f)
+    early.war_spear(f, CULTURES[culture].tip, 0.94, 0.66, pennon=None)
     CULTURES[culture].hat(f, 'scout')
     return f, PAIR
 
 
 def archer(culture):
-    """Bow of the region, quiver on the back, arrow in hand"""
+    """Bow of the region, a full quiver on the back, arrow in hand"""
     f = Figure(ARCHER)
-    CULTURES[culture].dress(f)
-    kit.bow(f, CULTURES[culture].bow, CULTURES[culture].bow_wood)
-    kit.arrow(f)
-    kit.quiver(f)
+    dress(culture, f, 'archer')
+    early.bracers(f)
+    early.war_bow(f, CULTURES[culture].bow, CULTURES[culture].bow_wood)
+    early.war_arrow(f, CULTURES[culture].tip)
+    early.full_quiver(f)
     CULTURES[culture].hat(f, 'archer')
     return f, SQUAD
+
+
+def _hide_and_stone(f, metal):
+    """Pelt, strips of hide, painted hide shield; axe, club and axe again"""
+    early.pelt(f)
+    early.hide_skirt(f)
+    early.nation_cloth(f)
+    early.war_paint(f)
+    kit.headband(f, kit.WHITE, NATION2)
+    early.big_club(f) if early.who() == 1 else early.big_axe(f, metal)
+    early.shield(f)
 
 
 def warrior(culture):
     """First fighters of a culture without a warrior of its own: everyday dress, the region's striking weapon and a shield"""
     f = Figure(HUMANOID)
-    CULTURES[culture].dress(f)
+    f.gear = 1.20
+    dress(culture, f, 'warrior')
     if culture == '-Mesoamerica':
         kit.headband(f, kit.WHITE, NATION2)
         armour.macuahuitl(f)
@@ -142,16 +174,13 @@ def warrior(culture):
         kit.round_shield(f, 0.29)
     elif culture == '-Steppe':
         armour.pointed_fur_hat(f)
-        armour.battle_axe(f, IRON)
+        early.big_axe(f, IRON)
         kit.round_shield(f, 0.25)
     elif culture == '-Mediterranean':
-        kit.headband(f, kit.WHITE, NATION2)
-        armour.battle_axe(f, kit.BRONZE)
-        kit.round_shield(f, 0.29)
+        _hide_and_stone(f, kit.BRONZE)
     else:  # Europe and its settlers
         CULTURES[culture].hat(f, 'scout')
-        armour.battle_axe(f, kit.BRONZE)
-        kit.round_shield(f, 0.30)
+        _hide_and_stone(f, kit.BRONZE)
     return f, SQUAD
 
 
@@ -178,9 +207,13 @@ def slinger():
 
 # --- Ancient spearmen
 
+def _spear(f, head, length=1.02, leaf=1.0, tassel=NATION2): early.war_spear(f, head, length + 0.04, pennon=tassel)
+
+
 def spearman(culture):
     """Bronze Age line infantry: spear, large shield and as much armour as the region wore"""
     f = Figure(SPEARMAN)
+    f.gear = 1.12
     if culture == '-Egypt':
         # New Kingdom: striped headcloth, quilted linen, cowhide shield
         kit.body(f, (0.60, 0.40, 0.26), kit.LINEN)
@@ -190,7 +223,7 @@ def spearman(culture):
         kit.belt(f, kit.WHITE, NATION1)
         armour.nemes(f)
         kit.cowhide_shield(f)
-        armour.long_spear(f, kit.BRONZE, 0.92)
+        _spear(f, kit.BRONZE, 0.92)
     elif culture == '-EastAsia':
         # Zhou: lamellar over a robe, crested bronze helmet, tasselled spear (mao)
         kit.body(f, (0.86, 0.68, 0.52), kit.WHITE, NATION1, shoes=kit.BLACK)
@@ -202,17 +235,17 @@ def spearman(culture):
         kit.short_hair(f, kit.BLACK)
         kit.crested_helmet(f, kit.BRONZE, kit.WHITE, NATION2)
         kit.tall_shield(f)
-        armour.long_spear(f, kit.BRONZE, 1.0, tassel=NATION2)
+        _spear(f, kit.BRONZE, 1.0, tassel=NATION2)
     elif culture == '-Mediterranean':
-        # Villanovan and early Punic: combed helmet, bronze disc on the chest, round shield
-        kit.body(f, (0.80, 0.60, 0.45), (0.93, 0.89, 0.80), shoes=kit.LEATHER)
-        kit.tunic(f, (0.93, 0.89, 0.80), 0.40, trim=kit.WHITE, trim_team=NATION1)
+        # Early Italic and Punic: bronze helmet with a tall crest, breastplate and greaves over a dyed tunic, round shield
+        kit.body(f, (0.80, 0.60, 0.45), kit.WHITE, NATION1, shoes=kit.LEATHER)
+        kit.tunic(f, kit.WHITE, 0.40, NATION1, trim=kit.WHITE, trim_team=NATION2)
         kit.belt(f, kit.BRONZE)
-        armour.bronze_disc(f)
+        early.breastplate(f)
         kit.short_hair(f, (0.20, 0.13, 0.09))
         armour.comb_helmet(f)
-        kit.round_shield(f, 0.33)
-        armour.long_spear(f, kit.BRONZE)
+        kit.round_shield(f, 0.35)
+        _spear(f, kit.BRONZE)
     elif culture == '-Mesoamerica':
         # Quilted cotton, obsidian-edged lance, feathered shield
         kit.body(f, (0.66, 0.43, 0.29), shoes=kit.LEATHER)
@@ -231,36 +264,36 @@ def spearman(culture):
         kit.cropped_hair(f)
         kit.headband(f, kit.WHITE, NATION2)
         armour.oval_shield(f)
-        armour.long_spear(f, (0.42, 0.42, 0.45), 0.94, leaf=1.35)
+        _spear(f, (0.42, 0.42, 0.45), 0.94, leaf=1.35)
     elif culture == '-NorthEurope':
         # La Tene: long oval shield, iron spear, bronze cap with a knob
-        CULTURES[culture].dress(f)
+        dress(culture, f, 'spearman')
         armour.moustache(f, (0.76, 0.54, 0.26))
         armour.cap_helmet(f)
         f.put('head', kit.ball((0, 1.815, -0.004), 0.024, 0.030, 0.024, 5, 3), kit.BRONZE)
         armour.oval_shield(f)
-        armour.long_spear(f, IRON, 0.98)
+        _spear(f, IRON, 0.98)
     elif culture == '-NearEast':
         # Assyrian line: pointed helmet, scale armour, round shield
-        CULTURES[culture].dress(f)
+        dress(culture, f, 'spearman')
         kit.scale_vest(f, (0.60, 0.50, 0.36), kit.WHITE, NATION1)
         armour.conical_helmet(f, kit.BRONZE)
         kit.round_shield(f, 0.33)
-        armour.long_spear(f, kit.BRONZE, 0.98)
+        _spear(f, kit.BRONZE, 0.98)
     elif culture == '-Steppe':
         # Dismounted nomad: leather lamellar over the coat, small round shield
-        CULTURES[culture].dress(f)
+        dress(culture, f, 'spearman')
         kit.scale_vest(f, (0.44, 0.31, 0.21), armour.GOLD)
         armour.pointed_fur_hat(f)
         kit.round_shield(f, 0.27)
-        armour.long_spear(f, IRON, 1.0, tassel=NATION2)
+        _spear(f, IRON, 1.0, tassel=NATION2)
     elif culture == '-SouthAsia':
         # Mauryan foot: turban, bare chest, a long narrow hide shield
-        CULTURES[culture].dress(f)
+        dress(culture, f, 'spearman')
         armour.turban(f, kit.WHITE, NATION2)
         armour.moustache(f, kit.BLACK)
         kit.tall_shield(f)
-        armour.long_spear(f, IRON, 0.98)
+        _spear(f, IRON, 0.98)
     elif culture == '-Andes':
         # Quilted cotton over the tunic, feathered cap, square shield
         kit.body(f, (0.66, 0.44, 0.31), kit.WHITE, NATION1, shoes=kit.LEATHER)
@@ -269,30 +302,30 @@ def spearman(culture):
         kit.bobbed_hair(f, kit.BLACK)
         armour.wool_cap(f)
         armour.square_shield(f)
-        armour.long_spear(f, kit.BRONZE, 0.94, tassel=NATION2)
+        _spear(f, kit.BRONZE, 0.94, tassel=NATION2)
     elif culture == '-EastEurope':
         # Early Slavic levy: long shirt, fur-edged cap, large round shield
-        CULTURES[culture].dress(f)
+        dress(culture, f, 'spearman')
         armour.fur_cap(f, kit.WHITE, NATION2)
         kit.round_shield(f, 0.34)
-        armour.long_spear(f, IRON, 0.98)
+        _spear(f, IRON, 0.98)
     elif culture == '-Oceania':
         # No shields: a long hardwood spear and a helmet of woven fibre with a crest
-        CULTURES[culture].dress(f)
+        dress(culture, f, 'spearman')
         armour.fibre_helmet(f)
-        armour.long_spear(f, kit.DARK_WOOD, 1.02, leaf=0.9)
+        _spear(f, kit.DARK_WOOD, 1.02, leaf=0.9)
     elif culture == '-America':
-        CULTURES[culture].dress(f)
+        dress(culture, f, 'spearman')
         armour.felt_hat(f)
         kit.round_shield(f, 0.32)
-        armour.long_spear(f, IRON, 0.98)
+        _spear(f, IRON, 0.98)
     elif culture == '-NorthAmerica':
         # Armour of wooden slats, as worn before firearms, and a bark shield
-        CULTURES[culture].dress(f)
+        dress(culture, f, 'spearman')
         armour.slat_armour(f)
         armour.standing_feathers(f)
         armour.oval_shield(f, spine=False)
-        armour.long_spear(f, kit.STONE, 0.94)
+        _spear(f, kit.STONE, 0.94)
     else:
         # Early Mesopotamian phalanx: copper cap, cloak with metal discs, tower shield
         kit.body(f, (0.76, 0.56, 0.42), shoes=kit.LEATHER)
@@ -303,7 +336,7 @@ def spearman(culture):
         kit.beard(f, (0.20, 0.13, 0.09))
         armour.cap_helmet(f, kit.COPPER)
         armour.tower_shield(f)
-        armour.long_spear(f, kit.COPPER)
+        _spear(f, kit.COPPER)
     return f, SQUAD
 
 
@@ -600,30 +633,27 @@ def galley():
 
 
 def trireme():
-    """Greek pattern: slim hull, bronze ram, painted eyes, three staggered banks of oars, striped sail"""
-    f = Figure(ship(rowlock=(0.27, 0.22), crew_at=(0, 0.34, 0.60), crew_size=0.42, sail_at=(0, 0.4, 0)), 1.03)
+    """Greek pattern: long and narrow, three rows of oars, an outrigger for the uppermost, rowers under a narrow deck, ram, eyes, curled stern, two masts"""
+    f = Figure(ship(rowlock=(0.27, 0.22), crew_at=(0, 0.535, 0.62), crew_size=0.36, sail_at=(0, 0.4, 0)), 0.96)
     f.broadside = True
-    ships.hull(f, [(-1.22, 0.05, 0.16, 0.52), (-0.94, 0.18, -0.02, 0.42), (-0.50, 0.265, -0.10, 0.37), (0.45, 0.265, -0.10, 0.37), (0.92, 0.15, -0.05, 0.40), (1.20, 0.035, -0.04, 0.46)])
-    # Outrigger that carries the top bank
-    for s in (-1, 1): f.put('hull', kit.box((s * 0.29, 0.30, -0.02), 0.07, 0.035, 1.24), kit.DARK_WOOD)
-    ships.ram(f, 1.20)
-    ships.prow(f, (0.30, 1.17), [(0.52, 1.23), (0.66, 1.20)], 0.035)
-    ships.prow(f, (0.34, -1.16), [(0.62, -1.28), (0.82, -1.20), (0.90, -1.04)], 0.045, tip=kit.WHITE, tip_team=NATION2)
-    ships.eyes(f, 0.105, 0.25, 1.05, 26, 0.055)
-    along = [-0.60 + 0.15 * i for i in range(9)]
-    ships.oars(f, along, (0.30, 0.27), 0.46)
-    ships.oars(f, [z + 0.075 for z in along[:-1]], (0.26, 0.15), 0.42)
-    ships.mast(f, 0.0, 0.3, 1.32)
-    ships.square_sail(f, 0.04, 0.62, 1.22, 0.98, stripes=2)
-    ships.rigging(f, 0.0, 1.30, [(0, 0.60, 1.16), (0, 0.66, -1.20)])
-    p = ships.leader(f, (0, 0.32, 0.62), 0.42)
+    early.trireme_hull(f)
+    early.trireme_deck(f)
+    early.trireme_oars(f)
+    early.trireme_ends(f)
+    early.trireme_shields(f)
+    ships.mast(f, 0.06, 0.3, 1.52, 0.030)
+    ships.square_sail(f, 0.10, 0.84, 1.40, 1.02, stripes=2, belly=0.18)
+    ships.mast(f, 0.84, 0.4, 1.10, 0.020)
+    ships.square_sail(f, 0.87, 0.78, 1.04, 0.44, color=kit.WHITE, team=NATION1, belly=0.09)
+    ships.rigging(f, 0.06, 1.50, [(0, 0.66, 1.34), (0, 0.90, -1.30), (-0.30, 0.40, -0.10), (0.30, 0.40, -0.10)])
+    p = ships.leader(f, (0, 0.535, 0.62), 0.36)
     ships.sailor(p, cloth=kit.BRONZE, team=PLAIN, helmet=kit.BRONZE)
     armour.long_spear(p, kit.BRONZE, 0.80)
-    kit.round_shield(p, 0.30)
-    for z in (0.32, -0.36): ships.deckhand(f, (0, 0.33, z), 0.40, cloth=kit.WHITE, team=NATION1)
-    ships.steersman(f, (0, 0.36, -0.86), 0.40, cloth=kit.LINEN, team=PLAIN)
-    ships.steering_oars(f, 0.17, 0.36, -0.94)
-    props.standard(f, 'hull', (0, 0.50, -1.02), 1.10, 0.24)
+    kit.round_shield(p, 0.34)
+    for z in (0.36, -0.30, -0.58): ships.deckhand(f, (0, 0.535, z), 0.35, cloth=kit.WHITE, team=NATION1)
+    ships.steersman(f, (0, 0.50, -0.98), 0.35, cloth=kit.LINEN, team=PLAIN)
+    ships.steering_oars(f, 0.17, 0.40, -1.00)
+    props.standard(f, 'hull', (0, 0.62, -1.14), 1.30, 0.26)
     return f, WHOLE
 
 
