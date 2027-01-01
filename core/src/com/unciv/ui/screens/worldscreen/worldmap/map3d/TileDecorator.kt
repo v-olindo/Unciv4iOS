@@ -199,7 +199,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
             add(borders.signature(grid.indexOf(view)))
         }
         add(view.roadStatus)
-        if (view.roadStatus != RoadStatus.None || view.isCityCenter()) for (k in 0 until 6) neighborView(view, k).let { add(it?.roadStatus); add(it?.isCityCenter()) }
+        if (view.roadStatus != RoadStatus.None || view.isCityCenter()) for (k in 0 until 6) neighborView(view, k).let { add(it?.roadStatus); add(it?.isCityCenter()); if (it != null && (isRoad(it) || it.isCityCenter())) add(roadEra(it)) }
         if (isRoad(view) || view.isCityCenter()) {
             // Whether two tiles are joined depends on others around them
             anyView = view
@@ -964,8 +964,13 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
     private fun roads(view: TileView): Roads {
         anyView = view
         // As good as those who own the land could build it, or on nobody's land those who built it
-        val owner = view.getOwner() ?: return grid.tileMap.tileList[grid.indexOf(view)].getRoadOwner().let { Roads(ground, buildings, grid, ways, if (it == null) 4 else Eras.shown(it.getEraNumber()), CityBuilder.cultureOf(it?.civName)) }
-        return Roads(ground, buildings, grid, ways, Eras.shown(owner.getEraNumber()), CityBuilder.cultureOf(owner.civName))
+        val owner = view.getOwner()?.civName ?: grid.tileMap.tileList[grid.indexOf(view)].getRoadOwner()?.civName
+        return Roads(ground, buildings, grid, ways, roadEra(view), CityBuilder.cultureOf(owner)).also { it.eraOf = { tile -> viewOf(tile)?.let(::roadEra) } }
+    }
+
+    private fun roadEra(view: TileView): Int {
+        view.getOwner()?.let { return Eras.shown(it.getEraNumber()) }
+        return grid.tileMap.tileList[grid.indexOf(view)].getRoadOwner()?.let { Eras.shown(it.getEraNumber()) } ?: 4
     }
 
     private fun addBorders(view: TileView) {

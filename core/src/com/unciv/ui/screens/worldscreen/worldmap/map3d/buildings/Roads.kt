@@ -20,6 +20,9 @@ import kotlin.math.sqrt
 /** Draws [Ways] as textured ribbons, with what belongs to them: bridges, stations, buffer stops and level crossings */
 internal class Roads(private val ground: GroundBatch, private val buildings: BuildingBatch, private val grid: HexGrid3D, private val ways: Ways, private val era: Int, private val culture: String) {
 
+    /** Who keeps the roads of another tile, by era. Null if nothing is known about it. */
+    var eraOf: (tile: Int) -> Int? = { null }
+
     fun add(tile: Int) {
         val strands = ways.strands(tile)
         val isBroken = ways.isBroken(tile)
@@ -54,6 +57,7 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
                 if (isEndDead) turningPlace(strand, strand.size - 1, isTrack)
             }
         }
+        if (!isBroken) for (side in 0 until 6) if (ways.isRoad(tile, side)) roads.firstOrNull { it.from == side || it.to == side }?.let { changeSurface(it, side) }
         if (tracks.size > 1) trackWork(tracks)
         if (tracks.size > 1 && !isBroken) for ((n, side) in (0 until 6).filter { ways.isRail(tile, it) }.withIndex()) furnish(tracks.first { it.from == side || it.to == side }, side, n == 0)
         for (strand in strands) if (strand.isRail && strand.from < 0 && strand.to >= 0) buffer(strand)
@@ -195,6 +199,45 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
             ground.farTriangle(a, a + columns - 3, b)
             ground.farTriangle(a + columns - 3, b + columns - 3, b)
             from = to
+        }
+    }
+
+    /**
+     *  Where the next tile has another kind of road, as at a border, one runs out over the other instead of ending at a line.
+     *  The newer one begins where it is well made, and the older one is carried onto it by wheels.
+     */
+    private fun changeSurface(strand: Ways.Strand, side: Int) {
+        val beside = grid.neighbors[strand.tile * 6 + side]
+        val other = eraOf(beside) ?: return
+        val (material, paint) = surface(false, false, beside, other)
+        // Drawn on one side of the edge only: on the newer road
+        if (other >= era || isLeftover(strand) || surface(false, false, strand.tile).first == material) return
+        val strip = Prefabs.strip(material)
+        val columns = ROAD_ACROSS.size
+        if (!ground.hasRoomFor(7 * columns)) return
+        val repeats = GroundBatch.repeatsPerUnit(RoadPaths.HALF_WIDTH * 2)
+        val isFromStart = strand.from == side
+        var gone = 0f
+        var before = -1
+        for (n in 0 until strand.size) {
+            val i = if (isFromStart) n else strand.size - 1 - n
+            if (strand.isOnBridge(i)) return
+            if (n > 0) (if (isFromStart) i - 1 else i + 1).let { gone += hypot(strand.x(i) - strand.x(it), strand.z(i) - strand.z(it)) }
+            val cover = (1f - gone / CHANGE).coerceIn(0f, 1f)
+            var id = 0
+            for (c in 0 until columns) {
+                val x = strand.x(i) - strand.dz(i) * ROAD_PLACES[c]
+                val z = strand.z(i) + strand.dx(i) * ROAD_PLACES[c]
+                id = ground.vertex(strand.tile, x, z, strip, gone * repeats, ROAD_ACROSS[c], paint, if (c == 0 || c == columns - 1) 0f else cover, max(0f, strand.y(i) - ground.height(strand.tile, x, z)) + 0.005f)
+            }
+            if (before >= 0) for (c in 0 until columns - 1) {
+                val a = before + c
+                val b = id - columns + 1 + c
+                ground.nearTriangle(a, if (isFromStart) a + 1 else b, if (isFromStart) b else a + 1)
+                ground.nearTriangle(a + 1, if (isFromStart) b + 1 else b, if (isFromStart) b else b + 1)
+            }
+            before = id - columns + 1
+            if (cover == 0f) return
         }
     }
 
@@ -547,7 +590,7 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
     }
 
     /** Material and colour of a way */
-    private fun surface(isRail: Boolean, isTrack: Boolean, tile: Int): Pair<String, Paint> {
+    private fun surface(isRail: Boolean, isTrack: Boolean, tile: Int, era: Int = this.era): Pair<String, Paint> {
         val material = if (isRail) "rails" else if (era >= 5 && !isTrack) "asphalt" else if (era in 1..3) "stoneroad" else "road"
         // Beaten sand is darker than what the wind has blown there. In the age of coal roads are of broken stone.
         val paint = if (isTrack && era >= 4) Works.TRACK else if (!isRail && era == 4) BROKEN_STONE else if (!isRail && era == 0 && grid.tileMap.tileList[tile].baseTerrain == Constants.desert) ON_SAND else PAINT
@@ -603,6 +646,8 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
     companion object {
         private const val OVERLAP = 0.003f
         private const val FORECOURT_STEPS = 10
+        /** Length over which one kind of road turns into another */
+        private const val CHANGE = 0.34f
         /** Length over which a road that just stops wears out */
         private const val WORN = 0.48f
         /** Corners of a turning place, and what part of a road's surface has no lines */
