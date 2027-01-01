@@ -894,6 +894,9 @@ internal class Ways(private val grid: HexGrid3D, private val field: TerrainField
         /** Of a station in a city, along its track */
         private const val TERMINUS = 0.70f
 
+        /** Which of a city's railways have a station. In front is where the garrison stands, so there is only one if there is no other railway. */
+        fun stations(railSides: List<Int>) = railSides.filter { it != CityPlan.FRONT }.ifEmpty { railSides }
+
         /** The station at the end of the railway that comes into a city over one side, behind the track as the map is seen. It is at the height of the track. */
         fun terminus(side: Int, y: Float = 0f): Station {
             val dx = NEIGHBOR_X[side] / HexGrid3D.SQRT3

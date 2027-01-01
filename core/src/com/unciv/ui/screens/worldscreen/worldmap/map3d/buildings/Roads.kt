@@ -87,7 +87,7 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
             // Within walls it goes on as a street
             val gate = ring?.gateOf(side)
             val strands = ways.intoCity(tile, side, if (gate != null) hypot(gate.x, gate.z) else plan.squareEdge(atan2(NEIGHBOR_Z[side], NEIGHBOR_X[side])))
-            if (ways.isRail(tile, side)) strands.first { it.isRail }.let { track -> Ways.terminus(side, track.y(0)).let { put(tile, "halt", it.x, it.z, it.y, it.turn, SCALE) } }
+            if (side in Ways.stations(plan.railSides)) strands.first { it.isRail }.let { track -> Ways.terminus(side, track.y(0)).let { put(tile, "halt", it.x, it.z, it.y, it.turn, SCALE) } }
             for (strand in strands) embank(strand)
             // To a station leads a street of the town
             for (strand in strands) if (strand.isRail || !ways.isRail(tile, side)) ribbon(strand, isStartSoft = false, isEndSoft = false)

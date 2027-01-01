@@ -133,7 +133,7 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         val newWonder = work?.takeIf { wonders.size < WONDER_X.size }?.let { Wonders.model(it) }
         val newCivic = work?.let { wanted -> CIVIC.firstOrNull { (_, names) -> wanted in names && names.none { it in owned } } }?.first
         if (town == null) {
-            for (side in railSides) Ways.terminus(side).let { plan.reserve(it.x, it.z, it.turn, 0.36f, 0.19f) }
+            for (side in Ways.stations(railSides)) Ways.terminus(side).let { plan.reserve(it.x, it.z, it.turn, 0.36f, 0.19f) }
             val wonderSites = plan.wonderSites(wonders.size + (if (newWonder != null) 1 else 0))
             yield(null)
             val civic = ArrayList<Pair<Prefab, FloatArray>>()
