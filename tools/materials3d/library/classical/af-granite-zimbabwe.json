@@ -1,0 +1,105 @@
+{
+ "id": "af-granite-zimbabwe",
+ "name": "Great Zimbabwe dry granite walling (Q style)",
+ "cultures": [
+  "SubSaharan"
+ ],
+ "eras": [
+  2,
+  3
+ ],
+ "baseColor": {
+  "linear": [
+   0.332,
+   0.305,
+   0.254
+  ],
+  "srgb": "#9C968A"
+ },
+ "roughness": 0.82,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "coursed_rubble",
+  "params": {
+   "height": 0.11,
+   "length": 0.25,
+   "joint": 0.004,
+   "jointDepth": 0.02
+  },
+  "enlarge": 1.0,
+  "smallest": 0.11
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.195,
+     0.144,
+     0.091
+    ],
+    "srgb": "#7A6A55"
+   }
+  },
+  {
+   "kind": "soot",
+   "where": "streaks",
+   "amount": 0.25,
+   "color": {
+    "linear": [
+     0.107,
+     0.091,
+     0.07
+    ],
+    "srgb": "#5C554B"
+   }
+  },
+  {
+   "kind": "lichen",
+   "where": "up",
+   "amount": 0.15
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "wall",
+  "fortification"
+ ],
+ "sources": [
+  "https://www.metmuseum.org/essays/great-zimbabwe",
+  "https://archeyes.com/great-zimbabwe/",
+  "https://core.ac.uk/download/286044505.pdf",
+  "https://commons.wikimedia.org/wiki/File:Great-Zimbabwe-2.jpg"
+ ],
+ "buildUp": {
+  "unitsMm": "250 x 110 x 200",
+  "range": "block thickness 75-200 (sourced); length 200-350 ESTIMATE",
+  "laying": "Dry, level, even courses of brick-like trimmed blocks, half-lap by eye, outer faces battered about 5-8 deg (ESTIMATE); chevron band near the top of the SE arc; solid conical tower; wall ends rounded",
+  "joints": "4 mm wide, 12 mm deep, none (dry)",
+  "overlapMm": null,
+  "surface": "split and hammer-trimmed, 3-8 mm relief",
+  "fixing": "dry; rubble core",
+  "wear": "some slumped bulges"
+ },
+ "measured": [
+  {
+   "srgb": "#C4CAB6",
+   "file": "File:Great-Zimbabwe-2.jpg",
+   "light": "dappled sun, greenish film cast, near clipping"
+  },
+  {
+   "srgb": "#3D3E35",
+   "file": "File:Great-Zimbabwe-2.jpg",
+   "light": "shade"
+  }
+ ],
+ "confidence": "measured on 1 photographs, corrected for exposure",
+ "notes": "Between overexposed and shaded patches, green cast removed; biotite granite 0.30 linear split granite Research: docs/ios-port/materials/classical/subsaharan.md, `granite_zimbabwe`."
+}

@@ -1,0 +1,122 @@
+{
+ "id": "eg-mudbrick",
+ "name": "Nile-mud brick, sun-dried, bare",
+ "cultures": [
+  "Egypt"
+ ],
+ "eras": [
+  0,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.296,
+   0.209,
+   0.133
+  ],
+  "srgb": "#947E66"
+ },
+ "roughness": 0.95,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "mudbrick",
+  "params": {
+   "length": 0.44,
+   "height": 0.14,
+   "joint": 0.02,
+   "jointDepth": 0.012,
+   "coat": 0.6
+  },
+  "enlarge": 2.0,
+  "smallest": 0.14
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.323,
+     0.22,
+     0.125
+    ],
+    "srgb": "#9A8163"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "up",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.521,
+     0.397,
+     0.254
+    ],
+    "srgb": "#BFA98A"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "streaks",
+   "amount": 0.15,
+   "color": {
+    "linear": [
+     0.352,
+     0.254,
+     0.15
+    ],
+    "srgb": "#A08A6C"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "wall",
+  "wall_ground",
+  "fortification"
+ ],
+ "sources": [
+  "https://www.metmuseum.org/art/collection/search/554351",
+  "https://egittolizzando.altervista.org/wp-content/uploads/2020/07/Mechanical-Engineering-in-Ancient-Egypt-Part-52-Mud-Brinks-Industry.pdf",
+  "https://discovery.ucl.ac.uk/id/eprint/1448710/2/DICKINSON_APPENDICES._COMBINED.pdf",
+  "https://digi.ub.uni-heidelberg.de/diglit/pam18/0206/text_ocr",
+  "https://commons.wikimedia.org/wiki/File:Medinet_Habu_R03.jpg",
+  "https://commons.wikimedia.org/wiki/File:NewQurnaHouseFacade.jpg"
+ ],
+ "buildUp": {
+  "unitsMm": "260 x 80 x 130",
+  "range": "Small/domestic and modern: 240-260 x 120-130 x 80-90 (Qena survey). Middle Kingdom c. 300x150x75; New Kingdom c. 367x182x122 (stamped brick of Amenhotep III, Met) and a summary range to 400x200x150 for NK-Late Period; Late Period temenos 380-420 x 190-200 x 100-130. Early Old Kingdom house brick not found",
+  "laying": "Length:width 2:1. One-brick walls: alternating courses of headers and stretchers (Naqlun 470-500 mm walls); in the village photograph most faces show headers, so the texture is near-square cells c. 130 x 80 mm. Lintels are one or two planks; coping is a row of bricks on edge (rowlock). Courses wander up and down by 10-20 mm over 2 m (estimate from photograph)",
+  "joints": "15 mm wide, 12 mm deep, same Nile mud, slightly darker in shadow; joints erode deeper than the brick",
+  "overlapMm": null,
+  "surface": "rounded arrises (radius 8-15 mm), straw pits 1-3 mm, finger dents; no sharp edges",
+  "fixing": "laid in mud mortar",
+  "wear": "corners and top courses slump; the lowest 0.3-0.8 m is scoured and dark with damp and salt"
+ },
+ "measured": [
+  {
+   "srgb": "#B2987D",
+   "file": "File:Medinet Habu R03.jpg",
+   "light": "direct sun, neutral white wash in frame (clipped), slightly over-exposed"
+  },
+  {
+   "srgb": "#A48D75",
+   "file": "File:Medinet Habu R03.jpg",
+   "light": "direct sun, neutral white wash in frame (clipped), slightly over-exposed"
+  },
+  {
+   "srgb": "#615B54",
+   "file": "File:NewQurnaHouseFacade.jpg",
+   "light": "open shade, blue-sky fill, under-exposed; a clipped sunlit wall in frame"
+  }
+ ],
+ "confidence": "measured on 2 photographs, corrected for exposure",
+ "notes": "mean of the sunlit samples pulled down about a third because the same picture clips its whites (Y 0.28-0.33 measured, true dry Nile mud estimated 0.20-0.24); dusty face, not fresh silt unfired clay and straw, fully matt Research: docs/ios-port/materials/classical/egypt.md, `mudbrick_bare`."
+}

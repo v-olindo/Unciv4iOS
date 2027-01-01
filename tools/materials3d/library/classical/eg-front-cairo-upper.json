@@ -1,0 +1,133 @@
+{
+ "id": "eg-front-cairo-upper",
+ "name": "White wash on mud plaster: gypsum (pharaonic), lime (Roman onward)",
+ "cultures": [
+  "Egypt"
+ ],
+ "eras": [
+  2,
+  3
+ ],
+ "baseColor": {
+  "linear": [
+   0.61,
+   0.521,
+   0.361
+  ],
+  "srgb": "#CDBFA2"
+ },
+ "roughness": 0.9,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "front_cairo_upper",
+  "params": {},
+  "enlarge": 1.0,
+  "smallest": null
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.323,
+     0.22,
+     0.125
+    ],
+    "srgb": "#9A8163"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "streaks",
+   "amount": 0.2,
+   "color": {
+    "linear": [
+     0.352,
+     0.254,
+     0.15
+    ],
+    "srgb": "#A08A6C"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "palette": [
+   {
+    "linear": [
+     0.61,
+     0.521,
+     0.361
+    ],
+    "srgb": "#CDBFA2"
+   },
+   {
+    "linear": [
+     0.552,
+     0.423,
+     0.262
+    ],
+    "srgb": "#C4AE8C"
+   },
+   {
+    "linear": [
+     0.694,
+     0.61,
+     0.468
+    ],
+    "srgb": "#D9CDB6"
+   },
+   {
+    "linear": [
+     0.503,
+     0.323,
+     0.175
+    ],
+    "srgb": "#BC9A74"
+   }
+  ]
+ },
+ "uses": [
+  "wall"
+ ],
+ "sources": [
+  "https://collections.ucl.ac.uk/Details/petrie/3421",
+  "https://digi.ub.uni-heidelberg.de/diglit/pam18/0206/text_ocr",
+  "https://link.springer.com/doi/10.1186/s40494-019-0296-4",
+  "https://commons.wikimedia.org/wiki/File:Medinet_Habu_R03.jpg"
+ ],
+ "buildUp": {
+  "unitsMm": "- x - x 3",
+  "range": "1-3 mm wash over 10 mm mud coat (wash thickness is an estimate)",
+  "laying": "Brushed coats, horizontal and slanted brush strokes 60-120 mm wide; over mud render, so it keeps the wavy surface. New Kingdom better houses: gypsum plaster over mud plaster, stone jambs and lintel with red, yellow and blue paint",
+  "joints": "0 mm wide, 0 mm deep, none",
+  "overlapMm": null,
+  "surface": "brush ridges under 0.5 mm; flakes 20-200 mm exposing brown mud",
+  "fixing": "bonded to mud render",
+  "wear": "flakes at corners, parapet and foot; renewed in patches of different white"
+ },
+ "measured": [
+  {
+   "srgb": "#F4F2ED",
+   "file": "File:Medinet Habu R03.jpg",
+   "light": "direct sun, 25% of pixels clipped: upper bound only"
+  },
+  {
+   "srgb": "#B6A998",
+   "file": "File:Medinet Habu R03.jpg",
+   "light": "old wash, dappled sun and shade"
+  },
+  {
+   "srgb": "#DCBEA9",
+   "file": "File:2005-03-30 (047) Houses in Cairo, Egypt.jpg",
+   "light": "full sun through a bus window, hazy, slightly pink"
+  }
+ ],
+ "confidence": "measured on 2 photographs, corrected for exposure",
+ "notes": "fresh lime would be #EFEBE0 (Y about 0.82); Egyptian walls carry tan dust, so Y about 0.69 chalky, matt Research: docs/ios-port/materials/classical/egypt.md, `lime_plaster`."
+}

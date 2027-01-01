@@ -1,0 +1,113 @@
+{
+ "id": "af-coral-rag",
+ "name": "Coral rag masonry, exposed",
+ "cultures": [
+  "SubSaharan"
+ ],
+ "eras": [
+  2,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.474,
+   0.418,
+   0.337
+  ],
+  "srgb": "#B7AD9D"
+ },
+ "roughness": 0.93,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "coursed_rubble",
+  "params": {},
+  "enlarge": 1.6,
+  "smallest": 0.2
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.323,
+     0.22,
+     0.125
+    ],
+    "srgb": "#9A8163"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "up",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.521,
+     0.397,
+     0.254
+    ],
+    "srgb": "#BFA98A"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "streaks",
+   "amount": 0.15,
+   "color": {
+    "linear": [
+     0.352,
+     0.254,
+     0.15
+    ],
+    "srgb": "#A08A6C"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "wall",
+  "harbour"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Swahili_architecture",
+  "https://www.icomos.org/public/publications/wash14.pdf",
+  "https://mdpi.com/2075-5309/14/7/2129",
+  "https://commons.wikimedia.org/wiki/File:Great_House_(34201573126).jpg"
+ ],
+ "buildUp": {
+  "unitsMm": "200 x 150 x 200",
+  "range": "100-350 irregular (ESTIMATE); walls 380-450 thick at Shanga, up to 600 in Stone Town (sourced)",
+  "laying": "Uncoursed rubble levelled every 400-600 mm, cut porites coral at door jambs, niches and mihrab",
+  "joints": "25 mm wide, 10 mm deep, lime, sand and red earth",
+  "overlapMm": null,
+  "surface": "pitted, holes 3-20 mm, relief 15-30 mm",
+  "fixing": "lime bedded, mangrove poles for floors",
+  "wear": "surface dissolves, mortar stands proud"
+ },
+ "measured": [
+  {
+   "srgb": "#C6BFB4",
+   "file": "File:Great House (34201573126).jpg",
+   "light": "clear sun, neutral"
+  },
+  {
+   "srgb": "#BBAF9C",
+   "file": "File:Great House (34201573126).jpg",
+   "light": "clear sun"
+  },
+  {
+   "srgb": "#595C5F",
+   "file": "File:Great House (34201573126).jpg",
+   "light": "blackened weathered top"
+  }
+ ],
+ "confidence": "measured on 1 photographs, corrected for exposure",
+ "notes": "Two sunlit patches include bright mortar; lowered to 0.42 linear deeply pitted Research: docs/ios-port/materials/classical/subsaharan.md, `coral_rag`."
+}

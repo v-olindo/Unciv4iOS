@@ -193,7 +193,7 @@ def patches(names, path):
         v, u = np.mgrid[b.rows:0:H * 1j, 0:wide / scale:W * 1j]
         shape = u.shape + (3,)
         flat_ = lit(s, np.broadcast_to(out, shape), np.broadcast_to((1, 0, 0.), shape), np.broadcast_to(up, shape), u, v, 1.0, "day")
-        rows.append((name, patch.arrays()[1].shape[0], np.concatenate([shade.toned(picture), np.ones((H, 8, 3)) * 0.1, shade.toned(flat_)], 1)))
+        rows.append((name, patch.faces, np.concatenate([shade.toned(picture), np.ones((H, 8, 3)) * 0.1, shade.toned(flat_)], 1)))
     image = Image.new("RGB", (1928, sum(r[2].shape[0] + 20 for r in rows)), (26, 28, 32))
     draw, y = ImageDraw.Draw(image), 0
     for name, faces, row in rows:

@@ -1,0 +1,71 @@
+{
+ "id": "af-makuti",
+ "name": "Makuti, coconut palm leaf thatch",
+ "cultures": [
+  "SubSaharan"
+ ],
+ "eras": [
+  2,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.205,
+   0.168,
+   0.138
+  ],
+  "srgb": "#7D7268"
+ },
+ "roughness": 0.9,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "thatch_coat",
+  "params": {
+   "course": 0.5,
+   "step": 0.03,
+   "stem": 0.008,
+   "raggedness": 0.5
+  },
+  "enlarge": 1.5,
+  "smallest": 0.2
+ },
+ "weathering": [],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "roof",
+  "ridge"
+ ],
+ "sources": [
+  "https://www.fao.org/4/s1250e/S1250E0l.htm",
+  "https://commons.wikimedia.org/wiki/File:Makuti.jpg"
+ ],
+ "buildUp": {
+  "unitsMm": "600 x 300 x -",
+  "range": "ESTIMATE for the folded leaf strip; no source for length",
+  "laying": "Leaflets folded over a stick and stitched as shingles, lapped so only 80-120 mm shows (ESTIMATE); pitch 34 deg minimum (FAO) to about 45",
+  "joints": "0 mm wide, 0 mm deep, cord to mangrove or casuarina laths",
+  "overlapMm": 500,
+  "surface": "hanging leaf tips, 20-40 mm shag",
+  "fixing": "tied",
+  "wear": "life 5-8 years"
+ },
+ "measured": [
+  {
+   "srgb": "#756D69",
+   "file": "File:Makuti.jpg",
+   "light": "clear high sun, neutral sky"
+  },
+  {
+   "srgb": "#999289",
+   "file": "File:Makuti.jpg",
+   "light": "sun, newer leaf"
+  }
+ ],
+ "confidence": "measured on 1 photographs, corrected for exposure",
+ "notes": "Old roof in neutral light, 0.17 linear dry leaf Research: docs/ios-port/materials/classical/subsaharan.md, `makuti`."
+}

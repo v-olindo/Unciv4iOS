@@ -1,0 +1,126 @@
+{
+ "id": "it-tile-barrel",
+ "name": "Barrel tile (coppo, teja curva)",
+ "cultures": [
+  "Mediterranean"
+ ],
+ "eras": [
+  2,
+  3
+ ],
+ "baseColor": {
+  "linear": [
+   0.397,
+   0.262,
+   0.188
+  ],
+  "srgb": "#A98C78"
+ },
+ "roughness": 0.92,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "tile_mission",
+  "params": {
+   "width": 0.24,
+   "exposure": 0.33,
+   "rise": 0.07,
+   "slip": 0.4
+  },
+  "enlarge": 1.8,
+  "smallest": 0.24
+ },
+ "weathering": [
+  {
+   "kind": "lichen",
+   "where": "patches",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.262,
+     0.238,
+     0.168
+    ],
+    "srgb": "#8C8672"
+   }
+  },
+  {
+   "kind": "soot",
+   "where": "cavity",
+   "amount": 0.4,
+   "color": {
+    "linear": [
+     0.05,
+     0.04,
+     0.036
+    ],
+    "srgb": "#3F3835"
+   }
+  },
+  {
+   "kind": "bleaching",
+   "where": "up",
+   "amount": 0.2
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "roof",
+  "ridge"
+ ],
+ "sources": [
+  "https://commons.wikimedia.org/wiki/File:Albaicin-granada.JPG",
+  "https://commons.wikimedia.org/wiki/File:Siena_roofs.JPG",
+  "https://www.aragonesasi.com/teruel/teruel/torredelsalvador.php",
+  "https://areasosta.com/faq/quanto-e-alto-un-coppo",
+  "https://admincontent.bimobject.com/v1/public/brand/80391d7b-92c8-49fc-9cad-a7d0a31152cd/pdf/4002dc42-e78f-4b5a-a36f-74d15d534444/document"
+ ],
+ "buildUp": {
+  "unitsMm": "460 x 90 x 190",
+  "range": "length 400-500; wide end 180-210, narrow end 130-160; wall 12-18 (est.). Commercial listings 450-500 x 130-200; modern Spanish curved tile 450 x 200/160",
+  "laying": "Two layers: channel tiles hollow up, wide end uphill, side by side; cover tiles hollow down over the gaps, wide end downhill. Row spacing 220-250 mm (est.), visible gauge 320-390. Pitch 17-22 degrees (est.). Mortar only at ridge, hips, verge and eaves; stones on top in windy places. Tuscany and Rome: flat embrice/tegola below, coppo above.",
+  "joints": "0 mm wide, 0 mm deep, lime at edges",
+  "overlapMm": 100,
+  "surface": "hand formed on a mould/thigh, slight bends and twist, 2-4 mm finger waves",
+  "fixing": "laid loose on brick tiles (pianelle) or boards, a few bedded in lime",
+  "wear": "slipped and broken tiles, patches of new red"
+ },
+ "measured": [
+  {
+   "srgb": "#AF9D90",
+   "file": "File:Albaicin-granada.JPG",
+   "light": "sun, includes gap shadows (lit faces are lighter)"
+  },
+  {
+   "srgb": "#9B8878",
+   "file": "File:Siena roofs.JPG",
+   "light": "direct sun, neutral daylight"
+  },
+  {
+   "srgb": "#837466",
+   "file": "File:Siena roofs.JPG",
+   "light": "sun, includes gaps"
+  },
+  {
+   "srgb": "#70655D",
+   "file": "File:Siena roofs.JPG",
+   "light": "slanting sun, lichened"
+  },
+  {
+   "srgb": "#B39081",
+   "file": "File:Siena roofs.JPG",
+   "light": "sun, newer tiles"
+  },
+  {
+   "srgb": "#454443",
+   "file": "File:Torre de El Salvador. Teruel.jpg",
+   "light": "dusk: not albedo"
+  }
+ ],
+ "confidence": "measured on 3 photographs, corrected for exposure",
+ "notes": "Old roofs in two cities are buff to grey-brown, not orange: lit faces about Y 0.29 open clay with lichen Research: docs/ios-port/materials/classical/med_later.md, `tile_barrel`."
+}

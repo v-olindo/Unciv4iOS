@@ -1,6 +1,6 @@
 # PBR materials for buildings, streets and rails
 
-**State:** 11 of the 14 cultures build with materials: all but Egypt, the Near East and the south of the Sahara, which wait for the classical session and keep their old look. 268 materials in the library, 135 in use, built with the remodelled first era. What is weak is in "What is strong, what is weak".
+**State:** all 14 cultures build with materials. 454 materials in the library, 265 in use. What is weak is in "What is strong, what is weak".
 
 **For the material sessions, new since stage 1:** how bright and how large a material is *drawn* is now decided by rules for all ("How large things are", "Towns that can be read"). Go on giving measured colours and real sizes. Run `legibility.py` after changing who uses what.
 
@@ -11,6 +11,8 @@ Before and after, at the closest zoom, drawn 2.6 times as large: Rome, England, 
 | First era | [before](screenshots/pbr/six-era0-before.jpg) | [after](screenshots/pbr/six-era0-after.jpg) |
 | Medieval | [before](screenshots/pbr/six-era2-before.jpg) | [after](screenshots/pbr/six-era2-after.jpg) |
 | Modern | [before](screenshots/pbr/six-era5-before.jpg) | [after](screenshots/pbr/six-era5-after.jpg) |
+
+Egypt, Persia and Songhai in the same three ages, each before, then after: [classical](screenshots/pbr/classical-three-eras.jpg).
 
 At the usual zoom, all six, above before, below after: [first](screenshots/pbr/default-era0.jpg), [medieval](screenshots/pbr/default-era2.jpg), [modern](screenshots/pbr/default-era5.jpg). **What glints**, the camera going all the way around, a modern age: [glazed tiles in China](screenshots/pbr/around-china.gif), [sheet metal and gilding in Russia](screenshots/pbr/around-russia.gif). Also: [eight materials at three times of day](screenshots/pbr/materials.jpg).
 
@@ -178,7 +180,7 @@ The first version was physically right and looked dull. What was found:
 - **Shade was counted twice.** A colour measured from a photograph has the shade of joints and grain in it, and the relief made it again: 8 to 20 points of L* darker than meant. Each patch is now made as much brighter as its relief darkens it (`own_shade` in `maps.py`), by shading it both ways.
 - **Streets and roofs lie in the sun**, two or three times as bright as walls, so pale ones all became the same grey. They are taken back a little, and what is nearly black is lifted a little (`readable` in `format.py`).
 
-**The rule**, checked by `tools/materials3d/legibility.py` for each culture and age, from the baked patches under the game's light: a roof has at least L* 38, a street 42, a wall 38; roof and wall, and roof and street, differ by 10 in L* or by 15 in colour and brightness together (CIE76). Streets, and only they, are made darker or brighter until that is so; the factor is in `Materials.txt`. **One case fails: thatch on daub in the first era of northern Europe**, which really are of nearly one colour.
+**The rule**, checked by `tools/materials3d/legibility.py` for each culture and age, from the baked patches under the game's light: a roof has at least L* 38, a street 42, a wall 38; roof and wall, and roof and street, differ by 10 in L* or by 15 in colour and brightness together (CIE76). Streets, and only they, are made darker or brighter until that is so; the factor is in `Materials.txt`. **Seven of 87 cases fail, all "roof like wall":** thatch on daub in the first era of northern Europe, and flat roofs of mud beside pale walls in Egypt (eras 2 to 5) and the Near East (4 and 5). Those really are of nearly one colour, and roof and street do differ. They were left.
 
 Thatch is drawn half way between what was measured, mostly grey and old, and straw a year old (`STRAW`).
 
@@ -290,7 +292,7 @@ One atlas for colour and one for relief, with all smaller copies:
 | Size | ASTC | MB for both | |
 |---|---|---|---|
 | 512 x 4096 | 4 x 4 | 5.6 | the first stage; full with the patches of two groups |
-| **512 x 8192** | **6 x 6** | **4.9** | **this is it: half of it is still free** |
+| **512 x 8192** | **6 x 6** | **4.9** | **this is it: 30% of it is still free** |
 | 512 x 8192 | 4 x 4 | 11.2 | |
 | 1024 x 8192, twice as fine | 6 x 6 | 9.8 | full; no visible gain, see above |
 | 1024 x 16384, twice as fine, room as now | 6 x 6 | 19.6 | over the limit of Balanced |
@@ -300,7 +302,7 @@ One atlas for colour and one for relief, with all smaller copies:
 
 MetalANGLE in the app contains `GL_KHR_texture_compression_astc_ldr` (found in its strings; **not yet seen working on a phone**), and the sim's Mesa has it. Where it is missing, or textures of 8192 are, or they are refused, the game keeps the old shading and the old atlas.
 
-**Room for patches:** 54 patches for 135 materials take 4,176 of 8,192 rows. The other 4,016 hold some 80 patches more. For the classical group that is more than enough.
+**Room for patches:** 93 patches for 265 materials, and the 56 strips of the old atlas, take 5,728 of 8,192 rows. The other 2,464 hold some 50 patches more. For the classical group that is more than enough.
 
 ## Cost
 
@@ -337,7 +339,7 @@ Beside Mount Fuji, the yardstick:
 
 - **Strong:** each culture and age has stone, roofs and streets of its own, and roofs, walls and streets can be told apart. Basalt in Rome, cobbles and timber frames in England, silvered shingles in Russia, tube tiles in China.
 - **Strong:** glazed tile, sheet metal and gilding answer to the light; stone and thatch do not.
-- **Weak:** three cultures (Egypt, the Near East, the south of the Sahara) still have the old look. The classical session has written its notes, no materials yet.
+- **Weak:** farms, mines and the other improvements of the land have no materials yet: they belong to no culture, and nobody has assigned any. Streets, roads and rails have.
 - **Weak:** wonders, many touches, squares of sand, yards and the cloth of palaces keep their old paint. It fits in, but it has no relief.
 - **Weak:** ponds and fountains do not glint: water in towns is still a painted face. Wet streets, puddles and glass are not done.
 - **Weak:** fronts of houses are in the shade, as the sun stands behind them, and small. Their modelling hardly shows.

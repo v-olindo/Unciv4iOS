@@ -1,0 +1,76 @@
+{
+ "id": "af-roof-mud",
+ "name": "Flat mud terrace roof with clay spouts",
+ "cultures": [
+  "SubSaharan"
+ ],
+ "eras": [
+  0,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.397,
+   0.262,
+   0.147
+  ],
+  "srgb": "#A98C6B"
+ },
+ "roughness": 0.95,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "tile_roof_flat_earth",
+  "params": {},
+  "enlarge": 1.0,
+  "smallest": null
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "patches",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.521,
+     0.397,
+     0.254
+    ],
+    "srgb": "#BFA98A"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "roof"
+ ],
+ "sources": [
+  "https://archnet.org/sites/20542",
+  "https://en.wikipedia.org/wiki/Great_Mosque_of_Djenn%C3%A9",
+  "https://commons.wikimedia.org/wiki/File:Dogon.jpg",
+  "https://www.janestudies.org/wp-content/uploads/2020/06/NES_no242019_Shimizu.et_.al_.pdf"
+ ],
+ "buildUp": {
+  "unitsMm": "",
+  "range": "",
+  "laying": "Palm or timber joists, matting or brushwood, then 150-250 mm rammed earth and a banco skim (thickness ESTIMATE); fall about 1-2% to spouts; parapet 300-900 mm",
+  "joints": "0 mm wide, 0 mm deep, banco",
+  "overlapMm": null,
+  "surface": "foot-trodden, crazed, 3-8 mm relief",
+  "fixing": "rammed",
+  "wear": "re-skimmed each year"
+ },
+ "measured": [
+  {
+   "srgb": "#FBF6E5",
+   "file": "File:Dogon.jpg",
+   "light": "clipped, unusable for tone"
+  }
+ ],
+ "confidence": "measured on 1 photographs, corrected for exposure",
+ "notes": "Photo clipped; set a little paler than the walls because of dust, 0.28 linear dusty clay Research: docs/ios-port/materials/classical/subsaharan.md, `roof_mud_flat`."
+}

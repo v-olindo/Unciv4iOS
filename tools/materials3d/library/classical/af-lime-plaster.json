@@ -1,0 +1,117 @@
+{
+ "id": "af-lime-plaster",
+ "name": "Swahili lime plaster and limewash",
+ "cultures": [
+  "SubSaharan"
+ ],
+ "eras": [
+  2,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.672,
+   0.638,
+   0.539
+  ],
+  "srgb": "#D6D1C2"
+ },
+ "roughness": 0.85,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "plaster",
+  "params": {
+   "trowel": 0.5,
+   "cracks": 0.15,
+   "patches": 0.3
+  },
+  "enlarge": 1.0,
+  "smallest": null
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.45,
+   "color": {
+    "linear": [
+     0.258,
+     0.191,
+     0.12
+    ],
+    "srgb": "#8B7961"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "streaks",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.238,
+     0.202,
+     0.15
+    ],
+    "srgb": "#867C6C"
+   }
+  },
+  {
+   "kind": "limewashWear",
+   "where": "patches",
+   "amount": 0.25,
+   "color": {
+    "linear": [
+     0.451,
+     0.342,
+     0.22
+    ],
+    "srgb": "#B39E81"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "wall",
+  "wall_ground"
+ ],
+ "sources": [
+  "https://www.icomos.org/public/publications/wash14.pdf",
+  "https://archnet.org/publications/4791",
+  "https://commons.wikimedia.org/wiki/File:Stone_Town_Zanzibar.jpg",
+  "https://commons.wikimedia.org/wiki/File:Zanzibar_door.jpg"
+ ],
+ "buildUp": {
+  "unitsMm": "",
+  "range": "coat 15 (sourced from one Lamu-type project drawing) to 30",
+  "laying": "Continuous, hand-levelled; slightly leaning faces, soft corners",
+  "joints": "0 mm wide, 0 mm deep, lime, coral sand",
+  "overlapMm": null,
+  "surface": "undulation 3-8 mm over 1 m, brush marks under 1 mm",
+  "fixing": "two coats and repeated limewash",
+  "wear": "renewed limewash until mid 20th c."
+ },
+ "measured": [
+  {
+   "srgb": "#BCC1B0",
+   "file": "File:Stone Town Zanzibar.jpg",
+   "light": "bright shade, greenish old print"
+  },
+  {
+   "srgb": "#ACAA81",
+   "file": "File:Stone Town Zanzibar.jpg",
+   "light": "same, stained zone"
+  },
+  {
+   "srgb": "#FEFFFF",
+   "file": "File:Zanzibar door.jpg",
+   "light": "clipped, only shows that fresh wash is near white"
+  }
+ ],
+ "confidence": "measured on 2 photographs, corrected for exposure",
+ "notes": "Green cast removed; aged limewash 0.64 linear, fresh 0.78 chalky Research: docs/ios-port/materials/classical/subsaharan.md, `lime_plaster`."
+}

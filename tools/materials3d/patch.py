@@ -16,7 +16,7 @@ import bpy
 import numpy as np
 from mathutils import Matrix, Vector, geometry
 
-from fields import X, Y, Color, Field, Graph, math as step
+from fields import X, Y, Color, Field, Graph, made, math as step, pick
 
 
 class Patch:
@@ -29,7 +29,7 @@ class Patch:
 
     def noise(self, x, y, cell, seed=0, octaves=3, cell_y=None):
         """Smooth, about -1 to 1, repeating with the patch. Of fields only, see fields.py"""
-        return Field("noise", x, y, self.w, self.h, cell, cell_y or cell, seed, octaves)
+        return made("noise", x, y, self.w, self.h, cell, cell_y or cell, seed, octaves)
 
     def tone(self, spread, hue=0.0):
         """Of one brick or tile: a factor for each channel"""
@@ -188,9 +188,15 @@ class Patch:
         left = within - inset
         if face is not None and left > 1e-3:
             if margin > 0 and left > margin + 0.03:
-                for by, up in ((margin, 0.0), (0.02, 0.03)): bmesh.ops.inset_region(bm, faces=[face], thickness=by, depth=up, use_even_offset=True)
+                # Blocks are as good as rectangular, so the same width all round is two scales
+                wide, high = (max(v.co[k] for v in face.verts) - min(v.co[k] for v in face.verts) for k in (0, 1))
+                for by, up in ((margin, 0.0), (0.02, 0.03)):
+                    face = bmesh.ops.extrude_discrete_faces(bm, faces=[face])["faces"][0]
+                    bmesh.ops.scale(bm, verts=face.verts[:], vec=(1 - 2 * by / wide, 1 - 2 * by / high, 1), space=Matrix.Translation(-centre))
+                    bmesh.ops.translate(bm, verts=face.verts[:], vec=(0, 0, up))
+                    wide, high = wide - 2 * by, high - 2 * by
                 left -= margin + 0.02
-            rings = max(1, min(4, int(left / step)))
+            rings = max(1, min(8, int(size / step)))
             swell = lambda t: bulge * (1 - (1 - t) ** 2.5)
             for k in range(rings):
                 # Drawn in towards the middle, which no corner can cross
@@ -209,6 +215,7 @@ class Patch:
         if worn > 0:
             # A hollow where most feet go, by proportion from the middle
             for v in bm.verts: v.co.z -= worn * max(0.0, 1 - ((v.co - centre).xy.length / max(size, 1e-6)) ** 2) * (v.co.z > top - depth * 0.5)
+        assert all((v.co - centre).xy.length < 3 * size + 0.1 for v in bm.verts), "a stone has burst"
         self._take(bm, light[:, None] * np.asarray(tone, float), mask, rough, grain, (cell, cell), rough_face, free)
 
     def block(self, x0, x1, y0, y1, top, depth, **more): self.stone([(x0, y0), (x1, y0), (x1, y1), (x0, y1)], top, depth, **more)
@@ -357,8 +364,8 @@ class Patch:
         finish(real.outputs[0])
 
     def pick(self, number, values):
-        """The value with that number, where the number is a field"""
-        return sum(float(v) * (abs(number - k) < 0.5) for k, v in enumerate(values))
+        """The value with that number, where the number is a field. Values: numbers or colours"""
+        return pick(number, values)
 
     # --- layouts: where things lie ---
 

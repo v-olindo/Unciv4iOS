@@ -1,0 +1,124 @@
+{
+ "id": "ne-bannai",
+ "name": "Banna'i: glazed bricks in plain brickwork",
+ "cultures": [
+  "NearEast"
+ ],
+ "eras": [
+  2,
+  4
+ ],
+ "baseColor": {
+  "linear": [
+   0.418,
+   0.296,
+   0.188
+  ],
+  "srgb": "#AD9478"
+ },
+ "secondColor": {
+  "linear": [
+   0.584,
+   0.503,
+   0.371
+  ],
+  "srgb": "#C9BCA4"
+ },
+ "roughness": 0.88,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "bannai",
+  "params": {},
+  "enlarge": 1.0,
+  "smallest": 0.062
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.323,
+     0.22,
+     0.125
+    ],
+    "srgb": "#9A8163"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "up",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.521,
+     0.397,
+     0.254
+    ],
+    "srgb": "#BFA98A"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "streaks",
+   "amount": 0.15,
+   "color": {
+    "linear": [
+     0.352,
+     0.254,
+     0.15
+    ],
+    "srgb": "#A08A6C"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "wall"
+ ],
+ "sources": [
+  "https://commons.wikimedia.org/wiki/File:Isfahan_1220068_nevit.jpg",
+  "https://commons.wikimedia.org/wiki/Category:Banna'i",
+  "https://www.iranicaonline.org/articles/brick-blocks-of-tempered-mud"
+ ],
+ "buildUp": {
+  "unitsMm": "174 x 50 x 60",
+  "range": "face ratio 3.3:1 in the photo; 50 high assumed as plain brick, so long face about 165-175; square plugs 50 x 50. Third number (depth) is an estimate",
+  "laying": "Build on a grid M = brick height + joint (about 62 mm). Plain buff bricks lie flat, 3 M long, 1 M high. Glazed bricks of the same size stand upright, 1 M wide, 3 M high. Each next upright sits 1 M to the side and 1 M lower (or higher), which draws 45 degree zigzags and nested lozenges; where directions meet, a 1 M glazed square fills the corner and a plain half brick (1 or 2 M) closes the gap. Main lozenge outline cobalt, nested lines turquoise; large repeat about 30-35 M (near 2 m). Square-Kufic versions use the same grid.",
+  "joints": "12 mm wide, 4 mm deep, gypsum-lime, pale grey-buff, flush to slightly hollow, smeared on brick edges",
+  "overlapMm": null,
+  "surface": "plain bricks with rounded, rubbed edges; glazed faces flat with crisp but chipped edges",
+  "fixing": "set as a bonded facing",
+  "wear": "glaze chips at edges, pin-holes 1-3 mm, a few glazes gone matt"
+ },
+ "measured": [
+  {
+   "srgb": "#BDAFA0",
+   "file": "File:Khaju Bridge Isfahan Aarash (32).jpg",
+   "light": "direct sun, slightly overexposed; brick plus joints"
+  },
+  {
+   "srgb": "#B19B81",
+   "file": "File:Khaju Bridge Isfahan Aarash (32).jpg",
+   "light": "bright open shade, warm bounce from paving"
+  },
+  {
+   "srgb": "#A8937C",
+   "file": "File:Khaju Bridge Isfahan Aarash (32).jpg",
+   "light": "bright shade"
+  },
+  {
+   "srgb": "#D7953C",
+   "file": "File:Wall details.jpg",
+   "light": "artificial warm lamp: shape reference only, NOT a colour source"
+  }
+ ],
+ "confidence": "measured on 2 photographs, corrected for exposure",
+ "notes": "Linear lum. about 0.31. Sunlit patch is overexposed (white stone plinth in same frame clips), shade patches carry warm bounce; average hue, lowered about 20%. Porous matt earthenware, no gloss visible even in raking sun. Research: docs/ios-port/materials/classical/ne_islamic.md, `glazed_brick_blue`."
+}

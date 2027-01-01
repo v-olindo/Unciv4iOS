@@ -1,0 +1,95 @@
+{
+ "id": "it-istrian",
+ "name": "Istrian stone (dense white limestone)",
+ "cultures": [
+  "Mediterranean"
+ ],
+ "eras": [
+  2,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.644,
+   0.604,
+   0.515
+  ],
+  "srgb": "#D2CCBE"
+ },
+ "roughness": 0.55,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "ashlar",
+  "params": {
+   "course": 0.45,
+   "length": 0.95,
+   "joint": 0.004,
+   "jointDepth": 0.012,
+   "chamfer": 0.008,
+   "tooling": 0.25
+  },
+  "enlarge": 1.3,
+  "smallest": 0.45
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.195,
+     0.144,
+     0.091
+    ],
+    "srgb": "#7A6A55"
+   }
+  },
+  {
+   "kind": "soot",
+   "where": "streaks",
+   "amount": 0.25,
+   "color": {
+    "linear": [
+     0.107,
+     0.091,
+     0.07
+    ],
+    "srgb": "#5C554B"
+   }
+  },
+  {
+   "kind": "lichen",
+   "where": "up",
+   "amount": 0.15
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "trim",
+  "bridge",
+  "harbour"
+ ],
+ "sources": [
+  "https://iris.unive.it/bitstream/10278/3713950/5/Falchi%20et%20al_2019_AtmEnv_PRE%20PRINT.pdf",
+  "https://www.insula.it/images/pdf/resource/quadernipdf/Q01-03.pdf"
+ ],
+ "buildUp": {
+  "unitsMm": "900 x 300 x 250",
+  "range": "ESTIMATE 500-1500 x 200-400; quay edge stones to 2000 long",
+  "laying": "Waterline plinth courses, quay edges, door/window frames, quoins, steps, full facing on rich palaces; elsewhere brick or plaster above",
+  "joints": "3 mm wide, 1 mm deep, lime, later lead in cramps",
+  "overlapMm": null,
+  "surface": "finely tooled, smooth; relief under 1 mm",
+  "fixing": "iron cramps set in lead",
+  "wear": "steps hollowed 10-30 mm"
+ },
+ "measured": [],
+ "confidence": "colour estimated, no photograph measured",
+ "notes": "ESTIMATE: pale compact limestone, Y about 0.60; no photograph measured compact, takes polish Research: docs/ios-port/materials/classical/med_later.md, `istrian_stone`."
+}

@@ -1,0 +1,103 @@
+{
+ "id": "ro-tegula",
+ "name": "Tegula and imbrex roof",
+ "cultures": [
+  "Mediterranean"
+ ],
+ "eras": [
+  1,
+  2
+ ],
+ "baseColor": {
+  "linear": [
+   0.434,
+   0.165,
+   0.076
+  ],
+  "srgb": "#B0714E"
+ },
+ "roughness": 0.88,
+ "metallic": 0,
+ "ior": 1.5,
+ "reference": "Brick",
+ "pattern": {
+  "generator": "tile_imbrex_tegula",
+  "params": {
+   "width": 0.46,
+   "exposure": 0.55,
+   "flange": 0.045,
+   "imbrex": 0.17,
+   "slip": 0.35
+  },
+  "enlarge": 1.5,
+  "smallest": 0.17
+ },
+ "weathering": [
+  {
+   "kind": "lichen",
+   "where": "patches",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.262,
+     0.238,
+     0.168
+    ],
+    "srgb": "#8C8672"
+   }
+  },
+  {
+   "kind": "soot",
+   "where": "cavity",
+   "amount": 0.4,
+   "color": {
+    "linear": [
+     0.05,
+     0.04,
+     0.036
+    ],
+    "srgb": "#3F3835"
+   }
+  },
+  {
+   "kind": "bleaching",
+   "where": "up",
+   "amount": 0.2
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "roof",
+  "ridge"
+ ],
+ "sources": [
+  "https://commons.wikimedia.org/wiki/File:Herculaneum_Casa_dell%27Erma_di_Bronzo_04.jpg",
+  "https://catalogo.cultura.gov.it/detail/ArchaeologicalProperty/1200129357",
+  "https://catalogo.beniculturali.it/detail/ArchaeologicalProperty/1201363012",
+  "https://intarch.ac.uk/journal/issue21/4/finds_tile.htm",
+  "https://en.wikipedia.org/wiki/Imbrex_and_tegula"
+ ],
+ "buildUp": {
+  "unitsMm": "590 x 375 x 25",
+  "range": "Rome, mid-1st c. AD stamped tegula 590 x 375 x 25; 1st c. AD example 400 x 290 x 25-30; size shrinks through the period (Silchester). Flanges ~45-60 high overall, 20-30 wide; imbrex same length as tegula, 150-200 wide tapering ~30, 70-90 high, 15-20 thick (estimates)",
+  "laying": "Flat tegulae in straight columns up the slope, flanges side by side; each row tucks under the one above with notched corners; a tapering half-round imbrex over every flange pair; same larger half-round ridge. So strong parallel ribs ~375-400 apart, cross steps ~500 apart. Rafters are spaced one tegula apart and tiles sit straight on them (rebuilt Herculaneum roof). Pitch ~15-25 degrees (estimate; seen source says only 'low').",
+  "joints": "10 mm wide, 0 mm deep, Gap between flanges; mortar under imbrices on ridges, eaves and verges",
+  "overlapMm": 80,
+  "surface": "Sanded underside, finger-smoothed top with shallow finger arc 'signature'; slight warping 3-8 mm",
+  "fixing": "Gravity, mostly no nails; mortar at edges",
+  "wear": "Slipped and cracked tiles, patched with odd colours"
+ },
+ "measured": [
+  {
+   "srgb": "#5A442C",
+   "file": "File:Herculaneum Casa dell'Erma di Bronzo 04.jpg",
+   "light": "underside in shade, rebuilt roof at Herculaneum: not usable for value"
+  }
+ ],
+ "confidence": "measured on 1 photographs, corrected for exposure",
+ "notes": "ESTIMATE: no sunlit ancient roof photographed; same Tiber and Campanian clays and firing as the brick measured #B4734E. Unglazed fired clay Research: docs/ios-port/materials/classical/med_roman.md, `tegula_imbrex`."
+}

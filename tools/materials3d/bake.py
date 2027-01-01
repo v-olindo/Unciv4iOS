@@ -7,10 +7,11 @@ For each patch build/materials3d/<key>.npz, at OVERSAMPLE times the atlas's size
   rough_own and rough_other likewise, ao (occlusion by what is within HOLLOW)
 Nothing is baked twice: the key covers the parameters and the sources of the patterns.
 """
-import glob
+import functools
 import hashlib
 import json
 import os
+import re
 import sys
 import time
 import zlib
@@ -43,8 +44,16 @@ def share_id(m):
 
 
 def key_of(m):
-    source = b"".join(open(f, "rb").read() for f in sorted(glob.glob(os.path.join(HERE, "patterns", "*.py"))) + [os.path.join(HERE, "patch.py"), os.path.join(HERE, "fields.py")]) + VERSION
+    source = b"".join(open(f, "rb").read() for f in sources_of(patterns.BUILDERS[m["pattern"]["generator"]].make.__module__) + [os.path.join(HERE, "patch.py"), os.path.join(HERE, "fields.py")]) + VERSION
     return m["pattern"]["generator"] + "-" + hashlib.sha1((patch_id(m) + str(second_of(m))).encode() + source).hexdigest()[:12]
+
+
+@functools.lru_cache(None)
+def sources_of(module):
+    """The file of a pattern, and those it takes something from"""
+    path = os.path.join(HERE, *module.split(".")) + ".py"
+    with open(path, encoding="utf-8") as f: wanted = re.findall(r"^from \.(\w+) import", f.read(), re.M)
+    return [path] + [f for w in wanted for f in sources_of("patterns." + w)]
 
 
 def second_of(m): return m.get("secondColor", {"linear": [0.25, 0.20, 0.15]})["linear"]

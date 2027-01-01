@@ -1,0 +1,142 @@
+{
+ "id": "ne-brick-babylon",
+ "name": "Baked brick in bitumen",
+ "cultures": [
+  "NearEast"
+ ],
+ "eras": [
+  0,
+  1
+ ],
+ "baseColor": {
+  "linear": [
+   0.451,
+   0.323,
+   0.188
+  ],
+  "srgb": "#B39A78"
+ },
+ "secondColor": {
+  "linear": [
+   0.068,
+   0.051,
+   0.041
+  ],
+  "srgb": "#4A4039"
+ },
+ "roughness": 0.88,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "brick",
+  "params": {
+   "length": 0.33,
+   "height": 0.08,
+   "joint": 0.012,
+   "jointDepth": 0.004,
+   "bond": "running",
+   "chipping": 0.25,
+   "warp": 0.2
+  },
+  "enlarge": 1.0,
+  "smallest": 0.08
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.323,
+     0.22,
+     0.125
+    ],
+    "srgb": "#9A8163"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "up",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.521,
+     0.397,
+     0.254
+    ],
+    "srgb": "#BFA98A"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "streaks",
+   "amount": 0.15,
+   "color": {
+    "linear": [
+     0.352,
+     0.254,
+     0.15
+    ],
+    "srgb": "#A08A6C"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "wall",
+  "fortification",
+  "harbour",
+  "paving"
+ ],
+ "sources": [
+  "https://www.britishmuseum.org/collection/object/W_1825-0503-26",
+  "https://www.britishmuseum.org/collection/object/W_1825-0503-45",
+  "https://isaw.nyu.edu/exhibitions/ishtar-gate/objects/brick-reed-dog",
+  "https://www.britishmuseum.org/collection/object/W_1979-1218-53",
+  "https://www.metmuseum.org/art/collection/search/324915",
+  "https://www.penn.museum/sites/journal/1235/",
+  "https://donsmaps.com/ishtar.html",
+  "https://commons.wikimedia.org/wiki/File:Keilschrift_(Babylon).jpg",
+  "https://commons.wikimedia.org/wiki/File:15._Dur-Kurigalzu_(Aqar-Quf),_western_Baghdad,_Iraq._December_29,_2021._Part_of_the_Kassite_era_ziggurat_appears._It_was_reconstructed;_some_original_tiles_can_be_seen_on_the_right_wall.jpg",
+  "https://commons.wikimedia.org/wiki/File:Ur-Ziggurat_Stairs.JPG"
+ ],
+ "buildUp": {
+  "unitsMm": "330 x 80 x 330",
+  "range": "Nebuchadnezzar: 325x320, 330x325x90, range 310-335 x 290-335 x 75-100; Ur-Nammu: 305-320 square x 55-80 (309x308x74 at Nippur); Chogha Zanbil inscribed brick about 368x356x89 (one museum brick)",
+  "laying": "Running bond of square bricks laid flat: 330 faces with half-brick shift, 165 half bricks at corners. Ur: shallow buttresses, sloping face, rows of weep holes through the skin; the skin is massive (2 m at Chogha Zanbil), not a veneer.",
+  "joints": "12 mm wide, 5 mm deep, Thin bitumen layer plus thin mud layer, 10-15 mm together (Koldewey as quoted by donsmaps); reed mat in place of the mud every 5th course. Glazed work tighter, 1-6 mm. Visible joint is dark brown-black, with mud-grey where the bitumen has weathered",
+  "overlapMm": null,
+  "surface": "Open clay face with straw and grain pits 1-5 mm, drag marks from striking; one face stamped, stamp about 160x103 mm; slightly wedge-shaped bricks at Babylon so that the front joint closes",
+  "fixing": "Bitumen adhesion",
+  "wear": "Edges rounded 5-10 mm, bitumen drips and smears 50-200 mm long below some joints; salts"
+ },
+ "measured": [
+  {
+   "srgb": "#A4907E",
+   "file": "File:Keilschrift (Babylon).jpg",
+   "light": "raking sun, old wall at Babylon"
+  },
+  {
+   "srgb": "#A8957F",
+   "file": "File:Keilschrift (Babylon).jpg",
+   "light": "same"
+  },
+  {
+   "srgb": "#A1988F",
+   "file": "File:Ur-Ziggurat Stairs.JPG",
+   "light": "dull overcast; relaid/modern brick at Ur"
+  },
+  {
+   "srgb": "#C1C1BD",
+   "file": "File:15. Dur-Kurigalzu (Aqar-Quf), western Baghdad, Iraq. December 29, 2021. Part of the Kassite era ziggurat appears. It was reconstructed; some original tiles can be seen on the right wall.jpg",
+   "light": "bright shade, overexposed and cold; dusty ancient brick"
+  }
+ ],
+ "confidence": "measured on 3 photographs, corrected for exposure",
+ "notes": "Patches Y 0.29-0.32 (Babylon, Ur) and 0.53 over-exposed; set to Y 0.34: calcareous Mesopotamian clay fires yellow-buff, not red Porous, unglazed, dusty Research: docs/ios-port/materials/classical/ne_ancient.md, `brick_babylonian`."
+}

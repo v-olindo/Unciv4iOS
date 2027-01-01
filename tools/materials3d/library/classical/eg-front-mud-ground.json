@@ -1,0 +1,141 @@
+{
+ "id": "eg-front-mud-ground",
+ "name": "Mud-and-straw render, plain or tinted",
+ "cultures": [
+  "Egypt"
+ ],
+ "eras": [
+  0,
+  1
+ ],
+ "baseColor": {
+  "linear": [
+   0.402,
+   0.296,
+   0.188
+  ],
+  "srgb": "#AA9478"
+ },
+ "roughness": 0.93,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "front_mud_ground",
+  "params": {},
+  "enlarge": 1.0,
+  "smallest": null
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.323,
+     0.22,
+     0.125
+    ],
+    "srgb": "#9A8163"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "streaks",
+   "amount": 0.2,
+   "color": {
+    "linear": [
+     0.352,
+     0.254,
+     0.15
+    ],
+    "srgb": "#A08A6C"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "palette": [
+   {
+    "linear": [
+     0.402,
+     0.296,
+     0.188
+    ],
+    "srgb": "#AA9478"
+   },
+   {
+    "linear": [
+     0.745,
+     0.687,
+     0.578
+    ],
+    "srgb": "#E0D8C8"
+   },
+   {
+    "linear": [
+     0.497,
+     0.376,
+     0.246
+    ],
+    "srgb": "#BBA588"
+   },
+   {
+    "linear": [
+     0.61,
+     0.521,
+     0.361
+    ],
+    "srgb": "#CDBFA2"
+   },
+   {
+    "linear": [
+     0.352,
+     0.246,
+     0.138
+    ],
+    "srgb": "#A08868"
+   }
+  ]
+ },
+ "uses": [
+  "wall_ground"
+ ],
+ "sources": [
+  "https://digi.ub.uni-heidelberg.de/diglit/pam18/0206/text_ocr",
+  "https://www.ancient-history-sites.com/egyptian/daily-life/housing/",
+  "https://commons.wikimedia.org/wiki/File:NewQurnaHouseFacade.jpg",
+  "https://commons.wikimedia.org/wiki/File:Medinet_Habu_R03.jpg"
+ ],
+ "buildUp": {
+  "unitsMm": "- x - x 10",
+  "range": "10 mm coat or slightly less (Naqlun, 3 kinds of plaster); allow 10-30 mm at modern village walls (estimate)",
+  "laying": "No units. Hand- or float-spread in arcs 300-600 mm across; straw fibres 10-40 mm long at 1-3 per 10 cm2; wanders with the wall, soft corners radius 20-40 mm",
+  "joints": "0 mm wide, 0 mm deep, none",
+  "overlapMm": null,
+  "surface": "relief 1-4 mm, shallow float arcs, hairline cracks, scattered pits 10-40 mm where lumps fell",
+  "fixing": "on mud brick; window and door frames set flush",
+  "wear": "falls off in scalloped patches, first along the bottom 0.5-1 m, exposing brick; cracks run diagonally from openings"
+ },
+ "measured": [
+  {
+   "srgb": "#70685C",
+   "file": "File:NewQurnaHouseFacade.jpg",
+   "light": "open shade, blue-sky fill, under-exposed; a clipped sunlit wall in frame"
+  },
+  {
+   "srgb": "#726E63",
+   "file": "File:NewQurnaHouseFacade.jpg",
+   "light": "open shade, blue-sky fill, under-exposed; a clipped sunlit wall in frame"
+  },
+  {
+   "srgb": "#836653",
+   "file": "File:Medinet Habu R03.jpg",
+   "light": "self-shaded side of a mud wall, warm"
+  }
+ ],
+ "confidence": "measured on 2 photographs, corrected for exposure",
+ "notes": "shade samples Y 0.14-0.16 raised about 2x for shade exposure and warmed to remove the blue-sky cast; lands at Y 0.30, upper end for mud because the straw and dust lighten it clay and straw, matt Research: docs/ios-port/materials/classical/egypt.md, `mud_render`."
+}

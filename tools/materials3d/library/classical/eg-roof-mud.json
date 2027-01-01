@@ -1,0 +1,81 @@
+{
+ "id": "eg-roof-mud",
+ "name": "Flat roof: palm or acacia beams, ribs and matting, mud",
+ "cultures": [
+  "Egypt"
+ ],
+ "eras": [
+  0,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.392,
+   0.283,
+   0.195
+  ],
+  "srgb": "#A8917A"
+ },
+ "roughness": 0.95,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "tile_roof_flat_earth",
+  "params": {},
+  "enlarge": 1.0,
+  "smallest": null
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "patches",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.521,
+     0.397,
+     0.254
+    ],
+    "srgb": "#BFA98A"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "roof"
+ ],
+ "sources": [
+  "https://digi.ub.uni-heidelberg.de/diglit/pam18/0206/text_ocr",
+  "https://www.ancient-history-sites.com/egyptian/daily-life/housing/",
+  "https://siratbanihilal.ucsb.edu/photo-galleries-swr/village",
+  "https://commons.wikimedia.org/wiki/File:NewQurnaHouseFacade.jpg"
+ ],
+ "buildUp": {
+  "unitsMm": "- x - x 150",
+  "range": "beams 120-200 dia at 400-700 centres (estimate); mud and brick layer 70-80 thick (Naqlun); whole roof 250-350 (estimate)",
+  "laying": "Palm trunks halved or whole from wall to wall, palm ribs or reed bundles across them, mats, then mud and straw; parapet 0.3-1.2 m; beam ends show or poke 100-300 mm through the wall in some houses. Tops used for storage: dung cakes, cotton and maize stalks, mud silos, jars",
+  "joints": "0 mm wide, 0 mm deep, none",
+  "overlapMm": null,
+  "surface": "mud trowelled, 5-15 mm undulation, cracked polygons 80-200 mm; straw",
+  "fixing": "beams bedded in the mud wall",
+  "wear": "sags, holes show reed ends"
+ },
+ "measured": [
+  {
+   "srgb": "#857460",
+   "file": "File:NewQurnaHouseFacade.jpg",
+   "light": "sun/shade edge of mud wall, used as proxy"
+  },
+  {
+   "srgb": "#C19E81",
+   "file": "File:2005-03-30 (047) Houses in Cairo, Egypt.jpg",
+   "light": "sun, dusty tin and board roof"
+  }
+ ],
+ "confidence": "measured on 2 photographs, corrected for exposure",
+ "notes": "roofs are horizontal dust traps, so set lighter than walls, Y 0.29 mud and dust Research: docs/ios-port/materials/classical/egypt.md, `roof_mud_flat`."
+}

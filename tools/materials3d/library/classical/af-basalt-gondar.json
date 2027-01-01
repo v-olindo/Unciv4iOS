@@ -1,0 +1,100 @@
+{
+ "id": "af-basalt-gondar",
+ "name": "Gondar brown basalt rubble in lime mortar",
+ "cultures": [
+  "SubSaharan"
+ ],
+ "eras": [
+  3,
+  5
+ ],
+ "baseColor": {
+  "linear": [
+   0.262,
+   0.175,
+   0.098
+  ],
+  "srgb": "#8C7458"
+ },
+ "roughness": 0.88,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "coursed_rubble",
+  "params": {},
+  "enlarge": 1.6,
+  "smallest": 0.2
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.195,
+     0.144,
+     0.091
+    ],
+    "srgb": "#7A6A55"
+   }
+  },
+  {
+   "kind": "soot",
+   "where": "streaks",
+   "amount": 0.25,
+   "color": {
+    "linear": [
+     0.107,
+     0.091,
+     0.07
+    ],
+    "srgb": "#5C554B"
+   }
+  },
+  {
+   "kind": "lichen",
+   "where": "up",
+   "amount": 0.15
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "wall",
+  "fortification"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Fasil_Ghebbi",
+  "https://etd.aau.edu.et/items/0278c6c2-4133-4b7e-bdfb-1362d48fced9",
+  "https://muse.jhu.edu/article/399011/",
+  "https://commons.wikimedia.org/wiki/File:ET_Gondar_asv2018-02_img03_Fasil_Ghebbi.jpg"
+ ],
+ "buildUp": {
+  "unitsMm": "220 x 100 x 200",
+  "range": "100-400 long, 60-180 high (ESTIMATE from photo)",
+  "laying": "Random rubble brought to rough courses, mortar smeared wide over the stones so the wall reads as tan with dark stone flecks; round corner towers with slight batter, string course at each floor",
+  "joints": "25 mm wide, 0 mm deep, lime (nora) with sand, tan",
+  "overlapMm": null,
+  "surface": "stones 10-20 mm proud after weathering",
+  "fixing": "full lime bedding",
+  "wear": "mortar lost on lower yard walls"
+ },
+ "measured": [
+  {
+   "srgb": "#9B7B57",
+   "file": "File:ET Gondar asv2018-02 img03 Fasil Ghebbi.jpg",
+   "light": "clear sun, polarised sky, slight warm processing"
+  },
+  {
+   "srgb": "#8B765A",
+   "file": "File:ET Gondar asv2018-02 img03 Fasil Ghebbi.jpg",
+   "light": "sun, yard wall"
+  }
+ ],
+ "confidence": "measured on 1 photographs, corrected for exposure",
+ "notes": "Mean of stone and mortar with warmth reduced; 0.18 linear rough stone and sandy mortar Research: docs/ios-port/materials/classical/subsaharan.md, `basalt_gondar`."
+}

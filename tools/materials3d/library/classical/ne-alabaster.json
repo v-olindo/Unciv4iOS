@@ -1,0 +1,121 @@
+{
+ "id": "ne-alabaster",
+ "name": "Assyrian orthostats of gypsum alabaster ('Mosul marble')",
+ "cultures": [
+  "NearEast"
+ ],
+ "eras": [
+  0,
+  1
+ ],
+ "baseColor": {
+  "linear": [
+   0.451,
+   0.342,
+   0.231
+  ],
+  "srgb": "#B39E84"
+ },
+ "roughness": 0.5,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "ashlar",
+  "params": {
+   "course": 2.3,
+   "length": 1.4,
+   "joint": 0.002,
+   "jointDepth": 0.004,
+   "tooling": 0.15
+  },
+  "enlarge": 1.0,
+  "smallest": 2.3
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.323,
+     0.22,
+     0.125
+    ],
+    "srgb": "#9A8163"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "up",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.521,
+     0.397,
+     0.254
+    ],
+    "srgb": "#BFA98A"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "streaks",
+   "amount": 0.15,
+   "color": {
+    "linear": [
+     0.352,
+     0.254,
+     0.15
+    ],
+    "srgb": "#A08A6C"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "wall",
+  "cladding"
+ ],
+ "sources": [
+  "https://www.metmuseum.org/art/collection/search/322593",
+  "https://www.metmuseum.org/essays/the-assyrian-sculpture-court",
+  "https://en.wikipedia.org/wiki/Assyrian_sculpture",
+  "https://commons.wikimedia.org/wiki/File:Assyrian_-_Relief_with_Winged_Genius_-_Walters_218.jpg",
+  "https://webhelper.brown.edu/joukowsky/resources/alsoof/files/9508797.pdf",
+  "https://commons.wikimedia.org/wiki/File:Winged_genie,_view_1,_Ashurnasirpal_II's_Northwest_Palace_at_Nimrud,_gypsum_-_Oriental_Institute_Museum,_University_of_Chicago_-_DSC07038.JPG"
+ ],
+ "buildUp": {
+  "unitsMm": "1400 x 2300 x 200",
+  "range": "Museum panels 1283-2030 wide x 1641-2362 high; museum depths 54-114 are sawn down. 150-300 original depth ESTIMATED",
+  "laying": "Single row of upright slabs, edge to edge, forming a dado against the mudbrick wall, smooth mud/gypsum plaster above, painted; floor of baked brick",
+  "joints": "2 mm wide, 1 mm deep, Dry tight joint",
+  "overlapMm": null,
+  "surface": "Low relief 10-30 mm ESTIMATED, fine incised detail 1-3 mm, band of cuneiform across the middle or top; originally partly painted (black, red, blue, white)",
+  "fixing": "Lead dowels and clamps to the neighbour",
+  "wear": "Protected indoors and at gates under arches; exposed gypsum dissolves, softening detail"
+ },
+ "measured": [
+  {
+   "srgb": "#8B7F6A",
+   "file": "File:Winged genie, view 1, Ashurnasirpal II's Northwest Palace at Nimrud, gypsum - Oriental Institute Museum, University of Chicago - DSC07038.JPG",
+   "light": "museum glass case, mixed light with reflections"
+  },
+  {
+   "srgb": "#736961",
+   "file": "File:Winged genie, view 1, Ashurnasirpal II's Northwest Palace at Nimrud, gypsum - Oriental Institute Museum, University of Chicago - DSC07038.JPG",
+   "light": "same, darker patinated part"
+  },
+  {
+   "srgb": "#D2C49E",
+   "file": "File:Winged genie, view 1, Ashurnasirpal II's Northwest Palace at Nimrud, gypsum - Oriental Institute Museum, University of Chicago - DSC07038.JPG",
+   "light": "fresh sawn edge of the slab"
+  }
+ ],
+ "confidence": "measured on 1 photographs, corrected for exposure",
+ "notes": "Patinated face reads Y 0.15-0.22 in dim light, fresh edge 0.56; new palace stone set between, Y 0.36 Honed soft gypsum, slight sheen and translucency Research: docs/ios-port/materials/classical/ne_ancient.md, `gypsum_alabaster_orthostat`."
+}

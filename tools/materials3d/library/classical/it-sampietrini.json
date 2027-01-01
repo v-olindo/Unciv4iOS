@@ -1,0 +1,86 @@
+{
+ "id": "it-sampietrini",
+ "name": "Roman selce setts (selci, sampietrini)",
+ "cultures": [
+  "Mediterranean"
+ ],
+ "eras": [
+  3,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.122,
+   0.117,
+   0.114
+  ],
+  "srgb": "#62605F"
+ },
+ "roughness": 0.6,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "setts",
+  "params": {},
+  "enlarge": 2.4,
+  "smallest": 0.1
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "cavity",
+   "amount": 0.5,
+   "color": {
+    "linear": [
+     0.195,
+     0.144,
+     0.091
+    ],
+    "srgb": "#7A6A55"
+   }
+  },
+  {
+   "kind": "wetness",
+   "where": "patches",
+   "amount": 0.1
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "street",
+  "paving"
+ ],
+ "sources": [
+  "https://commons.wikimedia.org/wiki/File:Selciarolo_al_Lavatore_1080256.JPG",
+  "https://commons.wikimedia.org/wiki/File:01_Santa_Maria_in_Trastevere_Facade.jpg",
+  "https://en.wikipedia.org/wiki/Sampietrini"
+ ],
+ "buildUp": {
+  "unitsMm": "120 x 120 x 170",
+  "range": "ESTIMATE 110-130 square top, 120-180 deep, tapering to the base like a cut pyramid; older selci bigger (to 200)",
+  "laying": "Square tops in straight rows across the street or diagonal; fans are later",
+  "joints": "10 mm wide, 8 mm deep, sand, earth",
+  "overlapMm": null,
+  "surface": "convex hammered top, edges rounded 5-10 mm",
+  "fixing": "hammered into sand",
+  "wear": "tops polished, sinking in waves 20-50 mm"
+ },
+ "measured": [
+  {
+   "srgb": "#404751",
+   "file": "File:01 Santa Maria in Trastevere Facade.jpg",
+   "light": "overcast, wet"
+  },
+  {
+   "srgb": "#ADA5A0",
+   "file": "File:Selciarolo al Lavatore 1080256.JPG",
+   "light": "bright sky sheen and sand, freshly laid: not albedo"
+  }
+ ],
+ "confidence": "measured on 2 photographs, corrected for exposure",
+ "notes": "Wet reading Y 0.06, dusty new reading 0.38; dry worn basaltic lava taken at 0.12 polished basalt, 0.25 when wet Research: docs/ios-port/materials/classical/med_later.md, `sampietrini`."
+}

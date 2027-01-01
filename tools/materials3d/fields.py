@@ -6,7 +6,7 @@ A pattern says `height = lambda x, y: 0.02 * p.noise(x, y, 0.5) - 0.1 * (y < 0.2
 import numpy as np
 
 MATH = {"add": "ADD", "subtract": "SUBTRACT", "multiply": "MULTIPLY", "true_divide": "DIVIDE", "divide": "DIVIDE", "power": "POWER", "exp": "EXPONENT", "absolute": "ABSOLUTE", "fabs": "ABSOLUTE",
-        "minimum": "MINIMUM", "maximum": "MAXIMUM", "sin": "SINE", "cos": "COSINE", "floor": "FLOOR", "remainder": "FLOORED_MODULO", "sqrt": "SQRT", "sign": "SIGN", "rint": "ROUND",
+        "minimum": "MINIMUM", "maximum": "MAXIMUM", "sin": "SINE", "cos": "COSINE", "floor": "FLOOR", "remainder": "FLOORED_MODULO", "sqrt": "SQRT", "sign": "SIGN", "rint": "ROUND", "arctan2": "ARCTAN2", "equal": "COMPARE",
         "less": "LESS_THAN", "greater": "GREATER_THAN", "less_equal": "LESS_THAN", "greater_equal": "GREATER_THAN", "logical_and": "MULTIPLY", "logical_or": "MAXIMUM", "bitwise_and": "MULTIPLY", "bitwise_or": "MAXIMUM"}
 
 
@@ -30,7 +30,32 @@ def math(name, *args):
     if name == "add":
         for a, b in (args, args[::-1]):
             if is_number(a) and a == 0: return b
-    return Field(MATH[name], *args)
+    if name == "equal": args.append(0.01)
+    return made(MATH[name], *args)
+
+
+_made = {}
+
+
+def made(kind, *args):
+    """A field, the same one for the same formula: patterns ask for one thing over and over"""
+    key = kind, *((id(a),) if isinstance(a, Field) else a for a in args)
+    if key not in _made: _made[key] = Field(kind, *args)
+    return _made[key]
+
+
+def most(*fields):
+    """The largest of several"""
+    out = fields[0]
+    for f in fields[1:]: out = math("maximum", out, f)
+    return out
+
+
+def pick(number, values):
+    """The value with that number, where the number is a field. Values: numbers or colours"""
+    out = values[0]
+    for k in range(1, len(values)): out = np.where(number > k - 0.5, values[k], out)
+    return out
 
 
 class Sums:
@@ -43,6 +68,11 @@ class Sums:
         if name == "where":
             share, a, b = args
             return math("add", math("multiply", a, share), math("multiply", b, math("subtract", 1.0, share)))
+        if name == "round": return math("rint", args[0])
+        if name == "select":
+            out = args[2] if len(args) > 2 else more.get("default", 0.0)
+            for share, a in zip(args[0][::-1], args[1][::-1]): out = np.where(share, a, out)
+            return out
         if name == "repeat": return Color(args[0], args[0], args[0])
         if name == "column_stack": return Color(*args[0])
         raise TypeError("no nodes for numpy." + name)
@@ -63,6 +93,11 @@ class Sums:
     def __le__(self, o): return math("less_equal", self, o)
     def __gt__(self, o): return math("greater", self, o)
     def __ge__(self, o): return math("greater_equal", self, o)
+    def __eq__(self, o): return math("equal", self, o)
+    def __ne__(self, o): return math("subtract", 1.0, math("equal", self, o))
+    def __invert__(self): return math("subtract", 1.0, self)
+    __hash__ = object.__hash__
+    def astype(self, kind): return self
     def __and__(self, o): return math("logical_and", self, o)
     def __rand__(self, o): return math("logical_and", o, self)
     def __or__(self, o): return math("logical_or", self, o)

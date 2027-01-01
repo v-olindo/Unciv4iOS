@@ -106,13 +106,13 @@ Eras 1 to 7; Djenné, Timbuktu, Mopti, Agadez. Used for trim.
 
 Eras 2 to 7; Timbuktu. Used for wall, trim, fortification.
 
-- **Build-up:** unit 300 x 150 x 200 mm (all ESTIMATE, no published size found). Roughly squared blocks in level courses as a facing or reinforcement over banco, at walls, buttresses, minaret, corners Joint 15 mm, recessed 5 mm, banco mud.
-- **Surface, fixing, wear:** hammer-dressed, 5-10 mm relief. bedded in banco. edges rounded.
-- **Base colour** #C4B08C (luminance 0.45); roughness 0.85, metallic 0. ESTIMATE: pale buff desert limestone at 0.44 linear; no photograph obtained porous limestone
-- **Varies:** #A8926E to #D8C8A8
+- **Build-up:** unit 230 x 200 x 200 mm (150-300 x 180-220, ESTIMATE scaled from the door (about 1.8 m) in the 1993 photo). Squared near-square blocks in level courses of about 200 mm, loose half-lap, facing or reinforcement over banco; pointed-cap buttresses flank the door, top course set upright as coping Joint 12 mm, recessed -8 mm, mud or weak mortar pointed as a RAISED ribbon 15-20 mm wide.
+- **Surface, fixing, wear:** sawn/hatcheted faces with scattered pits 5-30 mm. bedded in banco. edges rounded.
+- **Base colour** #A89B80 (luminance 0.33); roughness 0.85, metallic 0. Dark even exposure raised about 1.7x to 0.33 linear; hue as measured (grey-buff) porous limestone
+- **Varies:** #8C8068 to #C0B398
 - **Weathering:** mud stain from the joints, sand-polished foot
-- **Measured:** nothing; colour estimated
-- **Sources:** <https://archnet.org/sites/4668>, <https://whc.unesco.org/document/686>
+- **Measured:** #827965 (ASC Leiden - van Achterberg Collection - 05 - 43 - Une entrée de la mosquée de Sankoré - Tombouctou, Mali - Novembre-décembre 1993.jpg, overcast evening, even light, white sky; photo a bit dark); #5C5445 (ASC Leiden - van Achterberg Collection - 05 - 43 - Une entrée de la mosquée de Sankoré - Tombouctou, Mali - Novembre-décembre 1993.jpg, same, shaded side)
+- **Sources:** <https://archnet.org/sites/4668>, <https://whc.unesco.org/document/686>, <https://commons.wikimedia.org/wiki/File:ASC_Leiden_-_van_Achterberg_Collection_-_05_-_43_-_Une_entrée_de_la_mosquée_de_Sankoré_-_Tombouctou,_Mali_-_Novembre-décembre_1993.jpg>
 
 ### `roof_mud_flat` Flat mud terrace roof with clay spouts
 
@@ -144,11 +144,11 @@ Eras 0 to 7; Ethiopian highlands. Used for roof.
 
 - **Build-up:** unit 800 x 150 x None mm (150-200 mm thick new (sourced: FAO 150-200; 150 in Benishangul-Gumuz)). Grass in continuous close coat, no visible rings or only 2-3 faint steps; pitch 45 deg minimum; eave overhang at least 300 mm; clay pot or cap at the apex. Underside: split-wood laths edge to edge, tied by ring purlins every 60-100 mm (ESTIMATE from photo) Joint 0 mm, recessed 0 mm, bark cord. Overlap 600 mm.
 - **Surface, fixing, wear:** combed stalk, 10-20 mm shag. tied to eucalyptus rafters on a centre post. thins with age.
-- **Base colour** #8F7D60 (luminance 0.21); roughness 0.92, metallic 0. No usable photograph of the outside obtained; highland thatch weathers greyer and darker than Sahel straw; 0.21 linear ESTIMATE matte dry grass
+- **Base colour** #918471 (luminance 0.24); roughness 0.92, metallic 0. Mean of the two sunlit patches, 0.23 linear matte dry grass
 - **Varies:** fresh #BFA267, old #5F574B
 - **Weathering:** moss and dark grey on shaded side, soot underside #2E2422
-- **Measured:** nothing; colour estimated
-- **Sources:** <https://www.fao.org/4/s1250e/S1250E0l.htm>, <https://mail.shelterprojects.org/shelterprojects2011-2012/A08-Ethiopia-Assosa-2011.pdf>, <https://www.slideshare.net/slideshow/lecture3ppt/262805280>, <https://commons.wikimedia.org/wiki/File:ET_Addis_asv2018-01_img20_Entoto.jpg>
+- **Measured:** #9D9080 (Along The Trail (2210448349).jpg, high sun, blue sky, neutral); #807261 (Along The Trail (2210448349).jpg, sun grazing the eave)
+- **Sources:** <https://www.fao.org/4/s1250e/S1250E0l.htm>, <https://mail.shelterprojects.org/shelterprojects2011-2012/A08-Ethiopia-Assosa-2011.pdf>, <https://www.slideshare.net/slideshow/lecture3ppt/262805280>, <https://commons.wikimedia.org/wiki/File:ET_Addis_asv2018-01_img20_Entoto.jpg>, <https://commons.wikimedia.org/wiki/File:Along_The_Trail_(2210448349).jpg>
 
 ### `makuti` Makuti, coconut palm leaf thatch
 
@@ -179,7 +179,7 @@ Eras 1 to 7; Dogon country, Mali. Used for wall, fortification.
 Eras 1 to 2; Aksum. Used for palace, temple, trim.
 
 - **Build-up:** unit 1500 x 500 x 700 mm (plinth corner blocks 1-2 m ESTIMATE; stelae are monoliths, Stela 1 32-33 m and over 500 t). Monolith carved as a multi-storey house: recessed bays, rows of round beam-heads, windows, false door with ring handle; relief 50-100 mm (ESTIMATE). Plinths: stepped courses of long blocks Joint 3 mm, recessed 0 mm, dry or mud.
-- **Surface, fixing, wear:** fine pecked, 1-3 mm. gravity, metal clamps in some tombs. crisp.
+- **Surface, fixing, wear:** fine pecked, 1-3 mm. gravity; metal clamps in some tombs (from memory, unsourced). crisp.
 - **Base colour** #90938A (luminance 0.29); roughness 0.7, metallic 0. Two faces agree; taken down a little for warm sun and exposure, 0.29 linear; faint green-grey cast is real pecked crystalline stone
 - **Varies:** #7A7D76 to #ABAEA3
 - **Weathering:** pale chips at edges, thin dark streaks
@@ -264,11 +264,11 @@ Eras 1 to 7; Ethiopian highlands, Addis Ababa. Used for wall.
 
 - **Build-up:** unit - mm (poles 60-100 dia set close together; wall 120-200 thick (ESTIMATE)). Upright poles with 2-3 split horizontal laths per metre each side, filled and covered in mud with teff straw in 2-3 coats; faint vertical pole ripple Joint 0 mm, recessed 0 mm, mud with chopped teff straw.
 - **Surface, fixing, wear:** smoothed by hand, straw flecks 10-40 mm, shrinkage cracks 1-3 mm. thrown and pressed on the laths. falls off in sheets, showing laths.
-- **Base colour** #8A6A4E (luminance 0.16); roughness 0.95, metallic 0. No photograph obtained; ESTIMATE from highland red-brown clay at 0.16 linear straw mud
+- **Base colour** #8A6A4E (luminance 0.16); roughness 0.95, metallic 0. Only a house with its mud fallen was found (tukul photo: dark upright poles, rings of withies); ESTIMATE from highland red-brown clay at 0.16 linear straw mud
 - **Varies:** #6B4D38 to #A8896A; often limewashed or painted from era 5
 - **Weathering:** splash zone 300-500 mm bare of plaster; black smoke at eaves
 - **Measured:** nothing; colour estimated
-- **Sources:** <https://hdm.lth.se/fileadmin/hdm/alumni/papers/ad1999/ad1999-07.pdf>, <https://www.slideshare.net/slideshow/lecture3ppt/262805280>
+- **Sources:** <https://hdm.lth.se/fileadmin/hdm/alumni/papers/ad1999/ad1999-07.pdf>, <https://www.slideshare.net/slideshow/lecture3ppt/262805280>, <https://commons.wikimedia.org/wiki/File:Along_The_Trail_(2210448349).jpg>
 
 ### `granite_zimbabwe` Great Zimbabwe dry granite walling (Q style)
 
@@ -300,11 +300,11 @@ Eras 2 to 7; Kilwa, Shanga, Lamu, Mombasa, Zanzibar. Used for wall, fortificatio
 
 - **Build-up:** unit 200 x 150 x 200 mm (100-350 irregular (ESTIMATE); walls 380-450 thick at Shanga, up to 600 in Stone Town (sourced)). Uncoursed rubble levelled every 400-600 mm, cut porites coral at door jambs, niches and mihrab Joint 25 mm, recessed 10 mm, lime, sand and red earth.
 - **Surface, fixing, wear:** pitted, holes 3-20 mm, relief 15-30 mm. lime bedded, mangrove poles for floors. surface dissolves, mortar stands proud.
-- **Base colour** #B5AA94 (luminance 0.41); roughness 0.93, metallic 0. No exposed coral photograph obtained; ESTIMATE, weathered coral limestone 0.40 linear deeply pitted
-- **Varies:** fresh #DDD3BE, old grey-black #6A665C
+- **Base colour** #B7AD9D (luminance 0.42); roughness 0.93, metallic 0. Two sunlit patches include bright mortar; lowered to 0.42 linear deeply pitted
+- **Varies:** clean #D6CCBA, pinkish-orange lime/earth mortar #C4A07C, weathered #5C5D5C
 - **Weathering:** black algae on tops and seaward side, green at foot
-- **Measured:** nothing; colour estimated
-- **Sources:** <https://en.wikipedia.org/wiki/Swahili_architecture>, <https://www.icomos.org/public/publications/wash14.pdf>, <https://mdpi.com/2075-5309/14/7/2129>
+- **Measured:** #C6BFB4 (Great House (34201573126).jpg, clear sun, neutral); #BBAF9C (Great House (34201573126).jpg, clear sun); #595C5F (Great House (34201573126).jpg, blackened weathered top)
+- **Sources:** <https://en.wikipedia.org/wiki/Swahili_architecture>, <https://www.icomos.org/public/publications/wash14.pdf>, <https://mdpi.com/2075-5309/14/7/2129>, <https://commons.wikimedia.org/wiki/File:Great_House_(34201573126).jpg>
 
 ### `lime_plaster` Swahili lime plaster and limewash
 
@@ -396,11 +396,11 @@ Eras 0 to 7; Djenné, Timbuktu (near sand), Ségou, Kano. Used for paving.
 
 - **Build-up:** unit - mm (). Foot-trodden sand-silt, loose 5-20 mm sand in the middle, hard crust by the walls; shallow central drain; house sill raised 200-400 mm as a mud step Joint 0 mm, recessed 0 mm, .
 - **Surface, fixing, wear:** prints and wheel marks 5-15 mm, scattered pebbles and straw. . churned to grey mud in the rains.
-- **Base colour** #BA9871 (luminance 0.34); roughness 0.97, metallic 0. Two sunny places agree; lowered to 0.34 linear because both are bright frames dusty
-- **Varies:** #96775A to #D2B48E; Timbuktu sand #CDB48C (ESTIMATE)
+- **Base colour** #BA9871 (luminance 0.34); roughness 0.97, metallic 0. Two sunny places (Djenné, Ségou) agree; lowered to 0.34 linear because both are bright frames dusty
+- **Varies:** #96775A to #D2B48E; Timbuktu loose sand #C2B193 (between the sunny and overcast photos)
 - **Weathering:** darker damp strip at wall foot and drains
-- **Measured:** #D1A880 (Djenne great mud mosque.jpg, direct sun, warm haze); #CCA77F (Ségou.jpg, sun, slightly over); #796655 (Ségou.jpg, dappled shade)
-- **Sources:** <https://commons.wikimedia.org/wiki/File:Djenne_great_mud_mosque.jpg>, <https://commons.wikimedia.org/wiki/File:Ségou.jpg>
+- **Measured:** #D1A880 (Djenne great mud mosque.jpg, direct sun, warm haze); #CCA77F (Ségou.jpg, sun, slightly over); #DFD0AA (Sankore Mosque in Timbuktu.jpg, strong sun, warm print, bright); #90877E (ASC Leiden - van Achterberg Collection - 05 - 43 - Une entrée de la mosquée de Sankoré - Tombouctou, Mali - Novembre-décembre 1993.jpg, overcast, Timbuktu sand); #796655 (Ségou.jpg, dappled shade)
+- **Sources:** <https://commons.wikimedia.org/wiki/File:Djenne_great_mud_mosque.jpg>, <https://commons.wikimedia.org/wiki/File:Ségou.jpg>, <https://commons.wikimedia.org/wiki/File:ASC_Leiden_-_van_Achterberg_Collection_-_05_-_43_-_Une_entrée_de_la_mosquée_de_Sankoré_-_Tombouctou,_Mali_-_Novembre-décembre_1993.jpg>, <https://commons.wikimedia.org/wiki/File:Sankore_Mosque_in_Timbuktu.jpg>
 
 ### `earth_laterite` Laterite earth road
 
@@ -408,23 +408,23 @@ Eras 0 to 7; Forest and Guinea savanna, Kano south, Uganda, coast hinterland. Us
 
 - **Build-up:** unit - mm (gravel 2-20 mm). Compacted red gravelly clay with camber 3-5%, grader lines 20-30 mm apart from era 5, wheel ruts 30-80 mm, side ditch (dimensions ESTIMATE) Joint 0 mm, recessed 0 mm, .
 - **Surface, fixing, wear:** iron-stone pebbles proud 3-8 mm. rolled. corrugations every 0.5-0.8 m on motor roads (ESTIMATE).
-- **Base colour** #96593A (luminance 0.14); roughness 0.93, metallic 0. Damp patch in shade, dried to 0.14 linear gravelly clay; puddled 0.3
-- **Varies:** by region: Ghana/Nigeria forest #8C4A2E, Guinea savanna and Burkina #A4704E, Ethiopian highland brown #6E5140, coast pale coral sand #C9B694 (regional values ESTIMATE except Ghana and Burkina brick)
+- **Base colour** #96593A (luminance 0.14); roughness 0.93, metallic 0. Ghana (damp, shade) and Addis (overcast, dark frame) agree in hue; lifted to dry 0.14 linear gravelly clay; puddled 0.3
+- **Varies:** by region: Ghana/Nigeria forest #8C4A2E, Guinea savanna and Burkina #A4704E, Addis red-brown #86583C with dusty verge #9A785E, coast pale coral sand #C9B694 (regional values ESTIMATE except Ghana, Addis and Burkina brick)
 - **Weathering:** reddens wall feet and lower render 300-600 mm
-- **Measured:** #6F4227 (Besease Shrine.jpg, bright shade, damp, Ghana)
-- **Sources:** <https://ajol.info/index.php/aga/article/view/1745/643>, <https://commons.wikimedia.org/wiki/File:Besease_Shrine.jpg>
+- **Measured:** #6F4227 (Besease Shrine.jpg, bright shade, damp, Ghana); #714930 (Bella sefer photo.jpg, overcast, white car and sky neutral, Addis Ababa); #886850 (Bella sefer photo.jpg, overcast, dustier verge)
+- **Sources:** <https://ajol.info/index.php/aga/article/view/1745/643>, <https://commons.wikimedia.org/wiki/File:Besease_Shrine.jpg>, <https://commons.wikimedia.org/wiki/File:Bella_sefer_photo.jpg>
 
 ### `cobble_addis` Addis Ababa chiselled cobblestone
 
 Eras 6 to 7; Addis Ababa and Ethiopian towns (programme from 2005; use in era 7). Used for paving.
 
-- **Build-up:** unit 100 x 100 x 100 mm (80-100 cubes ESTIMATE, no specification found). Roughly cubed setts in segmental arcs or staggered rows between concrete or stone kerbs, rows across the slope on hills (pattern ESTIMATE) Joint 15 mm, recessed 8 mm, sand or crushed stone.
+- **Build-up:** unit 100 x 100 x 100 mm (80-100 cubes ESTIMATE, no specification found). Setts in staggered rows across the lane, following its curve, between a flat stone/cement edge strip 200-300 mm wide along the walls (seen in the photo); segmental arcs on wide streets ESTIMATE Joint 15 mm, recessed 8 mm, sand or crushed stone.
 - **Surface, fixing, wear:** hand-chiselled, heads 5-10 mm domed. sand bed 30-50 mm (ESTIMATE). polishes on wheel lines.
-- **Base colour** #6F6C68 (luminance 0.15); roughness 0.75, metallic 0. No photograph obtained; ESTIMATE for basalt/trachyte mix at 0.15 linear chiselled stone, later polished to 0.5
+- **Base colour** #7A7068 (luminance 0.17); roughness 0.75, metallic 0. Skylight blue removed and shade lifted, 0.16 linear chiselled stone, later polished to 0.5
 - **Varies:** basalt #4E4D4C, trachyte/ignimbrite #938C80, some pinkish #8C7A70
 - **Weathering:** brown mud in joints
-- **Measured:** nothing; colour estimated
-- **Sources:** <https://ajol.info/index.php/mejs/article/view/148976/138478>, <https://capitalethiopia.com/2019/12/23/cobblestone-audit-throughout-the-nation/>, <https://www.worldbank.org/en/news/feature/2017/12/11/a-stepping-stone-to-job-creation>
+- **Measured:** #726A6B (Back alley (25312946036).jpg, open shade, blue skylight); #62616B (Back alley (25312946036).jpg, open shade, blue skylight)
+- **Sources:** <https://ajol.info/index.php/mejs/article/view/148976/138478>, <https://capitalethiopia.com/2019/12/23/cobblestone-audit-throughout-the-nation/>, <https://www.worldbank.org/en/news/feature/2017/12/11/a-stepping-stone-to-job-creation>, <https://commons.wikimedia.org/wiki/File:Back_alley_(25312946036).jpg>
 
 ### `paver_concrete` Interlocking concrete pavers
 
@@ -535,7 +535,7 @@ Eras 2 to 3; Ife, northern Yorubaland. Used for paving.
 - **Era 2, Swahili (Kilwa, Shanga):** walls ground lime_plaster; walls upper lime_plaster; trim coral_rag; roof roof_lime_flat; door door_zanzibar; street earth_packed; plaza earth_packed; fortification coral_rag; palace lime_plaster; temple lime_plaster; market makuti; harbour coral_rag; farm makuti; road earth_packed; bridge coral_rag. White flat-roofed houses 25-30%, mud and makuti houses the rest
 - **Era 2, Great Zimbabwe:** walls ground daga_dhaka; walls upper daga_dhaka; trim granite_zimbabwe; roof thatch_grass; door door_sahel_plank; street earth_packed; plaza daga_dhaka; fortification granite_zimbabwe; palace granite_zimbabwe; temple granite_zimbabwe; market thatch_grass; harbour earth_packed; farm daga_dhaka; road earth_packed; bridge granite_zimbabwe. Grey dry-stone enclosures around clustered round daga houses with cones of grass; walls never carry roofs
 - **Era 3, Songhai (Gao, Timbuktu, Djenné):** walls ground banco_mud; walls upper banco_mud; trim toron_palm; roof roof_mud_flat; door door_sahel_plank; street earth_packed; plaza earth_packed; fortification banco_timbuktu; palace banco_mud; temple banco_timbuktu; market thatch_grass; harbour earth_packed; farm mudbrick_bare; road earth_packed; bridge toron_palm. Two-storey merchants' fronts with pilasters and pinnacles; Timbuktu paler, with alhor at doors and corners
-- **Era 3, Ethiopia (Gondar):** walls ground chika_mud; walls upper chika_mud; trim tuff_gondar_trim; roof thatch_tukul; door door_sahel_plank; street earth_laterite; plaza earth_packed; fortification basalt_gondar; palace basalt_gondar; temple basalt_gondar; market chika_mud; harbour basalt_gondar; farm chika_mud; road earth_laterite; bridge basalt_gondar. Castle quarter of brown stone and lime; the town itself thatched tukuls (Yemeni envoy, 1648-84)
+- **Era 3, Ethiopia (Gondar):** walls ground chika_mud; walls upper chika_mud; trim tuff_gondar_trim; roof thatch_tukul; door door_sahel_plank; street earth_laterite; plaza earth_packed; fortification basalt_gondar; palace basalt_gondar; temple basalt_gondar; market chika_mud; harbour basalt_gondar; farm chika_mud; road earth_laterite; bridge basalt_gondar. Castle quarter of brown stone and lime; the town itself thatched tukuls (Yemeni envoy, 1684)
 - **Era 3, Hausa (Kano):** walls ground tubali_hausa; walls upper tubali_hausa; trim hausa_relief_painted; roof roof_mud_flat; door door_sahel_plank; street earth_packed; plaza earth_packed; fortification tubali_hausa; palace tubali_hausa; temple tubali_hausa; market thatch_grass; harbour earth_packed; farm mudbrick_bare; road earth_laterite; bridge toron_palm. Blind smooth walls with horn pinnacles, decorated portals, compounds with round thatched rooms inside
 - **Era 3, Benin/Asante:** walls ground laterite; walls upper laterite; trim laterite; roof thatch_palm_steep; door door_sahel_plank; street earth_laterite; plaza potsherd_paving; fortification earth_laterite; palace laterite; temple laterite; market thatch_grass; harbour earth_packed; farm mudbrick_bare; road earth_laterite; bridge palm_log. Red polished walls under steep thatch, straight red streets, courtyards
 - **Era 4, Songhai/Mali:** walls ground banco_mud; walls upper banco_mud; trim toron_palm; roof roof_mud_flat; door door_sahel_plank; street earth_packed; plaza earth_packed; fortification banco_mud; palace banco_mud; temple banco_mud; market banco_mud; harbour banco_mud; farm mudbrick_bare; road earth_packed; bridge toron_palm. As era 3; Moroccan-influenced lattice windows; forts; first corrugated sheet at the river ports late
@@ -589,6 +589,12 @@ Eras 2 to 3; Ife, northern Yorubaland. Used for paving.
 | [Makuti.jpg](https://commons.wikimedia.org/wiki/File:Makuti.jpg) | Long palm-thatched roofs, new leaf over old (Tanzania) | CC BY-SA 4.0 | Idd ninga |
 | [Besease Shrine.jpg](https://commons.wikimedia.org/wiki/File:Besease_Shrine.jpg) | Asante shrine foot: smooth orange-red clay plinth and red gravelly earth | CC BY-SA 4.0 | Noahalorwu |
 | [Asmara street.jpg](https://commons.wikimedia.org/wiki/File:Asmara_street.jpg) | Asmara street: white and cream stucco blocks, parapets, corrugated roofs (warm low sun) | CC BY 2.0 | .Jacopo. |
+| [ASC Leiden - van Achterberg Collection - 05 - 43 - Une entrée de la mosquée de Sankoré - Tombouctou, Mali - Novembre-décembre 1993.jpg](https://commons.wikimedia.org/wiki/File:ASC_Leiden_-_van_Achterberg_Collection_-_05_-_43_-_Une_entrée_de_la_mosquée_de_Sankoré_-_Tombouctou,_Mali_-_Novembre-décembre_1993.jpg) | Sankoré entrance 1993: squared alhor blocks with raised pointing, upright coping, sheet-metal spouts, studded plank door, drifted sand | CC BY-SA 4.0 | Angeline A. van Achterberg |
+| [Sankore Mosque in Timbuktu.jpg](https://commons.wikimedia.org/wiki/File:Sankore_Mosque_in_Timbuktu.jpg) | Sankoré walls 2001: pilasters with pointed caps, pale sand street, modern block building with dark coat | CC BY 2.0 | upyernoz |
+| [Great House (34201573126).jpg](https://commons.wikimedia.org/wiki/File:Great_House_%2834201573126%29.jpg) | Kilwa Great House/mosque ruins: coral rag rubble, cut-coral door frames, blackened tops and domes | CC BY 2.0 | David Stanley |
+| [Along The Trail (2210448349).jpg](https://commons.wikimedia.org/wiki/File:Along_The_Trail_%282210448349%29.jpg) | Ethiopian round house: shaggy continuous thatch, clay cap, upright poles with withy rings, mud fallen | CC BY 2.0 | A. Davey |
+| [Back alley (25312946036).jpg](https://commons.wikimedia.org/wiki/File:Back_alley_%2825312946036%29.jpg) | Ethiopian lane with chiselled cobbles and a kerb strip between rough rendered walls (filed under Addis Ababa streets; may be Harar) | CC BY 2.0 | Francisco Anzola |
+| [Bella sefer photo.jpg](https://commons.wikimedia.org/wiki/File:Bella_sefer_photo.jpg) | Addis Ababa, Bella: red-brown earth, rusted corrugated roofs, sheet fences, eucalyptus | CC BY-SA 4.0 | Ye Efrem |
 | [ET Addis asv2018-01 img20 Entoto.jpg](https://commons.wikimedia.org/wiki/File:ET_Addis_asv2018-01_img20_Entoto.jpg) | Underside of thatch on split-wood laths and ring purlins; hand-smoothed whitewash, Menelik's Entoto palace | FAL | A.Savin |
 
 ## Facts and where they were read
@@ -625,11 +631,15 @@ Eras 2 to 3; Ife, northern Yorubaland. Used for paving.
 
 ## Uncertain
 
-- Most scholarly pages could only be read as search snippets; unit sizes marked ESTIMATE have no published figure behind them, notably djenné-ferey length, render and roof thickness, alhor blocks, Aksum timber spacing, makuti strips, Addis cobbles and pavers.
-- No photograph obtained, so colour is an estimate: alhor, outside of tukul thatch, hidmo, chika, bare coral rag, lime roof, daga, cobbles, verandah timber, Meroe brick and sandstone, potsherds, palm thatch, Asmara/Addis bare stone.
+- Most scholarly pages could only be read as search snippets; unit sizes marked ESTIMATE have no published figure behind them, notably djenné-ferey length, render and roof thickness, alhor blocks (scaled from a door), Aksum timber spacing, makuti strips, Addis cobbles and pavers.
+- No photograph obtained, so colour is an estimate: hidmo, chika mud, lime roof, daga, verandah timber, Meroe brick and sandstone, potsherds, palm thatch, Asmara/Addis bare stone.
 - Weak colour (bad exposure, cast or saturated scan): Ségou red finish, Dogon stone, Great Zimbabwe granite, Hausa render, Asmara stucco, Gondar red tuff.
 - Current Djenné toron rows partly date from the early 1990s; older photographs show fewer, so use fewer before era 7.
+- The cobbled-lane photo is filed under Addis Ababa streets but looks like Harar; cobble size was not stated anywhere.
+- A laterite quarry photo (Minna) could not be downloaded; red earth rests on Ghana and Addis photos.
 - The Djenné mosque is from 1907; the medieval mosque's look is a reconstruction. Whether Askia's tomb is of 1495 or a 19th-century rebuild is disputed.
 - Aksum stelae: granite in general texts, nepheline syenite in archaeology; quarry given as Gobedra or Wuchate Golo.
 - Benin fluted walls, Nok houses, Dakar plaster and tile, and who built the Addis verandah houses: no source confirmed them in this research.
+- Assignment ids palm_log and flagstone_limestone are not defined here; take them from another cell.
+- Period notes in the assignment (lattice windows, first sheet roofs, house mixes) are general knowledge, not sourced line by line.
 - Assignment percentages are judgement, apart from the 1995 Addis figures.
