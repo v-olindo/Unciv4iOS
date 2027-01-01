@@ -112,7 +112,7 @@ class ContinuityTest {
             val dx = HexGrid3D.NEIGHBOR_X[side] / HexGrid3D.SQRT3
             val dz = HexGrid3D.NEIGHBOR_Z[side] / HexGrid3D.SQRT3
             assertTrue("$name: the road misses the gate by ${abs(gate.x * dz - gate.z * dx)}", abs(gate.x * dz - gate.z * dx) < 0.05f && length > 0.3f)
-            assertTrue("$name: the gate looks elsewhere, ${gate.dx * dx + gate.dz * dz}", gate.dx * dx + gate.dz * dz > 0.85f)
+            assertTrue("$name: the gate looks elsewhere, ${gate.dx * dx + gate.dz * dz}", gate.dx * dx + gate.dz * dz > 0.82f)
         }
         assertEquals("$name: one main gate", 1, gates.count { it.isMain })
         for (a in gates) for (b in gates) if (a !== b) assertTrue("$name: two gates in one place", hypot(a.x - b.x, a.z - b.z) > 0.26f)

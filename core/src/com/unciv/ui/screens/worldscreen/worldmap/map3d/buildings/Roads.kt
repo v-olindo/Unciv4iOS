@@ -28,6 +28,8 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
         for (strand in strands) portals(strand, mouths)
         // Rails over roads
         val station = ways.station(tile)
+        // Trodden all around it
+        station?.let { patch(tile, it.x - it.awayX * 0.02f, it.z - it.awayZ * 0.02f, it.y - 0.01f, 1.55f, GRAVEL) }
         val isTorn = ways.isWarTorn(tile)
         // Where three or more roads meet, one surface with round corners takes the place of their ends
         val roads = strands.filter { !it.isRail }
@@ -53,6 +55,7 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
             }
         }
         if (tracks.size > 1) trackWork(tracks)
+        if (tracks.size > 1 && !isBroken) for ((n, side) in (0 until 6).filter { ways.isRail(tile, it) }.withIndex()) furnish(tracks.first { it.from == side || it.to == side }, side, n == 0)
         for (strand in strands) if (strand.isRail && strand.from < 0 && strand.to >= 0) buffer(strand)
         for (side in 0 until 6) if (ways.isRail(tile, side) || ways.isRoad(tile, side)) bridge(tile, side)
         val rails = strands.filter { it.isRail }
@@ -365,6 +368,22 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
         }
     }
 
+    /** Beside the blades with which tracks part the lever or motor that moves them, and a signal before the first of them */
+    private fun furnish(track: Ways.Strand, side: Int, hasSignal: Boolean) {
+        val at = if (track.from == side) 1 else track.size - 2
+        if (track.isOnBridge(at) || track.isInTunnel(at)) return
+        // Looking into the junction
+        val way = if (track.from == side) 1f else -1f
+        val dx = track.dx(at) * way
+        val dz = track.dz(at) * way
+        put(track.tile, "switch", track.x(at), track.z(at), track.y(at) + 0.008f, atan2(-dz, dx), GAUGE)
+        if (!hasSignal) return
+        val x = track.x(at) - dx * 0.05f + dz * SIGNAL_BESIDE
+        val z = track.z(at) - dz * 0.05f - dx * SIGNAL_BESIDE
+        // Its arm points away from the track, as the map is seen
+        put(track.tile, "signal", x, z, max(track.y(at) - 0.01f, ground.height(track.tile, x, z)), if (x < track.x(at)) PI.toFloat() else 0f, 1.25f)
+    }
+
     /** Broken stone without a track on it */
     private fun ballast(track: Ways.Strand) {
         val columns = BED_PLACES.size
@@ -594,6 +613,8 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
         /** In one repeat of the atlas */
         private const val SLEEPERS = 64f
         private const val SCALE = 1.35f
+        /** From the middle of a track to a signal */
+        private const val SIGNAL_BESIDE = 0.125f
         /** Of all that has to fit the rails */
         const val GAUGE = 1.6f
     }

@@ -720,6 +720,6 @@ class CityPlan(
         /** The side of the tile that looks at the viewer */
         const val FRONT = 4
         /** Radians: from a railway that comes in from the front to the avenue */
-        private const val BESIDE_RAILWAY = 0.56f
+        private const val BESIDE_RAILWAY = 0.74f
     }
 }
