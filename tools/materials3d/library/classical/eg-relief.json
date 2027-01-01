@@ -1,0 +1,127 @@
+{
+ "id": "eg-relief",
+ "name": "Nubian sandstone, Gebel el-Silsila",
+ "cultures": [
+  "Egypt"
+ ],
+ "eras": [
+  0,
+  1
+ ],
+ "baseColor": {
+  "linear": [
+   0.462,
+   0.296,
+   0.159
+  ],
+  "srgb": "#B5946F"
+ },
+ "roughness": 0.88,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "egyptian_relief",
+  "params": {},
+  "enlarge": 1.0,
+  "smallest": null
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.323,
+     0.22,
+     0.125
+    ],
+    "srgb": "#9A8163"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "up",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.521,
+     0.397,
+     0.254
+    ],
+    "srgb": "#BFA98A"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "streaks",
+   "amount": 0.15,
+   "color": {
+    "linear": [
+     0.352,
+     0.254,
+     0.15
+    ],
+    "srgb": "#A08A6C"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "wall",
+  "trim"
+ ],
+ "sources": [
+  "https://www.stone.rwth-aachen.de/luxor.pdf",
+  "https://www.stone.rwth-aachen.de/luxor/poster07.pdf",
+  "https://ijcs.ro/pub/IJCS-10-13-Mahmoud.pdf",
+  "https://issuu.com/dehaanpublications/docs/karnak_1",
+  "https://en.Wikipedia.com/wiki/Talatat",
+  "https://www.amarnaproject.com/amarna-the-place/ancient-quarries/",
+  "https://vectree.io/c/ptolemaic-pylon-engineering",
+  "https://commons.wikimedia.org/wiki/File:Karnak_Temple_%D9%85%D8%B9%D8%A8%D8%AF_%D8%A7%D9%84%D9%83%D8%B1%D9%86%D9%83.jpg",
+  "https://pmc.ncbi.nlm.nih.gov/articles/PMC10337869",
+  "https://www.metmuseum.org/perspectives/color-the-temple",
+  "https://link.springer.com/doi/10.1186/s40494-019-0296-4",
+  "https://cameo.mfa.org/wiki/Egyptian_blue",
+  "https://en.wikipedia.org/wiki/Frit"
+ ],
+ "buildUp": {
+  "unitsMm": "1400 x 690 x 900",
+  "range": "Course height 0.68-0.70 m derived from a guide that counts 32 courses in 21.7 m and 45 in 31.65 m at Karnak; lengths 1.0-2.5 m (estimate). Amarna-period talatat 540 x 270 x 270 (also given as 520 long); small Ptolemaic block 325 x 276 x 162",
+  "laying": "Level courses, headers and stretchers mixed, oblique vertical joints common; talatat walls alternate a course of stretchers with one of headers. Column drums in half-round pairs, courses 0.6-1.1 m. Pylon faces battered (about 1:10, estimate) with torus roll at corners and cavetto cornice",
+  "joints": "2 mm wide, 0 mm deep, gypsum mortar film; repairs in modern works are broad tan mortar patches",
+  "overlapMm": null,
+  "surface": "rubbed flat then carved: sunk relief 10-40 mm deep on exteriors, raised relief 3-10 mm inside; bedding lines horizontal 2-10 mm apart",
+  "fixing": "butterfly (dovetail) cramps between blocks, usually wood, sometimes lead or bronze (only a weak source found); length 250-400 mm, depth 60-100 mm is an estimate",
+  "wear": "lowest 1-3 m flakes and turns to sand from salt; arrises round"
+ },
+ "measured": [
+  {
+   "srgb": "#B2825E",
+   "file": "File:Karnak Temple معبد الكرنك.jpg",
+   "light": "indirect sun between columns, warm edit; white shirts in frame look neutral to bluish"
+  },
+  {
+   "srgb": "#926849",
+   "file": "File:Karnak Temple معبد الكرنك.jpg",
+   "light": "indirect sun between columns, warm edit; white shirts in frame look neutral to bluish"
+  },
+  {
+   "srgb": "#936A4E",
+   "file": "File:Karnak Temple معبد الكرنك.jpg",
+   "light": "indirect sun between columns, warm edit; white shirts in frame look neutral to bluish"
+  },
+  {
+   "srgb": "#C48E64",
+   "file": "File:Karnak Temple معبد الكرنك.jpg",
+   "light": "indirect sun between columns, warm edit; white shirts in frame look neutral to bluish"
+  }
+ ],
+ "confidence": "measured on 1 photographs, corrected for exposure",
+ "notes": "photograph is edited warm; saturation cut by about a third, value set at Y 0.32. RWTH describes the building stone as light brown or brownish-yellow to white, often spotted quartz grains, matt, tiny sparkle Research: docs/ios-port/materials/classical/egypt.md, `sandstone_nubian`."
+}

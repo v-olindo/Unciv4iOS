@@ -160,12 +160,12 @@ def main():
         near, far = make(name, False), make(name, True)
         for it in (near, far):
             # Where a session's packer wants to know the materials of tools/materials3d
-            if hasattr(buildings, "materials"): buildings.materials.assign("works/" + name, it)
+            if hasattr(buildings, "materials"): it.setdefault("light", buildings.materials.light_of(it)); buildings.materials.assign("works/" + name, it)
         p = near["pos"]
         shapes = zlib.compress(buildings.pack(near, places, height) + buildings.pack(far, places, height), 9)
         body.append(text("works/" + name) + struct.pack(">5fI", p[:, 0].min(), p[:, 0].max(), p[:, 2].min(), p[:, 2].max(), p[:, 1].max(), len(shapes)) + shapes)
         print(f"{name:14} {len(near['tri']):5} triangles near {len(far['tri']):5} far")
-    data = b"BLD2" + b"".join(body)
+    data = b"BLD3" + b"".join(body)
     with open(os.path.join(buildings.ASSETS, "Tracks.bin"), "wb") as f: f.write(data)
     print(f"{len(names)} pieces, {len(data) / 1024:.0f} KB")
 

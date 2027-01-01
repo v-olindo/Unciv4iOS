@@ -1,0 +1,88 @@
+{
+ "id": "common-glazed-terracotta",
+ "name": "Glazed terracotta",
+ "cultures": [
+  "common"
+ ],
+ "eras": [
+  4,
+  6
+ ],
+ "baseColor": {
+  "linear": [
+   0.66,
+   0.62,
+   0.5
+  ],
+  "srgb": "#D4CEBC"
+ },
+ "secondColor": {
+  "linear": [
+   0.4,
+   0.37,
+   0.3
+  ],
+  "srgb": "#AAA495"
+ },
+ "roughness": 0.25,
+ "metallic": 0,
+ "ior": 1.5,
+ "reference": "Porcelain",
+ "pattern": {
+  "generator": "ashlar",
+  "params": {
+   "course": 0.45,
+   "length": 0.95,
+   "joint": 0.004,
+   "jointDepth": 0.012,
+   "chamfer": 0.008,
+   "tooling": 0.25
+  },
+  "enlarge": 1.3,
+  "smallest": 0.45
+ },
+ "weathering": [
+  {
+   "kind": "soot",
+   "where": "streaks",
+   "amount": 0.15,
+   "color": {
+    "linear": [
+     0.03,
+     0.029,
+     0.028
+    ],
+    "srgb": "#30302F"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "cavity",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.1,
+     0.075,
+     0.05
+    ],
+    "srgb": "#594D3F"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05
+ },
+ "uses": [
+  "wall",
+  "trim",
+  "cladding"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Glazed_architectural_terra-cotta",
+  "https://commons.wikimedia.org/wiki/File:Three_Sisters_Fixed.jpg"
+ ],
+ "notes": "Base colour: Two patches of one building in warm sun (.745 .701 .515, .694 .644 .451); brightness lowered a little and yellow reduced for the sunlight. One building only."
+}

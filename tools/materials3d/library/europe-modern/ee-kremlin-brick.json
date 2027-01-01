@@ -1,0 +1,93 @@
+{
+ "id": "ee-kremlin-brick",
+ "name": "Red brick of kremlin walls",
+ "cultures": [
+  "EastEurope"
+ ],
+ "eras": [
+  2,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.33,
+   0.125,
+   0.08
+  ],
+  "srgb": "#9B6350"
+ },
+ "secondColor": {
+  "linear": [
+   0.5,
+   0.42,
+   0.35
+  ],
+  "srgb": "#BCADA0"
+ },
+ "roughness": 0.88,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "brick",
+  "params": {
+   "length": 0.28,
+   "height": 0.09,
+   "joint": 0.015,
+   "bond": "flemish"
+  },
+  "enlarge": 3.0,
+  "smallest": 0.09
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.1,
+     0.075,
+     0.05
+    ],
+    "srgb": "#594D3F"
+   }
+  },
+  {
+   "kind": "soot",
+   "where": "streaks",
+   "amount": 0.15,
+   "color": {
+    "linear": [
+     0.03,
+     0.029,
+     0.028
+    ],
+    "srgb": "#30302F"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05
+ },
+ "uses": [
+  "wall",
+  "fortification"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Moscow_Kremlin_Wall",
+  "https://dzen.ru/a/Zx_25x6hFTf18JSQ (a hit of the brick size search; the summary did not say which page gave the sizes)",
+  "https://collectiononline.kreml.ru/en/entity/OBJECT/4583 (one of several museum hits; search summary)",
+  "https://weekend.rambler.ru/read/40964026-dlya-chego-moskovskiy-kreml-perekrashivali-v-belyy/ (search summary)",
+  "https://www.vedomosti.ru/gorod/culturalcity/articles/istoriya-odnogo-zdaniya-moskovskii-kreml (search summary)",
+  "https://commons.wikimedia.org/wiki/File:Moscow_-_2026_-_Brick_texture_of_the_Kremlin_Wall.jpg",
+  "https://commons.wikimedia.org/wiki/File:Moscow_-_2026_-_Kremlin_wall_at_evening_light.jpg",
+  "https://commons.wikimedia.org/wiki/File:Moscow_-_2025_-_Section_of_the_Kremlin_Wall.jpg",
+  "https://commons.wikimedia.org/wiki/File:Efremov_-_2026_-_Brick_texture_of_Khrushchev-type_apartment_house_01.jpg",
+  "https://commons.wikimedia.org/wiki/File:Moscow_-_2025_-_Blue_spruces,_Kremlin_Wall.jpg",
+  "https://commons.wikimedia.org/wiki/File:BrickOrnament_Uglich.JPG"
+ ],
+ "notes": "Moscow: built 1485 to 1516, limed white from about 1680 to the end of the 19th century. Base colour: Hue from .497/.150/.078 (even light), .485/.171/.102, .407/.191/.156; scaled down to luminance about 0.165, near physicallybased Brick."
+}

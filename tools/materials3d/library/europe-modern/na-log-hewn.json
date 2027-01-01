@@ -1,0 +1,69 @@
+{
+ "id": "na-log-hewn",
+ "name": "Squared logs with pale chinking",
+ "cultures": [
+  "NorthAmerica"
+ ],
+ "eras": [
+  3,
+  5
+ ],
+ "baseColor": {
+  "linear": [
+   0.16,
+   0.135,
+   0.11
+  ],
+  "srgb": "#6F675D"
+ },
+ "secondColor": {
+  "linear": [
+   0.42,
+   0.38,
+   0.31
+  ],
+  "srgb": "#ADA697"
+ },
+ "roughness": 0.9,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "logs",
+  "params": {
+   "chinking": 0.06,
+   "adzed": 1.0
+  },
+  "enlarge": 1.2,
+  "smallest": 0.26
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.4,
+   "color": {
+    "linear": [
+     0.1,
+     0.075,
+     0.05
+    ],
+    "srgb": "#594D3F"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05
+ },
+ "uses": [
+  "wall"
+ ],
+ "sources": [
+  "https://ecommons.cornell.edu/server/api/core/bitstreams/69710bac-a61c-47aa-a09c-437844b6e69b/content (search summary)",
+  "https://pc.gc.ca/apps/dfhd/page_nhs_eng.aspx?id=351 (search summary)",
+  "https://en.wikipedia.org/wiki/Ohsweken,_Ontario"
+ ],
+ "notes": "Base colour: Estimate: same aged softwood/hardwood range as the measured bare cedar (.14-.28) and palisade, lowered because logs lie in shadow and hold dirt. Not measured on a Haudenosaunee log house: no colour photograph was reached."
+}

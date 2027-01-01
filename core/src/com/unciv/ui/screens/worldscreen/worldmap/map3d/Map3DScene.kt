@@ -25,6 +25,7 @@ import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.CityLife
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Fumes
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Movers
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Earthworks
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Materials
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Prefabs
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Tints
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Traffic
@@ -182,7 +183,16 @@ internal class Map3DScene private constructor(
         wishOf = { wishes[it] }
     }
     private var shadowMap: ShadowMap? = (if (quality == GameSettings.Map3DQuality.Full) ShadowMap.createOrNull() else null)?.let { own(it) }
-    private var shaders = own(Map3DShaders(isEconomical(), shadowMap != null))
+    /** Base colours and relief of buildings, if they are drawn with physical materials */
+    private var materials: List<Texture>? = null
+    /** Before any building is made or any shader of one. */
+    private fun loadMaterials() {
+        Materials.update()
+        if (Materials.isOn) materials = Materials.loadTextures()?.onEach { own(it) }
+        if (materials == null) Materials.update() // They were refused: everything as before
+    }
+    init { loadMaterials() }
+    private var shaders = own(Map3DShaders(isEconomical(), shadowMap != null, materials != null))
     private val fog = own(FogTexture(grid))
     val paint = own(TilePaintTexture(grid))
     private val landPicture = own(LandPicture(field, grid, fog))
@@ -204,8 +214,11 @@ internal class Map3DScene private constructor(
         setFilter(Texture.TextureFilter.MipMapLinearLinear, Texture.TextureFilter.Linear)
         setWrap(Texture.TextureWrap.Repeat, Texture.TextureWrap.Repeat)
     }
-    private val buildingAtlas = Gdx.files.internal(BuildingShader.ATLAS).takeIf { it.exists() }?.let {
-        own(MapPreloader.texture(BuildingShader.ATLAS)).apply {
+    private var buildingAtlas: Texture? = null
+    init { loadBuildingAtlas() }
+    /** Base colours of the materials, or the old atlas: never both */
+    private fun loadBuildingAtlas() {
+        buildingAtlas = materials?.get(0) ?: if (!Gdx.files.internal(BuildingShader.ATLAS).exists()) null else own(MapPreloader.texture(BuildingShader.ATLAS)).apply {
             setFilter(Texture.TextureFilter.MipMapLinearLinear, Texture.TextureFilter.Linear)
             setWrap(Texture.TextureWrap.Repeat, Texture.TextureWrap.ClampToEdge)
         }
@@ -795,7 +808,7 @@ internal class Map3DScene private constructor(
         fun Texture.bytes(hasMipmaps: Boolean) = width * height * 4L * (if (hasMipmaps) 4 else 3) / 3
         fun buffer(width: Int, height: Int) = width * height * 8L // colour and depth
         return listOf(fog.texture, paint.texture, shadowMask.texture, effects.texture).sumOf { it.bytes(false) } +
-            (groundTextures + listOfNotNull(buildingAtlas, detail, trees)).sumOf { it.bytes(true) } +
+            (groundTextures + listOfNotNull(buildingAtlas.takeIf { materials == null }, detail, trees)).sumOf { it.bytes(true) } + (if (materials != null) Materials.bytes else 0L) +
             (smallBuffer?.let { buffer(it.width, it.height) } ?: 0L) +
             (shadowMap?.takeIf { !it.isFreed }?.let { buffer(it.width.toInt(), it.height.toInt()) } ?: 0L)
     }
@@ -905,13 +918,18 @@ internal class Map3DScene private constructor(
         gl.glEnable(GL20.GL_BLEND)
         gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA)
         gl.glDepthMask(false)
+        // From high above relief is smaller than a pixel
+        val isPlain = isFarAway || DrawStages.skips(Stage.Materials)
         val hasDecals = !DrawStages.skips(Stage.Decals)
         val hasScenery = !DrawStages.skips(Stage.Scenery)
         if (hasDecals) buildingAtlas?.let { atlas ->
             atlas.bind(5)
             gl.glActiveTexture(GL20.GL_TEXTURE0)
-            val pavements = begin(shaders.pavement, camera, time)
+            materials?.get(1)?.bind(7)
+            gl.glActiveTexture(GL20.GL_TEXTURE0)
+            val pavements = begin(if (isPlain) shaders.plainPavement else shaders.pavement, camera, time)
             pavements.set("u_atlas", 5)
+            pavements.set("u_relief", 7)
             setTileUniforms(pavements)
             pavements.set("u_grid", GRID_STRENGTH)
             val asphalt = Prefabs.strip("asphalt")
@@ -941,8 +959,11 @@ internal class Map3DScene private constructor(
             atlas.bind(5)
             gl.glActiveTexture(GL20.GL_TEXTURE0)
             stats.part = Part.Buildings
-            val buildings = begin(shaders.building, camera, time)
+            materials?.get(1)?.bind(7)
+            gl.glActiveTexture(GL20.GL_TEXTURE0)
+            val buildings = begin(if (isPlain) shaders.plainBuilding else shaders.building, camera, time)
             buildings.set("u_atlas", 5)
+            buildings.set("u_relief", 7)
             // Awnings, flags and sails are modelled with two sides
             gl.glEnable(GL20.GL_CULL_FACE)
             if (isFarAway) renderFar(FarMeshes.Layer.Buildings, buildings)
@@ -1134,7 +1155,7 @@ internal class Map3DScene private constructor(
         isTrimmed = false
         this.isFarAway = isFarAway
         this.isCoarse = isCoarse
-        if (quality != UncivGame.Current.settings.map3dQuality) changeQuality()
+        if (quality != UncivGame.Current.settings.map3dQuality || Materials.isChanging()) changeQuality()
         paint.uploadIfChanged()
         // Every other frame will do for what moves
         if (isMoving || wasMoving) isShadowDue = !isShadowDue
@@ -1289,8 +1310,12 @@ internal class Map3DScene private constructor(
         quality = UncivGame.Current.settings.map3dQuality
         // First the new, then away with the old: if one cannot be made, the scene is still whole and can be freed
         val newShadowMap = (if (quality == GameSettings.Map3DQuality.Full) ShadowMap.createOrNull() else null)?.let { own(it) }
-        val newShaders = own(Map3DShaders(isEconomical(), newShadowMap != null))
-        val old = listOfNotNull(shadowMap, shaders)
+        val oldAtlases = materials ?: listOfNotNull(buildingAtlas)
+        materials = null
+        loadMaterials()
+        val newShaders = own(Map3DShaders(isEconomical(), newShadowMap != null, materials != null))
+        loadBuildingAtlas()
+        val old = listOfNotNull(shadowMap, shaders) + oldAtlases
         shadowMap = newShadowMap
         shaders = newShaders
         owned.removeAll(old)
@@ -1363,6 +1388,11 @@ internal class Map3DScene private constructor(
     /** Natural wonders, before the plants that stand on them */
     private fun drawLandmarks(camera: Map3DCamera, time: Float) {
         stats.part = Part.Plants
+        // The relief of buildings was there
+        if (materials != null) groundTextures.firstOrNull()?.let {
+            it.bind(7)
+            Gdx.gl.glActiveTexture(GL20.GL_TEXTURE0)
+        }
         val shader = begin(shaders.landmark, camera, time)
         landmarks.begin(shader)
         forEachVisible(shader, isNearestFirst = true) { chunk ->
@@ -1378,6 +1408,7 @@ internal class Map3DScene private constructor(
     /** Both kinds of buildings of a chunk, each only in the pixels where the other is not */
     private fun drawFading(shader: ShaderProgram) {
         shader.set("u_atlas", 5)
+        shader.set("u_relief", 7)
         forEachVisible(shader) { chunk ->
             val scenery = chunk.scenery ?: return@forEachVisible
             if (!chunk.isFading) return@forEachVisible

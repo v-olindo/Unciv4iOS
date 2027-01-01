@@ -150,8 +150,8 @@ internal class Fields(private val site: Site, private val works: Works, private 
         val turn = turnOf(yard)
         val x = localX(yard.middleX)
         val z = localZ(yard.middleZ)
-        // Huts and pens of the first era would be lost beside their fields
-        val grow = if (era == 0) 1.24f else 1f
+        // Huts and pens of the first eras would be lost beside their fields
+        val grow = if (works.isEarly) 1.24f else 1f
         fun u(a: Float, b: Float) = x + grow * (a * kotlin.math.cos(turn) + b * kotlin.math.sin(turn))
         fun v(a: Float, b: Float) = z + grow * (b * kotlin.math.cos(turn) - a * kotlin.math.sin(turn))
         if (prepare(x, z, turn)) return
@@ -308,15 +308,15 @@ internal class Fields(private val site: Site, private val works: Works, private 
         val turn = turnOf(yard)
         val x = localX(yard.middleX)
         val z = localZ(yard.middleZ)
-        // Huts and pens of the first era would be lost beside their fields
-        val grow = if (era == 0) 1.24f else 1f
+        // Huts and pens of the first eras would be lost beside their fields
+        val grow = if (works.isEarly) 1.24f else 1f
         fun u(a: Float, b: Float) = x + grow * (a * kotlin.math.cos(turn) + b * kotlin.math.sin(turn))
         fun v(a: Float, b: Float) = z + grow * (b * kotlin.math.cos(turn) - a * kotlin.math.sin(turn))
         if (prepare(x, z, turn)) return
         works.yard(x, z, 0.27f * grow, "dirt", if (isDesert) SANDY else TRODDEN)
         val side = if (site.chance(0.5f)) 1f else -1f
         if (culture == "Steppe" && era < 5) {
-            for ((a, b) in if (era == 0) arrayOf(-0.16f to -0.10f, 0.03f to -0.15f) else arrayOf(-0.17f to -0.10f, 0.0f to -0.16f, 0.15f to -0.08f)) works.house("cottage", u(a * side, b), v(a * side, b), site.angle() * 0.1f, 1.25f * grow)
+            for ((a, b) in if (works.isEarly) arrayOf(-0.16f to -0.10f, 0.03f to -0.15f) else arrayOf(-0.17f to -0.10f, 0.0f to -0.16f, 0.15f to -0.08f)) works.house("cottage", u(a * side, b), v(a * side, b), site.angle() * 0.1f, 1.25f * grow)
             works.put("barn", u(-0.12f * side, 0.09f), v(-0.12f * side, 0.09f), 1.2f * grow, turn + 0.4f)
             works.put("fold", u(0.11f * side, 0.08f), v(0.11f * side, 0.08f), 1.25f * grow, turn)
         } else {

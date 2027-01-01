@@ -1,0 +1,71 @@
+{
+ "id": "common-concrete-pavers",
+ "name": "Concrete paving stones",
+ "cultures": [
+  "common"
+ ],
+ "eras": [
+  6,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.239,
+   0.239,
+   0.247
+  ],
+  "srgb": "#868688"
+ },
+ "secondColor": {
+  "linear": [
+   0.07,
+   0.068,
+   0.055
+  ],
+  "srgb": "#4B4A42"
+ },
+ "roughness": 0.9,
+ "metallic": 0,
+ "ior": 1.5,
+ "reference": "Concrete",
+ "pattern": {
+  "generator": "brick_paving",
+  "params": {
+   "width": 0.06,
+   "laying": "running"
+  },
+  "enlarge": 4.0,
+  "smallest": 0.06
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "cavity",
+   "amount": 0.4,
+   "color": {
+    "linear": [
+     0.1,
+     0.075,
+     0.05
+    ],
+    "srgb": "#594D3F"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05
+ },
+ "uses": [
+  "paving"
+ ],
+ "sources": [
+  "https://maken.wikiwijs.nl/bestanden/570005/Bestrating theorie hoofdstuk 4 Betonsteen.pdf",
+  "https://edinburgh.gov.uk/downloads/file/24972/m3-footway-paving",
+  "https://commons.wikimedia.org/wiki/File:Abstract_Photography.jpg",
+  "https://commons.wikimedia.org/wiki/File:Everett,_WA_-_21st_St_pavement.jpg"
+ ],
+ "notes": "Base colour: Hue: measured pictures no. 2, each scaled to equal luminance. Luminance set to 0.240: weathered concrete 0.20-0.30 (ACPA table, Caltrans); picture 0.30. The light/dark spread is an estimate guided by the 20% lightest and darkest pixels, which also contain shadow, gaps and noise."
+}

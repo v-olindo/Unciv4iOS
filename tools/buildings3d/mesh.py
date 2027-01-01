@@ -21,12 +21,14 @@ STOREYS = {"roman_upper", "roman_ground", "mud_upper", "mud_ground", "timbered_u
 
 class Paint:
     """A strip of the atlas in a colour"""
-    def __init__(self, strip, color=(1, 1, 1), slot=PLAIN, scale=1.0):
-        self.strip, self.color, self.slot, self.scale = strip, tuple(color), slot, scale
+    def __init__(self, strip, color=(1, 1, 1), slot=PLAIN, scale=1.0, light=(1.0, 1.0, 1.0)):
+        """light: what [shade] and [tinted] made of it, as materials of their own colour need to know that apart"""
+        self.strip, self.color, self.slot, self.scale, self.light = strip, tuple(color), slot, scale, light
 
-    def shade(self, f): return Paint(self.strip, tuple(c * f for c in self.color), self.slot, self.scale)
-    def on(self, strip): return Paint(strip, self.color, self.slot, self.scale)
-    def sized(self, scale): return Paint(self.strip, self.color, self.slot, scale)
+    def shade(self, f): return Paint(self.strip, tuple(c * f for c in self.color), self.slot, self.scale, tuple(c * f for c in self.light))
+    def tinted(self, r, g, b): return Paint(self.strip, (self.color[0] * r, self.color[1] * g, self.color[2] * b), self.slot, self.scale, (self.light[0] * r, self.light[1] * g, self.light[2] * b))
+    def on(self, strip): return Paint(strip, self.color, self.slot, self.scale, self.light)
+    def sized(self, scale): return Paint(self.strip, self.color, self.slot, scale, self.light)
 
 
 class Model:
@@ -34,7 +36,7 @@ class Model:
         """@param heights: strip heights in pixels, by name. @param far: leave out what `fine` blocks add"""
         self.heights, self.far = heights, far
         self.rng = np.random.default_rng(seed)
-        self.pos, self.nor, self.uv, self.col, self.slot, self.strip, self.tri = [], [], [], [], [], [], []
+        self.pos, self.nor, self.uv, self.col, self.slot, self.strip, self.tri, self.light = [], [], [], [], [], [], [], []
         self.stack = [(1.0, 0.0, 0.0, 0.0, 0.0, 1.0)]     # cos, sin, x, y, z, scale
         self.places = {}
 
@@ -57,6 +59,7 @@ class Model:
         self.uv.append((u, v))
         self.col.append(paint.color)
         self.slot.append(paint.slot)
+        self.light.append(paint.light)
         self.strip.append(paint.strip)
         return len(self.pos) - 1
 
@@ -478,7 +481,7 @@ class Model:
     def arrays(self):
         """Position, normal, u, v from the strip's foot, colour, slot, strip name, triangles"""
         return dict(pos=np.array(self.pos, np.float64), nor=np.array(self.nor, np.float64), uv=np.array(self.uv, np.float64), col=np.array(self.col, np.float64),
-                    slot=np.array(self.slot, np.int32), strip=list(self.strip), tri=np.array(self.tri, np.int64))
+                    slot=np.array(self.slot, np.int32), strip=list(self.strip), light=np.array(self.light, np.float64), tri=np.array(self.tri, np.int64))
 
 
 def occlusion(m, rays=96, reach=0.22, ground=True, seed=3, only=None):
@@ -544,7 +547,7 @@ def follow_shade(a, rays=96, passes=2, least=0.016, differs=0.075):
         if not edges: break
         keys = list(edges)
         i, j = np.array([k[0] for k in keys]), np.array([k[1] for k in keys])
-        mid = {k: (a[k][i] + a[k][j]) / 2 for k in ("pos", "nor", "uv", "col")}
+        mid = {k: (a[k][i] + a[k][j]) / 2 for k in ("pos", "nor", "uv", "col", "light")}
         mid["nor"] /= np.maximum(np.linalg.norm(mid["nor"], axis=1), 1e-9)[:, None]
         n = len(pos)
         # Seen from the middle of each edge, as part of the same solid
@@ -552,7 +555,7 @@ def follow_shade(a, rays=96, passes=2, least=0.016, differs=0.075):
         wanted = [k for k in range(len(keys)) if abs(light[k] - (ao[i[k]] + ao[j[k]]) / 2) > differs and pos[[i[k], j[k]], 1].max() > 0]
         if not wanted: break
         number = {keys[k]: n + q for q, k in enumerate(wanted)}
-        for k in ("pos", "nor", "uv", "col"): a[k] = np.concatenate([a[k], mid[k][wanted]])
+        for k in ("pos", "nor", "uv", "col", "light"): a[k] = np.concatenate([a[k], mid[k][wanted]])
         a["ao"] = np.concatenate([ao, light[wanted]])
         a["slot"] = np.concatenate([a["slot"], a["slot"][i[wanted]]])
         a["strip"] = a["strip"] + [a["strip"][i[k]] for k in wanted]

@@ -1,0 +1,91 @@
+{
+ "id": "common-concrete-boards",
+ "name": "Concrete cast between boards",
+ "cultures": [
+  "common"
+ ],
+ "eras": [
+  5,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.28,
+   0.27,
+   0.24
+  ],
+  "srgb": "#908E86"
+ },
+ "secondColor": {
+  "linear": [
+   0.15,
+   0.14,
+   0.12
+  ],
+  "srgb": "#6C6961"
+ },
+ "roughness": 0.9,
+ "metallic": 0,
+ "ior": 1.5,
+ "reference": "Concrete",
+ "pattern": {
+  "generator": "concrete",
+  "params": {
+   "board": 0.15,
+   "tieHoles": true
+  },
+  "enlarge": 1.7,
+  "smallest": 0.15
+ },
+ "weathering": [
+  {
+   "kind": "soot",
+   "where": "streaks",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.03,
+     0.029,
+     0.028
+    ],
+    "srgb": "#30302F"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "down",
+   "amount": 0.2,
+   "color": {
+    "linear": [
+     0.1,
+     0.075,
+     0.05
+    ],
+    "srgb": "#594D3F"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05
+ },
+ "uses": [
+  "wall",
+  "bridge",
+  "fortification",
+  "harbour"
+ ],
+ "sources": [
+  "https://api.physicallybased.info/materials",
+  "https://cshub.mit.edu/wp-content/uploads/2023/01/Albedo-1113_0-1.pdf (search summary)",
+  "https://www.osti.gov/biblio/817626 (search summary)",
+  "https://commons.wikimedia.org/wiki/File:Choshi_Dam.jpg",
+  "https://commons.wikimedia.org/wiki/File:Jatiyo_Sangsad_Bhaban_Close_view.jpg",
+  "https://commons.wikimedia.org/wiki/File:2017-Woolwich_Polytechnic_02.jpg",
+  "https://commons.wikimedia.org/wiki/File:(20241103)_FU_Berlin_04.jpg",
+  "https://commons.wikimedia.org/wiki/File:Beech_Street_EC2_(8134588384).jpg"
+ ],
+ "notes": "Base colour: Five photographs: .250 .242 .287 (overcast, bluish), .246 .275 .270, .462 .423 .347, .125 .114 .070 (shade), dam .571 .610 .533 (bright exposure). Hue neutral to slightly warm. Brightness: concrete around 0.3 (MIT CSHub pavement value, search summary); physicallybased Concrete .51 is clean and new."
+}

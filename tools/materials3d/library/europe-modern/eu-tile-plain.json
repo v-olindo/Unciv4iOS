@@ -1,0 +1,123 @@
+{
+ "id": "eu-tile-plain",
+ "name": "Plain tiles of clay",
+ "cultures": [
+  "NorthEurope"
+ ],
+ "eras": [
+  1,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.24,
+   0.138,
+   0.095
+  ],
+  "srgb": "#866857"
+ },
+ "roughness": 0.9,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "tile_plain",
+  "params": {},
+  "enlarge": 3.0,
+  "smallest": 0.1
+ },
+ "weathering": [
+  {
+   "kind": "moss",
+   "where": "north",
+   "amount": 0.2,
+   "color": {
+    "linear": [
+     0.075,
+     0.082,
+     0.018
+    ],
+    "srgb": "#4D5124"
+   }
+  },
+  {
+   "kind": "lichen",
+   "where": "patches",
+   "amount": 0.1,
+   "color": {
+    "linear": [
+     0.34,
+     0.33,
+     0.24
+    ],
+    "srgb": "#9E9B86"
+   }
+  },
+  {
+   "kind": "soot",
+   "where": "everywhere",
+   "amount": 0.1,
+   "color": {
+    "linear": [
+     0.03,
+     0.029,
+     0.028
+    ],
+    "srgb": "#30302F"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05,
+  "palette": [
+   {
+    "linear": [
+     0.24,
+     0.138,
+     0.095
+    ],
+    "srgb": "#866857"
+   },
+   {
+    "linear": [
+     0.23,
+     0.115,
+     0.075
+    ],
+    "srgb": "#845F4D"
+   },
+   {
+    "linear": [
+     0.135,
+     0.09,
+     0.075
+    ],
+    "srgb": "#67554D"
+   },
+   {
+    "linear": [
+     0.2,
+     0.14,
+     0.1
+    ],
+    "srgb": "#7C6959"
+   }
+  ]
+ },
+ "uses": [
+  "roof"
+ ],
+ "sources": [
+  "https://archaeologydataservice.ac.uk/catalogue/adsdata/arch-5456-1/dissemination/1998-1999/MedievalCeramics_1998-1999-22-23_66-71.pdf",
+  "https://www.buildingdesignindex.co.uk/entry/39974/Aldershaw-Handmade-Tiles/Handmade-peg-tiles/",
+  "https://en.wikipedia.org/wiki/Thatching",
+  "https://en.wikipedia.org/wiki/Roof_tiles",
+  "https://commons.wikimedia.org/wiki/File:Boxley_Abbey_Barn_01.jpg",
+  "https://commons.wikimedia.org/wiki/File:Boxley_Abbey_Barn_02.jpg",
+  "https://commons.wikimedia.org/wiki/File:Lavenham_buildings_(4)_-_geograph.org.uk_-_6748097.jpg",
+  "https://commons.wikimedia.org/wiki/File:Lavenham_houses_(1)_(geograph_6747194).jpg"
+ ],
+ "notes": "In use from era 2; allowed from 1, because the game's model of that age stands until the next one. Midway between the median and the brightest fifth of what was measured: the median contains the shade in joints, gaps and grain, which the modelled patch makes itself. Base colour: Four old roofs: red/green 1.42-2.12, blue/green 0.70-0.88; mean 1.65 and 0.79. 'light' is a newer tile."
+}

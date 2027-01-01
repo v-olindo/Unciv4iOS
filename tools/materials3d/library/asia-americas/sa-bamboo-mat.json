@@ -1,0 +1,92 @@
+{
+ "id": "sa-bamboo-mat",
+ "name": "Split-bamboo mat and flattened bamboo wall",
+ "cultures": [
+  "SouthAsia"
+ ],
+ "eras": [
+  0,
+  7
+ ],
+ "baseColor": {
+  "linear": [
+   0.429,
+   0.301,
+   0.188
+  ],
+  "srgb": "#AF9578"
+ },
+ "secondColor": {
+  "linear": [
+   0.254,
+   0.165,
+   0.08
+  ],
+  "srgb": "#8A7150"
+ },
+ "roughness": 0.6,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "woven_mat",
+  "params": {
+   "strip": 0.1,
+   "batten": 1.5
+  },
+  "enlarge": 2.5,
+  "smallest": 0.1
+ },
+ "weathering": [
+  {
+   "kind": "bleaching",
+   "where": "patches",
+   "amount": 0.25,
+   "color": {
+    "linear": [
+     0.258,
+     0.227,
+     0.184
+    ],
+    "srgb": "#8B8377"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.4,
+   "color": {
+    "linear": [
+     0.258,
+     0.191,
+     0.12
+    ],
+    "srgb": "#8B7961"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.07
+ },
+ "uses": [
+  "wall",
+  "wall_ground"
+ ],
+ "sources": [
+  "https://byxscommercial.com/product/woven-bamboo-matting/",
+  "https://commons.wikimedia.org/wiki/Category:Amakan",
+  "https://www.wisdomlib.org/hinduism/essay/vernacular-architecture-of-assam/d/doc1085413.html",
+  "https://commons.wikimedia.org/wiki/File:Amakan_(woven_split_bamboo_panels)_from_the_Philippines_01.jpg"
+ ],
+ "buildUp": {
+  "units": "strip 0.013 wide in commercial mat, 11 mm and 5-45 mm in others; hand-made 0.01-0.04; 1-2 mm thick (estimate); sheet 1 x 2 or 1.2 x 2.4 m; photo: panel bays 0.5-0.6 m between half-bamboo battens",
+  "laying": "woven over 2 under 2 with one-strip shift (diagonal), nailed or tied to posts with flat battens",
+  "joints": "gaps under 2 mm, black",
+  "profile": "weave relief 2-4 mm; flattened culm boards 0.15-0.3 wide with long splits",
+  "wear": "lowest 0.3 m rots, edges unravel",
+  "realGeometry": "posts 0.10-0.15 m, battens, window flap, split-bamboo floor, stilts 1-2.5 m"
+ },
+ "confidence": "high",
+ "notes": "Lightness: Luminance 0.32 for dry mat: judgement between physicallybased.info Cardboard (0.23) and Sand (0.39). Hue: two areas 1.32-1.54:1:0.59-0.69 Green skin strips are woven in for the pattern. Mat walls are often mud-plastered in Assam and Bengal."
+}

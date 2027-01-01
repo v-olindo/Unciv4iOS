@@ -1,0 +1,67 @@
+{
+ "id": "eu-brick-clinker",
+ "name": "Dark clinker of the 1920s",
+ "cultures": [
+  "NorthEurope"
+ ],
+ "eras": [
+  5,
+  6
+ ],
+ "baseColor": {
+  "linear": [
+   0.105,
+   0.068,
+   0.066
+  ],
+  "srgb": "#5B4A49"
+ },
+ "secondColor": {
+  "linear": [
+   0.22,
+   0.21,
+   0.2
+  ],
+  "srgb": "#817E7C"
+ },
+ "roughness": 0.6,
+ "metallic": 0,
+ "ior": 1.5,
+ "reference": "Brick",
+ "pattern": {
+  "generator": "brick",
+  "params": {},
+  "enlarge": 4.0,
+  "smallest": 0.075
+ },
+ "weathering": [
+  {
+   "kind": "soot",
+   "where": "streaks",
+   "amount": 0.1,
+   "color": {
+    "linear": [
+     0.03,
+     0.029,
+     0.028
+    ],
+    "srgb": "#30302F"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05
+ },
+ "uses": [
+  "wall"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Chilehaus",
+  "https://commons.wikimedia.org/wiki/File:20230317_Chilehaus_02.jpg",
+  "https://commons.wikimedia.org/wiki/File:20230317_Chilehaus_03.jpg"
+ ],
+ "notes": "Base colour: Chilehaus: point of the building .156 .114 .112 with windows in the patch; entrance court .392 .386 .456 is sky reflected by the glossy bricks, so it shows the gloss, not the colour. Base set between median and dark value."
+}

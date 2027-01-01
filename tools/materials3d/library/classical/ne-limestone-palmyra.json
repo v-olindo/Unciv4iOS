@@ -1,0 +1,119 @@
+{
+ "id": "ne-limestone-palmyra",
+ "name": "Palmyrene golden limestone ashlar",
+ "cultures": [
+  "NearEast"
+ ],
+ "eras": [
+  1,
+  1
+ ],
+ "baseColor": {
+  "linear": [
+   0.539,
+   0.352,
+   0.184
+  ],
+  "srgb": "#C2A077"
+ },
+ "roughness": 0.75,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "ashlar",
+  "params": {
+   "course": 0.59,
+   "length": 1.2,
+   "lengthJitter": 0.12,
+   "joint": 0.008,
+   "jointDepth": 0.03,
+   "chamfer": 0.03,
+   "tooling": 0.6
+  },
+  "enlarge": 1.0,
+  "smallest": 0.59
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.323,
+     0.22,
+     0.125
+    ],
+    "srgb": "#9A8163"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "up",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.521,
+     0.397,
+     0.254
+    ],
+    "srgb": "#BFA98A"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "streaks",
+   "amount": 0.15,
+   "color": {
+    "linear": [
+     0.352,
+     0.254,
+     0.15
+    ],
+    "srgb": "#A08A6C"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "wall",
+  "column"
+ ],
+ "sources": [
+  "https://www.getty.edu/research/exhibitions_events/exhibitions/palmyra/temple_of_bel.html",
+  "https://commons.wikimedia.org/wiki/File:Temple_of_Bel,_Palmyra_07.jpg"
+ ],
+ "buildUp": {
+  "unitsMm": "1200 x 550 x 700",
+  "range": "ESTIMATED from the cella wall photograph: about 25 courses under a 14-15 m order, so 500-600 high, lengths 1000-2000",
+  "laying": "Regular ashlar, running bond, engaged pilasters every 4-5 m, pedimented windows; Corinthian colonnades along streets",
+  "joints": "1 mm wide, 1 mm deep, Dry",
+  "overlapMm": null,
+  "surface": "Smooth dressed, sharp arrises when new",
+  "fixing": "Metal clamps and dowels inside (the many holes seen today are where they were robbed: do NOT model them on a living city)",
+  "wear": "Edges spall; wind-worn at foot"
+ },
+ "measured": [
+  {
+   "srgb": "#B4926B",
+   "file": "File:Temple of Bel, Palmyra 07.jpg",
+   "light": "warm low sun"
+  },
+  {
+   "srgb": "#CFB996",
+   "file": "File:Temple of Bel, Palmyra 07.jpg",
+   "light": "same, fresh fallen block, 19% clipped"
+  },
+  {
+   "srgb": "#D5BA90",
+   "file": "File:Temple of Bel, Palmyra 07.jpg",
+   "light": "same, column"
+  }
+ ],
+ "confidence": "measured on 1 photographs, corrected for exposure",
+ "notes": "Warm light discounted slightly; new stone described as cream (Getty), patina golden; Y 0.38 Dense limestone, smoothed Research: docs/ios-port/materials/classical/ne_ancient.md, `limestone_palmyra`."
+}

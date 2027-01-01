@@ -111,8 +111,13 @@ internal class BenchmarkScenes(private val run: BenchmarkRun, private val game: 
         yield(Unit)
         val start = System.nanoTime()
         try {
-            val shaders = Map3DShaders(quality == Map3DQuality.Economy, quality == Map3DQuality.Full)
-            try { result.facts["programs"] = shaders.compileAll().toString() } finally { shaders.dispose() }
+            var programs = 0
+            // Buildings have others with physical materials, which Economy never uses
+            for (hasMaterials in if (quality == Map3DQuality.Economy) listOf(false) else listOf(false, true)) {
+                val shaders = Map3DShaders(quality == Map3DQuality.Economy, quality == Map3DQuality.Full, hasMaterials)
+                try { programs += shaders.compileAll() } finally { shaders.dispose() }
+            }
+            result.facts["programs"] = programs.toString()
             if (LeaderAnimations.getShader() == null) result.error = "The shader of living portraits does not compile, see the log"
             if (!PaperVeil.isAvailable()) result.error = "The shader of the flat map's veil does not compile, see the log"
         } catch (ex: Throwable) {

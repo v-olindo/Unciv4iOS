@@ -1,0 +1,112 @@
+{
+ "id": "it-pietraforte-rustic",
+ "name": "Pietraforte rustication (bugnato)",
+ "cultures": [
+  "Mediterranean"
+ ],
+ "eras": [
+  2,
+  4
+ ],
+ "baseColor": {
+  "linear": [
+   0.366,
+   0.292,
+   0.171
+  ],
+  "srgb": "#A39373"
+ },
+ "roughness": 0.9,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "ashlar",
+  "params": {
+   "course": 0.42,
+   "length": 0.85,
+   "joint": 0.015,
+   "jointDepth": 0.04,
+   "chamfer": 0.02,
+   "tooling": 0.8,
+   "margin": 0.05
+  },
+  "enlarge": 1.0,
+  "smallest": 0.42
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.195,
+     0.144,
+     0.091
+    ],
+    "srgb": "#7A6A55"
+   }
+  },
+  {
+   "kind": "soot",
+   "where": "streaks",
+   "amount": 0.25,
+   "color": {
+    "linear": [
+     0.107,
+     0.091,
+     0.07
+    ],
+    "srgb": "#5C554B"
+   }
+  },
+  {
+   "kind": "lichen",
+   "where": "up",
+   "amount": 0.15
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "wall",
+  "wall_ground"
+ ],
+ "sources": [
+  "https://commons.wikimedia.org/wiki/File:Palazzo_medici_riccardi,_bugnato_01.JPG",
+  "https://it.wikipedia.org/wiki/Pietraforte",
+  "https://en.wikipedia.org/wiki/Palazzo_Medici_Riccardi"
+ ],
+ "buildUp": {
+  "unitsMm": "850 x 420 x 450",
+  "range": "ESTIMATE from proportions in the photograph: 400-1300 long, courses 350-500 high and unequal; relief 50-250, a few bosses to 350",
+  "laying": "Coursed ashlar with unequal course heights; every block a rough-hewn cushion, lengths strongly mixed, perpends broken at random; flat drafted margin 20-30 wide at the joint. Ground floor: wild bosses. First floor: flat-faced blocks with crisp V/square channels (about 600-900 x 300, channel 20 wide, 15 deep). Top floor: smooth, hairline joints.",
+  "joints": "15 mm wide, 40 mm deep, thin lime, hardly visible",
+  "overlapMm": null,
+  "surface": "split and point-chiselled; pits 5-20 mm; fresh splits show laminated layers",
+  "fixing": "bonded into rubble core, lime mortar",
+  "wear": "arrises lost, scaling leaves pale flat scars"
+ },
+ "measured": [
+  {
+   "srgb": "#AA9B79",
+   "file": "File:Palazzo medici riccardi, bugnato 01.JPG",
+   "light": "direct sun, neutral daylight"
+  },
+  {
+   "srgb": "#B3A58A",
+   "file": "File:Palazzo medici riccardi, bugnato 01.JPG",
+   "light": "direct sun, neutral daylight"
+  },
+  {
+   "srgb": "#958468",
+   "file": "File:Palazzo medici riccardi, bugnato 01.JPG",
+   "light": "sun and self-shadow mixed"
+  }
+ ],
+ "confidence": "measured on 1 photographs, corrected for exposure",
+ "notes": "Sunlit blocks read Y 0.33-0.38 at bright exposure; sandstone of this kind plausible at about 0.30 rough sandstone Research: docs/ios-port/materials/classical/med_later.md, `pietraforte_rustic`."
+}

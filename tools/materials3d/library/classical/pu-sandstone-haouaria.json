@@ -1,0 +1,94 @@
+{
+ "id": "pu-sandstone-haouaria",
+ "name": "El Haouaria sandstone ashlar",
+ "cultures": [
+  "Mediterranean"
+ ],
+ "eras": [
+  1,
+  1
+ ],
+ "baseColor": {
+  "linear": [
+   0.521,
+   0.397,
+   0.22
+  ],
+  "srgb": "#BFA981"
+ },
+ "roughness": 0.93,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "ashlar",
+  "params": {
+   "course": 0.59,
+   "length": 1.2,
+   "lengthJitter": 0.12,
+   "joint": 0.008,
+   "jointDepth": 0.03,
+   "chamfer": 0.03,
+   "tooling": 0.6
+  },
+  "enlarge": 1.0,
+  "smallest": 0.59
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.195,
+     0.144,
+     0.091
+    ],
+    "srgb": "#7A6A55"
+   }
+  },
+  {
+   "kind": "soot",
+   "where": "streaks",
+   "amount": 0.25,
+   "color": {
+    "linear": [
+     0.107,
+     0.091,
+     0.07
+    ],
+    "srgb": "#5C554B"
+   }
+  },
+  {
+   "kind": "lichen",
+   "where": "up",
+   "amount": 0.15
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "fortification",
+  "harbour"
+ ],
+ "sources": [
+  "https://publications.dainst.org/journals/efb/article/view/1763/4670"
+ ],
+ "buildUp": {
+  "unitsMm": "1200 x 600 x 600",
+  "range": "large blocks; numbers are estimates",
+  "laying": "Large squared blocks in level courses, headers and stretchers; foundations bedded in orange clay (sourced)",
+  "joints": "5 mm wide, 5 mm deep, orange clay/lime",
+  "overlapMm": null,
+  "surface": "adzed, grains 0.5-1 mm, then thick white stucco on visible monumental faces (estimate)",
+  "fixing": "weight",
+  "wear": "honeycomb erosion near the sea"
+ },
+ "measured": [],
+ "confidence": "colour estimated, no photograph measured",
+ "notes": "Estimate, linear 0.41; no usable photograph coarse porous stone Research: docs/ios-port/materials/classical/med_greek.md, `sandstone_haouaria`."
+}

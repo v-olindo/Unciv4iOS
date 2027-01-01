@@ -1,0 +1,64 @@
+{
+ "id": "na-cedar-new",
+ "name": "Red cedar boards of today",
+ "cultures": [
+  "NorthAmerica"
+ ],
+ "eras": [
+  6,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.26,
+   0.155,
+   0.085
+  ],
+  "srgb": "#8B6E52"
+ },
+ "roughness": 0.65,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "planks",
+  "params": {
+   "width": 0.18,
+   "direction": "vertical"
+  },
+  "enlarge": 1.6,
+  "smallest": 0.18
+ },
+ "weathering": [
+  {
+   "kind": "bleaching",
+   "where": "streaks",
+   "amount": 0.2,
+   "color": {
+    "linear": [
+     0.4,
+     0.38,
+     0.35
+    ],
+    "srgb": "#AAA6A0"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05
+ },
+ "uses": [
+  "wall",
+  "trim",
+  "door"
+ ],
+ "sources": [
+  "https://www.formline.ca/projects/squamish-lilwat-cultural-centre/ (search summary)",
+  "https://www.naturallywood.com/project/squamish-lilwat-cultural-centre/ (search summary)",
+  "https://commons.wikimedia.org/wiki/File:Haida_Heritage_Centre.jpg",
+  "https://commons.wikimedia.org/wiki/File:Audain_Art_Museum_exterior_2026.jpg"
+ ],
+ "notes": "Base colour: Audain wood lining .153 .084 .027 and .038 .019 .010 (shade); hue taken, brightness set to oiled cedar (.15-.25, estimate), saturation reduced."
+}

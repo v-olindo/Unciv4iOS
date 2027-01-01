@@ -1,0 +1,94 @@
+{
+ "id": "me-andesite",
+ "name": "Andesite and basalt slabs and carving",
+ "cultures": [
+  "Mesoamerica"
+ ],
+ "eras": [
+  0,
+  7
+ ],
+ "baseColor": {
+  "linear": [
+   0.246,
+   0.195,
+   0.13
+  ],
+  "srgb": "#887A65"
+ },
+ "roughness": 0.85,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "ashlar",
+  "params": {
+   "course": 0.45,
+   "length": 0.95,
+   "joint": 0.004,
+   "jointDepth": 0.012,
+   "chamfer": 0.008,
+   "tooling": 0.25
+  },
+  "enlarge": 1.3,
+  "smallest": 0.45
+ },
+ "weathering": [
+  {
+   "kind": "limewashWear",
+   "where": "patches",
+   "amount": 0.2,
+   "color": {
+    "linear": [
+     0.791,
+     0.761,
+     0.672
+    ],
+    "srgb": "#E6E2D6"
+   }
+  },
+  {
+   "kind": "lichen",
+   "where": "patches",
+   "amount": 0.25,
+   "color": {
+    "linear": [
+     0.091,
+     0.084,
+     0.072
+    ],
+    "srgb": "#55524C"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.07
+ },
+ "uses": [
+  "wall",
+  "fortification",
+  "plinth",
+  "trim"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Talud-tablero",
+  "https://ancientengrtech.wisc.edu/teotihuacan/construction/",
+  "https://en.wikipedia.org/wiki/La_Venta",
+  "https://digitalassets.lib.berkeley.edu/anthpubs/ucb/proof/pdfs/kas025-005.pdf",
+  "https://commons.wikimedia.org/wiki/File:Teotihuacan-Temple_of_the_Feathered_Serpent-3035.jpg",
+  "https://commons.wikimedia.org/wiki/File:Gran_Pir%C3%A1mide_de_Cholula,_Puebla,_M%C3%A9xico,_2013-10-12,_DD_14.JPG",
+  "https://commons.wikimedia.org/wiki/File:La_Venta_Columnas_de_basalto.jpg",
+  "https://commons.wikimedia.org/wiki/File:Est_17_talud_tablero.JPG"
+ ],
+ "buildUp": {
+  "units": "frame slabs 0.4-0.8 x 0.3-0.4 x 0.15-0.3 m; talud blocks 0.3-0.5 x 0.15-0.2 m (estimated from photo)",
+  "laying": "frames butt-jointed, panel set back 10-25 cm, tablero stands out over the talud foot line by 5-15 cm on a ledge slab",
+  "joints": "3-10 mm",
+  "profile": "tablero frame as wide as a quarter of the panel height; talud slope 60-75 degrees at small bodies (estimated from photo)",
+  "wear": "frame edges, ledge slabs",
+  "realGeometry": "La Venta columns roughly 0.3 m thick and 1.5-2.5 m tall (estimated from photo); tenon heads stick out 0.4-1 m; stair balustrades 0.8-1.5 m wide with a near-vertical top block (Aztec)"
+ },
+ "confidence": "high",
+ "notes": "Lightness: luminance Y=0.2 ASSUMED (usual range for this kind of surface, no published value found); hue from the photographs In use these surfaces were plastered and painted; bare stone is the ruin. At La Venta a court about 41 x 56 m had a fence of basalt columns set in an adobe wall: rounded natural prisms, uneven tops, side by side with gaps of a hand."
+}

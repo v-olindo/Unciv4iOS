@@ -1,0 +1,107 @@
+{
+ "id": "ne-rubble-sasanian",
+ "name": "Sasanian rubble in gypsum mortar",
+ "cultures": [
+  "NearEast"
+ ],
+ "eras": [
+  1,
+  1
+ ],
+ "baseColor": {
+  "linear": [
+   0.413,
+   0.27,
+   0.138
+  ],
+  "srgb": "#AC8E68"
+ },
+ "roughness": 0.92,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "coursed_rubble",
+  "params": {},
+  "enlarge": 1.6,
+  "smallest": 0.2
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.323,
+     0.22,
+     0.125
+    ],
+    "srgb": "#9A8163"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "up",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.521,
+     0.397,
+     0.254
+    ],
+    "srgb": "#BFA98A"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "streaks",
+   "amount": 0.15,
+   "color": {
+    "linear": [
+     0.352,
+     0.254,
+     0.15
+    ],
+    "srgb": "#A08A6C"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "wall",
+  "fortification"
+ ],
+ "sources": [
+  "https://commons.wikimedia.org/wiki/File:Tower-like_structure_(minar)_standing_at_the_very_centre_of_the_circular_city_of_Gor,_built_during_the_reign_of_Ardashir_I,_the_founder_of_the_Sassanid_Empire,_3rd_century_AD,_Firuzabad,_Iran_(50524981902).jpg",
+  "https://commons.wikimedia.org/wiki/Category:Minar_(Firuzabad)",
+  "https://www.iranicaonline.org/?p=9583"
+ ],
+ "buildUp": {
+  "unitsMm": "250 x 150 x 200",
+  "range": "ESTIMATED 100-400, from the minar of Gor (tower about 9 m square)",
+  "laying": "Roughly broken stones in rough horizontal lifts, mortar 30-40% of the face; faced with thick gypsum plaster when finished; squinches and brick or stone domes",
+  "joints": "35 mm wide, 10 mm deep, Quick-setting gypsum mortar, off-white",
+  "overlapMm": null,
+  "surface": "Irregular, projecting 20-50 mm when unplastered",
+  "fixing": "Mortar mass",
+  "wear": "Plaster lost first, then face stones"
+ },
+ "measured": [
+  {
+   "srgb": "#AC8E68",
+   "file": "File:Tower-like structure (minar) standing at the very centre of the circular city of Gor, built during the reign of Ardashir I, the founder of the Sassanid Empire, 3rd century AD, Firuzabad, Iran (50524981902).jpg",
+   "light": "clear sun"
+  },
+  {
+   "srgb": "#AC8B69",
+   "file": "File:Tower-like structure (minar) standing at the very centre of the circular city of Gor, built during the reign of Ardashir I, the founder of the Sassanid Empire, 3rd century AD, Firuzabad, Iran (50524981902).jpg",
+   "light": "clear sun"
+  }
+ ],
+ "confidence": "measured on 1 photographs, corrected for exposure",
+ "notes": "Sunlit mix of stone and mortar, Y 0.29, neutral sky exposure: kept Broken stone and gypsum Research: docs/ios-port/materials/classical/ne_ancient.md, `sasanian_rubble`."
+}

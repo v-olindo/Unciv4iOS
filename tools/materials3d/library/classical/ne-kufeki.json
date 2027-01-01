@@ -1,0 +1,107 @@
+{
+ "id": "ne-kufeki",
+ "name": "Kufeki limestone ashlar (Bakirkoy stone)",
+ "cultures": [
+  "NearEast"
+ ],
+ "eras": [
+  2,
+  6
+ ],
+ "baseColor": {
+  "linear": [
+   0.462,
+   0.371,
+   0.262
+  ],
+  "srgb": "#B5A48C"
+ },
+ "roughness": 0.85,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "ashlar",
+  "params": {
+   "course": 0.45,
+   "length": 0.95,
+   "joint": 0.004,
+   "jointDepth": 0.012,
+   "chamfer": 0.008,
+   "tooling": 0.25
+  },
+  "enlarge": 1.3,
+  "smallest": 0.45
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.195,
+     0.144,
+     0.091
+    ],
+    "srgb": "#7A6A55"
+   }
+  },
+  {
+   "kind": "soot",
+   "where": "streaks",
+   "amount": 0.25,
+   "color": {
+    "linear": [
+     0.107,
+     0.091,
+     0.07
+    ],
+    "srgb": "#5C554B"
+   }
+  },
+  {
+   "kind": "lichen",
+   "where": "up",
+   "amount": 0.15
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "wall",
+  "fortification"
+ ],
+ "sources": [
+  "https://commons.wikimedia.org/wiki/File:Domes_of_the_S%C3%BCleymaniye_Mosque.jpg",
+  "https://link.springer.com/article/10.1007/s12371-026-01293-8",
+  "https://pavilionofturkey21.iksv.org/en/essays/ottoman-building-technology-a-brief-summary",
+  "https://www.hurriyetdailynews.com/restoration-reveals-architectural-secrets-of-istanbuls-suleymaniye-mosque-228238"
+ ],
+ "buildUp": {
+  "unitsMm": "700 x 350 x 250",
+  "range": "400-1100 long, courses 250-450 high (estimate, scaled from the Suleymaniye photo against the 26.5 m dome)",
+  "laying": "Coursed ashlar, level courses of slightly different height, running bond with random lap above 1/4 length. Profiled cornice at each storey, 300-500 mm projection. Arches with alternating cream and pink/red voussoirs.",
+  "joints": "3 mm wide, 1 mm deep, thin lime mortar; iron clamps set in lead inside",
+  "overlapMm": null,
+  "surface": "fine-tooled flat; shell moulds leave 2-10 mm pits",
+  "fixing": "face stones finely cut, backs left rough against rubble-and-lime core",
+  "wear": "arrises softened, pits open, patches replaced"
+ },
+ "measured": [
+  {
+   "srgb": "#C0AD95",
+   "file": "File:Domes of the Süleymaniye Mosque.jpg",
+   "light": "sun through thin cloud, wall above the portico"
+  },
+  {
+   "srgb": "#B4A48F",
+   "file": "File:Domes of the Süleymaniye Mosque.jpg",
+   "light": "same light, tower"
+  }
+ ],
+ "confidence": "measured on 1 photographs, corrected for exposure",
+ "notes": "Lum. about 0.38; cloudy sky behind reads #D2D6E0, so exposure is about right, slight reduction. Porous shelly limestone, tooled. Research: docs/ios-port/materials/classical/ne_islamic.md, `limestone_kufeki`."
+}

@@ -1,0 +1,72 @@
+{
+ "id": "sa-tile-siam-glazed",
+ "name": "Siamese glazed scale tile",
+ "cultures": [
+  "SouthAsia"
+ ],
+ "eras": [
+  3,
+  7
+ ],
+ "baseColor": {
+  "linear": [
+   0.319,
+   0.084,
+   0.024
+  ],
+  "srgb": "#99522B"
+ },
+ "roughness": 0.25,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "tile_mission",
+  "params": {
+   "width": 0.24,
+   "exposure": 0.33,
+   "rise": 0.07,
+   "slip": 0.4
+  },
+  "enlarge": 1.8,
+  "smallest": 0.24
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "streaks",
+   "amount": 0.15,
+   "color": {
+    "linear": [
+     0.068,
+     0.042,
+     0.023
+    ],
+    "srgb": "#4A3A2A"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.07
+ },
+ "uses": [
+  "roof"
+ ],
+ "sources": [
+  "https://searchcollection.asianart.org/objects/11851/roof-tile",
+  "https://ayutthaya-history.com/wat-borom-phuttharam.html",
+  "https://commons.wikimedia.org/wiki/File:Wat_Phra_Kaew_003.JPG",
+  "https://commons.wikimedia.org/wiki/File:Roof_tiles_on_the_Wat_Benchamabophit_Dusitwanaram,_Bangkok_(54202197593).jpg"
+ ],
+ "buildUp": {
+  "units": "0.21 x 0.12 x 0.012-0.033, slight convexity 0.003, tip pointed",
+  "laying": "offset by half a tile; hung by a nib on battens; about 60% covered",
+  "joints": "0.002 between neighbours; shadow step 0.012-0.02 at each row",
+  "profile": "flat; the round-rib type: cover of radius 0.06-0.07 on flat pans (estimated from photo)",
+  "wear": "tips and eaves row; bands slip",
+  "realGeometry": "two to four stacked roof tiers, white mortar ridges, chofa finials, bargeboards, bells"
+ },
+ "confidence": "medium",
+ "notes": "Real tiles are flat shingles of 0.21 x 0.12 m; the rows of the country tile stand in for them, to save a patch. Lightness: same photo: white painted roof band taken as 0.80 gives orange 0.13, yellow 0.29, blue 0.022 Era 3 only and only on top buildings: for Ayutthaya one site says halls mostly had unglazed clay tile and yellow glazed tile was rare and perhaps imported. Orange #9f562d, blue #2c2a39 and yellow #c3913d are medians of pixels picked by hue, not of a box. The field-border scheme (one colour framed in orange and yellow) is measured on Bangkok buildings after 1782."
+}

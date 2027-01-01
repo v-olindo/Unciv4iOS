@@ -1,0 +1,121 @@
+{
+ "id": "ne-limestone-herodian",
+ "name": "Judaean meleke limestone with drafted margins",
+ "cultures": [
+  "NearEast"
+ ],
+ "eras": [
+  1,
+  1
+ ],
+ "baseColor": {
+  "linear": [
+   0.539,
+   0.456,
+   0.323
+  ],
+  "srgb": "#C2B49A"
+ },
+ "roughness": 0.8,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "ashlar",
+  "params": {
+   "course": 1.1,
+   "length": 2.5,
+   "joint": 0.002,
+   "jointDepth": 0.01,
+   "margin": 0.09,
+   "tooling": 0.3
+  },
+  "enlarge": 1.0,
+  "smallest": 1.1
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.323,
+     0.22,
+     0.125
+    ],
+    "srgb": "#9A8163"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "up",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.521,
+     0.397,
+     0.254
+    ],
+    "srgb": "#BFA98A"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "streaks",
+   "amount": 0.15,
+   "color": {
+    "linear": [
+     0.352,
+     0.254,
+     0.15
+    ],
+    "srgb": "#A08A6C"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "fortification",
+  "wall"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Herodian_architecture",
+  "https://generationword.com/jerusalembook/33.html",
+  "https://cojs.org/kathleen-ritmeyer-and-leen-ritmeyer-reconstructing-herods-temple-mount-in-jerusalem-biblical-archaeology-review-15-6-1989/",
+  "https://commons.wikimedia.org/wiki/Category:Meleke",
+  "https://commons.wikimedia.org/wiki/File:Jerusalem_Western_Wall_stones.jpg"
+ ],
+ "buildUp": {
+  "unitsMm": "2500 x 1100 x 1200",
+  "range": "Length 1000-4000 with rare giants (12.8 m x 3.4 m); course height 1000-1200 ESTIMATED (not in the sources seen)",
+  "laying": "Isodomic courses, vertical joints offset by a third to half a block, each course set back about 13 mm",
+  "joints": "2 mm wide, 3 mm deep, Dry",
+  "overlapMm": null,
+  "surface": "Flat margin about 50 mm wide on all sides, comb-chiselled; centre a flat boss raised 10-20 mm ESTIMATED, pecked",
+  "fixing": "Own weight",
+  "wear": "Weathered blocks lose the boss along bedding: horizontal rippled hollows 30-100 mm deep; plants in joints"
+ },
+ "measured": [
+  {
+   "srgb": "#C0B5AA",
+   "file": "File:Jerusalem Western Wall stones.jpg",
+   "light": "full sun, 10% clipped"
+  },
+  {
+   "srgb": "#CFC6BF",
+   "file": "File:Jerusalem Western Wall stones.jpg",
+   "light": "full sun"
+  },
+  {
+   "srgb": "#AC997D",
+   "file": "File:Jerusalem Western Wall stones.jpg",
+   "light": "stained block"
+  }
+ ],
+ "confidence": "measured on 1 photographs, corrected for exposure",
+ "notes": "Sunlit Y 0.47-0.57 is partly exposure; set to Y 0.46, high side of stone as meleke is described as white Pecked open limestone Research: docs/ios-port/materials/classical/ne_ancient.md, `limestone_herodian`."
+}

@@ -1,0 +1,98 @@
+{
+ "id": "sa-brick-lakhauri",
+ "name": "Lakhauri thin brick, lime-surkhi mortar",
+ "cultures": [
+  "SouthAsia"
+ ],
+ "eras": [
+  2,
+  7
+ ],
+ "baseColor": {
+  "linear": [
+   0.262,
+   0.125,
+   0.074
+  ],
+  "srgb": "#8C634D"
+ },
+ "secondColor": {
+  "linear": [
+   0.462,
+   0.342,
+   0.254
+  ],
+  "srgb": "#B59E8A"
+ },
+ "roughness": 0.92,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "brick",
+  "params": {
+   "length": 0.37,
+   "height": 0.09,
+   "joint": 0.012,
+   "jointDepth": 0.006,
+   "bond": "running",
+   "chipping": 0.4
+  },
+  "enlarge": 3.0,
+  "smallest": 0.09
+ },
+ "weathering": [
+  {
+   "kind": "moss",
+   "where": "streaks",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.032,
+     0.018,
+     0.009
+    ],
+    "srgb": "#322418"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.258,
+     0.191,
+     0.12
+    ],
+    "srgb": "#8B7961"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.07
+ },
+ "uses": [
+  "wall",
+  "fortification"
+ ],
+ "sources": [
+  "https://lucknowobserver.com/?p=3414",
+  "https://en.wikipedia.org/wiki/Lakhori_bricks",
+  "https://connectingheritage.com/guidance/materials/bricks",
+  "https://physicallybased.info/",
+  "https://commons.wikimedia.org/wiki/File:Lakhori_bricks.jpg",
+  "https://commons.wikimedia.org/wiki/File:Bahauddin_Zakariya_Tomb_01.jpg"
+ ],
+ "buildUp": {
+  "units": "0.185 x 0.025 x 0.115; +-0.01 long, +-0.004 high; edges uneven, radius 0.003",
+  "laying": "loose bond, courses wander +-0.005 per metre; paving on edge in herringbone panels",
+  "joints": "0.02-0.03 bed, 0.01-0.02 head, flush or recessed 0.003, pinkish grey; paving joints 0.005-0.01",
+  "profile": "cusped arches cut in brick and run in plaster",
+  "wear": "brick faces spall, top courses loosen; paving silts black",
+  "realGeometry": "cornices, kangura parapets 0.5-1 m, arches, domes"
+ },
+ "confidence": "high",
+ "notes": "Uses the bond of the large grey brick, as nobody can count courses at this size. Lightness: hue: red bricks picked out of the path photo (1.84,1,0.74) and Multan brickwork (2.18,1,0.29); lightness near published brick 0.13 (physicallybased.info) Joints are as thick as the brick: about 0.02-0.03 horizontal and 0.01-0.02 vertical in Lucknow. That half-pink, half-red stripe is the signature."
+}

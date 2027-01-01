@@ -1,0 +1,69 @@
+{
+ "id": "steppe-door-orange",
+ "name": "Painted door of a ger",
+ "cultures": [
+  "Steppe"
+ ],
+ "eras": [
+  3,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.44,
+   0.24,
+   0.05
+  ],
+  "srgb": "#B1863F"
+ },
+ "secondColor": {
+  "linear": [
+   0.24,
+   0.05,
+   0.02
+  ],
+  "srgb": "#863F27"
+ },
+ "roughness": 0.5,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "planks",
+  "params": {
+   "width": 0.18,
+   "direction": "vertical"
+  },
+  "enlarge": 1.6,
+  "smallest": 0.18
+ },
+ "weathering": [
+  {
+   "kind": "bleaching",
+   "where": "edge",
+   "amount": 0.2,
+   "color": {
+    "linear": [
+     0.4,
+     0.38,
+     0.35
+    ],
+    "srgb": "#AAA6A0"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05
+ },
+ "uses": [
+  "door",
+  "trim"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Yurt",
+  "https://commons.wikimedia.org/wiki/File:Gher_(Yurt)_settlement_(2540209073).jpg"
+ ],
+ "notes": "Base colour: The one door measured (20 px wide), median [.50,.31,.05], slightly darkened and reddened (estimate). Other doors seen small in photographs are orange to red: variant [.40,.12,.03] (estimate)."
+}

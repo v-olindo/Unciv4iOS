@@ -1,0 +1,71 @@
+{
+ "id": "an-tapia",
+ "name": "Tapia, rammed or puddled earth wall",
+ "cultures": [
+  "Andes"
+ ],
+ "eras": [
+  1,
+  5
+ ],
+ "baseColor": {
+  "linear": [
+   0.279,
+   0.209,
+   0.15
+  ],
+  "srgb": "#907E6C"
+ },
+ "roughness": 0.95,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "rammed_earth",
+  "params": {
+   "lift": 0.09,
+   "formHeight": 1.4,
+   "formLength": 3.0,
+   "putlogs": false
+  },
+  "enlarge": 2.7,
+  "smallest": 0.09
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.4,
+   "color": {
+    "linear": [
+     0.181,
+     0.13,
+     0.091
+    ],
+    "srgb": "#766555"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.07
+ },
+ "uses": [
+  "wall",
+  "fortification",
+  "field_wall"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Chan_Chan"
+ ],
+ "buildUp": {
+  "units": "1.5 x 0.6 x 0.5 m (estimated, UNVERIFIED); arrises rounded 30 mm; face flat with pebbles and layers of 60-100 mm",
+  "laying": "in lifts, vertical joints staggered by half",
+  "joints": "5-15 mm cracks, open",
+  "profile": "section narrowing upwards by about 5-8%",
+  "wear": "top first, then lift joints, then foot",
+  "realGeometry": "wall taper, rounded head, 0.4-0.8 m thickness"
+ },
+ "confidence": "low",
+ "notes": "Lightness: Same soil as the local adobe; no separate photograph was measured No photograph found or measured. Give it the adobe colour of the region and only change the build-up."
+}

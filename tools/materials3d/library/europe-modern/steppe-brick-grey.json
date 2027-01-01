@@ -1,0 +1,74 @@
+{
+ "id": "steppe-brick-grey",
+ "name": "Grey fired brick of Karakorum and Erdene Zuu",
+ "cultures": [
+  "Steppe"
+ ],
+ "eras": [
+  0,
+  5
+ ],
+ "baseColor": {
+  "linear": [
+   0.235,
+   0.215,
+   0.19
+  ],
+  "srgb": "#858079"
+ },
+ "secondColor": {
+  "linear": [
+   0.5,
+   0.48,
+   0.43
+  ],
+  "srgb": "#BCB8AF"
+ },
+ "roughness": 0.9,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "brick",
+  "params": {},
+  "enlarge": 4.0,
+  "smallest": 0.075
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.4,
+   "color": {
+    "linear": [
+     0.1,
+     0.075,
+     0.05
+    ],
+    "srgb": "#594D3F"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05
+ },
+ "uses": [
+  "wall",
+  "plinth",
+  "paving",
+  "fortification"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Karakorum",
+  "https://publications.dainst.org/books/dai/catalog/view/2052/2379/4075 (search summary)",
+  "https://en.wikipedia.org/wiki/Erdene_Zuu_Monastery",
+  "https://www.wondermondo.com/erdene-zuu-monastery/ (search summary)",
+  "https://commons.wikimedia.org/wiki/File:Gokturk.jpg",
+  "https://commons.wikimedia.org/wiki/File:Erdene_Zuu_Monastery_Stupa.jpg",
+  "https://commons.wikimedia.org/wiki/File:Eastern_Zuu_Temple_02.jpg",
+  "https://commons.wikimedia.org/wiki/File:Bogd_Khan_Green_Palace_12.jpg"
+ ],
+ "notes": "In use from era 1; allowed from 0, because the game's model of that age stands until the next one. Base colour: Median of five wall parts [.16-.39], tops lit by sky; museum brick of the Göktürk period [.287,.27,.279] confirms a neutral to cool grey. Placed at 0.21."
+}

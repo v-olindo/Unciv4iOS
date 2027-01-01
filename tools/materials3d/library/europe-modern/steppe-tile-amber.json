@@ -1,0 +1,66 @@
+{
+ "id": "steppe-tile-amber",
+ "name": "Amber glazed tiles (Amarbayasgalant)",
+ "cultures": [
+  "Steppe"
+ ],
+ "eras": [
+  3,
+  5
+ ],
+ "baseColor": {
+  "linear": [
+   0.16,
+   0.075,
+   0.035
+  ],
+  "srgb": "#6F4D35"
+ },
+ "secondColor": {
+  "linear": [
+   0.35,
+   0.31,
+   0.26
+  ],
+  "srgb": "#A0978B"
+ },
+ "roughness": 0.4,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "tile_tube_pan",
+  "params": {},
+  "enlarge": 1.6,
+  "smallest": 0.26
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "cavity",
+   "amount": 0.5,
+   "color": {
+    "linear": [
+     0.1,
+     0.075,
+     0.05
+    ],
+    "srgb": "#594D3F"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05
+ },
+ "uses": [
+  "roof"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Architecture_of_Mongolia",
+  "https://commons.wikimedia.org/wiki/File:Monastery_roof.jpg",
+  "https://commons.wikimedia.org/wiki/File:Mongolei_Kloster_Amarbajasgalant.JPG"
+ ],
+ "notes": "Base colour: Medians [.05-.24]; sunlit warm pictures, so saturation reduced."
+}

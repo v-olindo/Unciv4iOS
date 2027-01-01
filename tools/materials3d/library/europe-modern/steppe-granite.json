@@ -1,0 +1,71 @@
+{
+ "id": "steppe-granite",
+ "name": "Granite of deer stones, column bases, plinths",
+ "cultures": [
+  "Steppe"
+ ],
+ "eras": [
+  0,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.36,
+   0.315,
+   0.245
+  ],
+  "srgb": "#A29888"
+ },
+ "secondColor": {
+  "linear": [
+   0.25,
+   0.19,
+   0.12
+  ],
+  "srgb": "#897961"
+ },
+ "roughness": 0.88,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "coursed_rubble",
+  "params": {},
+  "enlarge": 1.6,
+  "smallest": 0.2
+ },
+ "weathering": [
+  {
+   "kind": "lichen",
+   "where": "up",
+   "amount": 0.4,
+   "color": {
+    "linear": [
+     0.34,
+     0.33,
+     0.24
+    ],
+    "srgb": "#9E9B86"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05
+ },
+ "uses": [
+  "plinth",
+  "ornament",
+  "fortification"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Deer_stones_culture",
+  "https://en.wikipedia.org/wiki/Khirigsuur",
+  "https://en.wikipedia.org/wiki/Karakorum",
+  "https://commons.wikimedia.org/wiki/File:Deer_stone_at_Uushgiin_Uvur_05.jpg",
+  "https://commons.wikimedia.org/wiki/File:Cementiri_de_tombes_de_Temeen_Chuluu.jpg",
+  "https://commons.wikimedia.org/wiki/File:Erdene_Dsuu13.JPG"
+ ],
+ "notes": "Base colour: Medians of four parts [.32-.55], sun raises them; scaled to 0.3-0.4 for weathered granite. Pinkish boulders (.67,.50,.37 in full sun) are the warm end."
+}

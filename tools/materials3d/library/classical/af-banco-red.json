@@ -1,0 +1,92 @@
+{
+ "id": "af-banco-red",
+ "name": "Red earth finish coat on banco",
+ "cultures": [
+  "SubSaharan"
+ ],
+ "eras": [
+  2,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.434,
+   0.171,
+   0.08
+  ],
+  "srgb": "#B07350"
+ },
+ "roughness": 0.92,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "hand_render",
+  "params": {},
+  "enlarge": 1.0,
+  "smallest": 0.12
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.4,
+   "color": {
+    "linear": [
+     0.147,
+     0.089,
+     0.047
+    ],
+    "srgb": "#6B543D"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "streaks",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.195,
+     0.117,
+     0.065
+    ],
+    "srgb": "#7A6048"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "wall",
+  "wall_ground"
+ ],
+ "sources": [
+  "https://commons.wikimedia.org/wiki/File:Ségou.jpg"
+ ],
+ "buildUp": {
+  "unitsMm": "",
+  "range": "",
+  "laying": "Thin ferruginous-clay coat over buff mud, stopping 100-300 mm short of the parapet; buff shows at the eroded top and foot",
+  "joints": "0 mm wide, 0 mm deep, red lateritic clay slip",
+  "overlapMm": null,
+  "surface": "2-5 mm coat (ESTIMATE), smooth hand strokes",
+  "fixing": "by hand",
+  "wear": "flakes from the top down"
+ },
+ "measured": [
+  {
+   "srgb": "#E6BA92",
+   "file": "File:Ségou.jpg",
+   "light": "strong sun, overexposed; 12% clipped"
+  },
+  {
+   "srgb": "#412316",
+   "file": "File:Ségou.jpg",
+   "light": "deep shade"
+  }
+ ],
+ "confidence": "measured on 1 photographs, corrected for exposure",
+ "notes": "Sunlit patch overexposed and shaded patch too dark, so colour set between them at 0.22 linear; low confidence matte clay Research: docs/ios-port/materials/classical/subsaharan.md, `banco_red_finish`."
+}

@@ -1,0 +1,90 @@
+{
+ "id": "an-adobe",
+ "name": "Coastal mould-made adobe (Moche, Chimu, coastal Inca)",
+ "cultures": [
+  "Andes"
+ ],
+ "eras": [
+  0,
+  3
+ ],
+ "baseColor": {
+  "linear": [
+   0.27,
+   0.216,
+   0.165
+  ],
+  "srgb": "#8E8071"
+ },
+ "roughness": 0.95,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "mudbrick",
+  "params": {
+   "length": 0.44,
+   "height": 0.14,
+   "joint": 0.02,
+   "jointDepth": 0.012,
+   "coat": 0.6
+  },
+  "enlarge": 2.0,
+  "smallest": 0.14
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "streaks",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.181,
+     0.141,
+     0.105
+    ],
+    "srgb": "#76695B"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.4,
+   "color": {
+    "linear": [
+     0.141,
+     0.105,
+     0.074
+    ],
+    "srgb": "#695B4D"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.07
+ },
+ "uses": [
+  "wall",
+  "fortification"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Huaca_del_Sol",
+  "https://www.latinamericanstudies.org/moche/moche-huaca.pdf",
+  "https://journals.maine.edu/andean_past/article/download/2825/2818/2820",
+  "https://en.wikipedia.org/wiki/Chan_Chan",
+  "https://commons.wikimedia.org/wiki/File:Huaca_de_la_Luna_-_Ao%C3%BBt_2007.jpg",
+  "https://commons.wikimedia.org/wiki/File:Huaca_Sol_lou.jpg",
+  "https://commons.wikimedia.org/wiki/File:Huaca_47.jpg"
+ ],
+ "buildUp": {
+  "units": "about 0.34 x 0.14 x 0.22 m (length and depth estimated; height 0.08-0.18 sourced); always wider than high; arrises rounded 10-15 mm; faces slightly slumped +-5 mm",
+  "laying": "separate columns or segments about 1-2 m wide (estimated from photo), straight vertical seams between segments, no bond across; within one, half-brick shift",
+  "joints": "10-20 mm mud, flush when new, recessed 10-20 mm when weathered, same soil colour (estimated from photo)",
+  "profile": "-",
+  "wear": "upper courses melt first; vertical gullies 0.3-1 m apart; foot undercut by salts",
+  "realGeometry": "platform steps, segment seams, rounded wall heads, ramps"
+ },
+ "confidence": "medium",
+ "notes": "Lightness: Lightness chosen inside the 0.15-0.30 range of dry bare soil (general range, no site measurement). Hue: median of five dry-mud ratios, 1.25 : 1 : 0.80 Full length and width for Huaca del Sol could not be read (site refused); 0.34 m is an estimate, heights are sourced. Cao Viejo has adobes of 0.70 x 0.40 x 0.20 m according to a search extract. Chan Chan bricks carry no clear maker's mark pattern (sources conflict)."
+}

@@ -1,0 +1,131 @@
+{
+ "id": "sa-front-ground",
+ "name": "Town house front, ground floor: arcades, verandas and carved doors on a stone plinth",
+ "cultures": [
+  "SouthAsia"
+ ],
+ "eras": [
+  1,
+  3
+ ],
+ "baseColor": {
+  "linear": [
+   0.694,
+   0.546,
+   0.352
+  ],
+  "srgb": "#D9C3A0"
+ },
+ "roughness": 0.85,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "front_india_ground",
+  "params": {},
+  "enlarge": 1.0,
+  "smallest": null
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.5,
+   "color": {
+    "linear": [
+     0.361,
+     0.175,
+     0.076
+    ],
+    "srgb": "#A2744E"
+   }
+  },
+  {
+   "kind": "moss",
+   "where": "streaks",
+   "amount": 0.25,
+   "color": {
+    "linear": [
+     0.105,
+     0.1,
+     0.091
+    ],
+    "srgb": "#5B5955"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.07,
+  "palette": [
+   {
+    "linear": [
+     0.624,
+     0.347,
+     0.202
+    ],
+    "srgb": "#CF9F7C"
+   },
+   {
+    "linear": [
+     0.651,
+     0.533,
+     0.332
+    ],
+    "srgb": "#D3C19C"
+   },
+   {
+    "linear": [
+     0.745,
+     0.672,
+     0.552
+    ],
+    "srgb": "#E0D6C4"
+   },
+   {
+    "linear": [
+     0.571,
+     0.323,
+     0.122
+    ],
+    "srgb": "#C79A62"
+   },
+   {
+    "linear": [
+     0.552,
+     0.254,
+     0.168
+    ],
+    "srgb": "#C48A72"
+   },
+   {
+    "linear": [
+     0.485,
+     0.275,
+     0.125
+    ],
+    "srgb": "#B98F63"
+   }
+  ]
+ },
+ "uses": [
+  "wall_ground"
+ ],
+ "sources": [
+  "https://www.indiarchitecture.com/luxurious-lime-plasters-of-india",
+  "https://physicallybased.info/",
+  "https://commons.wikimedia.org/wiki/File:Udaipur,_India,_Architecture_of_the_Udaipur_City_Palace.jpg",
+  "https://commons.wikimedia.org/wiki/File:Mor_chowk_wall,_City_Palace,_Udaipur.jpg",
+  "https://commons.wikimedia.org/wiki/File:Bahauddin_Zakariya_Tomb_01.jpg"
+ ],
+ "buildUp": {
+  "units": "continuous skin, total 0.02-0.05 on rubble or brick (estimated from photo)",
+  "laying": "two or three coarse coats, thin burnished finish",
+  "joints": "none; hairline crazing",
+  "profile": "soft cusped arches, mouldings run in plaster",
+  "wear": "blisters and falls in sheets at the foot, edges of arches chip",
+  "realGeometry": "chhatri domes, jharokha balconies, bangla roofs, cusped arches"
+ },
+ "confidence": "medium",
+ "notes": "As the upper storey. Lightness: fresh limewash about 0.75 (brief), lowered slightly; hue from sunlit Udaipur palace and the lime dome at Multan Lime with marble powder, burnished with a stone while setting, per craft sources; layer thickness not found. Use 0.35 for polished, 0.8 for plain limewash."
+}

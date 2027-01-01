@@ -1,0 +1,89 @@
+{
+ "id": "me-stucco-red",
+ "name": "Red painted stucco (hematite)",
+ "cultures": [
+  "Mesoamerica"
+ ],
+ "eras": [
+  0,
+  3
+ ],
+ "baseColor": {
+  "linear": [
+   0.275,
+   0.068,
+   0.031
+  ],
+  "srgb": "#8F4A31"
+ },
+ "roughness": 0.5,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "plaster",
+  "params": {
+   "trowel": 0.5,
+   "cracks": 0.15,
+   "patches": 0.3
+  },
+  "enlarge": 1.0,
+  "smallest": null
+ },
+ "weathering": [
+  {
+   "kind": "limewashWear",
+   "where": "patches",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.386,
+     0.181,
+     0.144
+    ],
+    "srgb": "#A7766A"
+   }
+  },
+  {
+   "kind": "moss",
+   "where": "streaks",
+   "amount": 0.25,
+   "color": {
+    "linear": [
+     0.044,
+     0.042,
+     0.036
+    ],
+    "srgb": "#3B3A35"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.07
+ },
+ "uses": [
+  "wall",
+  "ornament",
+  "trim"
+ ],
+ "sources": [
+  "https://phys.org/news120313101.html",
+  "https://scite.ai/authors/rosemary-a-goodall-MkdyE",
+  "https://en.wikipedia.org/wiki/Chichen_Itza",
+  "https://en.wikipedia.org/wiki/Talud-tablero",
+  "https://commons.wikimedia.org/wiki/File:Palenque_Relief.jpg",
+  "https://commons.wikimedia.org/wiki/File:Bonampak,_Temple_of_the_Murals,_musicians_(14179847567).jpg",
+  "https://commons.wikimedia.org/wiki/File:CPN_Rosalila_01.jpg"
+ ],
+ "buildUp": {
+  "units": "paint 0.1-0.3 mm on the lime coat",
+  "laying": "brushed, flat colour areas with hard edges",
+  "joints": "none",
+  "profile": "none",
+  "wear": "raised edges lose paint first",
+  "realGeometry": "modelled masks and frames up to 0.5-1 m"
+ },
+ "confidence": "medium",
+ "notes": "Lightness: luminance Y=0.11 ASSUMED (usual range for this kind of surface, no published value found); hue from the photographs Rosalila: hematite red, green earth, grey of carbon and mica, over 15 layers, and mica laid over the red of the corner masks: use a faint sparkle (few bright specks) there. Specular hematite at Teotihuacan and cinnabar on buildings: UNVERIFIED here."
+}

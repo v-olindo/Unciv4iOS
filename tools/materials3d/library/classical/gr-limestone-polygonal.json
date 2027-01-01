@@ -1,0 +1,98 @@
+{
+ "id": "gr-limestone-polygonal",
+ "name": "Polygonal masonry (Lesbian and straight-jointed)",
+ "cultures": [
+  "Mediterranean"
+ ],
+ "eras": [
+  0,
+  1
+ ],
+ "baseColor": {
+  "linear": [
+   0.356,
+   0.332,
+   0.287
+  ],
+  "srgb": "#A19C92"
+ },
+ "roughness": 0.8,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "polygonal",
+  "params": {},
+  "enlarge": 1.0,
+  "smallest": 0.9
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.195,
+     0.144,
+     0.091
+    ],
+    "srgb": "#7A6A55"
+   }
+  },
+  {
+   "kind": "soot",
+   "where": "streaks",
+   "amount": 0.25,
+   "color": {
+    "linear": [
+     0.107,
+     0.091,
+     0.07
+    ],
+    "srgb": "#5C554B"
+   }
+  },
+  {
+   "kind": "lichen",
+   "where": "up",
+   "amount": 0.15
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "fortification"
+ ],
+ "sources": [
+  "https://commons.wikimedia.org/wiki/File:Abae-05.JPG",
+  "https://ancient-greece.org/12-4",
+  "https://en.wikipedia.org/wiki/Polygonal_masonry"
+ ],
+ "buildUp": {
+  "unitsMm": "900 x 700 x 500",
+  "range": "500-1800 across, 5 or more sides (face angles sourced, sizes estimated from proportions in the Abae photo, which has no scale)",
+  "laying": "No courses. Each block 5-7 sided, each neighbour cut to it; avoid continuous lines longer than two blocks; three joints meet at a point. Lesbian variant: joints are smooth S-curves. Small wedge fillers under 2% of the face",
+  "joints": "3 mm wide, 5 mm deep, dry",
+  "overlapMm": null,
+  "surface": "face flat to 5 mm, pointed and then rubbed (Delphi carries inscriptions) or slightly pillowed 20 mm",
+  "fixing": "none",
+  "wear": "edges chipped 10-30 mm"
+ },
+ "measured": [
+  {
+   "srgb": "#505C79",
+   "file": "File:Abae-05.JPG",
+   "light": "back-lit, blue sky shade: hue not usable"
+  },
+  {
+   "srgb": "#405172",
+   "file": "File:Abae-05.JPG",
+   "light": "as above"
+  }
+ ],
+ "confidence": "measured on 1 photographs, corrected for exposure",
+ "notes": "Readings only confirm a neutral stone under blue shade; set to light grey limestone at linear 0.33, estimate dense limestone Research: docs/ios-port/materials/classical/med_greek.md, `limestone_polygonal`."
+}

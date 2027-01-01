@@ -1,0 +1,92 @@
+{
+ "id": "mo-brick-industrial",
+ "name": "Red and yellow machine-made brick: gasworks, stations, markets, Modernisme",
+ "cultures": [
+  "Mediterranean"
+ ],
+ "eras": [
+  4,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.328,
+   0.105,
+   0.053
+  ],
+  "srgb": "#9B5B41"
+ },
+ "roughness": 0.85,
+ "metallic": 0,
+ "ior": 1.5,
+ "reference": "Brick",
+ "pattern": {
+  "generator": "brick",
+  "params": {
+   "length": 0.29,
+   "height": 0.06,
+   "joint": 0.008,
+   "bond": "flemish"
+  },
+  "enlarge": 1.0,
+  "smallest": 0.06
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.195,
+     0.144,
+     0.091
+    ],
+    "srgb": "#7A6A55"
+   }
+  },
+  {
+   "kind": "soot",
+   "where": "streaks",
+   "amount": 0.25,
+   "color": {
+    "linear": [
+     0.107,
+     0.091,
+     0.07
+    ],
+    "srgb": "#5C554B"
+   }
+  },
+  {
+   "kind": "lichen",
+   "where": "up",
+   "amount": 0.15
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "wall"
+ ],
+ "sources": [
+  "https://commons.wikimedia.org/wiki/File:Gkazi.jpg",
+  "https://EN.wikipedia.com/wiki/Gazi,_Athens"
+ ],
+ "buildUp": {
+  "unitsMm": "250 x 55 x 120",
+  "range": "Italy ~250 x 120 x 55, Catalonia ~290 x 140 x 45: both ESTIMATES from general knowledge, search did not confirm",
+  "laying": "English or Flemish bond; round chimneys in headers; segmental arches over windows",
+  "joints": "10 mm wide, 2 mm deep, lime-cement, grey",
+  "overlapMm": null,
+  "surface": "wire-cut smooth, arrises sharp",
+  "fixing": "load-bearing",
+  "wear": "soot"
+ },
+ "measured": [],
+ "confidence": "colour estimated, no photograph measured",
+ "notes": "no reliable patch: the Gazi photograph is strongly filtered fired clay Research: docs/ios-port/materials/classical/med_modern.md, `brick_industrial`."
+}

@@ -1,0 +1,75 @@
+{
+ "id": "ne-roof-mud",
+ "name": "Flat earth roof and terrace",
+ "cultures": [
+  "NearEast"
+ ],
+ "eras": [
+  2,
+  6
+ ],
+ "baseColor": {
+  "linear": [
+   0.429,
+   0.287,
+   0.162
+  ],
+  "srgb": "#AF9270"
+ },
+ "roughness": 0.95,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "tile_roof_flat_earth",
+  "params": {},
+  "enlarge": 1.0,
+  "smallest": null
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "patches",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.521,
+     0.397,
+     0.254
+    ],
+    "srgb": "#BFA98A"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "roof"
+ ],
+ "sources": [
+  "https://www.designingbuildings.co.uk/wiki/Mud_brick_in_Iran",
+  "https://commons.wikimedia.org/wiki/File:The_architecture_of_Yazd%27s_historic_houses_is_derived_from_clay_and_mud.jpg",
+  "https://commons.wikimedia.org/wiki/File:Bad_gir_yazd.jpg"
+ ],
+ "buildUp": {
+  "unitsMm": "2000 x 1000 x 150",
+  "range": "earth 100-200 over brush and mats on poles 100-150 dia. at 300-500 centres, final kahgel 20-40 (estimates)",
+  "laying": "Seamless, falls 1-2% to spouts; parapet 0.5-1.8 m high. On vaulted buildings low domes with a small vent lantern make the roof surface. Better houses pave the terrace with square brick.",
+  "joints": "0 mm wide, 0 mm deep, none",
+  "overlapMm": null,
+  "surface": "stone-rolled, straw flecks",
+  "fixing": "rammed by roller",
+  "wear": "re-coated before winter"
+ },
+ "measured": [
+  {
+   "srgb": "#BEAA92",
+   "file": "File:Bad gir yazd.jpg",
+   "light": "sun, roof surface with a parapet edge in the patch"
+  }
+ ],
+ "confidence": "measured on 1 photographs, corrected for exposure",
+ "notes": "Lum. about 0.30: roof measures 0.42 facing the sun in a hazy picture; lowered to the mud range. Earth. Research: docs/ios-port/materials/classical/ne_islamic.md, `roof_mud_flat`."
+}

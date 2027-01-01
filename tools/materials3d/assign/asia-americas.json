@@ -1,0 +1,196 @@
+{
+ "_about": "East Asia, South Asia, Mesoamerica, Andes, Oceania. Each row holds from that era on, until the next row. Reasons: docs/ios-port/materials/asia-americas.md.",
+ "EastAsia": {
+  "0": {
+   "wall_rich": "ea-earth-plaster",
+   "roof": "ea-thatch-miscanthus",
+   "roof_rich": "ea-thatch-miscanthus",
+   "palace_roof": "ea-thatch-miscanthus",
+   "fortification": "ea-rammed-earth",
+   "plinth": "ea-rammed-earth",
+   "palace_wall": "ea-rammed-earth",
+   "temple_wall": "ea-rammed-earth",
+   "street": "ea-packed-earth",
+   "plaza": "ea-packed-earth",
+   "beam": "ea-timber-bare",
+   "door": "ea-timber-bare",
+   "ornament": "ea-gold-leaf",
+   "fortification_brick": "ea-rammed-earth",
+   "wall_mat": "ea-earth-plaster"
+  },
+  "1": {
+   "wall": "ea-front-house-upper",
+   "wall_ground": "ea-front-house-ground",
+   "hall_front": "ea-front-hall",
+   "wall_rich": "ea-plaster-white",
+   "roof": "ea-tile-grey",
+   "roof_rich": "ea-tile-grey",
+   "palace_roof": "ea-tile-grey",
+   "temple_roof": "ea-tile-grey",
+   "ridge": "ea-tile-grey",
+   "fortification": "ea-brick-grey",
+   "plinth": "ea-granite",
+   "palace_wall": "ea-granite",
+   "temple_wall": "ea-granite",
+   "trim": "ea-granite",
+   "street": "ea-packed-earth",
+   "plaza": "ea-paving-slab",
+   "beam": "ea-timber-bare",
+   "door": "ea-timber-bare",
+   "ornament": "ea-gold-leaf",
+   "fortification_brick": "ea-brick-grey"
+  },
+  "2": {
+   "palace_roof": "ea-tile-glazed-yellow",
+   "temple_roof": "ea-tile-glazed-green",
+   "street": "ea-paving-slab",
+   "trim": "ea-marble-white",
+   "palace_wall": "ea-marble-white"
+  }
+ },
+ "SouthAsia": {
+  "0": {
+   "wall": "sa-front-mud-upper",
+   "wall_ground": "sa-front-mud-ground",
+   "wall_rich": "sa-mud-plaster",
+   "wall_mat": "sa-bamboo-mat",
+   "roof": "sa-thatch",
+   "roof_rich": "sa-thatch",
+   "fortification": "sa-brick-harappan",
+   "plinth": "sa-brick-harappan",
+   "temple_wall": "sa-brick-harappan",
+   "palace_wall": "sa-brick-harappan",
+   "street": "sa-earth-alluvium",
+   "plaza": "sa-earth-alluvium",
+   "beam": "sa-timber-teak",
+   "door": "sa-timber-teak",
+   "fortification_brick": "sa-brick-harappan"
+  },
+  "1": {
+   "wall": "sa-front-upper",
+   "wall_ground": "sa-front-ground",
+   "wall_rich": "sa-chunam",
+   "wall_mat": "sa-bamboo-mat",
+   "roof": "sa-tile-country",
+   "roof_rich": "sa-tile-country",
+   "palace_roof": "sa-tile-country",
+   "ridge": "sa-tile-country",
+   "fortification": "sa-sandstone-red",
+   "plinth": "sa-laterite",
+   "temple_wall": "sa-sandstone-buff",
+   "palace_wall": "sa-sandstone-jaisalmer",
+   "trim": "sa-sandstone-buff",
+   "column": "sa-sandstone-buff",
+   "street": "sa-earth-laterite",
+   "plaza": "sa-paving-stone-slab",
+   "beam": "sa-timber-teak",
+   "door": "sa-wood-carved",
+   "ornament": "sa-gilt-stupa",
+   "fortification_brick": "sa-sandstone-red"
+  },
+  "4": {
+   "roof": "sa-tile-mangalore",
+   "wall_rich": "sa-stucco-colonial",
+   "plinth": "sa-basalt-grey-trap"
+  }
+ },
+ "Mesoamerica": {
+  "0": {
+   "wall": "me-front-upper",
+   "wall_ground": "me-front-ground",
+   "wall_rich": "me-lime-stucco",
+   "roof": "me-palm-thatch",
+   "roof_rich": "me-palm-thatch",
+   "palace_roof": "me-palm-thatch",
+   "fortification": "me-limestone-rubble",
+   "plinth": "me-limestone-rubble",
+   "temple_wall": "me-limestone-rubble",
+   "palace_wall": "me-limestone-rubble",
+   "street": "me-stucco-floor",
+   "plaza": "me-stucco-floor",
+   "beam": "sa-timber-teak",
+   "door": "sa-timber-teak",
+   "fortification_brick": "me-limestone-rubble"
+  },
+  "1": {
+   "fortification": "me-limestone-maya",
+   "temple_wall": "me-limestone-maya",
+   "palace_wall": "me-limestone-maya",
+   "trim": "me-lime-stucco",
+   "fortification_brick": "me-limestone-maya"
+  },
+  "4": {
+   "roof": "me-barrel-tile",
+   "wall_rich": "me-limewash-colonial",
+   "plinth": "me-cantera",
+   "trim": "me-cantera",
+   "palace_wall": "me-cantera",
+   "temple_wall": "me-cantera",
+   "street": "sa-paving-stone-slab",
+   "plaza": "sa-paving-stone-slab"
+  }
+ },
+ "Andes": {
+  "0": {
+   "wall": "an-front-pirka",
+   "wall_ground": "an-front-pirka",
+   "wall_rich": "an-adobe-relief",
+   "roof": "an-ichu-thatch",
+   "roof_rich": "an-ichu-thatch",
+   "palace_roof": "an-ichu-thatch",
+   "fortification": "an-pirka",
+   "plinth": "an-pirka",
+   "temple_wall": "an-chavin-ashlar",
+   "palace_wall": "an-chavin-ashlar",
+   "street": "ea-packed-earth",
+   "plaza": "ea-packed-earth",
+   "beam": "sa-timber-teak",
+   "door": "sa-timber-teak",
+   "fortification_brick": "an-pirka"
+  },
+  "1": {
+   "wall_rich": "an-clay-plaster",
+   "fortification": "an-limestone-cyclopean",
+   "temple_wall": "an-andesite-fitted",
+   "palace_wall": "an-andesite-fitted",
+   "trim": "an-andesite-fitted",
+   "plinth": "an-pirka",
+   "ornament": "an-gold-sheet",
+   "plaza": "an-road-inca",
+   "fortification_brick": "an-limestone-cyclopean"
+  },
+  "2": {
+   "street": "an-road-inca",
+   "road_paved": "an-road-inca"
+  },
+  "4": {
+   "roof": "an-clay-tile",
+   "wall_rich": "an-whitewash-colonial",
+   "trim": "an-sillar",
+   "plinth": "an-andesite-fitted",
+   "beam": "an-balcony-timber"
+  }
+ },
+ "Oceania": {
+  "0": {
+   "wall_mat": "oc-woven-blind",
+   "roof": "oc-sugarcane-thatch",
+   "roof_rich": "oc-sugarcane-thatch",
+   "palace_roof": "oc-sugarcane-thatch",
+   "fortification": "oc-basalt-drystone",
+   "plinth": "oc-basalt-drystone",
+   "temple_wall": "oc-basalt-drystone",
+   "palace_wall": "oc-basalt-drystone",
+   "street": "oc-coral-paving",
+   "plaza": "oc-coral-paving",
+   "beam": "oc-timber-post",
+   "door": "oc-timber-post",
+   "fortification_brick": "oc-basalt-drystone"
+  },
+  "4": {
+   "wall_rich": "oc-coral-lime-plaster",
+   "trim": "oc-coral-lime-plaster",
+   "palace_wall": "oc-coral-block"
+  }
+ }
+}

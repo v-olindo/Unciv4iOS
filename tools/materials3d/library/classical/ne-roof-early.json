@@ -1,0 +1,82 @@
+{
+ "id": "ne-roof-early",
+ "name": "Flat mud roof on poles, reeds and mats",
+ "cultures": [
+  "NearEast"
+ ],
+ "eras": [
+  0,
+  1
+ ],
+ "baseColor": {
+  "linear": [
+   0.423,
+   0.319,
+   0.202
+  ],
+  "srgb": "#AE997C"
+ },
+ "roughness": 0.95,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "tile_roof_flat_earth",
+  "params": {},
+  "enlarge": 1.0,
+  "smallest": null
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "patches",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.521,
+     0.397,
+     0.254
+    ],
+    "srgb": "#BFA98A"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "roof"
+ ],
+ "sources": [
+  "https://www.iranicaonline.org/?p=6690",
+  "https://biblegateway.com/resources/encyclopedia-of-the-bible/House",
+  "https://en.wikipedia.org/wiki/Architecture_of_Mesopotamia",
+  "https://flore.unifi.it/bitstream/2158/594998/1/Glossary%20of%20earthen%20architectural%20terms%20in%20Syria.pdf",
+  "https://commons.wikimedia.org/wiki/File:Roofs_of_Mazra_Kalantar.JPG"
+ ],
+ "buildUp": {
+  "unitsMm": "0 x 300 x 0",
+  "range": "Beams poplar 100-150 or split palm 200-250 diameter at 400-600 centres, earth 150-300: all ESTIMATED; yearly kahgel coat 20-30 (Iranica)",
+  "laying": "From below: round beams across the short side of a 2.5-4 m room, reed or brush layer across them, reed mat, packed earth, mud-straw coat; fall about 2% to spouts; parapet 300-900 high ESTIMATED, 200-300 thick, rounded top",
+  "joints": "0 mm wide, 0 mm deep, n/a",
+  "overlapMm": null,
+  "surface": "Rolled smooth with a cylindrical stone roller (left lying on the roof, about 600 x 200 mm ESTIMATED); straw flecks, foot-polished paths",
+  "fixing": "Beams bedded in wall, ends may project 100-300",
+  "wear": "New coat each year, edges thicken to a soft lip"
+ },
+ "measured": [
+  {
+   "srgb": "#CDA181",
+   "file": "File:Roofs of Mazra Kalantar.JPG",
+   "light": "low warm sun"
+  },
+  {
+   "srgb": "#AA9470",
+   "file": "File:Hattusa - Hittite city wall 02.jpg",
+   "light": "clouded sun; wall render as the same mix"
+  }
+ ],
+ "confidence": "measured on 2 photographs, corrected for exposure",
+ "notes": "Like mud_render, sun-bleached 10% lighter Dry earth Research: docs/ios-port/materials/classical/ne_ancient.md, `roof_mud_flat`."
+}

@@ -1,0 +1,72 @@
+{
+ "id": "an-clay-tile",
+ "name": "Hand-made barrel tile",
+ "cultures": [
+  "Andes"
+ ],
+ "eras": [
+  3,
+  7
+ ],
+ "baseColor": {
+  "linear": [
+   0.309,
+   0.13,
+   0.074
+  ],
+  "srgb": "#97654D"
+ },
+ "roughness": 0.88,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "tile_mission",
+  "params": {
+   "width": 0.24,
+   "exposure": 0.33,
+   "rise": 0.07,
+   "slip": 0.4
+  },
+  "enlarge": 1.8,
+  "smallest": 0.24
+ },
+ "weathering": [
+  {
+   "kind": "lichen",
+   "where": "patches",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.04,
+     0.032,
+     0.027
+    ],
+    "srgb": "#38322E"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.015,
+  "saturation": 0.08,
+  "value": 0.12
+ },
+ "uses": [
+  "roof",
+  "ridge"
+ ],
+ "sources": [
+  "https://physicallybased.info/",
+  "https://en.wikipedia.org/wiki/Historic_Centre_of_Cuzco",
+  "https://commons.wikimedia.org/wiki/File:Centro_Hist%C3%B3rico,_Cusco,_Peru_-_panoramio_(5).jpg"
+ ],
+ "buildUp": {
+  "units": "0.42 x 0.2 (wide end) x 0.16 (narrow end) m, 12-18 mm thick, height 70-80 mm (estimated); rough edge",
+  "laying": "pans up, covers down, laid in mud on canes; overlap 0.08-0.12 m; rows shifted +-20 mm",
+  "joints": "open, mud visible under covers",
+  "profile": "cover (x,z): (-.10,0),(-.09,.04),(-.06,.066),(0,.078),(.06,.066),(.09,.04),(.10,0)",
+  "wear": "eave tiles slip, covers crack",
+  "realGeometry": "double eave row, ridge with lime, overhang 0.5-0.8 m, sagging ridge, bulls and cross on ridge"
+ },
+ "confidence": "medium",
+ "notes": "Lightness: Hue from the Cusco roofs (1.9-2.8 : 1 : 0.5-0.7), consistent with physicallybased.info terracotta 2.6 : 1 : 0.52; lightness halved from fresh terracotta for age Bright flat red roofs in the same photo are painted modern metal sheet, not tile."
+}

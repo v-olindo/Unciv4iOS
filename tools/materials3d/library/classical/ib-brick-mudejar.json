@@ -1,0 +1,112 @@
+{
+ "id": "ib-brick-mudejar",
+ "name": "Mudejar and Nasrid brick",
+ "cultures": [
+  "Mediterranean"
+ ],
+ "eras": [
+  2,
+  3
+ ],
+ "baseColor": {
+  "linear": [
+   0.423,
+   0.231,
+   0.13
+  ],
+  "srgb": "#AE8465"
+ },
+ "secondColor": {
+  "linear": [
+   0.61,
+   0.497,
+   0.342
+  ],
+  "srgb": "#CDBB9E"
+ },
+ "roughness": 0.9,
+ "metallic": 0,
+ "ior": 1.5,
+ "reference": "Brick",
+ "pattern": {
+  "generator": "brick",
+  "params": {
+   "length": 0.3,
+   "height": 0.05,
+   "joint": 0.02,
+   "jointDepth": 0.003,
+   "bond": "running"
+  },
+  "enlarge": 1.0,
+  "smallest": 0.05
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.195,
+     0.144,
+     0.091
+    ],
+    "srgb": "#7A6A55"
+   }
+  },
+  {
+   "kind": "soot",
+   "where": "streaks",
+   "amount": 0.25,
+   "color": {
+    "linear": [
+     0.107,
+     0.091,
+     0.07
+    ],
+    "srgb": "#5C554B"
+   }
+  },
+  {
+   "kind": "lichen",
+   "where": "up",
+   "amount": 0.15
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "wall",
+  "fortification"
+ ],
+ "sources": [
+  "https://www.aragonesasi.com/teruel/teruel/torredelsalvador.php",
+  "https://www.aragonesasi.com/teruel/teruel/torredelsalvador.php",
+  "https://commons.wikimedia.org/wiki/File:Torre_mudéjar_de_El_Salvador,_exterior.jpg",
+  "https://www.alhambra-patronato.es/ria/bitstream/handle/10514/14176/8%20C.A%2036%20%282000%29%20encriptado.pdf?sequence=1",
+  "https://commons.wikimedia.org/wiki/File:Alcazaba_in_Alhambra,_Granada_(7076755831).jpg",
+  "https://en.wikipedia.org/wiki/Castillo_de_Coca"
+ ],
+ "buildUp": {
+  "unitsMm": "300 x 50 x 150",
+  "range": "Teruel El Salvador 300 x 150 x 50; Granada 290 x 145 x 35; the flat shape (35-50) is the signature",
+  "laying": "Courses mostly headers and stretchers mixed, with mortar joint almost as thick as the thin brick (Andalusia); relief panels: brick ends projecting 50-75 mm in lozenge nets (sebka), interlaced arches, zigzag (herringbone) and dog-tooth friezes",
+  "joints": "20 mm wide, 3 mm deep, gypsum (Aragon) or lime, pale #CDBFA6 (est.)",
+  "overlapMm": null,
+  "surface": "hand-made, slightly warped, relief 2-4 mm",
+  "fixing": "gypsum/lime mortar",
+  "wear": "brick recedes, mortar stands or the reverse"
+ },
+ "measured": [
+  {
+   "srgb": "#593C2A",
+   "file": "File:Alcazaba in Alhambra, Granada (7076755831).jpg",
+   "light": "overcast, dark wet-looking brick tower"
+  }
+ ],
+ "confidence": "measured on 1 photographs, corrected for exposure",
+ "notes": "ESTIMATE: both Teruel photographs are floodlit and unusable for colour; Alcazaba brick underexposed. Pink-ochre brick set to Y 0.27 fired clay Research: docs/ios-port/materials/classical/med_later.md, `brick_mudejar`."
+}

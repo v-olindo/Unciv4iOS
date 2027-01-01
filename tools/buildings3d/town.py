@@ -19,7 +19,7 @@ CREAM, RED = Paint("plaster", (0.98, 0.88, 0.70)), Paint("plaster", (0.64, 0.24,
 LACQUER = Paint("planks", (0.62, 0.18, 0.12))
 WHITEWALL = Paint("plaster", (1.00, 0.92, 0.78))
 RAMMED = Paint("plaster", (0.96, 0.80, 0.55))
-SHAKES = Paint("shingles", (0.52, 0.45, 0.38))
+SHAKES = Paint("shingles", (0.84, 0.79, 0.71))
 PIG, GOAT = Paint("felt", (0.56, 0.38, 0.32)), Paint("felt", (0.84, 0.76, 0.64))
 
 
@@ -348,7 +348,7 @@ def plain_face(h, paint, out=0.10):
 
 
 @model("EastEurope/podium@0", "America/podium@0")
-def log_stage(m): podium(m, 0.034, log_face(0.034), Paint("planks", (0.60, 0.50, 0.40)), WOOD)
+def log_stage(m): podium(m, 0.034, log_face(0.034), Paint("planks", (0.90, 0.74, 0.55)), WOOD)
 
 
 @model("Egypt/podium@0")

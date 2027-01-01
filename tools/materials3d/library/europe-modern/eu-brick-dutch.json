@@ -1,0 +1,69 @@
+{
+ "id": "eu-brick-dutch",
+ "name": "Dutch brick with bands of pale stone",
+ "cultures": [
+  "NorthEurope"
+ ],
+ "eras": [
+  3,
+  4
+ ],
+ "baseColor": {
+  "linear": [
+   0.13,
+   0.072,
+   0.052
+  ],
+  "srgb": "#654C40"
+ },
+ "secondColor": {
+  "linear": [
+   0.42,
+   0.38,
+   0.31
+  ],
+  "srgb": "#ADA697"
+ },
+ "roughness": 0.9,
+ "metallic": 0,
+ "ior": 1.5,
+ "reference": "Brick",
+ "pattern": {
+  "generator": "brick",
+  "params": {},
+  "enlarge": 4.0,
+  "smallest": 0.075
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.25,
+   "color": {
+    "linear": [
+     0.1,
+     0.075,
+     0.05
+    ],
+    "srgb": "#594D3F"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05
+ },
+ "uses": [
+  "wall"
+ ],
+ "sources": [
+  "https://www.knb-keramiek.nl/media/35742/knb_infoblad_15_materiaalhoeveelheden_voor_baksteenmetselwerk.pdf or the sister sheet no. 14 (search summary): Vechtformaat 210 x 100 x 40, Waalformaat 210 x 100 x 50, IJsselformaat 160 x 78 x 41 mm",
+  "https://commons.wikimedia.org/wiki/Category:Stepped_gables_in_Haarlem",
+  "https://commons.wikimedia.org/wiki/File:A_morning_in_Haarlem,_Netherlands_(last_part)_(36267145060).jpg",
+  "https://commons.wikimedia.org/wiki/File:Bakenessergracht_26,_Haarlem.jpg",
+  "https://commons.wikimedia.org/wiki/File:Barteljorisstraat_23,_Haarlem.jpg"
+ ],
+ "notes": "The bands, 15 cm every 75, need geometry or a front of their own. Base colour: Haarlem houses in overcast and mixed light: .138 .078 .056 and .068 .040 .038; the 19th century neo-Renaissance front is redder, .366 .198 .162 with its painted bands in the patch."
+}

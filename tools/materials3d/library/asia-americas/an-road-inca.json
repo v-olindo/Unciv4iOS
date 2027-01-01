@@ -1,0 +1,94 @@
+{
+ "id": "an-road-inca",
+ "name": "Inca paved road, flags and cobbles",
+ "cultures": [
+  "Andes"
+ ],
+ "eras": [
+  1,
+  7
+ ],
+ "baseColor": {
+  "linear": [
+   0.328,
+   0.323,
+   0.305
+  ],
+  "srgb": "#9B9A96"
+ },
+ "secondColor": {
+  "linear": [
+   0.301,
+   0.258,
+   0.22
+  ],
+  "srgb": "#958B81"
+ },
+ "roughness": 0.8,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "flagstones",
+  "params": {
+   "size": 0.9,
+   "sizeJitter": 0.25,
+   "joint": 0.01,
+   "wear": 0.4
+  },
+  "enlarge": 1.3,
+  "smallest": 0.9
+ },
+ "weathering": [
+  {
+   "kind": "moss",
+   "where": "cavity",
+   "amount": 0.4,
+   "color": {
+    "linear": [
+     0.091,
+     0.1,
+     0.03
+    ],
+    "srgb": "#555930"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "patches",
+   "amount": 0.2,
+   "color": {
+    "linear": [
+     0.301,
+     0.258,
+     0.22
+    ],
+    "srgb": "#958B81"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.07
+ },
+ "uses": [
+  "street",
+  "road",
+  "paving"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Inca_road_system",
+  "https://www.worldhistory.org/article/757/the-inca-road-system/",
+  "https://commons.wikimedia.org/wiki/File:Part_of_the_Inca_Trail.jpg"
+ ],
+ "buildUp": {
+  "units": "0.15-1.2 x 0.15-0.8 x 0.1-0.3 m; edges rounded 20-40 mm; top +-20 mm",
+  "laying": "single layer on earth and gravel, big flags as kerb, lanes across the slope",
+  "joints": "20-60 mm, filled with earth, 10-30 mm recessed",
+  "profile": "stairs: riser 0.15-0.3 m, tread 0.3-0.5 m (estimated)",
+  "wear": "centre worn, edge stones slide downhill",
+  "realGeometry": "steps, kerbs, side walls 0.5-1 m, drains 0.2 m wide"
+ },
+ "confidence": "medium",
+ "notes": "Flags are about half as long in reality; the slabs of the group's one paving stand in. Lightness: Clean granite flags neutral (0.99 : 1 : 1.06, under a bluish sky); set at 0.32 like Machu Picchu granite Not all roads were paved: puna and desert roads were earth or sand. Use local stone; step sizes not sourced."
+}

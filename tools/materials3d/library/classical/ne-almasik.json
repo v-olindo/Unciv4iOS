@@ -1,0 +1,107 @@
+{
+ "id": "ne-almasik",
+ "name": "Ottoman alternating stone and brick (almasik)",
+ "cultures": [
+  "NearEast"
+ ],
+ "eras": [
+  2,
+  4
+ ],
+ "baseColor": {
+  "linear": [
+   0.462,
+   0.371,
+   0.262
+  ],
+  "srgb": "#B5A48C"
+ },
+ "roughness": 0.85,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "banded",
+  "params": {
+   "stones": 1,
+   "course": 0.28,
+   "length": 0.5,
+   "bricks": 3,
+   "brick": 0.055,
+   "brickLength": 0.28,
+   "joint": 0.015,
+   "clay": "rose"
+  },
+  "enlarge": 1.0,
+  "smallest": 0.28
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.195,
+     0.144,
+     0.091
+    ],
+    "srgb": "#7A6A55"
+   }
+  },
+  {
+   "kind": "soot",
+   "where": "streaks",
+   "amount": 0.25,
+   "color": {
+    "linear": [
+     0.107,
+     0.091,
+     0.07
+    ],
+    "srgb": "#5C554B"
+   }
+  },
+  {
+   "kind": "lichen",
+   "where": "up",
+   "amount": 0.15
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "wall",
+  "fortification"
+ ],
+ "sources": [
+  "https://openaccess.iyte.edu.tr/bitstream/11147/5353/1/5353.pdf",
+  "https://dergipark.org.tr/download/article-file/298333"
+ ],
+ "buildUp": {
+  "unitsMm": "300 x 35 x 220",
+  "range": "bricks 300-320 x 210-240 x 30-45, large 390-400 x 270-280 x 40-45; stone course 180-300 high (stone height estimated)",
+  "laying": "One course of squared or roughly squared stone, then 2 or 3 courses of flat brick, repeated (stone:brick courses given as 3/1 or 2/1). Often one or two bricks upright between neighbouring stones, boxing each stone.",
+  "joints": "25 mm wide, 3 mm deep, khorasan mortar: lime with crushed brick, pink-grey; 15-25 mm inside, 30-50 mm outside on domes",
+  "overlapMm": null,
+  "surface": "brick rough, stone pick-dressed",
+  "fixing": "solid, rubble core",
+  "wear": "brick recedes less than mortar"
+ },
+ "measured": [
+  {
+   "srgb": "#C0AD95",
+   "file": "File:Domes of the Süleymaniye Mosque.jpg",
+   "light": "sun through thin cloud, wall above the portico"
+  },
+  {
+   "srgb": "#B4A48F",
+   "file": "File:Domes of the Süleymaniye Mosque.jpg",
+   "light": "same light, tower"
+  }
+ ],
+ "confidence": "measured on 1 photographs, corrected for exposure",
+ "notes": "Lum. about 0.38; cloudy sky behind reads #D2D6E0, so exposure is about right, slight reduction. Porous shelly limestone, tooled. Research: docs/ios-port/materials/classical/ne_islamic.md, `brick_stone_almasik`."
+}

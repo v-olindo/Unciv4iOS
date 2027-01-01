@@ -1,0 +1,118 @@
+{
+ "id": "mo-tile-marseille",
+ "name": "Marseille interlocking tiles",
+ "cultures": [
+  "Mediterranean"
+ ],
+ "eras": [
+  4,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.397,
+   0.117,
+   0.05
+  ],
+  "srgb": "#A9603F"
+ },
+ "roughness": 0.8,
+ "metallic": 0,
+ "ior": 1.5,
+ "reference": "Brick",
+ "pattern": {
+  "generator": "tile_pantile",
+  "params": {
+   "width": 0.23,
+   "exposure": 0.36,
+   "rise": 0.035,
+   "slip": 0.05
+  },
+  "enlarge": 1.0,
+  "smallest": 0.23
+ },
+ "weathering": [
+  {
+   "kind": "lichen",
+   "where": "patches",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.262,
+     0.238,
+     0.168
+    ],
+    "srgb": "#8C8672"
+   }
+  },
+  {
+   "kind": "soot",
+   "where": "cavity",
+   "amount": 0.4,
+   "color": {
+    "linear": [
+     0.05,
+     0.04,
+     0.036
+    ],
+    "srgb": "#3F3835"
+   }
+  },
+  {
+   "kind": "bleaching",
+   "where": "up",
+   "amount": 0.2
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "roof",
+  "ridge"
+ ],
+ "sources": [
+  "https://commons.wikimedia.org/wiki/File:Tegole_marsigliesi.jpg",
+  "https://commons.wikimedia.org/wiki/File:Gkazi.jpg",
+  "https://www.distriartisan.fr///media/wysiwyg/documents/FK_Monier/Fiche_Technique_Tuiles_Marseille.pdf",
+  "https://www.interempresas.net/Ceramica/124961-Tejas-Cobert-lanza-al-mercado-su-nuevo-modelo-Marsella-Collado.html",
+  "https://www.obramat.es/productos/teja-ceramica-marsella-collado-rojo-43-2x26-2-cm-10414145.html",
+  "https://www.batiweb.com/actualites/publi-redactionnels/la-tuile-plate-de-marseille-la-tuile-historique-qui-traverse-les-generations-36583"
+ ],
+ "buildUp": {
+  "unitsMm": "433 x 40 x 260",
+  "range": "420-435 x 240-263 mm; 12-14 per m2; 3.4 kg each; 39.6-44.5 kg/m2",
+  "laying": "staggered: every course shifted half a tile (seen); each tile shows a central rib, two flat pans and a double side rib; visible face about 225 wide x 360 long (ESTIMATE: photo ratio 1:1.62 with 12.3 per m2)",
+  "joints": "2 mm wide, 0 mm deep, none, dry interlock",
+  "overlapMm": 70,
+  "surface": "pressed: crisp ribs 12-15 mm high, ribs flare to a rounded nose at the lower edge, nose 15-20 mm thick (ESTIMATE (no source found for this number))",
+  "fixing": "hung on battens, wired; suits slopes from ~35 %",
+  "wear": "few losses, even colour"
+ },
+ "measured": [
+  {
+   "srgb": "#AD7E5B",
+   "file": "File:Tegole marsigliesi.jpg",
+   "light": "even shade, no neutral in picture: cast slightly warm"
+  },
+  {
+   "srgb": "#C18C6D",
+   "file": "File:Tegole marsigliesi.jpg",
+   "light": "rib crest"
+  },
+  {
+   "srgb": "#9F6740",
+   "file": "File:Tegole marsigliesi.jpg",
+   "light": "pan, water-stained"
+  },
+  {
+   "srgb": "#977259",
+   "file": "File:Tegole marsigliesi.jpg",
+   "light": "left tile"
+  }
+ ],
+ "confidence": "measured on 1 photographs, corrected for exposure",
+ "notes": "measured #AD7E5B / #977259 is milky from haze in a small camera; same lightness class but chroma raised slightly toward fresh pressed red clay pressed fine clay Research: docs/ios-port/materials/classical/med_modern.md, `tile_marseille`."
+}

@@ -1,0 +1,107 @@
+{
+ "id": "af-alhor",
+ "name": "Alhor limestone, Timbuktu",
+ "cultures": [
+  "SubSaharan"
+ ],
+ "eras": [
+  2,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.392,
+   0.328,
+   0.216
+  ],
+  "srgb": "#A89B80"
+ },
+ "roughness": 0.85,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "coursed_rubble",
+  "params": {},
+  "enlarge": 1.6,
+  "smallest": 0.2
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.323,
+     0.22,
+     0.125
+    ],
+    "srgb": "#9A8163"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "up",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.521,
+     0.397,
+     0.254
+    ],
+    "srgb": "#BFA98A"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "streaks",
+   "amount": 0.15,
+   "color": {
+    "linear": [
+     0.352,
+     0.254,
+     0.15
+    ],
+    "srgb": "#A08A6C"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "wall",
+  "plinth"
+ ],
+ "sources": [
+  "https://archnet.org/sites/4668",
+  "https://whc.unesco.org/document/686",
+  "https://commons.wikimedia.org/wiki/File:ASC_Leiden_-_van_Achterberg_Collection_-_05_-_43_-_Une_entrée_de_la_mosquée_de_Sankoré_-_Tombouctou,_Mali_-_Novembre-décembre_1993.jpg"
+ ],
+ "buildUp": {
+  "unitsMm": "230 x 200 x 200",
+  "range": "150-300 x 180-220, ESTIMATE scaled from the door (about 1.8 m) in the 1993 photo",
+  "laying": "Squared near-square blocks in level courses of about 200 mm, loose half-lap, facing or reinforcement over banco; pointed-cap buttresses flank the door, top course set upright as coping",
+  "joints": "12 mm wide, -8 mm deep, mud or weak mortar pointed as a RAISED ribbon 15-20 mm wide",
+  "overlapMm": null,
+  "surface": "sawn/hatcheted faces with scattered pits 5-30 mm",
+  "fixing": "bedded in banco",
+  "wear": "edges rounded"
+ },
+ "measured": [
+  {
+   "srgb": "#827965",
+   "file": "File:ASC Leiden - van Achterberg Collection - 05 - 43 - Une entrée de la mosquée de Sankoré - Tombouctou, Mali - Novembre-décembre 1993.jpg",
+   "light": "overcast evening, even light, white sky; photo a bit dark"
+  },
+  {
+   "srgb": "#5C5445",
+   "file": "File:ASC Leiden - van Achterberg Collection - 05 - 43 - Une entrée de la mosquée de Sankoré - Tombouctou, Mali - Novembre-décembre 1993.jpg",
+   "light": "same, shaded side"
+  }
+ ],
+ "confidence": "measured on 1 photographs, corrected for exposure",
+ "notes": "Dark even exposure raised about 1.7x to 0.33 linear; hue as measured (grey-buff) porous limestone Research: docs/ios-port/materials/classical/subsaharan.md, `alhor_limestone`."
+}

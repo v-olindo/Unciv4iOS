@@ -1,0 +1,132 @@
+{
+ "id": "common-front-render-ground",
+ "name": "Rendered town house with white mouldings: ground floor",
+ "cultures": [
+  "common"
+ ],
+ "eras": [
+  3,
+  7
+ ],
+ "baseColor": {
+  "linear": [
+   0.5,
+   0.44,
+   0.33
+  ],
+  "srgb": "#BCB19B"
+ },
+ "roughness": 0.88,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "front_render_ground",
+  "params": {},
+  "enlarge": 1.0
+ },
+ "weathering": [
+  {
+   "kind": "soot",
+   "where": "streaks",
+   "amount": 0.15,
+   "color": {
+    "linear": [
+     0.03,
+     0.029,
+     0.028
+    ],
+    "srgb": "#30302F"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.1,
+     0.075,
+     0.05
+    ],
+    "srgb": "#594D3F"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05,
+  "palette": [
+   {
+    "linear": [
+     0.5,
+     0.44,
+     0.33
+    ],
+    "srgb": "#BCB19B"
+   },
+   {
+    "linear": [
+     0.52,
+     0.4,
+     0.17
+    ],
+    "srgb": "#BFAA73"
+   },
+   {
+    "linear": [
+     0.42,
+     0.37,
+     0.29
+    ],
+    "srgb": "#ADA493"
+   },
+   {
+    "linear": [
+     0.6,
+     0.5,
+     0.27
+    ],
+    "srgb": "#CBBC8E"
+   },
+   {
+    "linear": [
+     0.3,
+     0.38,
+     0.36
+    ],
+    "srgb": "#95A6A2"
+   },
+   {
+    "linear": [
+     0.44,
+     0.22,
+     0.16
+    ],
+    "srgb": "#B1816F"
+   },
+   {
+    "linear": [
+     0.58,
+     0.55,
+     0.48
+    ],
+    "srgb": "#C8C4B8"
+   }
+  ]
+ },
+ "uses": [
+  "wall_ground"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Winter_Palace",
+  "https://en.wikipedia.org/wiki/Stalinist_architecture",
+  "https://www.dp.ru/a/2020/03/29/JEtalonnie_koleri (search summary)",
+  "https://www.sobaka.ru/city/restorations/199824 (search summary)",
+  "https://commons.wikimedia.org/wiki/File:6999._Tver._Novotorzhskaya_Street,_15-a.jpg",
+  "https://commons.wikimedia.org/wiki/File:Arkadak._Museum.JPG",
+  "https://commons.wikimedia.org/wiki/File:00_2045_Winter_Palace_-_Hermitage_Museum_St._Petersburg.jpg"
+ ],
+ "notes": "Ochre, grey-beige, straw, grey-green, old red, off-white. Base colour: Ochre from a modern bright repaint (.591/.456/.130) and an old coat (.205/.156/.074), set between. Green and white measured on the Winter Palace in warm low sun."
+}
