@@ -10,11 +10,11 @@
  ],
  "baseColor": {
   "linear": [
-   0.397,
-   0.262,
-   0.188
+   0.479,
+   0.254,
+   0.122
   ],
-  "srgb": "#A98C78"
+  "srgb": "#B88A62"
  },
  "roughness": 0.92,
  "metallic": 0,
@@ -121,6 +121,6 @@
    "light": "dusk: not albedo"
   }
  ],
- "confidence": "measured on 3 photographs, corrected for exposure",
- "notes": "Old roofs in two cities are buff to grey-brown, not orange: lit faces about Y 0.29 open clay with lichen Research: docs/ios-port/materials/classical/med_later.md, `tile_barrel`."
+ "confidence": "changed on purpose, see notes",
+ "notes": "The colour is that of old tiles measured in the cell med_modern, where the photographs are better lit; here #A98C78 was measured on roofs with centuries of lichen, which a living town had less of. Old roofs in two cities are buff to grey-brown, not orange: lit faces about Y 0.29 open clay with lichen Research: docs/ios-port/materials/classical/med_later.md, `tile_barrel`."
 }

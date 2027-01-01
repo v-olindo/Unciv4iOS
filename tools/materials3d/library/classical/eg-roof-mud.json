@@ -10,11 +10,11 @@
  ],
  "baseColor": {
   "linear": [
-   0.392,
-   0.283,
-   0.195
+   0.456,
+   0.337,
+   0.223
   ],
-  "srgb": "#A8917A"
+  "srgb": "#B49D82"
  },
  "roughness": 0.95,
  "metallic": 0,
@@ -76,6 +76,6 @@
    "light": "sun, dusty tin and board roof"
   }
  ],
- "confidence": "measured on 2 photographs, corrected for exposure",
- "notes": "roofs are horizontal dust traps, so set lighter than walls, Y 0.29 mud and dust Research: docs/ios-port/materials/classical/egypt.md, `roof_mud_flat`."
+ "confidence": "changed on purpose, see notes",
+ "notes": "A little lighter than measured (#A8917A), as dust lies on it and it has to stand apart from walls of the same mud. roofs are horizontal dust traps, so set lighter than walls, Y 0.29 mud and dust Research: docs/ios-port/materials/classical/egypt.md, `roof_mud_flat`."
 }

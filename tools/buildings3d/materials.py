@@ -18,6 +18,7 @@ WALL_VARIED, ROOF_VARIED = 6, 7
 ROOFS = {"tiles", "slates", "shingles", "thatch", "glazed", "sheet", "felt", "corrugated", "flat"}
 HALLS = ("centre", "palace", "temple")
 FORTS = ("wall", "tower", "gate", "citywall", "keep", "castle", "bastion")
+LAND = ("Mediterranean/", "NearEast/", "Egypt/", "SubSaharan/")
 DIRT = np.array((0.15, 0.11, 0.07)) / 0.60
 
 
@@ -37,7 +38,7 @@ def table():
 @functools.lru_cache(None)
 def first_era():
     import country, first, square, strong, town
-    return {n.partition("/")[2] for d in (first, strong, square, country, town) for n in d.MODELS}
+    return {n.rpartition("/")[2] for d in (first, strong, square, country, town) for n in d.MODELS}
 
 
 @functools.lru_cache(None)
@@ -66,6 +67,8 @@ def earthen(c):
 def particular(strip, slot, what, c, early):
     """Roles that only some cultures fill, such as domes of glazed tile over roofs of mud. Where they do not, roles_of decides as ever"""
     if slot == mesh.PLAIN:
+        if strip == "marble" and c[2] < 0.7 * c[0]: return ["obelisk"]
+        if strip == "glazed" and what.startswith(FORTS): return ["gate_tile", "tile_blue"]
         if strip == "glazed": return ["tile_turquoise" if c[1] > 0.8 * c[2] else "tile_blue"] if c[2] > c[0] else ["dome"]
         if strip == "sheet" and what.startswith(HALLS): return ["dome"]
         if strip == "flat" or strip == "dirt" and early: return ["terrace"]
@@ -107,6 +110,8 @@ def assign(name, a):
     """Adds place (top and rows in the atlas), col2, slot2 and matter for each vertex"""
     strips, found, _ = table()
     culture, _, what = name.partition("/")
+    # Farms, mines and forts: "works/Egypt/barn". The other cultures' keep the old look until somebody has looked at what becomes of them
+    if culture == "works" and what.startswith(LAND): culture, _, what = what.partition("/")
     what, _, since = what.partition("@")
     era = int(since) if since else 1
     n = len(a["pos"])
