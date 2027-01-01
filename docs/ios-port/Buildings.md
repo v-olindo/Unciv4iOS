@@ -161,6 +161,37 @@ America/monument@0 1,149 / 489; Andes/monument@0 779 / 65; EastAsia/monument@0 7
 
 </details>
 
+## Modelled in Blender, from now on
+
+The owner asked for models made in Blender, not for generated ones. Everything in this document up to here was written as vertices in Python; it is replaced family by family. How it works: `tools/buildings3d/README.md`, "Modelled in Blender".
+
+| | All models | Made in Blender | Still generated |
+|---|---|---|---|
+| First era (`@0`) | 230 | **55** | 175 |
+| Classical era (`@=1`) | 219 | 0 | 219 |
+| Everything else, older than this work | 877 | 0 | 877 |
+
+Done: houses, walls, tower, gate, platform and palace of the first era of northern Europe, Rome, Egypt, China and eastern Europe. To do next: the other nine cultures of that era, the yards, squares and the land, then the Classical era.
+
+| | |
+|---|---|
+| The five towns, closest zoom, generated and in Blender | [pairs](screenshots/buildings/blender/five-towns.jpg) |
+| From the usual distance; "before" is the version merged on 1 January | [pairs](screenshots/buildings/blender/five-towns-usual.jpg) |
+| High-poly, game model, its wires, and from afar | [ten models](screenshots/buildings/blender/high-near-wire-far.jpg) |
+| Next to Mount Fuji | [four](screenshots/buildings/blender/next-to-fuji.jpg) |
+
+**How they are made.** Bevels, booleans for doors and windows, solidified roof edges, lathes, crooked trunks, displacement; thatch in courses with cut edges, and single stalks on the high-poly. Corners are painted: rain splashes at the foot of walls, moss, streaks, each board and trunk in its own tone. Cycles bakes the sky that each corner of the game's model sees, from the high-poly.
+
+**What is not done, and why**
+
+- **No normal maps, curvature or colour maps of their own.** Nothing stops Blender from baking them; the game has no place for them. All buildings share one texture, which is full, and a map for each of 1,326 models is out of reach for memory. What Cycles bakes goes into the corners. The relief of thatch, stone and tiles has to come from the shared patches of `claude/pbr-foundation`, which are modelled and baked in Blender; these models keep the names of strips and slots it goes by, and have not been seen together with it yet.
+- **Single stalks are for pictures only.** Baked from, they made roofs nearly black: between stalks it is dark.
+- **The far models** are built by the same functions with fewer parts, not by decimation: at 100 to 700 triangles a decimated roof lost its corners first.
+
+**Next to Fuji.** The outlines now bear comparison: thatch has thickness and courses, walls have soft corners, trunks are single trunks. Three things do not: surfaces close up are as soft as before (48 pixels for a roof); the same six houses come back in every town; the yards, wells and fields between the new houses are old and look it.
+
+**Cost.** Near by, these 55 have about as many triangles as those they replace: a house 1,100 to 5,300, a palace 6,200 to 11,100. All models together now 1,356,947 near and 254,710 far; `Buildings.bin` 9.3 MB, `Works.bin` 3.6 MB, which makes the app larger by 5 MB than before the Classical era. Textures: none added.
+
 ## The second era: Classical
 
 | | |
@@ -272,4 +303,6 @@ Roofs of tiles in `classical.py` have a fixed colour (`TILE`, `GREYTILE`, strip 
 
 ## Checked
 
-`scripts/preflight.sh` on commit e628d72, in a clean checkout, 1 January 2027: READY, exit code 0. 1,843 unit tests, none failed but `LocalModTransferServerTest`, which depends on the machine; RoboVM knows all that is used; benchmark in landscape and portrait without a warning; nothing left behind after four rounds; 67 of 67 shaders. Not checked: the native build, MetalANGLE, and speed, memory and heat of a phone.
+`scripts/preflight.sh` on commit 21215d4 (Classical era, generated), in a clean checkout, 1 January 2027: READY, exit code 0. 1,844 unit tests, none failed but `LocalModTransferServerTest`; benchmark in landscape and portrait without a warning; 67 of 67 shaders. Early game in Balanced 314,076 triangles (limit 475,000), late game at most 1,104,799; heap 183.4 MB at the end of turn 282 (warning at 188). **No scene of the benchmark is known to show many Classical towns.** The models made in Blender came after it: unit tests only so far.
+
+Before that, `scripts/preflight.sh` on commit e628d72, in a clean checkout, 1 January 2027: READY, exit code 0. 1,843 unit tests, none failed but `LocalModTransferServerTest`, which depends on the machine; RoboVM knows all that is used; benchmark in landscape and portrait without a warning; nothing left behind after four rounds; 67 of 67 shaders. Not checked: the native build, MetalANGLE, and speed, memory and heat of a phone.

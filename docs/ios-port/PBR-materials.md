@@ -12,7 +12,9 @@ Before and after, at the closest zoom, drawn 2.6 times as large: Rome, England, 
 | Medieval | [before](screenshots/pbr/six-era2-before.jpg) | [after](screenshots/pbr/six-era2-after.jpg) |
 | Modern | [before](screenshots/pbr/six-era5-before.jpg) | [after](screenshots/pbr/six-era5-after.jpg) |
 
-Egypt, Persia and Songhai in the same three ages, each before, then after: [classical](screenshots/pbr/classical-three-eras.jpg). The Classical era of all nine, three rows before, three after: [era 1](screenshots/pbr/nine-cultures-era1.jpg).
+Egypt, Persia and Songhai in the same three ages, each before, then after: [classical](screenshots/pbr/classical-three-eras.jpg). Railway junctions, before above after: [rails](screenshots/pbr/rail-junction.jpg).
+
+The generated models of the Classical era are out of the game and its packs. Those towns have the buildings of the later age again until theirs are modelled in Blender. The first era of Rome, Egypt, China, and of northern and eastern Europe is modelled there.
 
 At the usual zoom, all six, above before, below after: [first](screenshots/pbr/default-era0.jpg), [medieval](screenshots/pbr/default-era2.jpg), [modern](screenshots/pbr/default-era5.jpg). **What glints**, the camera going all the way around, a modern age: [glazed tiles in China](screenshots/pbr/around-china.gif), [sheet metal and gilding in Russia](screenshots/pbr/around-russia.gif). Also: [eight materials at three times of day](screenshots/pbr/materials.jpg).
 
@@ -85,6 +87,8 @@ near, far = export.bake(objects), export.bake(objects, triangles=800)      # col
 codes = export.matter(near)                                                # the byte for Buildings.bin; export.matter(near, unit=True) for units
 draft = principled.to_json(bronze, "med-bronze", ...)                      # an entry for the library
 ```
+
+What is packed with `tools/buildings3d/build.py` may say itself what it is made of: `a["role"]`, for each vertex a role such as `rail_steel`, `rail_sleeper` or `rail_ballast`, or None. The age is in the name: `switch@4`. Without an age it is era 1, where there are no rails, and the build stops. Strip and colour are then only for the look without materials.
 
 From a file: `venv/bin/python tools/blender3d/export.py model.blend out.npz --triangles 800`. `check.py` there makes a scene, exports it and compares; it is the example, too.
 
@@ -221,7 +225,7 @@ Materials with the same pattern and measures share a place, except glossy ones (
 
 The mask is why there is no separate channel for metal: one number does for both.
 
-Each corner of a mesh says how rough and whether metallic its material is, in the byte of the normal that was free. So many materials share a pattern and cost nothing. The vertex stays at 24 bytes, and the packs of models have both looks: 8,819 KB (`Buildings.bin`) and 3,839 (`Works.bin`) with all 14 cultures and the Classical era; the second look is some 9% of that.
+Each corner of a mesh says how rough and whether metallic its material is, in the byte of the normal that was free. So many materials share a pattern and cost nothing. The vertex stays at 24 bytes, and the packs of models have both looks: 7,187 KB (`Buildings.bin`), 2,718 (`Works.bin`) and 70 (`Tracks.bin`) with all 14 cultures; the second look is some 9% of that.
 
 **What is drawn larger than it is**, as most of it would be lost between two texels: joints at least 0.55 texels wide and deep, rail heads 1.5, slopes of the relief 1.5 times as steep (`legible` in `bake.py`, `RELIEF` in `maps.py`).
 
@@ -302,7 +306,23 @@ One atlas for colour and one for relief, with all smaller copies:
 
 MetalANGLE in the app contains `GL_KHR_texture_compression_astc_ldr` (found in its strings; **not yet seen working on a phone**), and the sim's Mesa has it. Where it is missing, or textures of 8192 are, or they are refused, the game keeps the old shading and the old atlas.
 
-**Room for patches:** 92 patches for 257 materials, and the 56 strips of the old atlas, take 5,680 of 8,192 rows. The other 2,512 hold some 50 patches more. For the classical group that is more than enough.
+**Room for patches:** 93 patches for 258 materials, and the 56 strips of the old atlas, take 5,712 of 8,192 rows. The other 2,480 hold some 50 patches more. For the classical group that is more than enough.
+
+## Closer than today's closest zoom
+
+The player is to be allowed nearer than 3.5. By arithmetic, for houses and what is laid in towns (10.7 texels to the metre):
+
+| Zoom | Pixels for a metre | Texels for a pixel | |
+|---|---|---|---|
+| 3.5, closest today | 6.3 | 1.7 | finer than the screen |
+| 5 | 9.0 | 1.2 | finer |
+| **6** | 10.8 | **1.0** | **as far as this atlas goes without loss** |
+| 7 | 12.6 | 0.85 | a little soft |
+| 10 | 18 | 0.6 | soft: a detail level is worth it |
+
+**A detail level would cost some 2.3 MB for each culture in view** (reckoned: about 20 patches, twice as fine, both maps, ASTC 6 x 6, smaller copies included), loaded only beyond zoom 6 and dropped afterwards. The patches are baked four times finer than the atlas, so there is nothing to model anew: a second packing in `atlas.py`, and a second pair of textures in `Materials.kt`. Not built. For all cultures at once it would be 1024 x 16384, 19.6 MB, too much for Balanced.
+
+Brick and tile are drawn larger than life (see above), and that shows more the closer one gets. Straight walls and eaves will show sooner than soft textures.
 
 ## Cost
 
@@ -310,11 +330,11 @@ Steps of arithmetic and textures read for each pixel, counted by `scripts/shader
 
 | Balanced | before | now | now, from high above |
 |---|---|---|---|
-| Buildings | 230 steps, 1 texture | 384, 2 | 194, 1 |
-| Streets, roads, rails, fields | 393, 6 | 595, 7 | 402, 6 |
+| Buildings | 230 steps, 1 texture | 397, 2 | 201, 1 |
+| Streets, roads, rails, fields | 393, 6 | 603, 7 | 406, 6 |
 | For comparison, the ground (land) | 769, 12 | the same | the same |
 
-So a pixel of a building costs two thirds more than before, and half as much as one of the meadow beside it. With Rome in the middle of the view, 9% of the pixels differ from before at the closest zoom and 1.6% at the usual one. By arithmetic alone that is some 2% and 0.3% more than what the ground costs in such a view; a large late city covers more. **What that is in milliseconds on the phone is not known.**
+So a pixel of a building costs 73% more than before, and half as much as one of the meadow beside it. With Rome in the middle of the view, 9% of the pixels differ from before at the closest zoom and 1.6% at the usual one. By arithmetic alone that is some 2% and 0.3% more than what the ground costs in such a view; a large late city covers more. **What that is in milliseconds on the phone is not known.**
 
 **To find out:** Options > Display > "Run benchmark". Under `What it costs` there is a new line, "buildings without physical materials": the same picture without relief, roughness and reflections. Its difference to "all of it", divided by four, is the cost of one picture. For the old look as a whole, switch off "PBR materials" and run it again.
 
@@ -322,12 +342,14 @@ Economy keeps the old shading and the old atlas.
 
 ## Checks
 
-`scripts/preflight.sh`, all of it, on a2b938cde: **READY**.
+`scripts/preflight.sh`, all of it, on 20ceca87a (after it only this document changed): **READY**.
 
-- 1,844 unit tests, 24 skipped; only `LocalModTransferServerTest` fails, which depends on the machine. RoboVM knows all that is used.
-- Benchmark in both orientations and all three qualities within the limits. Textures at most 26.1 / 32.7 / 56.7 MB (Economy / Balanced / Full; warning at 27 / 35 / 61). Three warnings, all in `stress`: 32 to 35 texture bindings, as the relief is bound twice for each picture. Not yet saved.
-- 115 of 115 shaders compile and link as GLSL ES 1.00. ANGLE is asked for derivatives now, or it would have checked the flat version only.
-- In Full, with the shadow map: buildings 450 steps (296 before), streets 664 (460), land 966.
+- 1,848 unit tests, 25 skipped; only `LocalModTransferServerTest` fails, which depends on the machine. RoboVM knows all that is used.
+- Benchmark in both orientations and all three qualities within the limits. Textures at most 26.1 / 32.2 / 56.2 MB (Economy / Balanced / Full; warning at 27 / 35 / 61), half a megabyte less than after the first stage.
+- Six warnings. `stress`, Balanced and Full: 32 to 37 texture bindings (warning above 31 and 34, limit 37 and 41), as the relief is bound twice for each picture. `turn-282` upright, Balanced and Full: 188.8 and 188.5 MB of Java heap (warning at 188, limit 213).
+- Nothing grows over four rounds. 115 of 115 shaders compile and link as GLSL ES 1.00.
+- `validate.py`: 456 materials, no error. `tools/blender3d/check.py`: passes.
+- In Full, with the shadow map: buildings 463 steps (296 before), streets 672 (460), units 649 (575).
 
 ## Sites that the network refused
 
