@@ -66,7 +66,7 @@ Triangles of a whole unit, all outfits (of which each figure wears one); bytes o
 | Trireme | 1 / 1 | 17,579 / 30,206 | 3,037 / 2,505 | 683 / 1141 | 117 / 87 |
 
 - **Textures: nothing new.** `Surface.png` keeps its size on the GPU. Model files: 33,226 KB before, 33,447 KB now.
-- **Draw calls:** one more per settler and worker in detail for each additional person. From afar all are in the crowd's one mesh.
+- **Draw calls:** settlers and workers are two or three people now, and each person drawn alone is a call. In the largest new game (`stress`, Balanced, landscape, four or five runs each) that took the worst view from 133 to 137 up to 154 to 158, over the limit of 153. So at the usual zoom more than 32 people in view now share one call (`GATHERED_PEOPLE`; it was more than 28 units): 133 to 134. Whoever is drawn in detail stays so.
 - The sum of detailed triangles per frame is capped as before (120,000 in Full, 60,000 in Balanced, times the zoom), and the mesh for afar keeps its 4,500 per unit. So richer models change who is drawn in detail, not how much is drawn.
 
 ## Strong and weak, unit by unit

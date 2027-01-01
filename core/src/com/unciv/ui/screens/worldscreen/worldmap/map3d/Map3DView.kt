@@ -4019,10 +4019,16 @@ internal class Map3DView(
     private fun gatherCrowd(isAnimating: Boolean) {
         val crowd = scene.crowd
         val zoom = mapHolder.scaleX
-        val inView = if (zoom < CROWD_BELOW_ZOOM || zoom >= BIG_CROWD_BELOW_ZOOM) 0 else figures.count { it.model != null && it.alpha > 0f && camera.isVisible(it.x, it.z, 1f) }
+        var units = 0
+        var people = 0
+        if (zoom >= CROWD_BELOW_ZOOM && zoom < BIG_CROWD_BELOW_ZOOM) for (figure in figures) if (figure.model != null && figure.alpha > 0f && camera.isVisible(figure.x, figure.z, 1f)) {
+            units++
+            people += figure.formation.size
+        }
         // Not back and forth with every unit that comes into view
-        isCrowded = inView > (if (isCrowded) CROWDED * 3 / 4 else CROWDED)
-        if (zoom >= CROWD_BELOW_ZOOM && !isCrowded || closeUp != null || areUnitsHidden) {
+        isCrowded = units > (if (isCrowded) CROWDED * 3 / 4 else CROWDED)
+        isGathered = isCrowded || people > (if (isGathered) GATHERED_PEOPLE * 3 / 4 else GATHERED_PEOPLE)
+        if (zoom >= CROWD_BELOW_ZOOM && !isGathered || closeUp != null || areUnitsHidden) {
             crowd.clear()
             rounds.reset()
             areFiguresNew = true
@@ -4035,8 +4041,8 @@ internal class Map3DView(
         val isFarther = zoom < (if (isCrowdFarther) FARTHER_BELOW_ZOOM + 0.05f else FARTHER_BELOW_ZOOM)
         if (isFarther != isCrowdFarther) areFiguresNew = true
         isCrowdFarther = isFarther
-        if (areFiguresNew || isMoved || isCrowded != wasCrowded || isCrowded || farness > 0f || !isCameraMoving && crowd.hasHoles) assembleCrowd()
-        wasCrowded = isCrowded
+        if (areFiguresNew || isMoved || isGathered != wasGathered || isGathered || farness > 0f || !isCameraMoving && crowd.hasHoles) assembleCrowd()
+        wasGathered = isGathered
 
         val isStill = settings.map3dQuality == GameSettings.Map3DQuality.Economy
         // Those who stand about take turns: nobody needs to breathe at sixty frames per second. When something else happens there are fewer.
@@ -4087,7 +4093,7 @@ internal class Map3DView(
     private val crowdNumbers = com.badlogic.gdx.utils.IntArray()
     private var nextInCrowd = 0
     private var lastInTurn = -1
-    private var wasCrowded = false
+    private var wasGathered = false
 
     /** Decides who belongs to the crowd */
     private fun assembleCrowd() {
@@ -4138,6 +4144,8 @@ internal class Map3DView(
     }
 
     private var isCrowded = false
+    /** So many people that those without details are drawn at once. Unlike [isCrowded] it takes no details from anybody. */
+    private var isGathered = false
     /** Everybody in it has the simpler shape, or is about to get it */
     private var isCrowdFarther = false
     /** Since the crowd was last gathered, others have come, or some could not join it yet */
@@ -4913,6 +4921,8 @@ internal class Map3DView(
         private const val CROWDED_DETAIL = 60_000
         /** So many units in view are a crowd at the usual zoom, too. One by one, each takes a draw call or several, and as many again for the shadow map. */
         private const val CROWDED = 28
+        /** So many people at the usual zoom share a draw call, apart from those in detail */
+        private const val GATHERED_PEOPLE = 32
         /** World units around the view for which there is a crowd already */
         private const val CROWD_MARGIN = 0.7f
         /** How often those who stand about are posed, and how many of them in that time while there is more to do */
