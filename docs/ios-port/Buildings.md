@@ -217,7 +217,7 @@ Form, size and colour only, as above. *In italics what no source was found for.*
 - **China.** Models from Han tombs: towers in storeys with eaves on brackets, galleries, lattice, walled courts. Weiyang palace on platforms of beaten earth; free-standing gate towers (que). *Grey tiles, white walls, and the round upper room of the temple, after later tales of a bright hall.* [The Met](https://www.metmuseum.org/art/collection/search/49517), [UMMA](https://umma.umich.edu/objects/model-of-a-four-storied-pavilion-1993-1-71-4/), [Weiyang Palace](https://en.wikipedia.org/wiki/Weiyang_Palace), [Que](https://en.wikipedia.org/wiki/Que_(tower))
 - **India.** Towns with walls and large gates, houses of several storeys, horseshoe arches on the reliefs of Sanchi and Bharhut. Temple: the stupa of Sanchi with terrace, railing, four gates of three beams, and three parasols. [Ancient Indian architecture](https://en.wikipedia.org/wiki/Ancient_Indian_architecture), [Rhys Davids](https://www.ibiblio.org/britishraj/RhysDavids/chapter05.html), [Sanchi](https://en.wikipedia.org/wiki/Sanchi)
 - **Steppe.** Ivolga, a walled town of the Xiongnu; the hall of mud walls with Chinese tiles near Abakan. *Cairn with streamers and standing stones.* [Ivolga](https://www.ancient-history-sites.com/?p=169879), [the hall](https://historicmysteries.com/?p=33626)
-- **Aksum.** Walls of stone and mud with beams between, set back in turns, rounded beam ends at the openings, stepped feet of stone, palaces of at most two storeys; round or plain houses with thatch around them. Temple: Yeha, dressed stone without mortar behind six square pillars. [The Met](https://www.metmuseum.org/essays/monumental-architecture-and-stelae-of-the-aksumite-empire), [Dungur](https://en.wikipedia.org/wiki/Dungur), [Yeha, UNESCO](https://whc.unesco.org/en/tentativelists/6477)
+- **Aksum.** Walls of stone and mud with beams between, set back in turns, rounded beam ends at the openings, stepped feet of stone, palaces of at most two storeys; round or plain houses with thatch around them. Temple: Yeha, dressed stone without mortar behind six square pillars. [The Met](https://www.metmuseum.org/en/essays/monumental-architecture-and-stelae-of-the-aksumite-empire), [Dungur](https://en.wikipedia.org/wiki/Dungur), [Yeha, UNESCO](https://whc.unesco.org/en/tentativelists/6477)
 - **Mesoamerica.** Teotihuacan: compounds for many families around patios behind one thick wall, paintings, platforms of slope and panel. *That the roofs were flat and the stucco red.* [The Met](https://www.metmuseum.org/essays/teotihuacan), [Talud-tablero](https://en.wikipedia.org/wiki/Talud-tablero)
 - **Andes.** Moche: platforms of adobe with painted reliefs. *Their order of colours; the houses follow the Inca yard of several one-room houses, which is later.* [Huaca de la Luna](https://en.wikipedia.org/wiki/Huaca_de_la_Luna), [Archaeology Magazine](https://archaeology.org/issues/september-october-2017/features/peru-panamarca-moche/)
 - **Oceania.** Hawaiian temples: terraces of stone, tower of poles under white cloth, images of wood, altar. *The row of stone figures before the palace follows Rapa Nui, from general knowledge.* [National Park Service](https://www.nps.gov/parkhistory/online_books/kona/history7q.htm), [Heiau](https://en.wikipedia.org/wiki/Heiau)
@@ -254,6 +254,21 @@ America/barn@=1 1,450 / 64; America/byre@=1 1,311 / 96; America/fort@=1 3,411 / 
 - `CityDetails.buildingSite`, `CityCondition.of`: see above. `CityLifeTest` was changed with it: it had demanded that nothing is shown before work has begun.
 - `Prefabs.kt`: models are read from the file when they are first needed.
 - `Works.kt`: `firstMine`, camps, forts and hamlets of the first era; straw on whatever is named `@0`. `WorkModels.kt`: `what@0` for the first era alone. `Fields.kt`: yards of the first era larger by a quarter.
+
+- Second era: `CulturalModels.kt` and `WorkModels.kt` look for `@=1` first; `CulturalModels.isOfOneEra` is what asks for straw tints. `CityBuilder.kt`: `isEarly`, `isTrack`, `areLanesTrodden`, `isGreen`, `touch(…, culture)`. `Works.kt`, `Fields.kt`: what was for era 0 and is now for eras 0 and 1 (mine, yards, trading post).
+
+### Joining it with `claude/pbr-foundation`
+
+Tried with `git merge-tree` against ae75eb6. Besides both `.bin` files (run its three last steps again) three places in `CityBuilder.kt` conflict, and one line in Python breaks without a conflict:
+
+| Where | What to take |
+|---|---|
+| `precinct(...)` | the call of the foundation, under `if (!isEarly)` |
+| `put(...)` | the foundation's lines, with `CulturalModels.isOfOneEra(prefab)` in place of `prefab.name.endsWith("@0")` |
+| the two `ground.lane(...)` in `pave` | the foundation's `strip(role, old)`, with `isTrack` for the avenue and `areLanesTrodden` for the lanes in place of `era == 0` |
+| `tools/buildings3d/materials.py`, `assign` | `era = int(since.lstrip("="))`: it reads `@=1` as a number and stops. In `first_era()` add `classical` to the modules, and its `WORKS` |
+
+Roofs of tiles in `classical.py` have a fixed colour (`TILE`, `GREYTILE`, strip `tiles`, slot PLAIN), not that of the city, as straw and tiles stand side by side in one town.
 
 ## Checked
 
