@@ -331,7 +331,9 @@ class UnitModel internal constructor(private val file: FileHandle, private val c
 class UnitModels : Disposable {
     private val names = UnitModelNames()
     private val models = HashMap<String, UnitModel?>()
+    /** Patterns of what units are made of, see [Matter] */
     private val surface = MapPreloader.texture("$FOLDER/Surface.png")
+    private val surface2 = MapPreloader.texture("$FOLDER/Surface2.png")
 
     val flags = FlagTexture()
 
@@ -376,8 +378,10 @@ class UnitModels : Disposable {
     }
 
     init {
-        surface.setFilter(TextureFilter.MipMapLinearLinear, TextureFilter.Linear)
-        surface.setWrap(TextureWrap.Repeat, TextureWrap.Repeat)
+        for (texture in arrayOf(surface, surface2)) {
+            texture.setFilter(TextureFilter.MipMapLinearLinear, TextureFilter.Linear)
+            texture.setWrap(TextureWrap.Repeat, TextureWrap.Repeat)
+        }
     }
 
     /** Whether [find] would have to read files for this unit */
@@ -427,6 +431,7 @@ class UnitModels : Disposable {
         models.clear()
         ahead.clear()
         surface.dispose()
+        surface2.dispose()
         flags.dispose()
     }
 
@@ -438,8 +443,11 @@ class UnitModels : Disposable {
         }
         if (!shader.hasUniform("u_surface")) return // Economy quality does without
         surface.bind(SURFACE_UNIT)
+        surface2.bind(SURFACE_UNIT + 1)
         Gdx.gl.glActiveTexture(GL20.GL_TEXTURE0)
         shader.setUniformi("u_surface", SURFACE_UNIT)
+        shader.setUniformi("u_surface2", SURFACE_UNIT + 1)
+        shader.setUniform4fv("u_matter[0]", Matter.TABLE, 0, Matter.TABLE.size)
     }
 
     companion object {

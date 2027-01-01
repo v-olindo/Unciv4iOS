@@ -15,6 +15,16 @@ class Metal(Paint): material = 3
 class Fur(Paint): material = 4
 
 
+# What each of them is made of more exactly: see matter.py
+class Linen(Paint): matter = 'linen'
+class Quilt(Paint): matter = 'quilt'
+class Hard(Paint): matter = 'stone'  # stone, clay, bone, painted wood
+class Wood(Leather): matter = 'wood'
+class Mail(Metal): matter = 'mail'
+class Lames(Metal): matter = 'lames'
+class Lacquer(Leather): matter = 'lacquer'  # plates of hardened leather, laced
+
+
 # 0: seen from afar. 1, 2: finer and finer. Solids below add sides, round their edges and lay cloth in folds accordingly.
 LEVEL = 0
 

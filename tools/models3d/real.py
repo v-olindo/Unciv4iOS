@@ -78,10 +78,10 @@ _TORSO = melt(0.045,
 
 def _arm_volume(s):
     return melt(0.028,
-        ell((s * 0.200, 1.398, -0.002), 0.056, 0.070, 0.058),
+        ell((s * 0.202, 1.396, -0.002), 0.060, 0.074, 0.062),
         chain([(s * 0.208, 1.40, 0, 0.044), (s * 0.224, 1.28, 0, 0.042), (s * 0.240, 1.14, 0, 0.036), (s * 0.245, 1.06, 0.002, 0.040), (s * 0.249, 0.97, 0.006, 0.030), (s * 0.250, 0.905, 0.008, 0.023, 0.028)]),
-        ell((s * 0.222, 1.285, 0.020), 0.036, 0.074, 0.032), ell((s * 0.232, 1.290, -0.022), 0.034, 0.080, 0.030),
-        ell((s * 0.247, 1.085, 0.004), 0.041, 0.066, 0.042), ell((s * 0.240, 1.140, -0.020), 0.026, 0.030, 0.026))
+        ell((s * 0.222, 1.280, 0.024), 0.040, 0.070, 0.036), ell((s * 0.234, 1.295, -0.026), 0.037, 0.078, 0.033),
+        ell((s * 0.252, 1.085, 0.010), 0.043, 0.066, 0.045), ell((s * 0.240, 1.140, -0.020), 0.026, 0.030, 0.026))
 
 
 def _hand_volume(s):
@@ -100,7 +100,7 @@ def _leg_volume(s):
         chain([(s * 0.092, 0.95, -0.006, 0.078, 0.088), (s * 0.100, 0.82, 0.004, 0.078, 0.084), (s * 0.107, 0.65, 0.006, 0.061, 0.066), (s * 0.110, 0.50, 0.004, 0.047, 0.050),
                (s * 0.111, 0.38, -0.010, 0.047, 0.052), (s * 0.110, 0.22, -0.010, 0.035, 0.038), (s * 0.110, 0.085, -0.014, 0.029, 0.034)]),
         ell((s * 0.104, 0.74, 0.030), 0.056, 0.150, 0.050), ell((s * 0.110, 0.500, 0.026), 0.034, 0.040, 0.030),
-        ell((s * 0.094, 0.375, -0.030), 0.034, 0.090, 0.038), ell((s * 0.126, 0.385, -0.028), 0.030, 0.085, 0.036), ell((s * 0.128, 0.62, -0.020), 0.030, 0.140, 0.036))
+        ell((s * 0.092, 0.372, -0.036), 0.037, 0.086, 0.042), ell((s * 0.128, 0.388, -0.033), 0.034, 0.080, 0.040), ell((s * 0.128, 0.62, -0.020), 0.030, 0.140, 0.036))
 
 
 def _foot_volume(s):
@@ -126,7 +126,15 @@ def _flesh(tone):
         y, z = p[:, 1], p[:, 2]
         warm = np.zeros(len(p))
         for center, r in ((1.10, 0.05), (0.86, 0.06), (0.50, 0.06), (0.03, 0.06)): warm += np.exp(-((y - center) / r) ** 2)
-        shade = 1 + 0.05 * waves(p)
+        # Shade where muscles part: under the shoulder, along the upper arm, below the breast, down the belly, behind the knee and beside the calf
+        x = np.abs(p[:, 0])
+        def line(d, wide): return np.exp(-(d / wide) ** 2)
+        arm, leg, trunk = (x > 0.185) & (y < 1.42) & (y > 0.9), (y < 0.84) & (x < 0.20), (x < 0.185) & (y > 0.96)
+        parts = arm * (line(z - 0.002, 0.007) * (y > 1.20) * (y < 1.34) * 0.9 + line(y - 1.345 + 0.5 * (x - 0.21), 0.010) * 0.6 + line(z - 0.012, 0.006) * (y > 1.0) * (y < 1.09) * 0.5)
+        parts = parts + leg * (line(z + 0.012, 0.008) * (y > 0.30) * (y < 0.46) * 0.8 + line(y - 0.470, 0.008) * (z > 0.01) * 0.6 + line(y - 0.545, 0.010) * (z > 0.02) * 0.4 + line(z + 0.010, 0.010) * (y > 0.58) * 0.4)
+        parts = parts + trunk * (z > 0) * (line(y - 1.287 - 0.35 * np.clip(x - 0.07, 0, 1), 0.009) * (x > 0.015) * 0.9 + line(x, 0.007) * (y < 1.38) * 0.7 + line(y - 1.155, 0.007) * (x < 0.07) * 0.5 + line(y - 1.215, 0.007) * (x < 0.07) * 0.5 + line(y - 1.432 + 0.10 * x, 0.007) * (x > 0.03) * 0.7)
+        parts = parts + trunk * (z < 0) * line(x, 0.010) * 0.8
+        shade = (1 + 0.05 * waves(p)) * (1 - 0.34 * np.clip(parts, 0, 1)) * (1 + 0.05 * np.clip(n[:, 1], -1, 1))
         return tone * shade[:, None] * (1 - warm[:, None] * np.array((0.02, 0.10, 0.12)))
     return color
 
@@ -158,7 +166,7 @@ def _knuckles(tone):
     def color(p, n):
         gaps = 0.5 - 0.5 * np.cos((p[:, 2] + 0.012) / (0.0185 * rigs.HAND) * 2 * pi)
         fingers = _ease((0.885 - p[:, 1]) / 0.02) * (p[:, 2] < 0.075)
-        return flesh(p, n) * (1 - 0.42 * (1 - gaps) * fingers)[:, None] * (0.94 + 0.10 * np.clip(n[:, 1], -1, 1))[:, None]
+        return flesh(p, n) * (1 - 0.28 * (1 - gaps) * fingers)[:, None] * (0.94 + 0.10 * np.clip(n[:, 1], -1, 1))[:, None]
     return color
 
 
@@ -187,8 +195,8 @@ def body(f, tone, chest=None, chest_team=PLAIN, shoes=None, covered=False):
 
 def face(f, tone, stubble=0.0):
     head, skin, k = _HEAD, _complexion(tone, stubble), 0
-    if 'gun' in f.rig.bones or hasattr(f, 'head_shape'):
-        # Comrades who are no twins
+    # Comrades who are no twins
+    if True:
         import outfits
         from real_cloth import bent
         k = getattr(f, 'head_shape', outfits.CURRENT)
@@ -215,7 +223,7 @@ def shoe(f, side, s, color):
 
 def _dyed(color, hem=0.0, relief=None, fold=None):
     """Worn cloth: uneven dye, dusty towards the hem"""
-    color = np.array(color)
+    made_of, color = getattr(color, 'matter', None), np.array(color)
     def paint(p, n):
         out = color * (0.90 + 0.07 * waves(p * 0.6, 3.0) + 0.05 * waves(p * 2.2, 1.0))[:, None]
         # Hollows of folds are dark and their backs pale, more than the light alone would make them: that is what says cloth from afar
@@ -225,6 +233,7 @@ def _dyed(color, hem=0.0, relief=None, fold=None):
             dust = np.clip((hem + 0.16 - p[:, 1]) / 0.16, 0, 1)[:, None] * 0.30
             out = out * (1 - dust) + color * np.array((0.62, 0.55, 0.45)) * dust
         return out
+    paint.matter = made_of
     return paint
 
 
@@ -637,7 +646,7 @@ def scutum(f):
         for y in (-0.08, 0.08): f.hold('foreL', ball((x, y, bend(x, y) + 0.013), 0.007, 0.007, 0.005, 6, 3), BRASS, at=at)
 
 
-def straight_sword(f, blade=(0.80, 0.81, 0.84), lean=(24, -30, 14), length=0.56):
+def straight_sword(f, blade=Metal((0.80, 0.78, 0.76)), lean=(24, -30, 14), length=0.56):
     """Blade with a ridge and a tapering point, turned wooden guard and pommel, ribbed bone grip"""
     at = kit._in_right_hand(lean)
     if length < 0.5: length += 0.06

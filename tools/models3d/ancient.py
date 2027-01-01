@@ -11,11 +11,11 @@ import outfits
 import ships
 from early import BRASS, CLAY, ROPE, SACK, TIMBER, WICKER, who
 from figure import NATION1, NATION2, PLAIN
-from geometry import Fur, Leather, Metal, add, ball, box, moved, multiply, plate, ring_points, rotation, scale, skin, translation, tube
+from geometry import Fur, Hard, Leather, Metal, Wood, add, ball, box, moved, multiply, plate, ring_points, rotation, scale, skin, translation, tube
 from rigs import RAM_AXLES, RAM_LOG
 
 WOLF, WOLF_PALE, BEAR, FOX = Fur((0.66, 0.60, 0.52)), Fur((0.88, 0.84, 0.77)), Fur((0.50, 0.33, 0.20)), Fur((0.76, 0.44, 0.20))
-BONE, IVORY = (0.92, 0.87, 0.74), (0.95, 0.91, 0.80)
+BONE, IVORY = Hard((0.92, 0.87, 0.74)), Hard((0.95, 0.91, 0.80))
 
 
 class only:
@@ -140,7 +140,7 @@ def plank_shield(f, radius=0.34):
         high = [(1 - min(0.97, abs(x)) ** 2) ** 0.5 for x in (a, b)]
         top, low = (0.02, -0.05, 0.03, -0.02, 0.04)[i], (-0.03, 0.04, -0.02, 0.05, -0.01)[i]
         board = [(a * radius, -high[0] * radius + low * 0.5), (b * radius, -high[1] * radius + low), (b * radius, high[1] * radius + top), (a * radius, high[0] * radius + top * 0.5)]
-        f.hold('foreL', plate(board, 0.026), scale(Leather((0.60, 0.43, 0.26)), (0.80, 1.08, 0.92, 1.16, 0.84)[i]), at=at)
+        f.hold('foreL', plate(board, 0.026), scale(Wood((0.60, 0.43, 0.26)), (0.80, 1.08, 0.92, 1.16, 0.84)[i]), at=at)
     for y in (-0.17, 0.17): f.hold('foreL', box((0, y, -0.022), radius * 1.55, 0.050, 0.020), kit.DARK_WOOD, at=at)
     for i in range(3):
         x = (i - 1) * 0.105
@@ -212,7 +212,7 @@ def thrower_and_darts(f):
     for i, dx in enumerate((-0.05, 0.0, 0.05)): dart('foreL', multiply(translation((kit.HAND_L[0] + dx * 0.4, kit.HAND_L[1], kit.HAND_L[2])), rotation(0, 30 * i, -dx * 90)), -0.42, 0.78 + 0.05 * (i % 2))
 
 
-def patu(f, color=Metal((0.16, 0.34, 0.26))):
+def patu(f, color=armour.JADE):
     """Short flat club of greenstone"""
     at = kit._in_right_hand((20, -40, 16))
     f.hold('foreR', plate([(-0.022, -0.08), (0.022, -0.08), (0.026, 0.08), (0.064, 0.20), (0.054, 0.31), (0.0, 0.35), (-0.054, 0.31), (-0.064, 0.20), (-0.026, 0.08)], 0.026, 0.010), color, at=at)
@@ -488,7 +488,7 @@ def hun_ram(f):
     As Priscus describes them before Naissus: a beam hung by chains from timbers that lean together, its point of metal, on wheels, screened with woven willow and raw hides.
     Bones as in mounts.ram_shed: shed, two axles, ram.
     """
-    oak, dark, iron = Leather((0.64, 0.46, 0.27)), Leather((0.42, 0.28, 0.17)), armour.DARK_STEEL
+    oak, dark, iron = Wood((0.64, 0.46, 0.27)), Wood((0.42, 0.28, 0.17)), armour.DARK_STEEL
     x0, y0, z0 = RAM_LOG
     # Bed: two sills joined by cross beams
     for s in (-1, 1):
@@ -544,7 +544,7 @@ def hun_ram(f):
         f.put('shed', ball((s * 0.030, 1.245, 0.842), 0.016, 0.016, 0.012, 7, 4), (0.10, 0.07, 0.06))
         f.put('shed', moved(plate([(-0.035, 0.0), (0.035, 0.0), (0.045, -0.34), (0.0, -0.29), (-0.045, -0.34)], 0.010), multiply(translation((s * 0.20, 1.06, 0.80)), rotation(0, 0, s * 25))), kit.WHITE, NATION2)
     # The beam: a whole trunk, longer than its roof, banded; a ram's head of iron
-    bark = Leather((0.58, 0.40, 0.24))
+    bark = Wood((0.58, 0.40, 0.24))
     f.put('ram', tube((0, y0, -0.98), (0, y0, 1.10), 0.092, 0.118, 12), bark)
     f.put('ram', tube((0, y0, -0.995), (0, y0, -0.975), 0.080, 0.093, 12), Leather((0.88, 0.72, 0.48)))
     for z in (-0.80, -0.30, 0.20, 0.80, 0.96): f.put('ram', tube((0, y0, z), (0, y0, z + 0.045), 0.112 + 0.012 * z, 0.113 + 0.012 * z, 12, caps=False), iron)
@@ -596,7 +596,7 @@ def deck_bow(f, x, y, z):
     f.put('hull', tube((x, y + 0.205, z - 0.13), (x, y + 0.205, z + 0.24), 0.008, 0.003, 5), (0.86, 0.72, 0.48))
 
 
-def wales(f, stations, levels=((0.55, 0.013), (0.80, 0.011)), color=Leather((0.30, 0.19, 0.12))):
+def wales(f, stations, levels=((0.55, 0.013), (0.80, 0.011)), color=Wood((0.30, 0.19, 0.12))):
     """Heavy planks along the side, which give a hull its lines"""
     from math import cos as c
     for s in (-1, 1):
@@ -652,7 +652,7 @@ def bolt_thrower(f):
     Bones as in mounts.ballista: frame, two axles, two bow arms turning at the skeins, shot.
     """
     from rigs import THROWER_AXLES
-    oak, dark, iron, bronze = Leather((0.68, 0.48, 0.28)), Leather((0.44, 0.29, 0.17)), armour.DARK_STEEL, Metal((0.84, 0.60, 0.28))
+    oak, dark, iron, bronze = Wood((0.68, 0.48, 0.28)), Wood((0.44, 0.29, 0.17)), armour.DARK_STEEL, kit.BRONZE
     z0 = 0.42
     # Bed of the cart with planks, rails and a case of bolts
     for s in (-1, 1):
@@ -732,7 +732,7 @@ def catch(f):
     for i in range(3): f.put('hull', ball((-0.06 + 0.07 * i, 0.20, -0.36 - 0.02 * i), 0.028, 0.028, 0.028, 7, 5), (0.88, 0.46, 0.20))
 
 
-def wolf_figurehead(f, at, wood=Leather((0.62, 0.42, 0.24))):
+def wolf_figurehead(f, at, wood=Wood((0.62, 0.42, 0.24))):
     """Carved, its jaws open, its teeth and eyes painted"""
     x, y, z = at
     def put(solid, color, team=PLAIN): f.put('hull', moved(solid, translation(at)), color, team)

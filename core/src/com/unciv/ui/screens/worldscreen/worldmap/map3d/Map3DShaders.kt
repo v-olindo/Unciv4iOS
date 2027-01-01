@@ -1214,7 +1214,7 @@ float foldOf(vec2 at, float size, float phase) { return 1.0 - sign(size) * 0.20 
 """
         private const val MODEL_VERTEX = """
 attribute vec3 a_position;
-attribute vec3 a_normal;
+attribute vec4 a_normal;      // w: what it is made of, see models.Matter
 attribute vec4 a_color;       // a: 1 plain, 0.5 first nation colour, 0 second nation colour
 attribute vec4 a_boneWeight0; // two bones, and the material + 8 * outfits, all / 255; z: weight of the first bone. See PackedModel.
 attribute vec2 a_texCoord0;   // / 128
@@ -1237,6 +1237,8 @@ vec3 dyed(vec3 color) {
     return mix(color * 0.80, vec3(0.92, 0.86, 0.74) * (light * 0.72 + 0.10), 0.46 + 0.24 * u_cloth.y) + 0.03;
 }
 varying vec3 v_surface;       // texture coordinates; material: 0 cloth, 1 skin, 2 leather and wood, 3 metal, 4 fur, 5 paint of ships, 6 flags
+#ifndef ECONOMY
+${UnitShader.MATTER_OF}#endif
 void main() {
     float material = materialOf(a_boneWeight0.w);
     bool isFlag = material > 5.5;
@@ -1245,13 +1247,18 @@ void main() {
     int first = int(a_boneWeight0.x * 255.0 + 0.5);
     int second = int(a_boneWeight0.y * 255.0 + 0.5);
     vec3 at = mix((u_bones[second] * vec4(a_position, 1.0)).xyz, (u_bones[first] * vec4(a_position, 1.0)).xyz, a_boneWeight0.z);
-    vec3 turned = mix((u_bones[second] * vec4(a_normal, 0.0)).xyz, (u_bones[first] * vec4(a_normal, 0.0)).xyz, a_boneWeight0.z);
+    vec3 turned = mix((u_bones[second] * vec4(a_normal.xyz, 0.0)).xyz, (u_bones[first] * vec4(a_normal.xyz, 0.0)).xyz, a_boneWeight0.z);
     vec3 normal = normalize((u_world * vec4(turned, 0.0)).xyz);
     vec3 nation = a_color.a > 0.25 ? u_nation1 : u_nation2;
     v_color = a_color.a > 0.75 ? a_color.rgb : a_color.rgb * dyed(nation);
     v_color *= material < 0.5 ? vec3(u_cloth.x) : material < 1.5 ? u_skin : material > 3.5 && material < 4.5 ? u_hair : vec3(1.0);
     v_normal = normal;
     v_surface = vec3(isFlag ? u_flag.xy + onFlag.xy * u_flag.zw : a_texCoord0 * 128.0, material);
+#ifndef ECONOMY
+    float repeated = matterOf(a_normal.w);
+    if (a_texCoord0.x + a_texCoord0.y <= 0.0) v_pattern = 8.0; // no pattern is laid on things seen from afar
+    if (!isFlag) v_surface.xy *= repeated;
+#endif
     if (isFlag) v_color = vec3(foldOf(onFlag.xy, size, u_world[3].x));
     vec4 placed = u_world * vec4(at, 1.0);
     if (isFlag) {
@@ -1267,7 +1274,7 @@ void main() {
 """
         private const val CROWD_VERTEX = """
 attribute vec3 a_position;
-attribute vec3 a_normal;
+attribute vec4 a_normal;      // w: what it is made of, see models.Matter
 attribute vec4 a_color;       // times Crowd.COLOR_SCALE; a: opacity, up to 254
 attribute vec4 a_looks;       // material / 255, how much it is reddened, how much sun it gets
 attribute vec2 a_texCoord0;
@@ -1278,17 +1285,24 @@ varying vec3 v_world;
 varying vec3 v_state;
 varying vec3 v_surface;
 ${FLAGS}
+#ifndef ECONOMY
+${UnitShader.MATTER_OF}#endif
 void main() {
     float material = a_looks.x * 255.0;
     bool isFlag = material > 5.5;
     vec3 onFlag = a_color.rgb * 1.0119;
     float size = onFlag.z * 2.0 - 1.0;
-    vec3 place = isFlag ? a_position + a_normal * waveOf(onFlag.xy, size * 0.8, a_position.x - onFlag.x) : a_position;
+    vec3 place = isFlag ? a_position + a_normal.xyz * waveOf(onFlag.xy, size * 0.8, a_position.x - onFlag.x) : a_position;
     v_color = a_color.rgb * ${1 / Crowd.COLOR_SCALE};
-    v_normal = a_normal;
+    v_normal = a_normal.xyz;
     v_world = place;
     v_state = vec3(a_looks.y, a_looks.z, min(a_color.a * 1.004, 1.0));
     v_surface = vec3(isFlag ? a_texCoord0 : a_texCoord0 * 128.0, material);
+#ifndef ECONOMY
+    float repeated = matterOf(a_normal.w);
+    if (a_texCoord0.x + a_texCoord0.y <= 0.0) v_pattern = 8.0; // no pattern is laid on things seen from afar
+    if (!isFlag) v_surface.xy *= repeated;
+#endif
     if (isFlag) v_color = vec3(foldOf(onFlag.xy, size, a_position.x - onFlag.x));
     gl_Position = u_projView * vec4(place, 1.0);
 }
@@ -1326,54 +1340,14 @@ void main() {
     gl_FragColor = finished(lit(color, normalize(v_normal), u_sunlit, 1.0, 0.06, u_toEye));
 }
 #else
-uniform sampler2D u_surface; // pattern of each material: r cloth, g leather, b metal, a fur
+${UnitShader.LIGHT}
 void main() {
     vec3 flag = texture2D(u_flags, v_surface.xy, -1.0).rgb;
     if (v_surface.z > 5.5) {
         gl_FragColor = finished(lit(flag * v_color, normalize(v_normal), u_sunlit, 1.0, 0.0, u_toEye));
         return;
     }
-    vec4 patterns = texture2D(u_surface, v_surface.xy);
-    // Towards the light: what is higher here than there is lit, the rest lies in its shade
-    vec4 slopes = patterns - texture2D(u_surface, v_surface.xy + vec2(0.012, 0.009));
-    // The same, magnified: stains, worn patches, uneven dye
-    vec4 patches = texture2D(u_surface, v_surface.xy * 0.21 + 0.37);
-    vec4 is = clamp(1.0 - abs(v_surface.z - vec4(0.0, 2.0, 3.0, 4.0)), 0.0, 1.0);
-    float isSkin = clamp(1.0 - abs(v_surface.z - 1.0), 0.0, 1.0);
-    float isPaint = clamp(1.0 - abs(v_surface.z - 5.0), 0.0, 1.0);
-    float grain = dot(is, patterns) + isSkin * 0.5 - 0.5;
-    float relief = dot(is, slopes * vec4(0.50, 1.00, 0.45, 0.80));
-    vec3 normal = normalize(v_normal);
-#ifdef SHADOW_MAP
-    float sunlit = sunlitAt(v_world, normal);
-#else
-    float sunlit = u_sunlit;
-#endif
-    float worn = dot(is, (patches - 0.5) * vec4(0.62, 0.80, 0.55, 0.60)) + isPaint * (patches.g - 0.5) * 0.22;
-    vec3 base = v_color * max(1.0 + grain * dot(is, vec4(0.20, 0.50, 0.30, 0.65)) + worn + relief, 0.15);
-    // Where cloth is worn thin, its colour goes first
-    float grey = dot(base, vec3(0.30, 0.59, 0.11));
-    base = mix(base, vec3(1.06, 1.00, 0.90) * grey, clamp(is.x * worn * 1.1, 0.0, 0.5) + is.y * 0.22);
-    base *= 1.0 - 0.18 * is.y;
-    // Weathered: less pink than paint makes it
-    base *= mix(vec3(1.0), vec3(0.90, 0.83, 0.74), isSkin);
-    vec3 light = lit(base, normal, sunlit, 1.0, dot(is, vec4(0.0, 0.26, 0.30, 0.05)) + isSkin * 0.16 + isPaint * 0.22, u_toEye);
-    // Light goes a little way into skin: soft and reddish where it turns away from the sun
-    float toSun = dot(normal, SUN);
-    light += isSkin * base * base * vec3(0.95, 0.40, 0.24) * (clamp((toSun + 0.5) / 1.5, 0.0, 1.0) - max(toSun, 0.0)) * (0.35 + 0.65 * sunlit);
-    // Metal mirrors a bright sky above dark ground, and the sun: a broad sheen and a glint in it
-    float sky = dot(reflect(-u_toEye, normal), vec3(0.0, 1.0, 0.0)) + grain * 0.7 + relief;
-    float facing = max(dot(normal, normalize(SUN + u_toEye)), 0.0);
-    vec3 glint = vec3(1.0, 0.92, 0.76) * (1.6 * pow(facing, 12.0) + 9.0 * pow(facing, 70.0)) * sunlit;
-    vec3 mirror = base * base * (mix(vec3(0.20, 0.17, 0.13), vec3(1.90, 2.05, 2.25), smoothstep(-0.30, 1.05, sky)) + glint);
-    light = mix(light, mirror, is.z * 0.85);
-    // Light from behind picks figures out from the ground
-    float rim = 1.0 - clamp(dot(normal, u_toEye), 0.0, 1.0);
-    light += (base * base * 0.8 + 0.05) * rim * rim * rim * (0.5 + 0.5 * normal.y);
-    // Fibres on cloth and fur catch it all along the edge
-    light += (is.x + is.w * 1.6) * (base * 0.10 + 0.012) * rim * rim;
-    gl_FragColor = finished(light);
-}
+${UnitShader.MAIN}}
 #endif
 """
 

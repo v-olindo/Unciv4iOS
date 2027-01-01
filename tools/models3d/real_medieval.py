@@ -10,15 +10,17 @@ from real import (BRASS, _BARREL, _FACE, _HORSE_HEAD, _NECK, _TORSO, _arm, _axe_
 from real_dress import _aventail, _bowl, _dome, _feather, _lathe, _long_sleeves, _material, _yoke, split
 from sculpt import both, carve, chain, cut, ell, grow, melt, mesh, waves
 
-DARK = Metal((0.40, 0.41, 0.44))
+DARK = Metal((0.60, 0.59, 0.58))
 CLOTH = scale(kit.WHITE, 0.92)
 BLACK = (0.13, 0.12, 0.14)
 
 
 def _rings(color):
-    """Knitted iron"""
+    """Knitted iron. The rings are in the picture, see surfaces.py"""
     c = np.array(color)
-    return lambda p, n: c * (0.80 + 0.20 * (np.sin(p[:, 1] * 420) * np.sin(np.arctan2(p[:, 0], p[:, 2]) * 70) + 1) + 0.06 * waves(p))[:, None]
+    def paint(p, n): return c * (0.97 + 0.06 * waves(p))[:, None]
+    paint.matter = 'mail'
+    return paint
 
 
 def _lacquer(color): return color if isinstance(color, geometry.Paint) else (Metal(color) if min(color) > 0.45 or color[0] > 0.6 else Leather(color))
@@ -315,7 +317,7 @@ def leaf_sword(f, metal=Metal((0.62, 0.63, 0.67))):
     f.hold('foreR', ball((0, -0.086, 0), 0.028, 0.014, 0.028, 10, 5), BRASS, at=at)
 
 
-def curved_sabre(f, blade=(0.80, 0.81, 0.84)):
+def curved_sabre(f, blade=Metal((0.80, 0.78, 0.76))):
     """Single-edged, curved, broadened towards the point"""
     at = kit._in_right_hand((24, -30, 14))
     line = []

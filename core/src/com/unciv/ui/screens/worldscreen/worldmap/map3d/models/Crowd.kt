@@ -34,6 +34,8 @@ class FarShape private constructor(
     val kinds: ByteArray,
     val weights: FloatArray,
     val textures: FloatArray,
+    /** What each point is made of, see [Matter], where the normal leaves room for it */
+    val matters: kotlin.IntArray,
     val indices: ShortArray,
     /** Those before are always there, those after are flashes, smoke and shots */
     val lastingVertices: Int,
@@ -147,6 +149,7 @@ class FarShape private constructor(
             val kinds = ByteArray(used.size * 4)
             val weights = FloatArray(used.size)
             val textures = FloatArray(used.size)
+            val matters = kotlin.IntArray(used.size)
             for (to in 0 until used.size) {
                 val index = used[to]
                 val sum = sums[index]
@@ -162,9 +165,10 @@ class FarShape private constructor(
                 kinds[to * 4 + 3] = ownerOf(looks(vertices, first, 4)).toByte()
                 weights[to] = (bones ushr 16 and 0xFF) / 255f
                 textures[to] = vertices[first * STRIDE + 6]
+                matters[to] = looks(vertices, first, 3) and 0x7F000000
             }
             val lastingIndices = ShortArray(lasting.size) { order[lasting[it]].toShort() }
-            return FarShape(places, colors, kinds, weights, textures, lastingIndices + ShortArray(fleeting.size) { order[fleeting[it]].toShort() }, lastingVertices, lastingIndices)
+            return FarShape(places, colors, kinds, weights, textures, matters, lastingIndices + ShortArray(fleeting.size) { order[fleeting[it]].toShort() }, lastingVertices, lastingIndices)
         }
 
         /** The soles of feet, the bellies of horses and the bottoms of tanks: nobody ever sees them on the map, as it is always looked at from above */
@@ -451,6 +455,7 @@ class Crowd : Disposable {
         val places = shape.places
         val kinds = shape.kinds
         val weights = shape.weights
+        val matters = shape.matters
         val m = joined
         var at = start
         var from = 0
@@ -486,7 +491,7 @@ class Crowd : Disposable {
             out[at] = px
             out[at + 1] = py
             out[at + 2] = pz
-            out[at + 3] = java.lang.Float.intBitsToFloat(((qx * scale).toInt() and 0xFF) or (((qy * scale).toInt() and 0xFF) shl 8) or (((qz * scale).toInt() and 0xFF) shl 16))
+            out[at + 3] = java.lang.Float.intBitsToFloat(((qx * scale).toInt() and 0xFF) or (((qy * scale).toInt() and 0xFF) shl 8) or (((qz * scale).toInt() and 0xFF) shl 16) or matters[i])
             out[at + 5] = stateOf[kinds[kind + 2].toInt()]
             at += STRIDE
         }

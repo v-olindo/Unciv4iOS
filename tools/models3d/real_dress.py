@@ -1,5 +1,5 @@
 """The realistic style, continued: dress, hair, hats, armour, shields and loads of the Ancient and Classical eras. See real.py."""
-from math import exp, cos, pi, sin
+from math import cos, pi, sin
 import numpy as np
 import armour
 import geometry
@@ -628,54 +628,19 @@ def scale_vest(f, color, trim, trim_team=PLAIN):
     f.put('torso', _front(0.036, 1.415, 1.02, 0.17), scale(trim, 0.92) if trim is kit.WHITE else trim, trim_team)
 
 
-def _rings(around, low, high, rows, across, color, seed=0):
-    """Mail as it looks from some steps away: small bright and dark spots, side by side"""
-    c, points, colors, triangles = np.array(color), [], [], []
-    for i in range(rows):
-        y0, y1 = low + (high - low) * i / rows, low + (high - low) * (i + 1) / rows
-        for j in range(across):
-            a0, a1 = 2 * pi * j / across, 2 * pi * (j + 1) / across
-            tone = (0.76, 1.10)[(j + i + seed) % 2] * (0.95 + 0.10 * ((i * 7 + j * 5) % 3) / 2)
-            n = len(points)
-            points += [around(y0, a0), around(y0, a1), around(y1, a1), around(y1, a0)]
-            colors += [c * tone] * 4
-            triangles += [(n, n + 1, n + 2), (n, n + 2, n + 3)]
-    return np.array(points, float), np.array(colors), np.array(triangles)
-
-
-def mail_shirt(f, color=Metal((0.40, 0.41, 0.44))):
-    """Knitted iron rings, hanging heavily from the shoulders, gathered by the belt, with a dagged hem and a leather edge"""
-    from sculpt import Mesh
+def mail_shirt(f, color=Metal((0.66, 0.65, 0.64))):
+    """Knitted iron rings, hanging heavily from the shoulders and gathered by the belt"""
     f.armoured = True
     c = np.array(color)
-    grain = lambda p, n: c * (0.86 + 0.26 * np.sign(np.sin(p[:, 1] * 148) * np.sin(np.arctan2(p[:, 0], p[:, 2]) * 22)) + 0.06 * waves(p))[:, None]
+    def grain(p, n): return c * (0.97 + 0.06 * waves(p))[:, None]
+    grain.matter = 'mail'  # rings are in the picture, see surfaces.py
     def heavy(p): return 0.022 + 0.004 * waves(p * 0.8, 1.0) + 0.010 * np.exp(-((p[:, 1] - 1.09) / 0.035) ** 2)
-    volume = cut(grow(melt(0.05, _TORSO, *both(lambda s: ell((s * 0.180, 1.405, 0), 0.050, 0.048, 0.060))), heavy), low=1.34, high=lambda p: 1.480 - 0.045 * np.exp(-((p[:, 0] / 0.05) ** 2)) * (p[:, 2] > 0))
-    f.sculpt(mesh(volume, (-0.29, 1.32, -0.19), (0.29, 1.51, 0.18), 900, 0.009, 'mail yoke'), grain, bones=_trunk, material=3)
-    def add_rings(around, low, high, rows, across, bones):
-        points, colors, triangles = _rings(around, low, high, rows, across, color)
-        centre = np.array((0.0, 0.0, 0.0))
-        normals = points * (1, 0, 1.35) - centre
-        normals /= np.maximum(np.linalg.norm(normals, axis=1), 1e-9)[:, None]
-        f.sculpt(Mesh(points, normals, triangles), lambda p, n: colors, bones=bones, material=3)
-    f.put('torso', _lathe([(1.03, 0.176, 0.126), (1.20, 0.172, 0.130), (1.36, 0.186, 0.140)], 18), scale(color, 0.8))
-    f.fine = True
-    add_rings(lambda y, a: _round_trunk(y, 0.027 + 0.006 * exp(-((y - 1.10) / 0.04) ** 2), a), 1.03, 1.37, 16, 44, _trunk)
-    f.fine = False
-    def skirt(y, a):
-        t = (1.045 - y) / 0.245
-        r = (0.200 + 0.048 * t) * (1 + 0.030 * t * cos(9 * a))
-        return (r * sin(a), y, r * 0.82 * cos(a))
-    f.put('hips', _lathe([(0.805, 0.243, 0.199), (0.92, 0.220, 0.180), (1.045, 0.196, 0.160)], 18), scale(color, 0.8))
-    f.fine = True
-    add_rings(skirt, 0.80, 1.045, 11, 46, _skirt)
-    f.fine = False
-    for i in range(17):
-        a = 2 * pi * i / 17
-        x, y, z = skirt(0.80, a)
-        f.put('hips', moved(box((0, 0, 0), 0.060, 0.036, 0.012), multiply(translation((x * 1.01, 0.795, z * 1.01)), rotation(0, a * 180 / pi, 0))), kit.LEATHER)
+    volume = cut(grow(melt(0.05, _TORSO, *both(lambda s: ell((s * 0.180, 1.405, 0), 0.050, 0.048, 0.060))), heavy), low=0.98, high=lambda p: 1.480 - 0.045 * np.exp(-((p[:, 0] / 0.05) ** 2)) * (p[:, 2] > 0))
+    f.sculpt(mesh(volume, (-0.29, 0.96, -0.19), (0.29, 1.51, 0.18), 760, 0.009, 'mail'), grain, bones=_trunk, material=3)
+    from real import _hanging
+    f.sculpt(mesh(_hanging(1.045, 0.80, 0.198, 0.246, 0.030, 9), (-0.29, 0.77, -0.26), (0.29, 1.07, 0.26), 460, 0.0095, 'mail skirt'), grain, bones=_skirt, material=3)
     for side, s in (('R', -1), ('L', 1)):
-        f.sculpt(mesh(_sleeve(s, 1.255, 0.074, s), (min(s * 0.12, s * 0.33), 1.23, -0.10), (max(s * 0.12, s * 0.33), 1.50, 0.10), 520, 0.007, 'mail sleeve' + side), grain, bones=_arm(side), material=3)
+        f.sculpt(mesh(_sleeve(s, 1.255, 0.074, s), (min(s * 0.12, s * 0.33), 1.23, -0.10), (max(s * 0.12, s * 0.33), 1.50, 0.10), 300, 0.007, 'mail sleeve' + side), grain, bones=_arm(side), material=3)
 
 
 def _flaps(f, color, team, y, length, count, r=0.196, squash=0.82, edge=None):
@@ -715,11 +680,13 @@ def linen_corslet(f, color=(0.92, 0.89, 0.80), trim=kit.WHITE, team=NATION1):
 def quilted_armour(f, color=(0.94, 0.91, 0.82), trim=kit.WHITE, team=NATION1, cloth_team=PLAIN):
     """Ichcahuipilli: cotton quilted in lozenges, thick as a finger"""
     f.armoured = True
-    quilt = lambda p: 0.0055 * np.minimum(np.abs(np.sin(np.arctan2(p[:, 0], p[:, 2]) * 8 + p[:, 1] * 34)), np.abs(np.sin(np.arctan2(p[:, 0], p[:, 2]) * 8 - p[:, 1] * 34)))
+    color = geometry.Quilt(color)
+    quilt = lambda p: 0.0025 * np.minimum(np.abs(np.sin(np.arctan2(p[:, 0], p[:, 2]) * 8 + p[:, 1] * 34)), np.abs(np.sin(np.arctan2(p[:, 0], p[:, 2]) * 8 - p[:, 1] * 34)))
     volume = cut(grow(_TORSO, lambda p: 0.026 + quilt(p)), low=0.98, high=lambda p: 1.480 - 0.050 * np.exp(-((p[:, 0] / 0.05) ** 2)) * (p[:, 2] > 0))
     c = np.array(color)
-    shade = lambda p, n: c * np.clip(0.74 + quilt(p) * 70, 0.6, 1.02)[:, None]
-    f.sculpt(mesh(volume, (-0.30, 0.96, -0.20), (0.30, 1.51, 0.19), 1300, 0.0085, 'quilt'), shade, cloth_team, _trunk)
+    def shade(p, n): return c * (0.96 + 0.05 * waves(p))[:, None]
+    shade.matter = 'quilt'  # the seams are in the picture, see surfaces.py
+    f.sculpt(mesh(volume, (-0.30, 0.96, -0.20), (0.30, 1.51, 0.19), 700, 0.0085, 'quilt'), shade, cloth_team, _trunk)
     f.put('hips', _lathe([(1.045, 0.194, 0.158), (0.93, 0.214, 0.180), (0.80, 0.238, 0.202)], 24), scale(color, 0.92), cloth_team)
     f.put('hips', _lathe([(0.835, 0.234, 0.198), (0.836, 0.239, 0.203), (0.792, 0.244, 0.208), (0.790, 0.234, 0.198)], 24), scale(trim, 0.92), team)
 

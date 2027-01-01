@@ -23,7 +23,7 @@ def _none(f): pass
 
 _BRONZE_SCALES, _LEATHER, _IRON_SCALES = _scales((0.74, 0.55, 0.28), kit.WHITE, NATION1), _scales((0.44, 0.31, 0.21), kit.WHITE, NATION1), _scales(MAIL, kit.WHITE, NATION1)
 
-_MAIL = lambda f: armour.mail_shirt(f, kit.Metal((0.62, 0.63, 0.66)))
+_MAIL = lambda f: armour.mail_shirt(f)
 
 
 def _feathered(f):

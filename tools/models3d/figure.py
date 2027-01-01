@@ -1,6 +1,7 @@
 """Collects coloured solids on bones and writes them as a packed model."""
 import struct
 import geometry
+import matter
 import pack
 import share
 from geometry import IDENTITY, inverse, moved, multiply, rotation, translation, unit
@@ -171,6 +172,7 @@ class Figure:
         high = max(p[1] for triangle in solid for p, _ in triangle)
         depth = min(1.0, (high - low) / 0.12) * (1 if geometry.LEVEL == 0 else 0.45)  # small things stay plain
         material = getattr(color, 'material', 0) or (2 if self.painted is True else int(self.painted))
+        made_of = 4 * matter.of(color, material)
         here = self.bones.index(bone)
         for triangle in solid:
             corners = [p for p, _ in triangle]
@@ -184,7 +186,7 @@ class Figure:
                     other, weight = self._joint(bone, position)
                     spot = axis
                 vertex = tuple(round(c * self.metre, 4) + 0.0 for c in position) + tuple(round(c, 2) + 0.0 for c in normal) \
-                    + tuple(round(min(1, c * tone), 2) for c in color) + (team, here, other, round(weight, 2), material, spot, ALL, self.fine)
+                    + tuple(round(min(1, c * tone), 2) for c in color) + (team, here, other, round(weight, 2), material, spot + made_of, ALL, self.fine)
                 if vertex not in self.index:
                     self.index[vertex] = len(self.vertices)
                     self.vertices.append(vertex)
@@ -200,6 +202,8 @@ class Figure:
         first, second, weights = ([bones] * count, [bones] * count, [1.0] * count) if isinstance(bones, str) else bones(points)
         material = getattr(color, 'material', 0) if material is None else material
         colors = color(points, mesh.normals) if callable(color) else [color] * count
+        made_of = getattr(color, 'matter', None)
+        made_of = 4 * (matter.NAMES.index(made_of) if made_of else matter.of(color if not callable(color) else tuple(sum(float(c[k]) for c in colors) / max(1, count) for k in range(3)), material))
         ready = []
         for p, n, a, b, w, c in zip(points.tolist(), mesh.normals.tolist(), first, second, weights, colors):
             (bone0, p0, n0), (bone1, p1, n1) = on._seat(a, p, n), on._seat(b, p, n)
@@ -211,7 +215,7 @@ class Figure:
             axis = max(range(3), key=lambda k: abs(face[k]))
             for i in triangle:
                 at, normal, c, bone0, bone1, w = ready[i]
-                vertex = tuple(round(k * self.metre, 4) + 0.0 for k in at) + tuple(round(k, 3) + 0.0 for k in normal) + c + (team, bone0, bone1, w, material, axis, ALL, on.fine)
+                vertex = tuple(round(k * self.metre, 4) + 0.0 for k in at) + tuple(round(k, 3) + 0.0 for k in normal) + c + (team, bone0, bone1, w, material, axis + made_of, ALL, on.fine)
                 if vertex not in self.index:
                     self.index[vertex] = len(self.vertices)
                     self.vertices.append(vertex)
