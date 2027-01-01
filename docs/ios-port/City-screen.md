@@ -212,17 +212,17 @@ the rest.
 | Action or information | Old | A | Tried |
 |---|---|---|---|
 | Queue something | Row in the left panel | Now building > row | yes |
-| What it does, unlocks, needs | **i** or hold | the same | **i** yes, holding not yet |
+| What it does, unlocks, needs | **i** or hold | the same | yes |
 | Buy with gold | i > card > Buy | Price on the row, or the card | yes |
 | Buy with faith and the like | card | card | price seen, not bought |
-| Reorder, remove | Queue strip | Now building > Next > Change | seen, not yet tried |
+| Reorder, remove | Queue strip | Now building > Next > Change | yes |
 | Add to all cities, to the top, disable, saved promotions | card > ... | the same | menu opened, nothing chosen |
 | Pick a tile for a building that needs one | Hint over the map | Hint below the header | yes, with a building altered for it |
 | Assign, free, lock a citizen | Citizens tab, tap or double tap | Citizens | yes |
 | Focus, avoid growth, reset | Yields, Citizens tab | Citizens > Focus | yes |
 | Specialists, great people | Citizens tab | Citizens > Focus, Details > Citizens | yes |
-| Buy a tile, buy a ring of tiles | Tap a price > card | Buy tile > tap | tile yes; ring: menu opened |
-| Tile's full text, other city on the tile | card > i | bar > i | not yet |
+| Buy a tile, buy a ring of tiles | Tap a price > card | Buy tile > tap | yes. A ring is bought without a further question, as before |
+| Tile's full text, other city on the tile | card > i | bar > i | the text yes, another city's tile not |
 | Growth, borders, resistance, king day, demanded resource, city resources, units | Growth tab, chips | Header, Details > City | yes |
 | Buildings, find on the picture, sell | Buildings tab > card | Details > Buildings > card | yes |
 | Religion | Religion tab | Details > Religion | yes |
