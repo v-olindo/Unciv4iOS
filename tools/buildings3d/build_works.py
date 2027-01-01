@@ -20,10 +20,10 @@ import country
 import works
 
 works.MODELS.update(country.MODELS)
-works.MODELS.update(classical.WORKS)
+if classical.SHIPPED: works.MODELS.update(classical.WORKS)
 build.MODELS.update(works.MODELS)
 build.FIRST.update(country.MODELS)
-build.FIRST.update(classical.WORKS)
+if classical.SHIPPED: build.FIRST.update(classical.WORKS)
 
 
 def _one(name):

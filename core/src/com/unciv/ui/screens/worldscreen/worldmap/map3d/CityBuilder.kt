@@ -56,7 +56,8 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         val culture = cultureOf(city).takeIf { it in STYLES } ?: "Mediterranean"
         val style = STYLES.getValue(culture)
         val era = city.owningCiv().getEraNumber().coerceAtLeast(0) // -1 without any technology
-        straw = (if (era == 1) CLASSICAL_THATCHES[culture] else null) ?: THATCHES[culture] ?: STRAW
+        val isClassical = era == 1 && CulturalModels.hasClassical(culture)
+        straw = (if (isClassical) CLASSICAL_THATCHES[culture] else null) ?: THATCHES[culture] ?: STRAW
         val population = city.getPopulationCount()
         val first = Paint(city.getNationOuterColor())
         val second = Paint(city.getCivInnerColor())
@@ -83,7 +84,7 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         /** Huts, timber and mud: nothing is paved yet, and the ruler lives in a hall among the others */
         val isFirst = era == 0
         /** Houses close together, yards between them, and palaces that bring their own ground with them */
-        val isEarly = era < 2
+        val isEarly = isFirst || isClassical
         val houseScale = if (isEarly) FIRST_HOUSE_SCALE else HOUSE_SCALE
         val loft = if (isFirst || !isEarly && CulturalModels.isOfOneEra(palace)) 1.30f else if (isEarly) 1.20f else PALACE_LOFT
         // Some of the first palaces bring a stage of their own
@@ -657,16 +658,17 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         val c = cos(turn)
         val s = sin(turn)
         // Darker than the walls, so that houses stand out from it
-        val dust = ((if (era == 1) CLASSICAL_GROUND[culture] else null) ?: FIRST_GROUND[culture]?.takeIf { era < 2 } ?: if (style.floor == "dirt") style.floorPaint else EARTH).shade(0.90f)
+        val isClassical = era == 1 && CulturalModels.hasClassical(culture)
+        val dust = ((if (isClassical) CLASSICAL_GROUND[culture] else null) ?: FIRST_GROUND[culture]?.takeIf { era == 0 || isClassical } ?: if (style.floor == "dirt") style.floorPaint else EARTH).shade(0.90f)
         // Trunks side by side, where the ground is mud for half of the year
-        val hasLogStreets = era < 2 && culture == "EastEurope"
+        val hasLogStreets = (era == 0 || isClassical) && culture == "EastEurope"
         // Every pixel of this is drawn on top of the ground, so it must not reach further than it can be seen, nor lie under stones
-        val hasStones = style.floor != "dirt" && (era > 1 || era == 1 && culture in EARLY_STONES)
-        val areLanesTrodden = era == 0 || era == 1 && !hasStones
+        val hasStones = style.floor != "dirt" && era > 0 && (!isClassical || culture in EARLY_STONES)
+        val areLanesTrodden = era == 0 || isClassical && !hasStones
         fun stones(near: Float, distance: Float) = if (!hasStones) 0f else smoothStep(0.045f, 0f, near) * (if (isWalled || era > 3) 1f else smoothStep(0.72f, 0.38f, distance))
         val reach = min(farmed, 1.24f)
         // Gardens and grass between the houses, where it rains
-        val isGreen = era == 1 && culture in GREEN_TOWNS
+        val isGreen = isClassical && culture in GREEN_TOWNS
         layer(turn, 24, 1.32f, Prefabs.strip("dirt"), dust, 0f, { x, z ->
             val distance = lengthOf(x, z)
             val noise = Noise3D.value((site.x + x) * 5f, (site.z + z) * 5f, 52)
@@ -682,7 +684,7 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         }
         yield(null)
         // The avenue, and the road beyond the gate
-        val isTrack = era == 0 || era == 1 && culture in SIMPLE_TOWNS
+        val isTrack = era == 0 || isClassical && culture in SIMPLE_TOWNS
         val from = plan.frontOfSquare
         val to = min(plan.reach(PI.toFloat() / 2 - turn) + 0.12f, 0.98f)
         ground.lane(site.tile, (0..8).map { mix(from, to, it / 8f).let { v -> floatArrayOf(v * s, v * c) } }, Prefabs.strip(if (hasLogStreets) "planks" else if (isTrack) "dirt" else "paving"), 0.056f, if (hasLogStreets) LOGS else if (isTrack) dust.shade(0.84f) else WHITE, 1f, 0f)
@@ -760,7 +762,8 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         val culture = cultureOf(city).takeIf { it in STYLES } ?: "Mediterranean"
         val style = STYLES.getValue(culture)
         val era = city.owningCiv().getEraNumber().coerceAtLeast(0) // -1 without any technology
-        straw = (if (era == 1) CLASSICAL_THATCHES[culture] else null) ?: THATCHES[culture] ?: STRAW
+        val isClassical = era == 1 && CulturalModels.hasClassical(culture)
+        straw = (if (isClassical) CLASSICAL_THATCHES[culture] else null) ?: THATCHES[culture] ?: STRAW
         val set = CulturalModels(culture, min(era, 5))
         val tints = Paint(city.getNationOuterColor()) to Paint(city.getCivInnerColor())
         val character = characterOf(city)
@@ -1238,7 +1241,7 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         private val FIRST_CENTREPIECES = listOf("well", "stage", "stalls", "monument", "well", "garden")
         /** Of the landmarks of later times these would have been possible from the start */
         private val FIRST_TOUCHES = setOf("pond", "palms", "mound", "stelae", "marae", "ziggurat", "step-pyramid", "obelisk", "obelisks", "terraces")
-        private fun touch(name: String, era: Int, culture: String) = (if (era == 1 && name == "fountain" && culture in SIMPLE_TOWNS) Prefabs["touch/well@0"] else if (era == 0) Prefabs["touch/$name@0"] else null) ?: Prefabs["touch/$name"]?.takeIf { era > 0 || name in FIRST_TOUCHES }
+        private fun touch(name: String, era: Int, culture: String) = (if (era == 1 && name == "fountain" && culture in SIMPLE_TOWNS && CulturalModels.hasClassical(culture)) Prefabs["touch/well@0"] else if (era == 0) Prefabs["touch/$name@0"] else null) ?: Prefabs["touch/$name"]?.takeIf { era > 0 || name in FIRST_TOUCHES }
         private val LATER_CENTREPIECES = listOf("fountain", "theatre", "column", "park", "library", "pond", "temple", "garden", "stadium")
         private val SQUARES = listOf(Paint(1.04f, 1.02f, 0.98f), Paint(1.02f, 0.78f, 0.62f), Paint(0.72f, 0.72f, 0.74f), Paint(1.04f, 0.92f, 0.66f), Paint(0.86f, 0.90f, 0.96f))
 
