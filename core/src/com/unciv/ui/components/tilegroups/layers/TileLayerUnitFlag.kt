@@ -49,8 +49,9 @@ class TileLayerUnitFlag(tileGroup: TileGroup, size: Float) : TileLayer(tileGroup
                 table.x = newIcon.width - table.width*0.45f
             }
 
-            // Fade out action indicator for own non-idle units
-            if (rawUnit.civ === viewingCiv?.getCiv() && !rawUnit.isIdle() && UncivGame.Current.settings.unitIconOpacity == 1f)
+            // Fade out action indicator for own non-idle units, but not work in progress: that one is to be read
+            val isAtWork = rawUnit.getTile().getTileImprovementInProgress()?.let { rawUnit.canBuildImprovement(it) } == true
+            if (rawUnit.civ === viewingCiv?.getCiv() && !rawUnit.isIdle() && !isAtWork && UncivGame.Current.settings.unitIconOpacity == 1f)
                 newIcon.actionGroup?.color?.a = 0.5f
 
             // Fade out flag for own out-of-moves units

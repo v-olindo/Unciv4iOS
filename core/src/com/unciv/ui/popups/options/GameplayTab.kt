@@ -12,6 +12,8 @@ internal class GameplayTab(
         addCheckbox("Auto Unit Cycle", settings::autoUnitCycle, updateWorld = true)
         addCheckbox("Cycle idle units by distance", settings::alternateUnitCycleOrder, updateWorld = true)
         addCheckbox("Move units with a single tap", settings::singleTapMove)
+        addCheckbox("Confirm before moving busy units", settings::confirmBusyUnitMoves)
+        addCheckbox("Choose improvements on the map", settings::improvementSheet)
         // On touch devices a long tap inspects the tile, so this is only about the right mouse button
         if (!GUI.isTouchPlatform)
             addCheckbox("Move units with a right click", settings::longTapMove)

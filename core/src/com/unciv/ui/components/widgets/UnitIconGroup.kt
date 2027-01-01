@@ -1,5 +1,9 @@
 package com.unciv.ui.components.widgets
 
+import com.unciv.models.translations.tr
+import com.unciv.ui.components.extensions.toLabel
+import com.unciv.ui.screens.worldscreen.worker.ImprovementChoices
+import com.unciv.ui.screens.worldscreen.HudIcon
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.g2d.Batch
 import com.badlogic.gdx.scenes.scene2d.Group
@@ -80,7 +84,9 @@ private class FlagBackground(drawable: TextureRegionDrawable, size: Float) : Ima
 
 /** Displays the unit's icon and action */
 /** @param health May differ from what it is now, when showing something that happened before */
-class UnitIconGroup(val unitView: ForeignMapUnitView, val size: Float, health: Int = unitView.unitHealth) : NonTransformGroup() {
+class UnitIconGroup(val unitView: ForeignMapUnitView, val size: Float, health: Int = unitView.unitHealth,
+                    /** Turns left beside the icon of what is being built: off where words next to it say so */
+                    showWorkTurns: Boolean = true) : NonTransformGroup() {
     var actionGroup: Group? = null
 
     private val flagIcon = ImageGetter.getUnitIcon(unitView.getBaseUnit(), unitView.civ().getInnerColor())
@@ -120,11 +126,14 @@ class UnitIconGroup(val unitView: ForeignMapUnitView, val size: Float, health: I
 
         val actionImage = getActionImage()
         if (actionImage != null) {
+            // What is being built is larger than the other action icons: how far along it is has to be seen on the map
+            val isAtWork = unitView.tryGetMapUnitView()?.let { !it.isSleeping() && it.canBuildCurrentImprovement() } == true
             actionGroup = actionImage
-                .surroundWithCircle(size/2 * 0.9f)
+                .surroundWithCircle(if (isAtWork) size * 0.66f else size/2 * 0.9f)
                 .surroundWithThinCircle()
             actionGroup!!.setPosition(size/2, 0f)
             addActor(actionGroup)
+            addWorkProgress(actionGroup!!, showWorkTurns)
         }
 
         if (health < 100) { // add health bar
@@ -177,6 +186,23 @@ class UnitIconGroup(val unitView: ForeignMapUnitView, val size: Float, health: I
             unitView.isCivilian() -> ImageGetter.getImage("UnitFlagIcons/UnitFlagSelectionCivilian")
             else -> ImageGetter.getImage("UnitFlagIcons/UnitFlagSelection")
         }
+    }
+
+    /** Around the icon of what is being built: how far along it is, and how many turns are left */
+    private fun addWorkProgress(icon: Group, showTurns: Boolean) {
+        val unit = unitView.tryGetMapUnitView()?.takeIf { !it.isSleeping() && it.canBuildCurrentImprovement() } ?: return
+        val mapUnit = unit.getUnit()
+        val tile = mapUnit.getTile()
+        val improvement = tile.getTileImprovementInProgress() ?: return
+        val ring = HudIcon.ProgressRing(ImprovementChoices.progressOf(improvement, tile, mapUnit), thickness = size * 0.12f)
+        ring.setSize(icon.width + size * 0.1f, icon.height + size * 0.1f)
+        ring.setPosition(icon.x + icon.width / 2 - ring.width / 2, icon.y + icon.height / 2 - ring.height / 2)
+        addActor(ring)
+        if (!showTurns || tile.turnsToImprovement <= 0) return
+        val turns = tile.turnsToImprovement.tr().toLabel(Color.WHITE, (size * 0.55f).toInt().coerceAtLeast(14))
+        val pill = turns.surroundWithCircle(size * 0.64f, resizeActor = false, color = Color(0f, 0f, 0f, 0.85f))
+        pill.setPosition(ring.x + ring.width - 1f, ring.y)
+        addActor(pill)
     }
 
     private fun getActionImage(): Image? {

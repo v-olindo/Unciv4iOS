@@ -28,6 +28,7 @@ import com.unciv.models.translations.tr
 import com.unciv.ui.components.fonts.Fonts
 import com.unciv.ui.popups.ConfirmPopup
 import com.unciv.ui.screens.pickerscreens.ImprovementPickerScreen
+import com.unciv.ui.screens.worldscreen.worker.ImprovementSheet
 import com.unciv.ui.screens.worldscreen.unit.actions.UnitActionModifiers.getUseFrequency
 import yairm210.purity.annotations.Readonly
 
@@ -502,10 +503,12 @@ object UnitActionsFromUniques {
         return sequenceOf(UnitAction(UnitActionType.ConstructImprovement, useFrequency,
             isCurrentAction = tile.hasImprovementInProgress(),
             action = {
-                GUI.pushScreen{ ImprovementPickerScreen(tile, unit) {
+                val onAccept = {
                     if (GUI.getSettings().autoUnitCycle)
                         GUI.getWorldScreen().cycleUnitWhenSeen()
-                } }
+                }
+                if (GUI.getSettings().improvementSheet) ImprovementSheet(GUI.getWorldScreen(), unit, tile, onAccept).show()
+                else GUI.pushScreen{ ImprovementPickerScreen(tile, unit, onAccept) }
             }.takeIf { couldConstruct }
         ))
     }

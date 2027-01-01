@@ -1,6 +1,6 @@
 # New texts to translate
 
-The 252 keys this port has added to `android/assets/jsons/translations/template.properties` since 4.22.4, by section of that file.
+The 309 keys this port has added to `android/assets/jsons/translations/template.properties` since 4.22.4, by section of that file.
 Until they are translated, other languages show them in English. `[...]` are placeholders and stay as they are.
 Names of Unciv's own content (techs, wonders, eras) are translated already.
 
@@ -326,3 +326,51 @@ To list them again: `git diff 311f658 -- android/assets/jsons/translations/templ
 ## Stat icons
 
 - `Classic icons`
+- `Classic yield icons`
+
+## Worker: improvement sheet and moving busy units
+
+- `Confirm before moving busy units`
+- `Choose improvements on the map`
+- `Recommended: connects [resource]`
+- `Recommended: clears the way`
+- `Recommended: best for this tile`
+- `Building: [improvement]`
+- `Building [improvement]`
+- `Now: [improvement]`
+- `Then: [improvement]`
+- `turns left`
+- `turn left`
+- `Keep building`
+- `Change`
+- `Hide choices`
+- `Stop building (work done is lost)`
+- `Stopped: [improvement]`
+- `Needs research`
+- `Not possible yet`
+- `Build instead`
+- `Clear the land`
+- `Roads`
+- `Your tile`
+- `Tile owned by [civName]`
+- `Loses [resource]`
+- `First: [improvement]`
+- `[improvement] progress is lost`
+- `This tile is reserved for a wonder`
+- `There is nothing to build here`
+- `Repair [improvement]`
+- `Repairing [improvement]`
+- `Move here`
+- `[improvement] pauses`
+- `No longer set up`
+- `Stops healing`
+- `Ends fortification`
+- `Wakes up`
+- `Stops automation`
+- `Stops exploring`
+- `Stopped healing`
+- `Fortification ended`
+- `Woke up`
+- `Automation stopped`
+- `Stopped exploring`
+- `No undo: the move uncovered something new`
