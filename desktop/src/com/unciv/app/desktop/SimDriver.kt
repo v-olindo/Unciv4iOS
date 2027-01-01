@@ -40,7 +40,7 @@ class SimDriver(path: String) {
         }
         val line = waiting.removeFirst().trim()
         try { run(line) } catch (ex: Throwable) { println("SIMDRIVER $line: $ex"); ex.printStackTrace() }
-        pause = if (line == "open" || line.startsWith("click") || line.startsWith("tile")) 15 else 1
+        pause = if (line.startsWith("wait ")) line.drop(5).toInt() else if (line == "open" || line.startsWith("click") || line.startsWith("tile")) 15 else 1
     }
 
     private fun run(line: String) {
@@ -55,9 +55,11 @@ class SimDriver(path: String) {
             isLoading = true
             return
         }
-        if (word == "unique") { // before loading: a building gets one more, as if from a mod
-            val (building, unique) = rest.split('|')
-            for (ruleset in com.unciv.models.ruleset.RulesetCache.values) ruleset.buildings[building]?.uniques?.add(unique)
+        if (word == "wait") return // that many frames, see above
+        if (word == "options") {
+            val world = game.worldScreen!!
+            while (game.screen !is WorldScreen) game.popScreen()
+            world.openOptionsPopup()
             return
         }
         if (word == "set") {
@@ -94,14 +96,16 @@ class SimDriver(path: String) {
         if (word == "tile") { // taps the nth tile in some state, e.g. "tile WORKABLE 2"
             val screen = game.screen as CityScreen
             val groups = CityScreen::class.java.getDeclaredField("tileGroups").apply { isAccessible = true }.get(screen) as List<*>
-            val (state, n) = rest.split(' ')
-            val of = groups.filterIsInstance<com.unciv.ui.components.tilegroups.CityTileGroup>().filter { it.tileState.name == state }
+            val (state, n) = rest.split(' ').take(2)
+            val of = groups.filterIsInstance<com.unciv.ui.components.tilegroups.CityTileGroup>().filter { it.tileState.name == state || state == "WORKED" && it.tileState.name == "WORKABLE" && it.tileView.isWorked() }
             val group = of[n.toInt()]
             val land = screen.stage.actors.first { it.javaClass.simpleName == "CityLand" }
             val find = land.javaClass.declaredMethods.first { it.name == "find" && it.parameterCount == 3 }.apply { isAccessible = true }
             val at = screen.stage.stageToScreenCoordinates((find.invoke(land, game.gameInfo!!.tileMap[group.tileView.position()], 0f, 0f) as com.badlogic.gdx.math.Vector2).cpy())
-            screen.stage.touchDown(at.x.toInt(), at.y.toInt(), 0, 0)
-            screen.stage.touchUp(at.x.toInt(), at.y.toInt(), 0, 0)
+            repeat(rest.split(' ').getOrNull(2)?.toInt() ?: 1) {
+                screen.stage.touchDown(at.x.toInt(), at.y.toInt(), 0, 0)
+                screen.stage.touchUp(at.x.toInt(), at.y.toInt(), 0, 0)
+            }
             return
         }
         if (word == "measure") {
@@ -137,6 +141,20 @@ class SimDriver(path: String) {
                 layout.getDeclaredField("mode").apply { isAccessible = true }.set(null, com.unciv.ui.screens.cityscreen.phone.TileMode.None)
                 game.pushScreen { CityScreen((game.worldScreen!!).selectedGameView.getCityView(city)) }
             }
+            "fort" -> { // a building that needs a tile, as some mods have
+                val building = info.ruleset.buildings[rest]!!
+                var type: Class<*>? = building.javaClass
+                while (type != null) {
+                    type.declaredFields.firstOrNull { it.name == "improvementToCreate\$delegate" }?.apply { isAccessible = true }?.set(building, lazyOf("Farm"))
+                    type = type.superclass
+                }
+            }
+            "foreign" -> { // what a spy sees
+                info.gameParameters.espionageEnabled = true
+                while (game.screen !is WorldScreen) game.popScreen()
+                game.pushScreen { CityScreen((game.worldScreen!!).selectedGameView.getCityView(info.getCities().first { it.civ != civ && it.civ.isMajorCiv() && civ.hasExplored(it.getCenterTile()) })) }
+            }
+            "state" -> println("SIMDRIVER ${city.name} worked ${city.workedTiles.size} locked ${city.lockedTiles.size} specialists ${city.population.getNewSpecialists()} manual ${city.manualSpecialists} focus ${city.getCityFocus()} avoid ${city.avoidGrowth} puppet ${city.isPuppet} razed ${city.isBeingRazed} sold ${city.hasSoldBuildingThisTurn}")
             "queued" -> println("SIMDRIVER queue ${city.cityConstructions.constructionQueue} gold ${civ.gold} built ${city.cityConstructions.builtBuildings.size} tiles ${city.tiles.size}")
             "gold" -> civ.addGold(rest.toInt() - civ.gold)
             "puppet" -> city.isPuppet = rest.toBoolean()

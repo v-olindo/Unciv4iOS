@@ -124,8 +124,9 @@ internal class CityViews(
         if (wanted?.isReady == true) {
             other?.isVisible = false
             // The first one after a game was loaded comes out too dark, as if the light was not there yet
-            if (!isRetaken) {
-                isRetaken = true
+            val game = System.identityHashCode(city.civ.gameInfo)
+            if (retakenFor != game) {
+                retakenFor = game
                 wanted.invalidate()
             }
         }
@@ -174,7 +175,8 @@ internal class CityViews(
     }
 
     private companion object {
-        private var isRetaken = false
+        /** Which game that has been done for */
+        private var retakenFor = 0
         /** In stage units */
         const val SWIPE = 130f
         const val SLIP = 30f

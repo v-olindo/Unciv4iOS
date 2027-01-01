@@ -44,7 +44,7 @@ internal class NowBuilding(private val cityScreen: CityScreen, private val style
 
     /** Label, name, bar and how much is done. [width] is what they may take. */
     fun texts(state: ConstructionState, width: Float) = Table().left().apply {
-        add(style.fitted(getTitle(state), style.small, width, style.accent)).minWidth(0f).maxWidth(width).left().row()
+        add(style.shrunk(getTitle(state), style.small, width, style.accent)).left().row()
         add(style.fitted(state.name!!, style.body + 3, width)).minWidth(0f).maxWidth(width).left().row()
         if (!state.hasEnd) {
             val rate = (state.construction as? PerpetualConstruction)?.let { cityView.getProductionTooltip(it).trim() }.orEmpty()
@@ -68,7 +68,11 @@ internal class NowBuilding(private val cityScreen: CityScreen, private val style
     fun turnsBlock(turns: Int, word: String, width: Float, size: Int) = Table().apply {
         val scale = if (style.isPhone) 1f else 0.8f
         add(style.fitted(turns.tr(), (size * scale).toInt(), width, ThemeStyles.headingColor)).row()
-        add(style.fitted(word, style.small - 1, width, style.muted)).minWidth(0f).maxWidth(width)
+        // In two lines rather than too small to read
+        val translated = word.tr()
+        val isLong = style.text(translated, style.small - 1).prefWidth > width * 1.15f
+        for (line in if (isLong) translated.split(' ', limit = 2) else listOf(translated))
+            add(style.shrunk(line, style.small - 1, width, style.muted)).padTop(if (isLong) -5f else 0f).row()
     }
 
     /** 2, 3 and so on in the corner of what comes next */
@@ -85,11 +89,13 @@ internal class NowBuilding(private val cityScreen: CityScreen, private val style
         addActor(ImageGetter.getConstructionPortrait(name, size).apply { setPosition(3f, 3f) })
         val badge = Table()
         badge.background = skin.getUiBackground("WorldScreen/HudIcon/Mark", skin.roundedEdgeRectangleSmallShape, ImageGetter.CHARCOAL)
+        // At every font size, and on the smaller icons of a tablet, most of the icon stays in view
+        val height = (size * 0.46f).coerceAtMost(20f)
         val label = style.text(number.tr(), 16, style.accent)
-        if (label.prefHeight > 21f) label.setFontScale(label.fontScaleX * 21f / label.prefHeight)
-        badge.add(label).pad(0f, 5f, 0f, 5f)
+        if (label.prefHeight > height + 1f) label.setFontScale(label.fontScaleX * (height + 1f) / label.prefHeight)
+        badge.add(label).pad(0f, 4f, 0f, 4f)
         badge.pack()
-        badge.setSize(badge.width.coerceAtLeast(20f), 20f)
+        badge.setSize(badge.width.coerceAtLeast(height), height)
         badge.setPosition(width, 0f, Align.bottomRight)
         addActor(badge)
     }
@@ -117,7 +123,7 @@ internal class NowBuilding(private val cityScreen: CityScreen, private val style
             if (turns != null) card.add(turns).width(turnsWidth).padLeft(6f)
             if (waiting > 0) {
                 val next = Table()
-                next.add(style.fitted("Next", style.small - 2, chipSize * 2, style.muted)).left().padLeft(4f).row()
+                next.add(style.shrunk("Next", style.small - 2, chipSize * 2, style.muted)).left().padLeft(4f).row()
                 next.add(nextChips(state, mostChips, chipSize))
                 card.add(next).padLeft(8f)
             }
@@ -135,7 +141,7 @@ internal class NowBuilding(private val cityScreen: CityScreen, private val style
         card.add(ImageGetter.getImage("OtherIcons/ExclamationMark").apply { color = ink }).size(style.touch * 0.7f).pad(14f, 16f, 14f, 14f)
         val texts = Table()
         val width = (maxWidth - 170f).coerceAtMost(style.touch * 4.6f)
-        texts.add(style.fitted("Nothing is being built", style.title, width, ink)).minWidth(0f).left().row()
+        texts.add(style.shrunk("Nothing is being built", style.title, width, ink)).left().row()
         if (isCalling) texts.add(style.fitted("Tap to choose", style.body, width, ink)).minWidth(0f).left()
         card.add(texts).minWidth(0f).expandX().left()
         card.add(style.arrow(Align.top, 24f).apply { children.first().color = ink }).pad(0f, 16f, 0f, 16f)

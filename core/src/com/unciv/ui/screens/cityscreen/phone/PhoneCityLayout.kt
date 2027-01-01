@@ -91,6 +91,7 @@ internal class PhoneCityLayout(private val cityScreen: CityScreen) : CityLayout 
     override val hasPicture get() = views.hasPicture
     override val tileMode get() = if (cityScreen.pickTileData != null) TileMode.None else mode
     private var isPickingTile = false
+    private var isUpToDate = false
 
     /** Renewed with every change of the city */
     var offers: TileOffers<Tile> = TileOffers(emptyList(), 0)
@@ -215,8 +216,9 @@ internal class PhoneCityLayout(private val cityScreen: CityScreen) : CityLayout 
         }
         if (!isManagingCitizens() || tileGroup.tileState != CityTileState.WORKABLE) return false
         // Its card stays while the tile changes hands, and has the lock
-        cityScreen.selectTile(tileGroup.tileView)
-        cityScreen.tapWorkableTile(tileGroup)
+        cityScreen.selectTile(tileGroup.tileView.takeIf { drawer == null })
+        // Why nobody can be sent there is on the card
+        if (cityScreen.getWorkRejection(tileGroup.tileView) == null) cityScreen.tapWorkableTile(tileGroup)
         updateSelection()
         return true
     }
@@ -279,6 +281,8 @@ internal class PhoneCityLayout(private val cityScreen: CityScreen) : CityLayout 
     override fun update() {
         refreshOffers()
         if (hasProduction) build.refresh()
+        if (!isUpToDate) summary.forgetYields() // The ones from before are those of the last turn
+        isUpToDate = true
         arrange()
     }
 
@@ -492,7 +496,7 @@ internal class PhoneCityLayout(private val cityScreen: CityScreen) : CityLayout 
             idle > 0 && canChangeCity -> "[$idle] citizens have nothing to do"
             else -> "[${cityView.getPopulationCount() - idle}] of [${cityView.getPopulationCount()}] citizens at work"
         }
-        texts.add(style.fitted(title, style.body + 2, width, if (isCitizens && idle > 0 && canChangeCity) style.accent else Color.WHITE)).minWidth(0f).maxWidth(width).left().row()
+        texts.add(style.shrunk(title, style.body + 2, width, if (isCitizens && idle > 0 && canChangeCity) style.accent else Color.WHITE)).left().row()
         val text = when {
             !isCitizens -> "Tap a tile for its price. The gold one is the best buy."
             canChangeCity -> "Tap a tile to assign or free it. Double tap to lock it."

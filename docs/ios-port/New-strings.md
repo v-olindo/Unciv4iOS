@@ -1,6 +1,6 @@
 # New texts to translate
 
-The 309 keys this port has added to `android/assets/jsons/translations/template.properties` since 4.22.4, by section of that file.
+The 331 keys this port has added to `android/assets/jsons/translations/template.properties` since 4.22.4, by section of that file.
 Until they are translated, other languages show them in English. `[...]` are placeholders and stay as they are.
 Names of Unciv's own content (techs, wonders, eras) are translated already.
 
@@ -374,3 +374,30 @@ To list them again: `git diff 311f658 -- android/assets/jsons/translations/templ
 - `Automation stopped`
 - `Stopped exploring`
 - `No undo: the move uncovered something new`
+
+## City screen of touch devices
+
+These, and the older ones this screen uses, are translated into German and French already.
+
+- `Now building`
+- `Now training`
+- `Now producing`
+- `The puppet is building`
+- `Nothing is being built`
+- `Tap to choose`
+- `Choose what to build`
+- `Add to the queue`
+- `Nothing to choose here`
+- `Bought [building]`
+- `Buy tile`
+- `Details`
+- `Focus`
+- `Done`
+- `City fills its screen`
+- `There is no more land this city could buy.`
+- `You have [amount] gold`
+- `1 citizen has nothing to do`
+- `[amount] citizens have nothing to do`
+- `[amount] of [amount2] citizens at work`
+- `Tap a tile for its price. The gold one is the best buy.`
+- `Tap a tile to see more about it.`

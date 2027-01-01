@@ -34,6 +34,9 @@ internal class SummaryBar(private val cityScreen: CityScreen, private val style:
     /** What the yields were, so that a change can be seen */
     private val shown = HashMap<Stat, Int>()
 
+    /** The next ones are not shown as a change */
+    fun forgetYields() = shown.clear()
+
     /** @param width The most it may take
      *  @param firstLine The same for the upper of two lines, which has the way out beside it */
     fun update(width: Float, firstLine: Float = width) {
@@ -92,7 +95,7 @@ internal class SummaryBar(private val cityScreen: CityScreen, private val style:
             cityView.isInResistance() -> addIcon("StatIcons/Resistance", null)
             cityView.isCapital() -> addIcon("OtherIcons/Star", style.accent)
         }
-        name.add(style.fitted(cityView.name, style.title, space)).minWidth(0f).maxWidth(space).padTopDescent()
+        name.add(style.shrunk(cityView.name, style.title, space)).padTopDescent()
         name.touchable = Touchable.enabled
         name.onClick { openDetails() }
         add(name).width(width).height(style.touch)

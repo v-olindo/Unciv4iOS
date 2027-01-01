@@ -1,9 +1,12 @@
 package com.unciv.ui.screens.cityscreen.phone
 
+import com.badlogic.gdx.graphics.Color
+import com.badlogic.gdx.scenes.scene2d.ui.Label
 import com.unciv.logic.battle.CityCombatant
 import com.unciv.models.ruleset.IConstruction
 import com.unciv.models.ruleset.INonPerpetualConstruction
 import com.unciv.models.stats.Stat
+import com.unciv.ui.theme.PanelStyle
 import com.unciv.view.CityView
 import kotlin.math.max
 import kotlin.math.min
@@ -39,3 +42,10 @@ internal fun CityView.getPopulationTurns(): Int? = when {
 }
 
 internal fun CityView.canAfford(price: Int) = viewingCiv().hasStatToBuy(Stat.Gold, price)
+
+/** Small print in a narrow place: gets as small as it must, and is never cut off */
+internal fun PanelStyle.shrunk(text: String, size: Int, width: Float, color: Color = Color.WHITE): Label {
+    val label = text(text, size, color, hideIcons = true)
+    if (label.prefWidth > width) label.setFontScale(label.fontScaleX * width / label.prefWidth * 0.99f)
+    return label
+}

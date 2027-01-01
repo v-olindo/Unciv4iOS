@@ -260,7 +260,7 @@ internal class BuildDrawer(private val cityScreen: CityScreen, private val style
         val width = inner - style.icon - 20f - infoWidth - priceWidth - if (option.turns != null) turnsWidth else 0f
         val texts = Table().left()
         val name = if (construction is PerpetualConstruction && construction != PerpetualConstruction.Idle) "Produce [${option.name}]" else option.name
-        texts.add(style.fitted(name, style.body, width, if (option.rejection == null) Color.WHITE else style.muted)).minWidth(0f).maxWidth(width).left().row()
+        texts.add(style.shrunk(name, style.body, width, if (option.rejection == null) Color.WHITE else style.muted)).left().row()
         val details = Table()
         when {
             construction is PerpetualConstruction -> details.add(style.text(cityView.getProductionTooltip(construction).trim(), style.small))
@@ -344,7 +344,7 @@ internal class BuildDrawer(private val cityScreen: CityScreen, private val style
         val main = Table()
         main.touchable = Touchable.enabled
         main.add(now.numbered(name, index + 1, style.icon)).size(style.icon + 6f).pad(6f, 8f, 6f, 8f)
-        main.add(style.fitted(name, style.body, width)).minWidth(0f).width(width).left()
+        main.add(style.shrunk(name, style.body, width)).width(width).left()
         if (construction is PerpetualConstruction) main.add(style.text(Fonts.infinity.toString(), color = style.muted)).width(turnsWidth).getActor().setAlignment(Align.center)
         else {
             val turns = constructions.turnsToConstruction(name, constructions.isFirstConstructionOfItsKind(index, name))
