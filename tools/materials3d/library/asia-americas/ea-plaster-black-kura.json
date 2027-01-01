@@ -1,0 +1,69 @@
+{
+ "id": "ea-plaster-black-kura",
+ "name": "Polished black lime plaster of fireproof storehouse shops",
+ "cultures": [
+  "EastAsia"
+ ],
+ "eras": [
+  3,
+  6
+ ],
+ "baseColor": {
+  "linear": [
+   0.036,
+   0.036,
+   0.042
+  ],
+  "srgb": "#35353A"
+ },
+ "roughness": 0.45,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "plaster",
+  "params": {
+   "trowel": 0.5,
+   "cracks": 0.15,
+   "patches": 0.3
+  },
+  "enlarge": 1.0,
+  "smallest": null
+ },
+ "weathering": [
+  {
+   "kind": "bleaching",
+   "where": "patches",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.181,
+     0.175,
+     0.159
+    ],
+    "srgb": "#76746F"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.07
+ },
+ "uses": [
+  "wall"
+ ],
+ "sources": [
+  "https://www.mlit.go.jp/crd/city/mint/pdf/039kawagoe.pdf",
+  "https://serai.jp/house/220025"
+ ],
+ "buildUp": {
+  "units": "seamless; waviness +-3 mm over 1 m (estimated)",
+  "laying": "many coats on earth wall; wall thickness 0.2-0.3 m (UNVERIFIED)",
+  "joints": "none; only trim seams",
+  "profile": "window shutters with 3-5 stepped rebates of about 0.03 m each (estimated)",
+  "wear": "shutter edges and lower corners chip",
+  "realGeometry": "Thick double-leaf shutters, heavy box ridge 0.6-1 m high with big ridge-end tiles, boxed plaster eaves: all real geometry"
+ },
+ "confidence": "low",
+ "notes": "Lightness: black lime plaster, Y about 0.035; no photo measured NO PHOTO MEASURED: Wikimedia queue starved; colour is a proposal from general knowledge, check before release. Rebuilt after the 1893 fire as fire protection (documented)."
+}

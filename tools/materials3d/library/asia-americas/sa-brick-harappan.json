@@ -1,0 +1,91 @@
+{
+ "id": "sa-brick-harappan",
+ "name": "Harappan fired brick",
+ "cultures": [
+  "SouthAsia"
+ ],
+ "eras": [
+  0,
+  1
+ ],
+ "baseColor": {
+  "linear": [
+   0.296,
+   0.147,
+   0.102
+  ],
+  "srgb": "#946B5A"
+ },
+ "roughness": 0.95,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "mudbrick",
+  "params": {
+   "length": 0.44,
+   "height": 0.14,
+   "joint": 0.02,
+   "jointDepth": 0.012,
+   "coat": 0.6
+  },
+  "enlarge": 2.0,
+  "smallest": 0.14
+ },
+ "weathering": [
+  {
+   "kind": "salt",
+   "where": "foot",
+   "amount": 0.5,
+   "color": {
+    "linear": [
+     0.462,
+     0.323,
+     0.258
+    ],
+    "srgb": "#B59A8B"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "patches",
+   "amount": 0.2,
+   "color": {
+    "linear": [
+     0.323,
+     0.231,
+     0.138
+    ],
+    "srgb": "#9A8468"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.07
+ },
+ "uses": [
+  "wall",
+  "fortification",
+  "plinth"
+ ],
+ "sources": [
+  "https://www.harappa.com/content/bricks-and-urbanism-indus-valley-rise-and-decline",
+  "https://arxiv.org/pdf/1303.1426",
+  "https://whc.unesco.org/document/227079",
+  "https://www.harappa.com/content/great-bath-mohenjo-daro-c",
+  "https://physicallybased.info",
+  "https://commons.wikimedia.org/wiki/File:Narrow_lanes_in_the_city_-_Mohenjo-daro.jpg",
+  "https://commons.wikimedia.org/wiki/File:Towards_houses_-_Mohenjo-daro_.jpg"
+ ],
+ "buildUp": {
+  "units": "0.28 x 0.07 x 0.14 (1:2:4) [harappa.com, UNESCO paper]; tolerance ±5 mm and arrises worn to r 5-10 mm (estimated from photo); face flat to ±3 mm",
+  "laying": "alternate header and stretcher courses, quarter-bat shift 0.07 m; walls 1.5 to 4 bricks thick (UNVERIFIED)",
+  "joints": "about 0.01 m mud, flush when new, 10-15 mm open when washed out (estimated from photo); Great Bath joints only a few mm in gypsum",
+  "profile": "plain; floor bricks on edge (0.07 visible width)",
+  "wear": "bottom courses powder by salt; joints wash out first; upper courses lean",
+  "realGeometry": "wall tops, brick-on-edge floors, drains with cover bricks 0.3 m and more, door recess, plinth, 2-3 cm step per storey"
+ },
+ "confidence": "medium",
+ "notes": "In clay mortar with what is left of a clay coat. Lightness: Luminance 0.175: between physicallybased.info Brick (0.13) and published light clay brick; judgement. Hue from the shaded brick wall (2.03:1:0.71) and crumbled brick (1.98:1:0.75); salt-bloomed edge bricks read 1.63:1:0.81 The ruin photographs show conservation slurry, so they are paler and pinker than clean brick. Great Bath: bricks on edge in gypsum, bitumen behind."
+}

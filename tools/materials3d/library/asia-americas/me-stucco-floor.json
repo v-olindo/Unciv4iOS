@@ -1,0 +1,75 @@
+{
+ "id": "me-stucco-floor",
+ "name": "Lime floor, plaza and causeway surface",
+ "cultures": [
+  "Mesoamerica"
+ ],
+ "eras": [
+  0,
+  3
+ ],
+ "baseColor": {
+  "linear": [
+   0.546,
+   0.497,
+   0.407
+  ],
+  "srgb": "#C3BBAB"
+ },
+ "roughness": 0.8,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "plaster",
+  "params": {
+   "trowel": 0.5,
+   "cracks": 0.15,
+   "patches": 0.3
+  },
+  "enlarge": 1.0,
+  "smallest": null
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "patches",
+   "amount": 0.4,
+   "color": {
+    "linear": [
+     0.376,
+     0.323,
+     0.238
+    ],
+    "srgb": "#A59A86"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.07
+ },
+ "uses": [
+  "paving",
+  "street",
+  "road",
+  "floor"
+ ],
+ "sources": [
+  "https://ancientengrtech.wisc.edu/teotihuacan/construction/",
+  "https://www.themayanruinswebsite.com/coba-yaxuna-sacbe.html",
+  "https://en.wikipedia.org/wiki/Sacbe",
+  "https://en.wikipedia.org/wiki/Chichen_Itza",
+  "https://commons.wikimedia.org/wiki/File:Gran_Pir%C3%A1mide_de_Cholula,_Puebla,_M%C3%A9xico,_2013-10-12,_DD_14.JPG"
+ ],
+ "buildUp": {
+  "units": "lime coat 2-8 cm over gravel (UNVERIFIED, estimated)",
+  "laying": "in strips, rolled or pounded",
+  "joints": "none",
+  "profile": "slightly cambered, kerb stones 0.3-0.6 m",
+  "wear": "traffic line, edges at the kerb",
+  "realGeometry": "kerb stones and a 0.4-1 m raised bed; plaza drains"
+ },
+ "confidence": "low",
+ "notes": "Lightness: between new lime 0.72 and dusty earth 0.25; ASSUMED. No pure photograph of a sascab road was obtained Teotihuacan floor: crushed tepetate, clay, lime plaster. Coba-Yaxuna road: about 10 m wide, raised 0.40-0.45 m, rubble fill, sascab on top, big dressed edge stones. Chichen Itza road no. 1: 270 x 9 m."
+}

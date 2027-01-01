@@ -1,0 +1,104 @@
+{
+ "id": "oc-basalt-drystone",
+ "name": "Dry-laid basalt boulders (house platforms, marae, heiau)",
+ "cultures": [
+  "Oceania"
+ ],
+ "eras": [
+  0,
+  7
+ ],
+ "baseColor": {
+  "linear": [
+   0.127,
+   0.107,
+   0.082
+  ],
+  "srgb": "#645C51"
+ },
+ "secondColor": {
+  "linear": [
+   0.008,
+   0.007,
+   0.005
+  ],
+  "srgb": "#161410"
+ },
+ "roughness": 0.92,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "rubble",
+  "params": {
+   "size": 0.35,
+   "sizeJitter": 0.5,
+   "roundness": 0.5,
+   "joint": 0.02,
+   "jointDepth": 0.06,
+   "courses": 0.45
+  },
+  "enlarge": 1.5,
+  "smallest": 0.35
+ },
+ "weathering": [
+  {
+   "kind": "moss",
+   "where": "patches",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.054,
+     0.065,
+     0.02
+    ],
+    "srgb": "#424827"
+   }
+  },
+  {
+   "kind": "lichen",
+   "where": "patches",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.392,
+     0.371,
+     0.332
+    ],
+    "srgb": "#A8A49C"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.07
+ },
+ "uses": [
+  "plinth",
+  "fortification",
+  "wall",
+  "field_wall"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Heiau",
+  "https://en.wikipedia.org/wiki/Marae",
+  "https://www.nps.gov/parkhistory/online_books/kona/history7b.htm",
+  "https://whc.unesco.org/document/208483",
+  "https://www.pbs.org/wgbh/nova/easter/explore/ahuvinapu.html",
+  "https://commons.wikimedia.org/wiki/File:Samoan_fale,_Lelepa_village,_Savaii,_Samoa_2009.JPG",
+  "https://commons.wikimedia.org/wiki/File:Marae_Ti%27i-rua,_Mo%27orea,_French_Polynesia.jpg",
+  "https://commons.wikimedia.org/wiki/File:Mo%27okini_heiau.jpg",
+  "https://commons.wikimedia.org/wiki/File:Marae,_Raiatea_2.jpg",
+  "https://commons.wikimedia.org/wiki/File:Ahu_Vinapu_2.jpg"
+ ],
+ "buildUp": {
+  "units": "0.15-0.60 m water-worn or quarried stones, rounded arrises, faces bulge 3-8 cm (estimated from photo)",
+  "laying": "no mortar; two faces with rubble core and chinking stones; cap row of flat slabs 0.5-1.0 m long",
+  "joints": "1-5 cm wide, 5-15 cm deep, black",
+  "profile": "wall batter about 5-10 deg (estimated from photo)",
+  "wear": "top row and corners fall first; rubble apron at the foot",
+  "realGeometry": "platform edge, cap slabs, steps, upright back-rest stones; Puukohola walls 4.9-6.1 m high, about 3-3.7 m thick at base and 1.5-1.8 m at top"
+ },
+ "confidence": "high",
+ "notes": "Between the shaded wall (#554d42) and the dry top in full light (#76716c). Lightness: Lelepa stones 0.17 of the white fascia x 0.7 = 0.07; Mo'okini 0.10 of the visitor's white shirt x 0.75 = 0.08 Vinapu variant: slabs averaging 2.5 x 1.7 m, tight joints, slightly pillowed, rounded corners. Scale the texture, do not reuse the boulder pattern."
+}

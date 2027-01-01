@@ -1,0 +1,107 @@
+{
+ "id": "an-limestone-cyclopean",
+ "name": "Cyclopean limestone (Sacsayhuaman)",
+ "cultures": [
+  "Andes"
+ ],
+ "eras": [
+  2,
+  7
+ ],
+ "baseColor": {
+  "linear": [
+   0.301,
+   0.296,
+   0.279
+  ],
+  "srgb": "#959490"
+ },
+ "secondColor": {
+  "linear": [
+   0.04,
+   0.038,
+   0.036
+  ],
+  "srgb": "#383735"
+ },
+ "roughness": 0.88,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "inca_masonry",
+  "params": {
+   "course": 0.45,
+   "length": 0.65,
+   "joint": 0.002,
+   "bulge": 0.05,
+   "fitted": 0.5
+  },
+  "enlarge": 3.0,
+  "smallest": 0.38
+ },
+ "weathering": [
+  {
+   "kind": "rust",
+   "where": "patches",
+   "amount": 0.2,
+   "color": {
+    "linear": [
+     0.418,
+     0.279,
+     0.202
+    ],
+    "srgb": "#AD907C"
+   }
+  },
+  {
+   "kind": "moss",
+   "where": "streaks",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.091,
+     0.089,
+     0.08
+    ],
+    "srgb": "#555450"
+   }
+  },
+  {
+   "kind": "lichen",
+   "where": "patches",
+   "amount": 0.25,
+   "color": {
+    "linear": [
+     0.451,
+     0.451,
+     0.381
+    ],
+    "srgb": "#B3B3A6"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.07
+ },
+ "uses": [
+  "fortification",
+  "plinth"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Sacsayhuam%C3%A1n",
+  "https://www.worldhistory.org/Sacsayhuaman/",
+  "https://commons.wikimedia.org/wiki/File:Sacsayhuaman-Inca_stone.jpg"
+ ],
+ "buildUp": {
+  "units": "1-4 m wide, 1-5 m high (8.5 m at most), 1-2.5 m deep; arrises rounded 50-120 mm; bulging 80-200 mm (estimated)",
+  "laying": "interlocking, one-off shapes; corner stones tallest",
+  "joints": "0-3 mm dry, in a groove 80-200 mm wide and 60-150 mm deep",
+  "profile": "pillow: (0,-.12),(.03,-.06),(.10,-.015),(.25,0)",
+  "wear": "pitting, missing small top stones; joints tight",
+  "realGeometry": "every block over 0.3 m: pillows, lower-edge lifting notches, zigzag corners, 3 set-back terraces"
+ },
+ "confidence": "high",
+ "notes": "Real blocks are up to 4 m and more high: the same patch as the walls of Cusco, laid on larger. Lightness: Measured ratio 1.01 : 1 : 0.95; median 0.26-0.33 in full sun without white reference; weathered grey limestone typically 0.25-0.40 (assumed range) Three zigzag terraces about 400 m long. Blocks are real geometry in the building, the texture should add only pitting."
+}

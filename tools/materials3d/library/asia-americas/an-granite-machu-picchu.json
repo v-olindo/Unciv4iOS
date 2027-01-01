@@ -1,0 +1,98 @@
+{
+ "id": "an-granite-machu-picchu",
+ "name": "Pale grey granite (Machu Picchu)",
+ "cultures": [
+  "Andes"
+ ],
+ "eras": [
+  2,
+  7
+ ],
+ "baseColor": {
+  "linear": [
+   0.352,
+   0.337,
+   0.296
+  ],
+  "srgb": "#A09D94"
+ },
+ "secondColor": {
+  "linear": [
+   0.109,
+   0.105,
+   0.076
+  ],
+  "srgb": "#5D5B4E"
+ },
+ "roughness": 0.85,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "inca_masonry",
+  "params": {
+   "course": 0.45,
+   "length": 0.65,
+   "joint": 0.002,
+   "bulge": 0.05,
+   "fitted": 0.5
+  },
+  "enlarge": 1.3,
+  "smallest": 0.38
+ },
+ "weathering": [
+  {
+   "kind": "lichen",
+   "where": "patches",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.109,
+     0.105,
+     0.076
+    ],
+    "srgb": "#5D5B4E"
+   }
+  },
+  {
+   "kind": "moss",
+   "where": "streaks",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.07,
+     0.068,
+     0.06
+    ],
+    "srgb": "#4B4A45"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.07
+ },
+ "uses": [
+  "wall",
+  "plinth",
+  "trim",
+  "fortification"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Machu_Picchu",
+  "https://en.wikipedia.org/wiki/Inca_architecture",
+  "https://commons.wikimedia.org/wiki/File:Macchu_Picchu_Stones_2.jpg",
+  "https://commons.wikimedia.org/wiki/File:MachuPicchu_Residential_(pixinn.net).jpg",
+  "https://commons.wikimedia.org/wiki/File:90_-_Machu_Picchu_-_Juin_2009_(cropped).jpg"
+ ],
+ "buildUp": {
+  "units": "0.3-0.9 x 0.25-0.5 x 0.4 m (estimated); arrises rounded 15-30 mm; bulging 10-30 mm",
+  "laying": "level courses, joints shifted 1/3-1/2; inner mud core",
+  "joints": "1-3 mm in fine work, groove 15-30 mm wide, 10-20 mm deep",
+  "profile": "as an-andesite-polygonal at half depth",
+  "wear": "joints open where foundations settled",
+  "realGeometry": "lintels, double jambs, stone pegs 0.25-0.3 m long, gables, batter"
+ },
+ "confidence": "high",
+ "notes": "Lightness: Hue mean of wet warm jambs (1.23-1.27 : 1 : 0.67) and clean trail granite (0.99 : 1 : 1.07); lightness 0.33 typical for light grey weathered granite (assumed 0.3-0.4) Common combination: three fitted courses, then rougher blocks, pegs and trapezoid niches above."
+}

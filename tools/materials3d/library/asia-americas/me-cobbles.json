@@ -1,0 +1,78 @@
+{
+ "id": "me-cobbles",
+ "name": "Cobble and flagstone street",
+ "cultures": [
+  "Mesoamerica"
+ ],
+ "eras": [
+  3,
+  7
+ ],
+ "baseColor": {
+  "linear": [
+   0.168,
+   0.147,
+   0.125
+  ],
+  "srgb": "#726B63"
+ },
+ "secondColor": {
+  "linear": [
+   0.147,
+   0.109,
+   0.072
+  ],
+  "srgb": "#6B5D4C"
+ },
+ "roughness": 0.75,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "cobbles",
+  "params": {
+   "size": 0.14,
+   "roundness": 0.8
+  },
+  "enlarge": 2.2,
+  "smallest": 0.14
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "cavity",
+   "amount": 0.4,
+   "color": {
+    "linear": [
+     0.147,
+     0.109,
+     0.072
+    ],
+    "srgb": "#6B5D4C"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.07
+ },
+ "uses": [
+  "street",
+  "road"
+ ],
+ "sources": [
+  "https://commons.wikimedia.org/wiki/File:Callecitas_de_San_Miguel_de_Allende_-_panoramio.jpg",
+  "https://commons.wikimedia.org/wiki/File:MaciasStreetSMAllende.JPG",
+  "https://commons.wikimedia.org/wiki/File:Plaza_de_Santo_Domingo.jpg"
+ ],
+ "buildUp": {
+  "units": "cobbles 8-15 cm, domed 2-4 cm; flags 0.3-0.8 m, 8-12 cm thick (estimated from photo)",
+  "laying": "packed on edge in earth or sand",
+  "joints": "1-3 cm, recessed 1-3 cm, earth",
+  "profile": "street dished to a centre drain, 2-4 % (estimated from photo)",
+  "wear": "joints empty beside drains",
+  "realGeometry": "raised pavement 15-30 cm with long kerb slabs"
+ },
+ "confidence": "medium",
+ "notes": "Lightness: luminance Y=0.15 ASSUMED (usual range for this kind of surface, no published value found); hue from the photographs Sizes estimated. Paving dates come from a search digest citing Katzman 1971, not tied to one page; no source link."
+}

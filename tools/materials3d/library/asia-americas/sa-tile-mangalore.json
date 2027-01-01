@@ -1,0 +1,98 @@
+{
+ "id": "sa-tile-mangalore",
+ "name": "Mangalore interlocking clay tile",
+ "cultures": [
+  "SouthAsia"
+ ],
+ "eras": [
+  4,
+  7
+ ],
+ "baseColor": {
+  "linear": [
+   0.361,
+   0.117,
+   0.05
+  ],
+  "srgb": "#A2603F"
+ },
+ "roughness": 0.85,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "tile_pantile",
+  "params": {
+   "width": 0.265,
+   "exposure": 0.235
+  },
+  "enlarge": 1.8,
+  "smallest": 0.235
+ },
+ "weathering": [
+  {
+   "kind": "moss",
+   "where": "patches",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.06,
+     0.051,
+     0.028
+    ],
+    "srgb": "#45402F"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.07,
+  "palette": [
+   {
+    "linear": [
+     0.361,
+     0.117,
+     0.05
+    ],
+    "srgb": "#A2603F"
+   },
+   {
+    "linear": [
+     0.216,
+     0.1,
+     0.068
+    ],
+    "srgb": "#80594A"
+   },
+   {
+    "linear": [
+     0.366,
+     0.1,
+     0.037
+    ],
+    "srgb": "#A35936"
+   }
+  ]
+ },
+ "uses": [
+  "roof"
+ ],
+ "sources": [
+  "https://services.bis.gov.in/tmp/1734429834.pdf",
+  "https://law.resource.org/pub/in/bis/S03/is.2858.1984.pdf",
+  "https://infralens.in/code/IS-2858-1984",
+  "https://en.wikipedia.org/wiki/Mangalore_tiles",
+  "https://commons.wikimedia.org/wiki/File:Mangalore_tiled_roof_20071228.jpg",
+  "https://commons.wikimedia.org/wiki/File:Chhatrapati_shivaji_terminus,_esterno_01.jpg"
+ ],
+ "buildUp": {
+  "units": "0.410 x 0.235, 0.420 x 0.250 or 0.425 x 0.260 overall (IS 654:2023); 2-3 kg; body 10-15 mm thick (10 from a listing)",
+  "laying": "on battens at up to 0.32, 0.35, 0.36 m by size (IS 654) ; overlap at least 50 mm; rows NOT shifted; about 14-15 tiles per m2 (calculated from 0.32 x 0.21)",
+  "joints": "interlocking side groove; visible step 25-35 mm at each row end",
+  "profile": "two flat shallow troughs 0.08 wide between ribs: (x,z) (0,.02)(.02,.03)(.04,.012)(.10,.008)(.115,.022)(.13,.008)(.19,.012)(.21,.02) (estimated)",
+  "wear": "lower corners chip, tiles slip 20-50 mm, ridge mortar cracks",
+  "realGeometry": "Ridge and hips: half-round capping tiles 0.2 m wide in thick mortar; carved bargeboard; open eaves 0.6-1 m with rafters visible; pitch 25-35 degrees (estimated)"
+ },
+ "confidence": "high",
+ "notes": "Lightness: hue from three roof patches (ratio 1.47-1.78 : 1 : 0.78-0.93) with haze removed by eye; lightness Y about 0.17 for clay tile; white fascia in the photo as check Factories from the 1860s in Mangalore (a dated 1868 tile is on Commons), so not before era 4. Station roof at CST is the clean salmon version."
+}

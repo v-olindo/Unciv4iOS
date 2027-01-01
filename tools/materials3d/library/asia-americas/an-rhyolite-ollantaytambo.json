@@ -1,0 +1,83 @@
+{
+ "id": "an-rhyolite-ollantaytambo",
+ "name": "Pink rhyolite (Ollantaytambo Temple Hill)",
+ "cultures": [
+  "Andes"
+ ],
+ "eras": [
+  2,
+  3
+ ],
+ "baseColor": {
+  "linear": [
+   0.402,
+   0.254,
+   0.22
+  ],
+  "srgb": "#AA8A81"
+ },
+ "secondColor": {
+  "linear": [
+   0.258,
+   0.216,
+   0.195
+  ],
+  "srgb": "#8B807A"
+ },
+ "roughness": 0.75,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "inca_masonry",
+  "params": {
+   "course": 0.45,
+   "length": 0.65,
+   "joint": 0.002,
+   "bulge": 0.05,
+   "fitted": 0.5
+  },
+  "enlarge": 3.0,
+  "smallest": 0.38
+ },
+ "weathering": [
+  {
+   "kind": "lichen",
+   "where": "patches",
+   "amount": 0.25,
+   "color": {
+    "linear": [
+     0.503,
+     0.202,
+     0.05
+    ],
+    "srgb": "#BC7C3F"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.07
+ },
+ "uses": [
+  "wall",
+  "ornament",
+  "plinth"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Ollantaytambo",
+  "https://satyori.com/ancient-sites/ollantaytambo/",
+  "https://gogeometry.com/incas1/cuzco/ollantaytambo-wall-six-monoliths-stereographic-projection.html",
+  "https://commons.wikimedia.org/wiki/File:Ollantaytambo_Monolithen.jpg"
+ ],
+ "buildUp": {
+  "units": "1-2 x 3.8 x 0.7-1 m (depth estimated), arrises 10-20 mm, face ground flat +-10 mm with leftover bosses",
+  "laying": "side by side with strips of stacked thin stones 0.1-0.15 m wide",
+  "joints": "hairline, dry, strip edges 1-2 mm",
+  "profile": "-",
+  "wear": "bosses broken, lichen",
+  "realGeometry": "monoliths, strips, bosses 0.2-0.4 m, low relief step crosses"
+ },
+ "confidence": "medium",
+ "notes": "Lightness: Old colour slide exaggerates red: measured 1.8-2.05 : 1 : 0.87 reduced to 1.57 : 1 : 0.86. Lightness 0.28 assumed for dense pink volcanic rock One photograph only. Sizes come from non-scholarly pages that agree roughly with the picture (file text: over 3 m high)."
+}

@@ -1,0 +1,84 @@
+{
+ "id": "me-limestone-rubble",
+ "name": "Rough limestone rubble",
+ "cultures": [
+  "Mesoamerica"
+ ],
+ "eras": [
+  0,
+  7
+ ],
+ "baseColor": {
+  "linear": [
+   0.366,
+   0.296,
+   0.175
+  ],
+  "srgb": "#A39474"
+ },
+ "secondColor": {
+  "linear": [
+   0.254,
+   0.144,
+   0.08
+  ],
+  "srgb": "#8A6A50"
+ },
+ "roughness": 0.92,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "rubble",
+  "params": {
+   "size": 0.35,
+   "sizeJitter": 0.5,
+   "roundness": 0.5,
+   "joint": 0.02,
+   "jointDepth": 0.06,
+   "courses": 0.45
+  },
+  "enlarge": 1.5,
+  "smallest": 0.35
+ },
+ "weathering": [
+  {
+   "kind": "moss",
+   "where": "patches",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.068,
+     0.063,
+     0.042
+    ],
+    "srgb": "#4A473A"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.07
+ },
+ "uses": [
+  "wall",
+  "fortification",
+  "field_wall",
+  "plinth"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Maya_architecture",
+  "https://en.wikipedia.org/wiki/Puuc",
+  "https://commons.wikimedia.org/wiki/File:Tikal_Structure_5C-49,_Talud-Tablero_Temple.jpg"
+ ],
+ "buildUp": {
+  "units": "0.1-0.5 m, rounded or split, bulging 3-8 cm (estimated from photo)",
+  "laying": "random, larger stones at the foot",
+  "joints": "1-5 cm, lime or earth, recessed 1-4 cm",
+  "profile": "none",
+  "wear": "small chinking stones fall out first",
+  "realGeometry": "wall tops 0.5-1 m wide, boulder footings"
+ },
+ "confidence": "medium",
+ "notes": "Lightness: luminance Y=0.3 ASSUMED (usual range for this kind of surface, no published value found); hue from the photographs Once plastered on any important building: bare rubble means ruin, farm or hurried work."
+}

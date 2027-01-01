@@ -1,0 +1,116 @@
+{
+ "id": "ea-brick-grey",
+ "name": "Grey brick, large format, lime joints",
+ "cultures": [
+  "EastAsia"
+ ],
+ "eras": [
+  1,
+  7
+ ],
+ "baseColor": {
+  "linear": [
+   0.238,
+   0.227,
+   0.198
+  ],
+  "srgb": "#86837B"
+ },
+ "secondColor": {
+  "linear": [
+   0.558,
+   0.527,
+   0.462
+  ],
+  "srgb": "#C5C0B5"
+ },
+ "roughness": 0.9,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "brick",
+  "params": {
+   "length": 0.37,
+   "height": 0.09,
+   "joint": 0.012,
+   "jointDepth": 0.006,
+   "bond": "running",
+   "chipping": 0.4
+  },
+  "enlarge": 3.0,
+  "smallest": 0.09
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.45,
+   "color": {
+    "linear": [
+     0.254,
+     0.171,
+     0.091
+    ],
+    "srgb": "#8A7355"
+   }
+  },
+  {
+   "kind": "soot",
+   "where": "streaks",
+   "amount": 0.25,
+   "color": {
+    "linear": [
+     0.07,
+     0.06,
+     0.05
+    ],
+    "srgb": "#4B453F"
+   }
+  },
+  {
+   "kind": "salt",
+   "where": "patches",
+   "amount": 0.2,
+   "color": {
+    "linear": [
+     0.597,
+     0.552,
+     0.479
+    ],
+    "srgb": "#CBC4B8"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.07
+ },
+ "uses": [
+  "fortification",
+  "wall",
+  "plinth"
+ ],
+ "sources": [
+  "https://artsandculture.google.com/story/XQWhK0k_ZKq6Ug",
+  "https://news.ycwb.com/2024-04/30/content_52656886.htm",
+  "https://link.springer.com/article/10.1186/s43238-022-00047-z",
+  "https://help.iesve.com/ve2021/table_14_solar_absorptivity.htm",
+  "https://help.iesve.com/ve2018/table_14_solar_absorptivity.htm",
+  "https://en.wikipedia.org/wiki/Forbidden_City",
+  "https://commons.wikimedia.org/wiki/File:Gubeikou_Gate.jpg",
+  "https://commons.wikimedia.org/wiki/File:20090529_Great_Wall_8185.jpg",
+  "https://commons.wikimedia.org/wiki/File:Palace_of_Earthly_Tranquility_(20220218133044).jpg",
+  "https://commons.wikimedia.org/wiki/File:Roof_architecture_in_Pingyao.JPG"
+ ],
+ "buildUp": {
+  "units": "0.37 x 0.09 x 0.15 m; gate brick 0.47 x 0.12 x 0.21; tolerance +-0.005, arrises crisp when new, rounded 0.01-0.02 when old; face smoother than back, bulge < 0.005",
+  "laying": "outer skin 1-3 bricks thick over rammed earth and rubble (palace wall: three layers each side); rows shift half to a third of a brick; battlement as separate small wall",
+  "joints": "0.008-0.015, lime, flush when new, recessed 0.01 when old, pale; estimated from photo; mortar is lime, in the north dolomitic",
+  "profile": "string course: one projecting brick 0.04-0.06, also diagonal (dentil) bricks; coping gable-shaped",
+  "wear": "face spalls 0.01-0.03 at the foot and below drains; corners round; parapet tops lose bricks",
+  "realGeometry": "batter (palace wall 8.62 m base to 6.66 m top at 7.9 m height), merlons, drains, stone base courses, arch rings of 2-5 rows"
+ },
+ "confidence": "high",
+ "notes": "Lightness: hue: median of Pingyao (1:1:0.98), Gubeikou (1.08:1:0.83) and the palace platform (1.5:1:0.75, stained, low weight); lightness: dark brick absorptivity 0.65 (upper bound 0.35) and slate 0.8-0.9 Fine work (gan bai/si feng: rubbed brick, hairline joint) exists on good Beijing courtyard houses; joint 2-4 mm UNVERIFIED. Ordinary wall faces are rougher."
+}

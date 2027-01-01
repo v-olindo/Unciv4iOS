@@ -1,0 +1,73 @@
+{
+ "id": "an-ichu-thatch",
+ "name": "Ichu grass thatch",
+ "cultures": [
+  "Andes"
+ ],
+ "eras": [
+  0,
+  7
+ ],
+ "baseColor": {
+  "linear": [
+   0.235,
+   0.195,
+   0.133
+  ],
+  "srgb": "#857A66"
+ },
+ "roughness": 0.95,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "thatch_coat",
+  "params": {
+   "course": 0.5,
+   "step": 0.03,
+   "stem": 0.008,
+   "raggedness": 0.5
+  },
+  "enlarge": 1.5,
+  "smallest": 0.2
+ },
+ "weathering": [
+  {
+   "kind": "moss",
+   "where": "patches",
+   "amount": 0.25,
+   "color": {
+    "linear": [
+     0.08,
+     0.074,
+     0.045
+    ],
+    "srgb": "#504D3C"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.07
+ },
+ "uses": [
+  "roof"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Jarava_ichu",
+  "https://journals.maine.edu/andean_past/article/download/2774/2767/2769",
+  "https://commons.wikimedia.org/wiki/File:Casa_de_Sayri_T%C3%BApac_(Interior).jpg",
+  "https://commons.wikimedia.org/wiki/File:Fragmittegmento_en_Ma%C4%89upik%C4%89uo_01.jpg",
+  "https://commons.wikimedia.org/wiki/File:Building_a_grass_roof_in_Ocra,_Chinchaypujio.jpg"
+ ],
+ "buildUp": {
+  "units": "bundles 0.6-0.9 m long, 60-100 mm thick; total 0.3-0.8 m (estimated); cut eave ragged +-50 mm",
+  "laying": "from eave up, each row covers two thirds of the one below, tied with grass rope to poles 0.15-0.25 m apart",
+  "joints": "none; row edges show as soft steps every 0.2-0.3 m",
+  "profile": "eave section: (0,0),(.05,-.35),(.6,-.1); rounded ridge radius about 0.3 m",
+  "wear": "ridge and eaves, then hollows between rafters",
+  "realGeometry": "eave thickness, overhang 0.5-0.8 m, ridge roll, hip ends, rope nets, stone roof pegs"
+ },
+ "confidence": "medium",
+ "notes": "Measured #797165 on old roofs; a little towards the first years (#b19e79). Lightness: Weathered grass set to luminance 0.17 (grey-brown old straw); hue from the darkened roof in Urubamba (1.16 : 1 : 1.0) mixed with fresh bridge grass (1.3 : 1 : 0.8) No clean sunlit photo of an old outer surface was found: lightness is an assumption. Pitch: steep, about 50-60 degrees by gable shapes (estimated)."
+}

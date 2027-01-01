@@ -1,0 +1,61 @@
+{
+ "id": "sa-earth-alluvium",
+ "name": "Trodden earth street, grey-brown alluvium",
+ "cultures": [
+  "SouthAsia"
+ ],
+ "eras": [
+  0,
+  7
+ ],
+ "baseColor": {
+  "linear": [
+   0.332,
+   0.223,
+   0.15
+  ],
+  "srgb": "#9C826C"
+ },
+ "roughness": 1.0,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "packed_earth",
+  "params": {},
+  "enlarge": 1.0,
+  "smallest": null
+ },
+ "weathering": [
+  {
+   "kind": "wetness",
+   "where": "patches",
+   "amount": 0.25,
+   "color": {
+    "linear": [
+     0.147,
+     0.105,
+     0.067
+    ],
+    "srgb": "#6B5B49"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.07
+ },
+ "uses": [
+  "street",
+  "road",
+  "paving"
+ ],
+ "sources": [
+  "https://epubs.icar.org.in/index.php/IJAgS/article/download/105954/41525/339421",
+  "https://commons.wikimedia.org/wiki/File:Narrow_lanes_in_the_city_-_Mohenjo-daro.jpg",
+  "https://commons.wikimedia.org/wiki/File:Towards_houses_-_Mohenjo-daro_.jpg",
+  "https://commons.wikimedia.org/wiki/File:Traditional_Bunong_house_2.jpg"
+ ],
+ "confidence": "medium",
+ "notes": "Lightness: Luminance 0.24: dry bare soil, judgement (visible soil albedo 0.07-0.18 is reported for darker Himalayan soils). Hue: dominant Munsell hue 10YR at Chandauli; photo soils 1.42:1:0.70 (Cambodia) and 1.68:1:0.65 (Mohenjo-daro path) The Mohenjo-daro file has a pink colour treatment; weighted low."
+}

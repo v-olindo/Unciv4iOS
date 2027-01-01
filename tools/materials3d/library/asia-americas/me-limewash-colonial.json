@@ -1,0 +1,135 @@
+{
+ "id": "me-limewash-colonial",
+ "name": "Coloured limewash on plaster",
+ "cultures": [
+  "Mesoamerica"
+ ],
+ "eras": [
+  3,
+  7
+ ],
+ "baseColor": {
+  "linear": [
+   0.584,
+   0.402,
+   0.122
+  ],
+  "srgb": "#C9AA62"
+ },
+ "roughness": 0.9,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "plaster",
+  "params": {
+   "trowel": 0.5,
+   "cracks": 0.15,
+   "patches": 0.3
+  },
+  "enlarge": 1.0,
+  "smallest": null
+ },
+ "weathering": [
+  {
+   "kind": "limewashWear",
+   "where": "patches",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.238,
+     0.181,
+     0.13
+    ],
+    "srgb": "#867665"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.4,
+   "color": {
+    "linear": [
+     0.258,
+     0.191,
+     0.12
+    ],
+    "srgb": "#8B7961"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.07,
+  "palette": [
+   {
+    "linear": [
+     0.584,
+     0.402,
+     0.122
+    ],
+    "srgb": "#C9AA62"
+   },
+   {
+    "linear": [
+     0.376,
+     0.067,
+     0.042
+    ],
+    "srgb": "#A5493A"
+   },
+   {
+    "linear": [
+     0.386,
+     0.144,
+     0.084
+    ],
+    "srgb": "#A76A52"
+   },
+   {
+    "linear": [
+     0.231,
+     0.376,
+     0.503
+    ],
+    "srgb": "#84A5BC"
+   },
+   {
+    "linear": [
+     0.745,
+     0.701,
+     0.597
+    ],
+    "srgb": "#E0DACB"
+   },
+   {
+    "linear": [
+     0.694,
+     0.323,
+     0.216
+    ],
+    "srgb": "#D99A80"
+   }
+  ]
+ },
+ "uses": [
+  "wall",
+  "wall_ground"
+ ],
+ "sources": [
+  "https://ebsco.com/research-starters/history/historic-centre-puebla",
+  "https://commons.wikimedia.org/wiki/File:Galer%C3%ADa_de_arte_sacro_en_San_Miguel_de_Allende.JPG",
+  "https://commons.wikimedia.org/wiki/File:MaciasStreetSMAllende.JPG",
+  "https://commons.wikimedia.org/wiki/File:AdobeWallOaxaca.JPG"
+ ],
+ "buildUp": {
+  "units": "plaster 1-3 cm, wash under 1 mm",
+  "laying": "hand trowelled, waves 5-10 mm per metre",
+  "joints": "none",
+  "profile": "none",
+  "wear": "foot 0.5 m and under water spouts",
+  "realGeometry": "stone frames stand 3-8 cm proud; wooden or stone spouts stick out 0.5-0.8 m at flat roofs; grilles"
+ },
+ "confidence": "medium",
+ "notes": "Lightness: Y=0.42 ASSUMED for ochre in lime; the photographed walls are modern, more saturated paints, so blue was raised from 0.14 to 0.30 (judgement) Use the secondary colours as the street's palette, one body colour and one dado per house."
+}

@@ -1,0 +1,76 @@
+{
+ "id": "oc-tuff-moai",
+ "name": "Rano Raraku lapilli tuff (moai)",
+ "cultures": [
+  "Oceania"
+ ],
+ "eras": [
+  2,
+  3
+ ],
+ "baseColor": {
+  "linear": [
+   0.191,
+   0.15,
+   0.084
+  ],
+  "srgb": "#796C52"
+ },
+ "roughness": 0.95,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "ashlar",
+  "params": {
+   "course": 0.59,
+   "length": 1.2,
+   "lengthJitter": 0.12,
+   "joint": 0.008,
+   "jointDepth": 0.03,
+   "chamfer": 0.03,
+   "tooling": 0.6
+  },
+  "enlarge": 1.0,
+  "smallest": 0.59
+ },
+ "weathering": [
+  {
+   "kind": "lichen",
+   "where": "patches",
+   "amount": 0.4,
+   "color": {
+    "linear": [
+     0.509,
+     0.497,
+     0.434
+    ],
+    "srgb": "#BDBBB0"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.07
+ },
+ "uses": [
+  "ornament"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Moai",
+  "https://en.wikipedia.org/wiki/Rano_Raraku",
+  "https://commons.wikimedia.org/wiki/File:Ahu_Tahai.jpg",
+  "https://commons.wikimedia.org/wiki/File:Kneeled_moai_Easter_Island.jpg",
+  "https://commons.wikimedia.org/wiki/File:Cantera_de_moais.jpg"
+ ],
+ "buildUp": {
+  "units": "whole statues, pits 1-3 cm, lapilli 1-5 cm",
+  "laying": "stands on a flat basalt pedestal slab",
+  "joints": "none",
+  "profile": "",
+  "wear": "nose, ears, brows round off first",
+  "realGeometry": "entire statue"
+ },
+ "confidence": "medium",
+ "notes": "Lightness: coral eyes in the same photo taken as 0.65; eyes are shaded by the brow, so the raw result (0.27/0.21/0.09) was lowered by 30 percent; second photo ratio 1.1-1.3:1:0.64 Statue heights from general knowledge (mean about 4 m)."
+}

@@ -1,0 +1,75 @@
+{
+ "id": "an-andesite-tiwanaku",
+ "name": "Grey andesite, cut sharp (Tiwanaku, Pumapunku)",
+ "cultures": [
+  "Andes"
+ ],
+ "eras": [
+  1,
+  2
+ ],
+ "baseColor": {
+  "linear": [
+   0.202,
+   0.175,
+   0.156
+  ],
+  "srgb": "#7C746E"
+ },
+ "roughness": 0.72,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "ashlar",
+  "params": {
+   "course": 0.45,
+   "length": 0.95,
+   "joint": 0.004,
+   "jointDepth": 0.012,
+   "chamfer": 0.008,
+   "tooling": 0.25
+  },
+  "enlarge": 1.3,
+  "smallest": 0.45
+ },
+ "weathering": [
+  {
+   "kind": "lichen",
+   "where": "patches",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.418,
+     0.451,
+     0.361
+    ],
+    "srgb": "#ADB3A2"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.07
+ },
+ "uses": [
+  "trim",
+  "wall",
+  "ornament"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Pumapunku",
+  "https://en.wikipedia.org/wiki/Tiwanaku",
+  "https://commons.wikimedia.org/wiki/File:Puma_Punku_H_profile_wall.JPG"
+ ],
+ "buildUp": {
+  "units": "about 1.0-1.2 x 1.0 x 0.6 m (height from a contested author but plausible in the photo); arrises 1-3 mm; faces dead flat",
+  "laying": "identical modules in line, metal clamps (metal not checked)",
+  "joints": "1-2 mm, dry",
+  "profile": "stepped rebates 30-60 mm deep round each recess",
+  "wear": "corners chipped",
+  "realGeometry": "all rebates, recessed crosses, gateway lintels: real geometry"
+ },
+ "confidence": "medium",
+ "notes": "Lightness: Photo ratio 1.46 : 1 : 0.89 includes red soil dust and a warm balance; reduced to 1.14 : 1 : 0.89. Luminance 0.18 as for Cusco andesite Added: differs from the red sandstone in colour, edge and use."
+}

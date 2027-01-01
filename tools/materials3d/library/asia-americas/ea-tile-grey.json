@@ -1,0 +1,109 @@
+{
+ "id": "ea-tile-grey",
+ "name": "Smoked grey clay tile (kawara, giwa, tongwa/hewa)",
+ "cultures": [
+  "EastAsia"
+ ],
+ "eras": [
+  1,
+  7
+ ],
+ "baseColor": {
+  "linear": [
+   0.165,
+   0.171,
+   0.171
+  ],
+  "srgb": "#717373"
+ },
+ "roughness": 0.55,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "tile_tube_pan",
+  "params": {
+   "width": 0.26,
+   "exposure": 0.28,
+   "tube": 0.14,
+   "rise": 0.07,
+   "slip": 0.15
+  },
+  "enlarge": 1.8,
+  "smallest": 0.28
+ },
+ "weathering": [
+  {
+   "kind": "lichen",
+   "where": "patches",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.171,
+     0.144,
+     0.1
+    ],
+    "srgb": "#736A59"
+   }
+  },
+  {
+   "kind": "moss",
+   "where": "cavity",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.07,
+     0.084,
+     0.03
+    ],
+    "srgb": "#4B5230"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "streaks",
+   "amount": 0.15,
+   "color": {
+    "linear": [
+     0.078,
+     0.072,
+     0.063
+    ],
+    "srgb": "#4F4C47"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.05,
+  "value": 0.12
+ },
+ "uses": [
+  "roof",
+  "ridge"
+ ],
+ "sources": [
+  "https://www.jetro.go.jp/en/mjcompany/koyo_seiga.html",
+  "https://www.try110.com/archives/010/smart05.pdf",
+  "https://museumcollection.tokyo/en/works/6505233",
+  "https://projects.mcah.columbia.edu/jaanus/record/sangawarabuki",
+  "https://projects.mcah.columbia.edu/jaanus/node/254",
+  "https://koreascience.kr/article/JAKO201403359903745.pdf",
+  "https://koreascience.kr/article/JAKO201907150053106.pdf",
+  "https://help.iesve.com/ve2021/table_14_solar_absorptivity.htm",
+  "https://commons.wikimedia.org/wiki/File:Himeji_Castle_No09_055.jpg",
+  "https://commons.wikimedia.org/wiki/File:Roof_architecture_in_Pingyao.JPG",
+  "https://commons.wikimedia.org/wiki/File:OsakaCastleOtemonGate.jpg",
+  "https://commons.wikimedia.org/wiki/File:S%C3%A9oul_palais.jpg",
+  "https://commons.wikimedia.org/wiki/File:Front_view_of_the_Imperial_Throne_Hall_Geunjeongjeon_at_Gyeongbokgung_Palace_with_blue_sky_in_Seoul.jpg"
+ ],
+ "buildUp": {
+  "units": "sangawara 0.305 x 0.305 x 0.018 m (+-0.004); castle pan about 0.30 long x 0.37 wide; barrel outside diameter about 0.14-0.16 (estimated)",
+  "laying": "pans lapped down the slope: Japan shows about 0.237 of 0.305; Korea laps pans about two thirds, so about one third shows; barrels butt end to end over the gaps; laid in earth (Korea: lime-earth bed), not staggered: columns run straight from ridge to eaves",
+  "joints": "no grout in Korea and China; Himeji type: white plaster rolls 0.02-0.03 m over barrel ends (estimated from photo)",
+  "profile": "barrel/pan pitch from the Himeji photo: disc diameter = 0.62 of the pitch. Pitch 0.25: barrel semicircle radius 0.075, crown 0.09-0.10 above the pan bottom; pan (x,z): (-0.125,0.03) (0,0) (0.125,0.03); tile step 0.02 at each lap. Estimated from photo",
+  "wear": "lower edges chip, crowns lose skin, pans silt up and moss; eaves row slips first",
+  "realGeometry": "ridge 0.3-1.0 high stack of flat tiles with round cap and end ornament; eaves disc + pendant row (disc 0.15); roof curve, upturned corners; hip ridges"
+ },
+ "confidence": "high",
+ "notes": "Lightness: hue: median of Himeji skin (0.97:1:1.02), Gubeikou (0.95:1:1.05), Pingyao (0.99:1:1.01), Osaka (1.09:1:0.90); lightness: dark slate/clay absorptivity 0.8-0.9 (IES), and roof/lit shikkui ratio 0.31 in the Osaka photo Modern standard Japanese wavy tile 305 x 305 mm, working width 265, working length 237 (Eishiro); museum piece 300 x 282 x 18 mm; castle-tower pantiles about 300 long x 370 wide (JAANUS). Joseon size classes dae/sang/jung/so exist, but the millimetre figures were not readable: UNVERIFIED."
+}

@@ -1,0 +1,85 @@
+{
+ "id": "me-barrel-tile",
+ "name": "Barrel tile roof (teja)",
+ "cultures": [
+  "Mesoamerica"
+ ],
+ "eras": [
+  3,
+  7
+ ],
+ "baseColor": {
+  "linear": [
+   0.246,
+   0.13,
+   0.067
+  ],
+  "srgb": "#886549"
+ },
+ "roughness": 0.85,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "tile_mission",
+  "params": {
+   "width": 0.24,
+   "exposure": 0.33,
+   "rise": 0.07,
+   "slip": 0.4
+  },
+  "enlarge": 1.8,
+  "smallest": 0.24
+ },
+ "weathering": [
+  {
+   "kind": "lichen",
+   "where": "patches",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.386,
+     0.361,
+     0.296
+    ],
+    "srgb": "#A7A294"
+   }
+  },
+  {
+   "kind": "moss",
+   "where": "cavity",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.024,
+     0.015,
+     0.012
+    ],
+    "srgb": "#2B211D"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.015,
+  "saturation": 0.08,
+  "value": 0.12
+ },
+ "uses": [
+  "roof",
+  "ridge"
+ ],
+ "sources": [
+  "https://www.ladrilleramecanizada.com/storage/products/July2025/Ficha%20Tecnica%20Teja%20Media%20Ca%C3%B1a%202025.pdf",
+  "https://commons.wikimedia.org/wiki/File:San_Cristobal_de_las_Casas.jpg",
+  "https://commons.wikimedia.org/wiki/File:Tejado_en_El_Quelite,_Sinaloa.jpg"
+ ],
+ "buildUp": {
+  "units": "0.40 x 0.17-0.20 m, tapering about 3 cm, 10-15 mm thick, +-10 mm (estimated from photo; modern sheet: 0.30 x 0.165 x 0.010)",
+  "laying": "pan row and cover row, lap 5-10 cm, rows out of line by 1-2 cm",
+  "joints": "open; lime or mud only at ridge, verge and eaves",
+  "profile": "cover half circle, points (x,z): (-.085,0) (-.06,.06) (0,.085) (.06,.06) (.085,0) (estimated)",
+  "wear": "tiles slip at the eaves, crack on walked lines",
+  "realGeometry": "slope 20-30 degrees, eaves 0.4-0.8 m on rafters 8-12 cm, ridge of mortar-bedded covers"
+ },
+ "confidence": "medium",
+ "notes": "Lightness: luminance Y=0.15 ASSUMED (usual range for this kind of surface, no published value found); hue from the photographs; hue shifted redder than the measured aged roof to give clean clay Only modern Colombian clay-tile sheets gave sizes (half-round 0.30 x 0.165 x 0.010 m, 3 cm lap, 36 per m2); the colonial size here is an estimate."
+}
