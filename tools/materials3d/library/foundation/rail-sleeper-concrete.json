@@ -1,0 +1,45 @@
+{
+ "id": "rail-sleeper-concrete",
+ "name": "Concrete sleeper",
+ "cultures": [
+  "common"
+ ],
+ "eras": [
+  6,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.36,
+   0.35,
+   0.33
+  ],
+  "srgb": "#A2A09B"
+ },
+ "roughness": 0.85,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "concrete",
+  "params": {
+   "panel": 3.0
+  },
+  "enlarge": 1.0,
+  "smallest": 3.0
+ },
+ "weathering": [],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.05,
+  "value": 0.08
+ },
+ "uses": [
+  "beam"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Track_ballast",
+  "https://en.wikipedia.org/wiki/Railroad_tie",
+  "https://physicallybased.info/"
+ ],
+ "notes": "For track modelled piece by piece, seen from near. The colour of the sleepers in the pattern rail_track, so that near and far track are one; an estimate."
+}

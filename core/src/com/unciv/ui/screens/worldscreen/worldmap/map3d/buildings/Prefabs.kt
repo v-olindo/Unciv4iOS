@@ -144,6 +144,10 @@ internal object Prefabs {
         read("Buildings.bin")
         // Improvements of the land are made by themselves
         read("Works.bin")
+        // Made in Blender by tools/tracks3d. Some take the place of older ones.
+        read("Tracks.bin")
+        // Likewise by tools/ways3d: bridges
+        read("Ways.bin")
     }
 
     private fun read(pack: String) {

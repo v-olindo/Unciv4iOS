@@ -145,7 +145,7 @@
    "trim": "ne-lime-plaster",
    "column": "ne-jerusalem",
    "plinth": "ne-brick",
-   "gate_tile": "ne-bannai",
+   "gate_tile": "ne-tile-cobalt",
    "tile_blue": "ne-tile-cobalt",
    "tile_turquoise": "ne-tile-turquoise",
    "street": "ne-earth",
