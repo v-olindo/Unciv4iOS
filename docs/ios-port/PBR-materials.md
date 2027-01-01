@@ -4,6 +4,12 @@
 
 ![Rome at the closest zoom, drawn three times as large. Above before, below with materials](screenshots/pbr/rome.jpg)
 
+Also: [the early town](screenshots/pbr/early-town.jpg), [earth road](screenshots/pbr/road.jpg), [rails](screenshots/pbr/rails.jpg), the closest [zoom](screenshots/pbr/rome-close.jpg) and the [usual one](screenshots/pbr/rome-default.jpg) as they are, [going around Rome](screenshots/pbr/rome-turning.gif), [all materials at three times of day](screenshots/pbr/materials.jpg).
+
+What baking loses, modelled on the left, in the game's atlas on the right:
+
+![Modelled and baked](screenshots/pbr/patches.jpg)
+
 ## From a JSON file to the game
 
 ```bash
@@ -186,7 +192,7 @@ Steps of arithmetic and textures read for each pixel, counted by `scripts/shader
 | Streets, roads, rails, fields | 393, 6 | 595, 7 | 402, 6 |
 | For comparison, the ground (land) | 769, 12 | the same | the same |
 
-So a pixel of a building costs two thirds more than before, and half as much as one of the meadow beside it. **What that is in milliseconds on the phone is not known.**
+So a pixel of a building costs two thirds more than before, and half as much as one of the meadow beside it. With Rome in the middle of the view, 9% of the pixels differ from before at the closest zoom and 1.6% at the usual one. By arithmetic alone that is some 2% and 0.3% more than what the ground costs in such a view; a large late city covers more. **What that is in milliseconds on the phone is not known.**
 
 **To find out:** Options > Display > "Run benchmark". Under `What it costs` there is a new line, "buildings without physical materials": the same picture without relief, roughness and reflections. Its difference to "all of it", divided by four, is the cost of one picture. For the old look as a whole, switch off "PBR materials" and run it again.
 
