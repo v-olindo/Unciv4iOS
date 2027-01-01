@@ -125,3 +125,93 @@ def build(name='human', body=None, details=None):
     thing.parent = rig
     thing.modifiers.new('skeleton', 'ARMATURE').object = rig
     return thing, rig
+
+
+# --- Posing the full skeleton: hands that grip, arms that hang. It is then made the new pose at rest.
+
+def turn(rig, bone, axis, degrees):
+    """Turns a bone, and what hangs on it, around its head. [axis] in the scene."""
+    import bpy
+    from math import radians
+    from mathutils import Matrix, Vector
+    p = rig.pose.bones[bone]
+    at = p.matrix.translation.copy()
+    p.matrix = Matrix.Translation(at) @ Matrix.Rotation(radians(degrees), 4, Vector(axis)) @ Matrix.Translation(-at) @ p.matrix
+    bpy.context.view_layer.update()
+
+
+def grip(rig, side, curl=(58, 74, 48), thumb=(20, 28, 30), spread=0.0):
+    """Closes a hand around a shaft. [curl]: degrees at the three joints of each finger."""
+    def head(b): return rig.pose.bones[f'{b}.{side}'].head.copy()
+    across = (head('finger2-1') - head('finger5-1')).normalized()
+    along = (head('finger3-1') - head('wrist')).normalized()
+    palm = along.cross(across).normalized()
+    inwards = -head('wrist')
+    inwards.z = -0.3
+    sign = 1
+    if palm.dot(inwards) < 0: palm, sign = -palm, -1
+    for finger in range(2, 6):
+        for joint in range(3): turn(rig, f'finger{finger}-{joint + 1}.{side}', across, (curl[joint] + (finger - 2) * 3) * (1 if across.cross(along).dot(palm) > 0 else -1))
+    # The thumb comes across from the other side
+    way = along.cross(palm).normalized()
+    for joint in range(3):
+        bone = rig.pose.bones[f'finger1-{joint + 1}.{side}']
+        d = (bone.tail - bone.head).normalized()
+        axis = d.cross((palm * 0.9 - across * 0.9 + along * 0.15).normalized()).normalized()
+        turn(rig, bone.name, axis, thumb[joint])
+
+
+def neutral(rig, arms=24, legs=4, head=1.0, hands=1.0):
+    """Arms hang beside the body, feet under the hips. [head], [hands]: how much larger than life, for small screens."""
+    for side, s in (('L', 1), ('R', -1)):
+        turn(rig, f'clavicle.{side}', (0, 1, 0), s * arms * 0.18)
+        turn(rig, f'upperarm01.{side}', (0, 1, 0), s * arms * 0.82)
+        turn(rig, f'upperleg01.{side}', (0, 1, 0), s * legs)
+        turn(rig, f'foot.{side}', (0, 1, 0), -s * legs)
+        rig.pose.bones[f'wrist.{side}'].scale = (hands,) * 3
+    rig.pose.bones['head'].scale = (head,) * 3
+
+
+def freeze(body, rig):
+    """Makes the present pose the one at rest, with all shapes applied"""
+    import bpy
+    import craft
+    for m in body.modifiers:
+        if m.type == 'ARMATURE': m.use_deform_preserve_volume = True
+    craft.settle(body)
+    bpy.context.view_layer.objects.active = rig
+    bpy.ops.object.mode_set(mode='POSE')
+    bpy.ops.pose.armature_apply(selected=False)
+    bpy.ops.object.mode_set(mode='OBJECT')
+    low = min(v.co.z for v in body.data.vertices)
+    body.data.transform(__import__('mathutils').Matrix.Translation((0, 0, -low)))
+    rig.data.transform(__import__('mathutils').Matrix.Translation((0, 0, -low)))
+
+
+def at(rig, bone, tail=False):
+    b = rig.data.bones[bone]
+    return (b.tail_local if tail else b.head_local).copy()
+
+
+def eyes(rig, iris=(0.16, 0.10, 0.05)):
+    """Balls with iris and pupil, looking ahead"""
+    import bpy
+    import bmesh
+    import craft
+    out = []
+    size = rig.pose.bones['head'].scale[0]
+    for side in 'LR':
+        b = bmesh.new()
+        bmesh.ops.create_uvsphere(b, u_segments=24, v_segments=18, radius=0.0158)
+        ball = craft.from_bmesh(b, 'eye ' + side)
+        for name, color, rough in (('white of the eye', (0.62, 0.56, 0.50), 0.12), ('iris %.2f' % iris[0], iris, 0.10), ('pupil', (0.004, 0.004, 0.004), 0.05)):
+            m = bpy.data.materials.get(name) or bpy.data.materials.new(name)
+            m.use_nodes = True
+            shader = next(n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED')
+            shader.inputs['Base Color'].default_value, shader.inputs['Roughness'].default_value = (*color, 1), rough
+            ball.data.materials.append(m)
+        for f in ball.data.polygons: f.material_index = 2 if f.center.z > 0.0147 else 1 if f.center.z > 0.0128 else 0
+        craft.move(ball, turn=(90, 0, 0))
+        craft.move(ball, at=at(rig, 'eye.' + side))
+        out.append(ball)
+    return out
