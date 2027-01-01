@@ -222,7 +222,7 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
         var before = -1
         for (n in 0 until strand.size) {
             val i = if (isFromStart) n else strand.size - 1 - n
-            if (strand.isOnBridge(i)) return
+            if (strand.isOnBridge(i) || strand.isInTunnel(i)) return
             if (n > 0) (if (isFromStart) i - 1 else i + 1).let { gone += hypot(strand.x(i) - strand.x(it), strand.z(i) - strand.z(it)) }
             val cover = (1f - gone / CHANGE).coerceIn(0f, 1f)
             var id = 0

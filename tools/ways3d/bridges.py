@@ -125,6 +125,8 @@ def deck(strip, half, color=(1, 1, 1), hump=HUMP, reach=REACH, at=0.0012, low=0.
     heights = [(reach * (2 * n / parts - 1), at + hump * (1 - (2 * n / parts - 1) ** 2)) for n in range(parts + 1)]
     heights = [(-reach - 0.055, at - 0.016)] + heights + [(reach + 0.055, at - 0.016)]
     along = 48 / 512 / (0.15 if strip == "rails" else 0.23)
+    # From afar the lines of a road are not drawn: they would only flicker
+    if state["far"] and strip == "asphalt": low, high = 0.28, 0.42
     strip_along("surface", paint(strip, color), heights, [(-half, 0, low), (half, 0, high)], along)
     return heights
 
@@ -310,6 +312,11 @@ def timber_bent(): bent(0.084, 4, 1)
 def timber_bay():
     """Beams from bent to bent, boards across them that are not all the same length, a rail on each side"""
     chance = random.Random(11)
+    if state["far"]:
+        # Whole, or there would be holes in it from high above, where only the largest faces are left
+        box("boards", (BAY, 0.170, 0.0140), (0, 0, -0.0066), BOARD(0.90))
+        both(lambda s: box("railing", (BAY, 0.0050, 0.0050), (0, s * 0.0800, 0.0290), LOG(1.22)))
+        return
     for y in (-0.066, 0, 0.066): box("beam", (BAY, 0.0100, 0.0110), (0, y, -0.0105), LOG(0.95))
     count = 4 if state["far"] else 9
     for n in range(count):
@@ -334,6 +341,10 @@ def timber_sill():
 
 
 def sleepers(length, count, half, k=1.0):
+    if state["far"]:
+        box("sleepers", (length, half * 2, 0.0090), (0, 0, -0.0042), LOG(k * 0.9))
+        both(lambda s: box("rail", (length, 0.0060, 0.0060), (0, s * 0.0291, 0.0030), STEEL(0.95)))
+        return
     for n in range(count): box("sleeper", (length / count * 0.56, half * 2, 0.0075), ((n + 0.5) * length / count - length / 2, 0, -0.0035), LOG(k * (0.92 + 0.08 * (n % 3))), 0 if state["far"] else 0.0006)
     # Where the rails of the land lie, and as high
     both(lambda s: box("rail", (length, 0.0042, 0.0060), (0, s * 0.0291, 0.0030), STEEL(0.95), 0))
