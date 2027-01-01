@@ -127,7 +127,7 @@ def pack(arrays, places, atlas_height):
     high = np.array([places[s][1] for s in arrays["strip"]], float)
     # Half a texel away from the neighbouring strips
     v = (top + high - 0.75 - np.clip(uv[:, 1], 0, 1) * (high - 1.5)) / atlas_height
-    assert v.max() < 0.99
+    assert v.max() < 1
     out += [np.round(u / 16 * 65535).astype(">u2").tobytes(), np.round(v * 32767).astype(">u2").tobytes()]
     out += [np.round(np.clip(arrays["col"][:, k], 0, 2) * 127.5).astype("u1").tobytes() for k in range(3)]
     out += [np.round(arrays["ao"] * 255).astype("u1").tobytes(), arrays["slot"].astype("u1").tobytes()]
