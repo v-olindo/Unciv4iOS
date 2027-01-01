@@ -304,6 +304,22 @@ MetalANGLE in the app contains `GL_KHR_texture_compression_astc_ldr` (found in i
 
 **Room for patches:** 92 patches for 257 materials, and the 56 strips of the old atlas, take 5,680 of 8,192 rows. The other 2,512 hold some 50 patches more. For the classical group that is more than enough.
 
+## Closer than today's closest zoom
+
+The player is to be allowed nearer than 3.5. By arithmetic, for houses and what is laid in towns (10.7 texels to the metre):
+
+| Zoom | Pixels for a metre | Texels for a pixel | |
+|---|---|---|---|
+| 3.5, closest today | 6.3 | 1.7 | finer than the screen |
+| 5 | 9.0 | 1.2 | finer |
+| **6** | 10.8 | **1.0** | **as far as this atlas goes without loss** |
+| 7 | 12.6 | 0.85 | a little soft |
+| 10 | 18 | 0.6 | soft: a detail level is worth it |
+
+**A detail level would cost some 2.3 MB for each culture in view** (reckoned: about 20 patches, twice as fine, both maps, ASTC 6 x 6, smaller copies included), loaded only beyond zoom 6 and dropped afterwards. The patches are baked four times finer than the atlas, so there is nothing to model anew: a second packing in `atlas.py`, and a second pair of textures in `Materials.kt`. Not built. For all cultures at once it would be 1024 x 16384, 19.6 MB, too much for Balanced.
+
+Brick and tile are drawn larger than life (see above), and that shows more the closer one gets. Straight walls and eaves will show sooner than soft textures.
+
 ## Cost
 
 Steps of arithmetic and textures read for each pixel, counted by `scripts/shader-cost.py` from cleaned-up SPIR-V, all branches included. These are **not** the steps of [Device-pass-1-performance.md](Device-pass-1-performance.md), which came from a compiler for Apple's GPU: compare them only with each other.
