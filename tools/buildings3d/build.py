@@ -1,5 +1,6 @@
 """Builds everything: python build.py [--models] [-v]. --models leaves the atlas alone. Writes android/assets/Models3D/Buildings.png and Buildings.bin. See README.md."""
 import functools
+import importlib.util
 import os
 import sys
 import zlib
@@ -75,7 +76,11 @@ def modelled():
 
 
 def make(name, far=False, rays=96):
-    if name in modelled(): return {k: v.copy() for k, v in modelled()[name][1 if far else 0].items()}
+    if name in modelled():
+        a = {k: v.copy() for k, v in modelled()[name][1 if far else 0].items()}
+        # Materials of tools/materials3d, where there are any: they arrive with claude/pbr-foundation
+        if importlib.util.find_spec("materials"): importlib.import_module("materials").assign(name, a)
+        return a
     m = mesh.Model(strip_heights(), far, seed=zlib.crc32(name.encode()) & 0xFFFF)
     MODELS[name](m)
     assert m.tri, f"{name} has nothing to show {'from afar' if far else 'near by'}"

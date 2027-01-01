@@ -934,24 +934,27 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
             }
         }
         fun end(i: Int) = corners[(i + 1) % corners.size]
+        // The gates have towers of their own
+        fun hasTower(corner: FloatArray) = ring.gates.none { lengthOf(corner[0] - it.x, corner[1] - it.z) < halfGate + tower.width * WALL_SCALE * 0.5f + 0.085f }
         fun length(i: Int) = lengthOf(end(i)[0] - corners[i][0], end(i)[1] - corners[i][1])
         // Where the enemy came through: long stretches on the side that is seen
         val breached = corners.indices.filter { i -> ring.gates.none { it.stretch == i } }.sortedByDescending { length(it) + (corners[it][1] + end(it)[1]) * 0.6f }.take(max(0, condition.damage - 1))
         for (i in corners.indices) {
             val (x0, z0) = corners[i]
             val (x1, z1) = end(i)
-            var from = 0f
+            var from = if (hasTower(corners[i])) 0f else -wall.depth * WALL_SCALE * 0.30f / length(i)
             for (opening in ring.gates.filter { it.stretch == i }.sortedBy { it.share }) {
                 val share = halfGate / length(i)
                 val until = max(from, opening.share - share)
                 stretch(mix(x0, x1, from), mix(z0, z1, from), mix(x0, x1, until), mix(z0, z1, until))
                 from = min(1f, opening.share + share)
             }
-            stretch(mix(x0, x1, from), mix(z0, z1, from), x1, z1, isBreached = i in breached)
+            // A corner beside a gate has no tower to hide it: there the next stretch begins behind the end of this one, or one could look through between them
+            val over = if (hasTower(end(i))) 1f else 1f + wall.depth * WALL_SCALE * 0.30f / length(i)
+            stretch(mix(x0, x1, from), mix(z0, z1, from), mix(x0, x1, over), mix(z0, z1, over), isBreached = i in breached)
         }
         fun putTower(x: Float, z: Float, turn: Float) = buildings.add(tower, site.x + x, max(site.ground(x, z), 0.01f), site.z + z, turn, tints, WALL_SCALE)
-        // The gates have towers of their own
-        for (corner in corners) if (ring.gates.none { lengthOf(corner[0] - it.x, corner[1] - it.z) < halfGate + tower.width * WALL_SCALE * 0.5f + 0.085f }) putTower(corner[0], corner[1], atan2(corner[0], corner[1]))
+        for (corner in corners) if (hasTower(corner)) putTower(corner[0], corner[1], atan2(corner[0], corner[1]))
         for (opening in ring.gates) {
             val turn = atan2(opening.dx, opening.dz)
             val alongX = opening.dz * halfGate
