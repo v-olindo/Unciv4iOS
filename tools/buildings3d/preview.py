@@ -83,7 +83,7 @@ def render(m, atlas, places, width=900, height=600, turn=0.0, tilt=0.72, zoom=No
 
 
 def tint_table(wall=(0.95, 0.88, 0.74), roof=(0.82, 0.42, 0.27), first=(0.36, 0.10, 0.45), second=(0.95, 0.80, 0.15)):
-    return np.array([(1, 1, 1), wall, roof, first, second], float)
+    return np.array([(1, 1, 1), wall, roof, first, second, first], float)     # the last one: roofs of palaces
 
 
 if __name__ == "__main__":

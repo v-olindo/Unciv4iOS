@@ -80,7 +80,13 @@ def blocks(m, a, b, y0, y1, rows, paint, seed=1, batter=0.06, size=0.024, out=0.
 def stakes(m, length, h, z=0.0, y=0.0, r=0.0052, lean=0.0, gap=1.0, seed=1, paint=STAKE, tall=0.10, sides=6):
     """Pointed trunks side by side, none quite like the next"""
     if m.far:
-        for s in (1, -1): m.sheet((-length / 2 * s, FOOT if y <= 0 else y, z + r * s), (length / 2 * s, FOOT if y <= 0 else y, z + r * s), (length / 2 * s, y + h, z + r * s), (-length / 2 * s, y + h, z + r * s), paint)
+        low, top = FOOT if y <= 0 else y, y + h * 0.90
+        teeth = max(2, int(round(length / 0.018)))
+        for s in (1, -1):
+            m.sheet((-length / 2 * s, low, z + r * s), (length / 2 * s, low, z + r * s), (length / 2 * s, top, z + r * s), (-length / 2 * s, top, z + r * s), paint)
+            for i in range(teeth):      # from afar every other point is enough to be seen as a palisade
+                a, b = (i / teeth - 0.5) * length * s, ((i + 1) / teeth - 0.5) * length * s
+                m.face([(a, top, z + r * s), (b, top, z + r * s), ((a + b) / 2, y + h * 1.06, z + r * s)], [(0, 0.4), (0.02, 0.4), (0.01, 0.9)], paint)
         return
     rng = np.random.default_rng(seed)
     n = int(round(length / (2 * r * gap)))
