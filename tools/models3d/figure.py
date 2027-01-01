@@ -71,6 +71,7 @@ class Figure:
         self.pending, self.dressed, self.armoured, self.wrapped = [], False, False, False
         self.hidden = set()
         self.flags = []  # of the nation, see flag()
+        self.gear = 1.0  # how much larger than life what is held is, on top of the rig's own
         self.tone, self.has_hair, self.has_swapped_colors, self.is_slinging = (0.8, 0.6, 0.5), False, False, False  # see outfits.py
 
     def without_fine(self):
@@ -137,6 +138,14 @@ class Figure:
         k = self.rig.shape.get(bone, (0, (1, 1, 1)))[1]
         self._add(bone, [tuple((self.rig.stylise(bone, p), unit(tuple(n[i] / k[i] for i in range(3)))) for p, n in triangle) for triangle in solid], color, team)
 
+    def back_of(self, draw):
+        """
+        The bare back of a shield. In the remodelled units (those with [gear]) it is not part of the mesh for afar: points are joined there, and the back came out in front of the paint.
+        """
+        was, self.fine = self.fine, self.fine or self.gear != 1.0
+        try: draw()
+        finally: self.fine = was
+
     def hold(self, bone, solid, color, team=PLAIN, at=IDENTITY):
         """Adds a solid placed by [at] in the idle pose, for things in the hands. They are enlarged around the hand."""
         if self.is_slinging: return self.put('torso', moved(moved(solid, at), ON_THE_BACK), color, team)
@@ -148,7 +157,7 @@ class Figure:
         side = -1 if bone.endswith('R') else 1
         hand = (side * 0.25, 0.87, 0.02)
         new_hand = self.rig.stylise(bone, hand)
-        k = self.rig.hand_scale
+        k = self.rig.hand_scale * self.gear
         self._add(target, [tuple((tuple(new_hand[i] + (p[i] - hand[i]) * k for i in range(3)), n) for p, n in triangle) for triangle in resting], color, team)
 
     def _add(self, bone, solid, color, team):

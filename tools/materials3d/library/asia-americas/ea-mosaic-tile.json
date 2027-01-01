@@ -1,0 +1,80 @@
+{
+ "id": "ea-mosaic-tile",
+ "name": "Small glazed facade tiles",
+ "cultures": [
+  "EastAsia"
+ ],
+ "eras": [
+  6,
+  7
+ ],
+ "baseColor": {
+  "linear": [
+   0.624,
+   0.578,
+   0.479
+  ],
+  "srgb": "#CFC8B8"
+ },
+ "secondColor": {
+  "linear": [
+   0.275,
+   0.262,
+   0.235
+  ],
+  "srgb": "#8F8C85"
+ },
+ "roughness": 0.25,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "glazed_tile_wall",
+  "params": {
+   "width": 0.045,
+   "height": 0.045
+  },
+  "enlarge": 8.0,
+  "smallest": 0.045
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "streaks",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.184,
+     0.171,
+     0.144
+    ],
+    "srgb": "#77736A"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.07
+ },
+ "uses": [
+  "cladding",
+  "wall"
+ ],
+ "sources": [
+  "https://www.info.gov.hk/gia/general/202510/08/P2025100800331.htm",
+  "https://www.emerald.com/insight/content/doi/10.1108/02630800510635128/full/html",
+  "https://archipro.com.au/product/nara-mosaic-series-tiento",
+  "https://www.ipros.com/cg2/モザイクタイル/",
+  "https://item.rakuten.co.jp/naireya-bekkan/lk029-hyo/"
+ ],
+ "buildUp": {
+  "units": "sizes: 22.5 mm square; 45 mm square; 45 x 95 x 7 mm; brick-type 227 x 60 x 8 mm (product listings); 108 x 60 UNVERIFIED",
+  "laying": "paper- or net-backed sheets 0.3 x 0.3 m, straight grid; brick type half-shifted or stacked",
+  "joints": "mosaic 3-5 mm, 45 mm types 5 mm, brick types 6-10 mm; recessed 1-2 mm (estimated)",
+  "profile": "flat, edge radius 1 mm, slight pillow",
+  "wear": "sheets of 0.1-1 m2 drop, starting at corners and movement joints",
+  "realGeometry": "balcony slabs, air-conditioner ledges, window hoods, drying racks"
+ },
+ "confidence": "low",
+ "notes": "Lightness: glazed white ceramic Y about 0.55-0.6 after soiling; no photo measured Colour NO PHOTO MEASURED: Wikimedia queue starved; colour is a proposal from general knowledge, check before release. Use: 1970s-80s Hong Kong buildings commonly mosaic-clad; 128 public estates still have it (government reply). Use as a fine normal/roughness pattern: at map zoom only colour, sheen and floor bands survive. Confidence low is for the colour; the sizes with a source are good."
+}

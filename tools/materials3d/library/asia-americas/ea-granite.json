@@ -1,0 +1,90 @@
+{
+ "id": "ea-granite",
+ "name": "Granite, buff weathered (Japanese castle walls)",
+ "cultures": [
+  "EastAsia"
+ ],
+ "eras": [
+  1,
+  7
+ ],
+ "baseColor": {
+  "linear": [
+   0.445,
+   0.361,
+   0.262
+  ],
+  "srgb": "#B2A28C"
+ },
+ "roughness": 0.85,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "ashlar",
+  "params": {
+   "course": 0.59,
+   "length": 1.2,
+   "lengthJitter": 0.12,
+   "joint": 0.008,
+   "jointDepth": 0.03,
+   "chamfer": 0.03,
+   "tooling": 0.6
+  },
+  "enlarge": 1.0,
+  "smallest": 0.59
+ },
+ "weathering": [
+  {
+   "kind": "lichen",
+   "where": "patches",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.12,
+     0.109,
+     0.091
+    ],
+    "srgb": "#615D55"
+   }
+  },
+  {
+   "kind": "rust",
+   "where": "streaks",
+   "amount": 0.15,
+   "color": {
+    "linear": [
+     0.451,
+     0.27,
+     0.141
+    ],
+    "srgb": "#B38E69"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.07
+ },
+ "uses": [
+  "plinth",
+  "fortification"
+ ],
+ "sources": [
+  "https://www.mlit.go.jp/tagengo-db/en/R1-01757.html",
+  "https://archaeology.jp/sites/2011/ishikiri.htm",
+  "https://help.iesve.com/ve2021/table_14_solar_absorptivity.htm",
+  "https://commons.wikimedia.org/wiki/File:OsakaCastleOtemonGate.jpg",
+  "https://commons.wikimedia.org/wiki/File:HimejiCastleAccess.JPG"
+ ],
+ "buildUp": {
+  "units": "rough type 0.3-1.0 m faces bulging 0.05-0.10, tail 2-3 x face (estimated); close-fitted type 0.6-1.5 m, bulge 0.02-0.03, arrises chipped 0.01-0.02",
+  "laying": "dry, no mortar, rubble packing behind; three classes: natural stones with pinning stones, roughly dressed, fully dressed",
+  "joints": "rough: 0.03-0.15 open, filled with small stones; dressed: 0-0.01, dark",
+  "profile": "wall concave in section: (run,rise) for 10 m: (0,0) (2.0,3) (3.4,6) (4.0,8.5) (4.2,10), estimated",
+  "wear": "pinning stones fall, arrises spall",
+  "realGeometry": "corner stones long-and-short (sangi-zumi) about 1.5-2 x field stones; curved batter; wall too thick for a texture, model the silhouette"
+ },
+ "confidence": "high",
+ "notes": "Lightness: granite/lit shikkui ratio 0.66 in the Osaka photo gives 0.47; lowered to Y 0.37 for weathered faces (red granite absorptivity 0.55, IES); hue: median of Osaka (1.33:1:0.69) and Himeji (1.16-1.24:1:0.73-0.82) Giant stones are only at the main gates; ordinary stones are far smaller."
+}

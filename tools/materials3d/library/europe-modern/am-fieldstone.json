@@ -1,0 +1,70 @@
+{
+ "id": "am-fieldstone",
+ "name": "Fieldstone of Pennsylvania",
+ "cultures": [
+  "America"
+ ],
+ "eras": [
+  0,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.26,
+   0.23,
+   0.18
+  ],
+  "srgb": "#8B8476"
+ },
+ "secondColor": {
+  "linear": [
+   0.5,
+   0.47,
+   0.39
+  ],
+  "srgb": "#BCB6A8"
+ },
+ "roughness": 0.92,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "coursed_rubble",
+  "params": {},
+  "enlarge": 1.6,
+  "smallest": 0.2
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.1,
+     0.075,
+     0.05
+    ],
+    "srgb": "#594D3F"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05
+ },
+ "uses": [
+  "wall",
+  "plinth",
+  "field_wall"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Barn",
+  "https://commons.wikimedia.org/wiki/Category:Stone_houses_in_Pennsylvania",
+  "https://commons.wikimedia.org/wiki/File:1129_W_Strasburg_Road.jpg",
+  "https://commons.wikimedia.org/wiki/File:1402_Trout_Run_Byers_Muma_PA_(cropped).JPG",
+  "https://commons.wikimedia.org/wiki/File:10th_Street_stone_house,_Catasauqua,_PA,_July_2025.jpg"
+ ],
+ "notes": "In use from era 2; allowed from 0, because the game's model of that age stands until the next one. Base colour: Three houses: .28 .24 .19, .33 .30 .24 (pale, Lancaster Co.); third nearly black in shade, unusable for brightness. Medians contain the pointing, so stones were taken slightly darker."
+}

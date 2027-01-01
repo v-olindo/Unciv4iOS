@@ -1,0 +1,86 @@
+{
+ "id": "steppe-lime",
+ "name": "Limed brick of monasteries",
+ "cultures": [
+  "Steppe"
+ ],
+ "eras": [
+  0,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.72,
+   0.7,
+   0.65
+  ],
+  "srgb": "#DDDAD3"
+ },
+ "secondColor": {
+  "linear": [
+   0.66,
+   0.64,
+   0.59
+  ],
+  "srgb": "#D4D1CA"
+ },
+ "roughness": 0.92,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "plaster",
+  "params": {
+   "trowel": 0.5,
+   "cracks": 0.15,
+   "patches": 0.3
+  },
+  "enlarge": 1.0
+ },
+ "weathering": [
+  {
+   "kind": "limewashWear",
+   "where": "patches",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.235,
+     0.215,
+     0.19
+    ],
+    "srgb": "#858079"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.5,
+   "color": {
+    "linear": [
+     0.1,
+     0.075,
+     0.05
+    ],
+    "srgb": "#594D3F"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05
+ },
+ "uses": [
+  "wall",
+  "fortification"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Architecture_of_Mongolia",
+  "https://en.wikipedia.org/wiki/Erdene_Zuu_Monastery",
+  "https://www.wondermondo.com/erdene-zuu-monastery/ (search summary)",
+  "https://commons.wikimedia.org/wiki/File:Eastern_Zuu_Temple_02.jpg",
+  "https://commons.wikimedia.org/wiki/File:Eastern_Zuu_Temple_01.jpg",
+  "https://commons.wikimedia.org/wiki/File:Winter_Palace_of_the_Bogd_Khan.jpg"
+ ],
+ "notes": "In use from era 3; allowed from 0, because the game's model of that age stands until the next one. Base colour: Medians about [.80,.79,.75] in overcast, near clipping; set to the lower part of the limewash range 0.7-0.85."
+}

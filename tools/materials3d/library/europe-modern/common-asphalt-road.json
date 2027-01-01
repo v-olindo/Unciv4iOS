@@ -1,0 +1,69 @@
+{
+ "id": "common-asphalt-road",
+ "name": "Asphalt road: patched and sealed, lines of paint, gravel verge",
+ "cultures": [
+  "common"
+ ],
+ "eras": [
+  5,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.13,
+   0.128,
+   0.128
+  ],
+  "srgb": "#656464"
+ },
+ "secondColor": {
+  "linear": [
+   0.03,
+   0.03,
+   0.031
+  ],
+  "srgb": "#303031"
+ },
+ "roughness": 0.92,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "asphalt_road",
+  "params": {},
+  "enlarge": 1.0
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "edge",
+   "amount": 0.1,
+   "color": {
+    "linear": [
+     0.1,
+     0.075,
+     0.05
+    ],
+    "srgb": "#594D3F"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05
+ },
+ "uses": [
+  "road"
+ ],
+ "sources": [
+  "https://dot.ca.gov/-/media/dot-media/programs/research-innovation-system-information/documents/preliminary-investigations/cool-pavements-pi-a11y.pdf",
+  "https://arxiv.org/pdf/2409.12242",
+  "https://en.wikipedia.org/wiki/Macadam",
+  "https://commons.wikimedia.org/wiki/File:Asphalt_Close_Up_(24337981232).jpg",
+  "https://commons.wikimedia.org/wiki/File:Asphalt_road_texture.jpg",
+  "https://commons.wikimedia.org/wiki/File:Asphalt_(29792327115).jpg",
+  "https://commons.wikimedia.org/wiki/File:100_North,_newly_constructed_road,_curb,_gutter.jpg"
+ ],
+ "notes": "Aged asphalt reflects 0.10 to 0.15, fresh 0.05: so the patches are the darker ones. Base colour: Hue: mean of the measured medians, each scaled to equal luminance. Luminance set to 0.130: published albedo of weathered asphalt 0.10-0.15 (ACPA table, Caltrans); pictures 0.16-0.42 uncalibrated. The light/dark spread is an estimate guided by the 20% lightest and darkest pixels, which also contain shadow, gaps and noise."
+}

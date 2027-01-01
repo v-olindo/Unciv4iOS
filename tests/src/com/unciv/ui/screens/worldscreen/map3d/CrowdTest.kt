@@ -185,6 +185,21 @@ class CrowdTest {
         assertTrue(problems.joinToString("\n"), problems.isEmpty())
     }
 
+    /** In the model the arm hangs down, and the front of the shield looks at the ground */
+    @Test
+    fun shieldsKeepTheirPaintedFaces() {
+        for (name in listOf("Spearman-EastAsia", "Warrior", "Legion")) {
+            val data = PackedModel.load(Gdx.files.internal("Models3D/Units/$name.u3d"))
+            val bones = data.nodes.first { it.id == "figure" }.parts[0].bones
+            val arm = (0 until bones.size).first { bones.getKeyAt(it) == "foreL" }
+            fun faces(raised: List<Int>): Int {
+                val shape = FarShape.of(data.meshes[0].vertices, data.meshes[0].parts[0].indices, emptyList(), raised = raised)[0]
+                return shape.indices.count { at -> (at.toInt() and 0xFFFF).let { shape.kinds[it * 4].toInt() == arm && shape.kinds[it * 4 + 3].toInt() == 1 && shape.places[it * 6 + 4] < -0.5f } }
+            }
+            assertTrue("$name: ${faces(listOf(arm))}, without this ${faces(emptyList())}", faces(listOf(arm)) > faces(emptyList()) + 6)
+        }
+    }
+
     @Test
     fun nobodyIsDrawnInVainWhileTheMapRests() {
         val data = PackedModel.load(file)

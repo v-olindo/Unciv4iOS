@@ -1,0 +1,73 @@
+{
+ "id": "ea-timber-vermilion",
+ "name": "Vermilion painted timber (cinnabar or red lead)",
+ "cultures": [
+  "EastAsia"
+ ],
+ "eras": [
+  1,
+  7
+ ],
+ "baseColor": {
+  "linear": [
+   0.332,
+   0.042,
+   0.025
+  ],
+  "srgb": "#9C3A2C"
+ },
+ "roughness": 0.55,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "planks",
+  "params": {
+   "width": 0.18,
+   "direction": "vertical"
+  },
+  "enlarge": 1.6,
+  "smallest": 0.18
+ },
+ "weathering": [
+  {
+   "kind": "bleaching",
+   "where": "patches",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.451,
+     0.13,
+     0.1
+    ],
+    "srgb": "#B36559"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.07
+ },
+ "uses": [
+  "beam",
+  "column",
+  "door"
+ ],
+ "sources": [
+  "https://projects.mcah.columbia.edu/jaanus/record/shu",
+  "https://projects.mcah.columbia.edu/jaanus/record/bengara",
+  "https://projects.mcah.columbia.edu/jaanus/record/taisha",
+  "https://cir.nii.ac.jp/crid/1050001201682174720",
+  "https://commons.wikimedia.org/wiki/File:Itsukushima_Gate.jpg"
+ ],
+ "buildUp": {
+  "units": "film under 1 mm",
+  "laying": "on posts, beams and brackets; panels between stay white or earth",
+  "joints": "none",
+  "profile": "follows the timber",
+  "wear": "foot of posts, top faces of beams",
+  "realGeometry": "round posts 0.3-0.6 m (estimated), brackets, rafters with pale painted ends"
+ },
+ "confidence": "medium",
+ "notes": "Darker than the modern paint that was measured (#c45230), towards the lacquered columns of Beijing and Seoul. Lightness: Hue from the sunlit strips of one gate (R/G 3.3-6.7, B/G 0.22-0.26, red clipped, so the true ratio is higher); lightness estimated for the pigment The gate is of 1875 with modern paint. Use on the elite only. That Han palaces were vermilion is common knowledge but I found no source for it here: UNVERIFIED"
+}

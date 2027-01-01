@@ -1,0 +1,149 @@
+{
+ "id": "common-brick",
+ "name": "Machine-made brick of mills, stations, chimneys",
+ "cultures": [
+  "common"
+ ],
+ "eras": [
+  4,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.215,
+   0.085,
+   0.062
+  ],
+  "srgb": "#805246"
+ },
+ "secondColor": {
+  "linear": [
+   0.17,
+   0.15,
+   0.13
+  ],
+  "srgb": "#736C65"
+ },
+ "roughness": 0.88,
+ "metallic": 0,
+ "ior": 1.5,
+ "reference": "Brick",
+ "pattern": {
+  "generator": "brick",
+  "params": {},
+  "enlarge": 4.0,
+  "smallest": 0.075
+ },
+ "weathering": [
+  {
+   "kind": "soot",
+   "where": "streaks",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.03,
+     0.029,
+     0.028
+    ],
+    "srgb": "#30302F"
+   }
+  },
+  {
+   "kind": "soot",
+   "where": "top",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.03,
+     0.029,
+     0.028
+    ],
+    "srgb": "#30302F"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.25,
+   "color": {
+    "linear": [
+     0.1,
+     0.075,
+     0.05
+    ],
+    "srgb": "#594D3F"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05,
+  "palette": [
+   {
+    "linear": [
+     0.215,
+     0.085,
+     0.062
+    ],
+    "srgb": "#805246"
+   },
+   {
+    "linear": [
+     0.24,
+     0.19,
+     0.11
+    ],
+    "srgb": "#86795D"
+   },
+   {
+    "linear": [
+     0.05,
+     0.042,
+     0.036
+    ],
+    "srgb": "#3F3A35"
+   },
+   {
+    "linear": [
+     0.085,
+     0.083,
+     0.085
+    ],
+    "srgb": "#525152"
+   },
+   {
+    "linear": [
+     0.26,
+     0.098,
+     0.062
+    ],
+    "srgb": "#8B5846"
+   }
+  ]
+ },
+ "uses": [
+  "wall",
+  "trim",
+  "bridge",
+  "fortification"
+ ],
+ "sources": [
+  "https://api.physicallybased.info/materials",
+  "https://www.designingbuildings.co.uk/wiki/Brick_sizes (search summary)",
+  "https://en.wikipedia.org/wiki/Brick",
+  "https://en.wikipedia.org/wiki/Brickwork",
+  "https://en.wikipedia.org/wiki/Federal_architecture",
+  "https://en.wikipedia.org/wiki/Fort_Sumter",
+  "https://forgottenbooks.com/de/books/ForensicAnalysisofBuildingMaterialsObtainedbyCoreDrillingFortSumterNationalMonum_11235589 (search summary)",
+  "https://api.physicallybased.info/materials (value as given in the brief)",
+  "https://commons.wikimedia.org/wiki/File:Ancoats-_Royal_Mill_4507.JPG",
+  "https://commons.wikimedia.org/wiki/File:Ancoats-_Royal_Mill_4506.JPG",
+  "https://commons.wikimedia.org/wiki/File:London_stock_brick_(bridge).jpg",
+  "https://commons.wikimedia.org/wiki/File:Salem_Town_Hall_in_Old_Town_Hall_Historic_District.jpg",
+  "https://commons.wikimedia.org/wiki/File:Poplar_Forest_front.jpg",
+  "https://commons.wikimedia.org/wiki/File:Lake_Drive_ranches_in_Bailey_Lakes.jpg"
+ ],
+ "notes": "Palette: red, buff, blackened by smoke, blue engineering brick, American red. Base colour: Median hue of two patches of Royal Mill, Manchester (0.231 .087 .068 and .175 .072 .054), agrees with physicallybased Brick .262 .095 .061; set between them. Third patch (4506) is in deep shade with sandstone in it: hue only. Buff: ratio 1:0.79:0.46 from two patches of an underexposed photo of London stock brick, lifted to luminance about 0.19 (estimate). Sooted: estimate, no measurement."
+}

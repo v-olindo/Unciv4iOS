@@ -6,6 +6,9 @@ The same formulas as MATERIAL_LIGHT in core/.../map3d/MaterialShader.kt. Light i
 import numpy as np
 
 
+EXPOSURE = 1.3     # of what has a measured colour: then a wall of limestone in the sun is as bright as on photographs, some 210 of 255
+
+
 def norm(v): return np.asarray(v, float) / np.linalg.norm(v)
 
 
@@ -42,7 +45,7 @@ def light(color, n, rough, metal, ao, small, v, time="day", sunlit=1.0, bounce=T
     nh, lh = np.clip(d(n, half), 0, 1), np.clip(d(sun_dir, half), 0.1, 1)
     a2 = rough ** 4
     q = nh * nh * (a2 - 1) + 1.0
-    shine = np.minimum(a2 / (4 * np.maximum(0.1, lh * lh) * (rough + 0.5) * q * q), 12.0)
+    shine = np.minimum(a2 / (4 * np.maximum(0.1, lh * lh) * (rough + 0.5) * q * q), 40.0) * (3 - 2 * smoothstep(0.45, 0.75, rough))
     hidden = ao * small
     e = sun * (nl * np.clip(nl + 2 * small * small - 1, 0, 1) * sunlit * (0.7 + 0.3 * ao))[..., None]
     up = n[..., 1:2] * 0.5 + 0.5
@@ -50,7 +53,7 @@ def light(color, n, rough, metal, ao, small, v, time="day", sunlit=1.0, bounce=T
     around = (ground + (sky - ground) * up + np.array((0.24, 0.22, 0.20)) * fill) * hidden[..., None]
     if bounce:
         flat = np.clip(n[..., 2], 0, 1) * (1 - np.abs(n[..., 1]))
-        around = around + color * np.array((0.52, 0.45, 0.33)) * (flat * ao)[..., None]
+        around = around + np.array((0.62, 0.54, 0.41)) * (flat * ao)[..., None]
     r = 2 * d(n, v)[..., None] * n - v
     y = r[..., 1]
     blur = 0.15 + 0.85 * rough
@@ -60,4 +63,4 @@ def light(color, n, rough, metal, ao, small, v, time="day", sunlit=1.0, bounce=T
     a004 = np.minimum(k[0] * k[0], 2.0 ** (-9.28 * nv)) * k[0] + k[1]
     ab = (-1.04 * a004 + k[2])[..., None], (1.04 * a004 + k[3])[..., None]
     env = f0 * ab[0] + ab[1]
-    return diffuse * (1 - env) * (e + around) + f0 * shine[..., None] * e + mirrored * env * hidden[..., None]
+    return EXPOSURE * (diffuse * (1 - env) * (e + around) + f0 * shine[..., None] * e + mirrored * env * hidden[..., None])

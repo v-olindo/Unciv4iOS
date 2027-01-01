@@ -5,6 +5,8 @@ A: base colour as square roots, a: mask. B: normal x and y, roughness, occlusion
 import numpy as np
 from scipy import ndimage
 
+RELIEF = 1.5     # bumps are drawn this much steeper than they are, as all of it is seen from high above
+HOLLOW = 1.15
 K = 0.60        # A holds this share of full brightness where a material is at its base colour, so that there is room for brighter stones
 
 DEFAULT = {"dirt": (0.15, 0.11, 0.07), "moss": (0.10, 0.13, 0.04), "lichen": (0.34, 0.33, 0.22), "soot": (0.035, 0.03, 0.027), "patina": (0.20, 0.36, 0.28), "rust": (0.15, 0.05, 0.02),
@@ -66,7 +68,27 @@ def compose(m, baked, tiles_up, oversample):
             color = color * (1 - share[..., None]) + other * (grain * share)[..., None]
             mask = mask * (1 - share)
         rough = rough * (1 - share) + ROUGH[kind] * share
-    return dict(color=np.clip(color, 0, 1), mask=mask, normal=normal, rough=np.clip(rough, 0.04, 1), ao=ao)
+    out = dict(color=np.clip(color, 0, 1), mask=mask, normal=normal, rough=np.clip(rough, 0.04, 1), ao=ao)
+    if not m["metallic"]: out["color"] = np.clip(color * own_shade(out, m), 0, 1)
+    return out
+
+
+def own_shade(c, m):
+    """A colour measured from a photograph has the shade of joints, grain and hollows in it already, and the relief makes that shade once more. So: how much brighter
+    the patch has to be for it to look, on average and under the game's light, as its base colour would on a smooth board"""
+    import shade
+    from legibility import FACES
+    from look import slope_of
+    slope = slope_of(m["pattern"]["generator"])
+    n0 = shade.norm(FACES["roof" if slope == 60 else "street" if slope == 90 else "wall"])
+    k = 4
+    h, w = c["mask"].shape[0] // k, min(512, c["mask"].shape[1]) // k
+    part = shrink({q: v[:h * k, :w * k] for q, v in c.items()}, h, w, 0.0)
+    nn = part["normal"][..., :1] * np.array((1, 0, 0)) + part["normal"][..., 1:2] * np.array((0, n0[2], -n0[1])) + part["normal"][..., 2:3] * n0
+    eye = np.broadcast_to(shade.norm((0, 0.72, 0.69)), nn.shape)
+    def light(color, normal, hollow): return shade.light(color, normal, part["rough"], 0, np.ones((h, w)), hollow, eye, "day").mean()
+    smooth = light(part["color"], np.broadcast_to(n0, nn.shape), np.full((h, w), 0.95))
+    return float(np.clip(smooth / light(part["color"], nn, part["ao"]), 1.0, 1.7))
 
 
 def pack(c, tint, rough_scale=1.0):
@@ -75,10 +97,6 @@ def pack(c, tint, rough_scale=1.0):
     a = np.concatenate([np.clip(np.sqrt(np.maximum(c["color"], 0)) / at, 0, 1), c["mask"][..., None]], 2)
     b = np.stack([c["normal"][..., 0] * 0.5 + 0.5, c["normal"][..., 1] * 0.5 + 0.5, np.clip(c["rough"] / rough_scale, 0, 1), c["ao"]], 2)
     return a, b
-
-
-RELIEF = 1.5     # bumps are drawn this much steeper than they are, as all of it is seen from high above
-HOLLOW = 1.15
 
 
 def crisp(x, amount):

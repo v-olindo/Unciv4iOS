@@ -21,11 +21,12 @@ STOREYS = {"roman_upper", "roman_ground", "mud_upper", "mud_ground", "timbered_u
 
 class Paint:
     """A strip of the atlas in a colour"""
-    def __init__(self, strip, color=(1, 1, 1), slot=PLAIN, scale=1.0, light=1.0):
-        """light: what [shade] made of it, as materials of their own colour need to know that apart"""
+    def __init__(self, strip, color=(1, 1, 1), slot=PLAIN, scale=1.0, light=(1.0, 1.0, 1.0)):
+        """light: what [shade] and [tinted] made of it, as materials of their own colour need to know that apart"""
         self.strip, self.color, self.slot, self.scale, self.light = strip, tuple(color), slot, scale, light
 
-    def shade(self, f): return Paint(self.strip, tuple(c * f for c in self.color), self.slot, self.scale, self.light * f)
+    def shade(self, f): return Paint(self.strip, tuple(c * f for c in self.color), self.slot, self.scale, tuple(c * f for c in self.light))
+    def tinted(self, r, g, b): return Paint(self.strip, (self.color[0] * r, self.color[1] * g, self.color[2] * b), self.slot, self.scale, (self.light[0] * r, self.light[1] * g, self.light[2] * b))
     def on(self, strip): return Paint(strip, self.color, self.slot, self.scale, self.light)
     def sized(self, scale): return Paint(self.strip, self.color, self.slot, scale, self.light)
 
@@ -483,7 +484,7 @@ class Model:
                     slot=np.array(self.slot, np.int32), strip=list(self.strip), light=np.array(self.light, np.float64), tri=np.array(self.tri, np.int64))
 
 
-def occlusion(m, rays=96, reach=0.22, ground=True, seed=3):
+def occlusion(m, rays=96, reach=0.22, ground=True, seed=3, only=None):
     """How much of the sky each vertex sees, 0 to 1, by casting rays against the model and the ground"""
     import trimesh
     pos, nor, tri = m["pos"], m["nor"], m["tri"]
@@ -527,8 +528,48 @@ def occlusion(m, rays=96, reach=0.22, ground=True, seed=3):
         return seen / rays
 
     rng = np.random.default_rng(seed)
+    if only is not None: return look(only, 0.0, rng)
     seen = look(np.arange(len(pos)), 0.10, rng)
     # A post or a plinth may cover the very corner of a face, which would make all of it black: look again from further in
     covered = np.nonzero(seen < 0.20)[0]
     if len(covered): seen[covered] = np.maximum(seen[covered], 0.75 * look(covered, 0.40, rng))
     return seen
+
+
+def follow_shade(a, rays=96, passes=2, least=0.016, differs=0.075):
+    """Cuts large triangles where the light on them changes, as under eaves and along the ground: light is only known at corners"""
+    for _ in range(passes):
+        pos, tri, ao = a["pos"], a["tri"], a["ao"]
+        edges = {}
+        for t in tri:
+            sides = sorted(((np.linalg.norm(pos[t[i]] - pos[t[(i + 1) % 3]]), tuple(sorted((int(t[i]), int(t[(i + 1) % 3]))))) for i in range(3)), reverse=True)
+            if sides[0][0] > least: edges[sides[0][1]] = 0
+        if not edges: break
+        keys = list(edges)
+        i, j = np.array([k[0] for k in keys]), np.array([k[1] for k in keys])
+        mid = {k: (a[k][i] + a[k][j]) / 2 for k in ("pos", "nor", "uv", "col", "light")}
+        mid["nor"] /= np.maximum(np.linalg.norm(mid["nor"], axis=1), 1e-9)[:, None]
+        n = len(pos)
+        # Seen from the middle of each edge, as part of the same solid
+        light = occlusion(dict(pos=np.concatenate([pos, mid["pos"]]), nor=np.concatenate([a["nor"], mid["nor"]]), tri=tri), rays, only=np.arange(n, n + len(keys)))
+        wanted = [k for k in range(len(keys)) if abs(light[k] - (ao[i[k]] + ao[j[k]]) / 2) > differs and pos[[i[k], j[k]], 1].max() > 0]
+        if not wanted: break
+        number = {keys[k]: n + q for q, k in enumerate(wanted)}
+        for k in ("pos", "nor", "uv", "col", "light"): a[k] = np.concatenate([a[k], mid[k][wanted]])
+        a["ao"] = np.concatenate([ao, light[wanted]])
+        a["slot"] = np.concatenate([a["slot"], a["slot"][i[wanted]]])
+        a["strip"] = a["strip"] + [a["strip"][i[k]] for k in wanted]
+        out = []
+        def cut(t, depth=0):
+            if depth < 3:
+                for q in range(3):
+                    x, y, z = t[q], t[(q + 1) % 3], t[(q + 2) % 3]
+                    m = number.get((min(x, y), max(x, y)))
+                    if m is not None:
+                        cut((x, m, z), depth + 1)
+                        cut((m, y, z), depth + 1)
+                        return
+            out.append(t)
+        for t in tri: cut(tuple(int(q) for q in t))
+        a["tri"] = np.array(out, np.int64)
+    return a

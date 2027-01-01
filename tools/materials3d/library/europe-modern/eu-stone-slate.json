@@ -1,0 +1,84 @@
+{
+ "id": "eu-stone-slate",
+ "name": "Slabs of split limestone",
+ "cultures": [
+  "NorthEurope"
+ ],
+ "eras": [
+  2,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.2,
+   0.172,
+   0.138
+  ],
+  "srgb": "#7C7368"
+ },
+ "secondColor": {
+  "linear": [
+   0.42,
+   0.38,
+   0.31
+  ],
+  "srgb": "#ADA697"
+ },
+ "roughness": 0.93,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "stone_slabs",
+  "params": {
+   "exposure": 0.25
+  },
+  "enlarge": 1.2,
+  "smallest": 0.25
+ },
+ "weathering": [
+  {
+   "kind": "lichen",
+   "where": "patches",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.34,
+     0.33,
+     0.24
+    ],
+    "srgb": "#9E9B86"
+   }
+  },
+  {
+   "kind": "moss",
+   "where": "north",
+   "amount": 0.25,
+   "color": {
+    "linear": [
+     0.075,
+     0.082,
+     0.018
+    ],
+    "srgb": "#4D5124"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05
+ },
+ "uses": [
+  "roof"
+ ],
+ "sources": [
+  "https://buildingconservation.com/articles/collyweston-roofs/collyweston-roofs.html",
+  "https://www.cotswold.gov.uk/media/hojnam3m/cotswold-stone-slate-roofing-technical-guidance-2000.pdf",
+  "https://www.derbyshire.gov.uk/site-elements/documents/pdf/environment/conservation/buildingmaterialsadvice/stone-slate-roofs-model-specification-clauses.pdf",
+  "https://en.wikipedia.org/wiki/Collyweston_stone_slate",
+  "https://commons.wikimedia.org/wiki/File:Kencot_Cotswold_Stone_tiled_roof_West_Oxfordshire_England_darker.jpg",
+  "https://commons.wikimedia.org/wiki/File:Kencot_dilapidated_cottage_west_of_the_church_West_Oxfordshire_England.jpg"
+ ],
+ "notes": "Base colour: Two Kencot (Oxfordshire) roofs .095 .063 .041 and .117 .109 .098 in sun with deep shadows; faces are brighter than the median, estimate .172."
+}

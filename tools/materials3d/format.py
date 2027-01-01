@@ -19,13 +19,15 @@ USES = {"wall", "wall_ground", "plinth", "roof", "ridge", "trim", "column", "bea
 # What a place on an object can be, for tools/materials3d/assign/*.json
 ROLES = {"wall", "wall_ground", "wall_rich", "plinth", "roof", "roof_rich", "ridge", "trim", "column", "beam", "door", "shutter", "street", "plaza", "fortification",
          "fortification_trim", "palace_wall", "palace_roof", "temple_wall", "temple_roof", "market_wall", "market_roof", "harbour", "farm_wall", "farm_roof",
-         "field_wall", "road", "road_paved", "road_asphalt", "road_edge", "bridge", "rail", "sleeper", "ballast", "chimney", "ornament"}
+         "field_wall", "hall_front", "wall_mat", "fortification_brick", "road", "road_paved", "road_asphalt", "road_edge", "bridge", "rail", "sleeper", "ballast", "chimney", "ornament"}
 
 # name: (params with their defaults, lengths in metres; what it is). "modelled" are patches of real geometry in Blender, "code" are noise only.
 PATTERNS = {
     "ashlar": ("modelled", {"course": 0.45, "length": 0.90, "lengthJitter": 0.15, "courseJitter": 0.0, "joint": 0.006, "jointDepth": 0.02, "chamfer": 0.012, "tooling": 0.4, "margin": 0.0, "bond": "running"}),
     "rubble": ("modelled", {"size": 0.28, "sizeJitter": 0.5, "roundness": 0.5, "joint": 0.03, "jointDepth": 0.04, "courses": 0.3}),
     "polygonal": ("modelled", {"size": 0.9, "sizeJitter": 0.35, "joint": 0.002, "bulge": 0.05}),
+    "inca_masonry": ("modelled", {"course": 0.45, "length": 0.65, "joint": 0.002, "bulge": 0.05, "fitted": 0.5}),
+    "woven_mat": ("modelled", {"strip": 0.10, "batten": 1.5}),
     "brick": ("modelled", {"length": 0.215, "height": 0.065, "joint": 0.010, "jointDepth": 0.005, "bond": "flemish", "chipping": 0.3, "warp": 0.2}),
     "mudbrick": ("modelled", {"length": 0.36, "height": 0.12, "joint": 0.02, "jointDepth": 0.01, "coat": 0.55, "straw": 0.5}),
     "rammed_earth": ("modelled", {"lift": 0.12, "formHeight": 0.75, "formLength": 2.4, "putlogs": True}),
@@ -34,6 +36,7 @@ PATTERNS = {
     "logs": ("modelled", {"diameter": 0.26, "chinking": 0.03, "taper": 0.1, "adzed": 0.0}),
     "wattle": ("modelled", {"stake": 0.35, "stakeDiameter": 0.04, "withy": 0.018, "daub": 0.0}),
     "thatch": ("modelled", {"course": 0.35, "bundle": 0.14, "stalk": 0.006, "thickness": 0.05, "raggedness": 0.5}),
+    "thatch_coat": ("modelled", {"course": 0.45, "step": 0.03, "stem": 0.008, "raggedness": 0.5}),
     "shingles": ("modelled", {"width": 0.12, "exposure": 0.20, "thickness": 0.012, "widthJitter": 0.35, "butt": "square", "curl": 0.4}),
     "slates": ("modelled", {"width": 0.30, "exposure": 0.22, "thickness": 0.007, "widthJitter": 0.1, "butt": "square"}),
     "stone_slabs": ("modelled", {"width": 0.5, "exposure": 0.35, "thickness": 0.04, "widthJitter": 0.4}),
@@ -50,13 +53,30 @@ PATTERNS = {
     "setts": ("modelled", {"length": 0.18, "width": 0.10, "joint": 0.010, "crown": 0.012, "wear": 0.4}),
     "flagstones": ("modelled", {"size": 0.7, "sizeJitter": 0.35, "joint": 0.015, "wear": 0.4, "polygonal": False}),
     "brick_paving": ("modelled", {"length": 0.215, "width": 0.105, "joint": 0.006, "laying": "herringbone", "wear": 0.4}),
-    "rail_track": ("modelled", {"gauge": 1.435, "sleeperSpacing": 0.65, "sleeperLength": 2.6, "sleeperWidth": 0.25, "ballast": 0.045, "railHead": 0.07, "sleeper": "timber"}),
+    "rail_track": ("modelled", {"gauge": 1.435, "sleeperSpacing": 0.65, "sleeperLength": 2.6, "sleeperWidth": 0.25, "ballast": 0.045, "railHead": 0.07, "sleeper": "timber", "dust": 0.8}),
     "gravel": ("modelled", {"size": 0.04, "sizeJitter": 0.5, "packing": 0.8}),
     "dirt_road": ("modelled", {"ruts": 1.45, "rutDepth": 0.06, "stones": 0.3, "verge": 0.5}),
+    "asphalt_road": ("modelled", {"width": 3.3, "lineWidth": 0.14, "lines": True, "patches": 0.5, "cracks": 0.5}),
     "front_roman_upper": ("modelled", {}),      # storeys of houses with their windows and doors: for uses "wall" and "wall_ground" only
     "front_roman_ground": ("modelled", {}),
     "front_mud_upper": ("modelled", {}),
     "front_mud_ground": ("modelled", {}),
+    "front_timbered_upper": ("modelled", {}),   # the front_ ones from here on: patterns/europe_modern.py
+    "front_timbered_ground": ("modelled", {}),
+    "front_logs": ("modelled", {"diameter": 0.28, "chinking": 0.03, "painted": True}),
+    "front_brick_upper": ("modelled", {"length": 0.215, "height": 0.065, "joint": 0.010, "larger": 2.7}),
+    "front_brick_ground": ("modelled", {"length": 0.215, "height": 0.065, "joint": 0.010, "larger": 2.7}),
+    "front_render_upper": ("modelled", {}),
+    "front_render_ground": ("modelled", {}),
+    "coursed_rubble": ("modelled", {"height": 0.20, "length": 0.34, "joint": 0.02, "jointDepth": 0.03}),
+    "bark_sheets": ("modelled", {"width": 1.6, "height": 1.4, "overlap": 0.14, "pole": 0.07}),
+    "felt_cover": ("modelled", {"lattice": 0.35, "belts": 2, "rope": 0.025, "dark": True}),
+    "front_asian_upper": ("modelled", {}),
+    "front_asian_ground": ("modelled", {}),
+    "front_india_upper": ("modelled", {}),
+    "front_india_ground": ("modelled", {}),
+    "front_inca": ("modelled", {}),
+    "front_asian_hall": ("modelled", {}),       # columns, doors and painted beams of palaces and temples: role "hall_front"
     "plaster": ("code", {"trowel": 0.5, "cracks": 0.1, "patches": 0.2, "scale": 0.6}),
     "packed_earth": ("code", {"stones": 0.2, "scale": 0.5}),
     "asphalt": ("code", {"aggregate": 0.012, "patches": 0.1, "cracks": 0.1}),
@@ -69,7 +89,8 @@ PATTERNS = {
 }
 WEATHERING = {"dirt", "moss", "lichen", "soot", "patina", "rust", "limewashWear", "wetness", "bleaching", "salt"}
 RULES = {"foot", "top", "up", "down", "north", "cavity", "edge", "streaks", "patches", "everywhere"}
-MIN_COARSEST_TEXELS = 2.5
+# The smallest unit that is meant to be seen, a course of bricks or a tile, is drawn at least this large: 2.5 pixels at the closest zoom, where a pixel is 1.7 texels
+LEAST_TEXELS = 4.3
 TEXELS_PER_METRE = 32 / 3.0
 
 
@@ -99,8 +120,41 @@ def load():
         m.setdefault("ior", 1.5)
         m["pattern"] = {**m["pattern"], "params": {**PATTERNS[m["pattern"]["generator"]][1], **m["pattern"].get("params", {})}}
         m["pattern"].setdefault("enlarge", 1.0)
+        enlarge_to_be_seen(m["pattern"])
+        if not m["metallic"]:
+            m["measured"] = m["baseColor"]["linear"]
+            first = m["uses"][0] if m["uses"] else ""       # what it is for before all
+            knee = 0.42 if first in ("street", "paving", "road", "floor") else 1.0 if first in ("roof", "ridge") else None
+            # Grey thatch is what most photographs show, and last year's straw what everybody takes for thatch: half way between
+            if m["pattern"]["generator"].startswith("thatch"): m["measured"] = [(v + w) / 2 for v, w in zip(m["measured"], STRAW)]
+            m["baseColor"] = {"linear": readable(m["measured"], knee)}
+            m["baseColor"]["srgb"] = linear_to_hex(m["baseColor"]["linear"])
+            # Other colours of it go the same way
+            for c in m.get("variation", {}).get("palette", []): c["linear"] = readable(c["linear"], knee)
         out[m["id"]] = m
     return out
+
+
+DARKEST = 0.060         # brightness that the darkest roofs, streets and timber come near to
+PURER = 1.15
+STRAW = 0.46, 0.33, 0.15        # a year old
+
+
+def readable(c, knee=None):
+    """For a small picture outdoors: what is nearly black is lifted so that its relief can be seen, and colours are a little purer than measured. 
+    knee: for streets and roofs, on which the sun shines two or three times as strongly as on the walls one sees: bright ones are taken back, or they all end up as
+    the same pale grey and houses do not stand out from the ground. Dust, damp and dirt do that in reality."""
+    light = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+    lifted = (light ** 3 + DARKEST ** 3) ** (1 / 3)
+    if knee: lifted = lifted / (1 + lifted / knee)
+    return [min(0.92, max(0.004, (light + (v - light) * PURER) * lifted / light)) for v in c]
+
+
+def enlarge_to_be_seen(p):
+    """Materials say how large they are. How large they are drawn is decided here, for all of them by the same rule"""
+    if p.get("smallest") and not p["generator"].startswith("front_") and PATTERNS[p["generator"]][0] == "modelled" and p["generator"] not in ("rail_track", "dirt_road", "asphalt_road"):
+        p["enlarge"] = round(min(8.0, max(p["enlarge"], LEAST_TEXELS / (p["smallest"] * TEXELS_PER_METRE))), 2)
+    if "larger" in p["params"]: p["params"]["larger"] = max(p["params"]["larger"], round(LEAST_TEXELS / ((p["params"]["height"] + p["params"]["joint"]) * TEXELS_PER_METRE), 2))
 
 
 def check(path):
@@ -145,9 +199,6 @@ def check(path):
             if need(k in known, "%s has no parameter %s" % (p["generator"], k)):
                 need(type(v) is type(known[k]) or isinstance(v, (int, float)) and isinstance(known[k], (int, float)), "%s: wrong kind of value" % k)
     need(1 <= p.get("enlarge", 1) <= 8, "pattern.enlarge: 1 to 8")
-    size = p.get("smallest")
-    if size is not None and size * p.get("enlarge", 1) * TEXELS_PER_METRE < MIN_COARSEST_TEXELS:
-        warnings.append("smallest: %.2f m x %.1f is %.1f texels, which nobody will see: enlarge more" % (size, p.get("enlarge", 1), size * p.get("enlarge", 1) * TEXELS_PER_METRE))
     for w in m.get("weathering", []):
         need(w.get("kind") in WEATHERING, "weathering: unknown kind %s" % w.get("kind"))
         need(w.get("where") in RULES, "weathering: unknown place %s" % w.get("where"))

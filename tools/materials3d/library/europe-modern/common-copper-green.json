@@ -1,0 +1,61 @@
+{
+ "id": "common-copper-green",
+ "name": "Copper roofs green with age",
+ "cultures": [
+  "common"
+ ],
+ "eras": [
+  2,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.2,
+   0.31,
+   0.26
+  ],
+  "srgb": "#7C978B"
+ },
+ "roughness": 0.85,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "sheet_seamed",
+  "params": {},
+  "enlarge": 1.3,
+  "smallest": 0.6
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "streaks",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.1,
+     0.075,
+     0.055
+    ],
+    "srgb": "#594D42"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05
+ },
+ "uses": [
+  "roof",
+  "ornament"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Metal_roof (search summary)",
+  "https://api.physicallybased.info/materials",
+  "https://commons.wikimedia.org/wiki/File:Bologna_roofs.jpg",
+  "https://commons.wikimedia.org/wiki/File:Buda--Castles01.jpg",
+  "https://commons.wikimedia.org/wiki/File:2014_Kutaisi,_Katedra_Bagrati_(04).jpg"
+ ],
+ "notes": "Not metallic: salts of copper. New copper is .932 .623 .522, metallic. Base colour: three sites: Bologna r/g .65 b/g .66; Buda Castle .85/.92; Bagrati .36/1.07 (new roof in strong blue light, probably coated or prepatinated: not used). Base .65/.84, brightness .28."
+}

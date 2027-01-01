@@ -1,0 +1,71 @@
+{
+ "id": "oc-pandanus-thatch",
+ "name": "Pandanus-leaf thatch (rauoro / rau ara)",
+ "cultures": [
+  "Oceania"
+ ],
+ "eras": [
+  0,
+  7
+ ],
+ "baseColor": {
+  "linear": [
+   0.191,
+   0.156,
+   0.117
+  ],
+  "srgb": "#796E60"
+ },
+ "roughness": 0.85,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "thatch_coat",
+  "params": {
+   "course": 0.5,
+   "step": 0.03,
+   "stem": 0.008,
+   "raggedness": 0.5
+  },
+  "enlarge": 1.5,
+  "smallest": 0.2
+ },
+ "weathering": [
+  {
+   "kind": "moss",
+   "where": "patches",
+   "amount": 0.25,
+   "color": {
+    "linear": [
+     0.05,
+     0.045,
+     0.036
+    ],
+    "srgb": "#3F3C35"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.07
+ },
+ "uses": [
+  "roof"
+ ],
+ "sources": [
+  "https://nzetc.victoria.ac.nz/tm/scholarly/tei-BucMate-t1-body-d1-d5-d3.html",
+  "https://welcome-tahiti.com/en/pandanus-between-heritage-and-economy/",
+  "https://commons.wikimedia.org/wiki/File:Beach_fale_at_Falealupo_beach,_Savai%27i,_Samoa_-_August_2016.jpg"
+ ],
+ "buildUp": {
+  "units": "leaf strips 0.04-0.08 m wide folded over a cane; sheet length about 1.8 m (estimated, UNVERIFIED)",
+  "laying": "Aitutaki roof measured by Buck: rafters about 0.48 m (1 ft 7 in) apart, 62 rows a side about 0.05 m apart; tied with sennit, today nailed",
+  "joints": "none; visible as fine regular horizontal steps",
+  "profile": "about 0.10-0.15 m thick (estimated)",
+  "wear": "ridge, then rows lift in wind",
+  "realGeometry": "eave lip, ridge mat"
+ },
+ "confidence": "low",
+ "notes": "Lightness: ESTIMATED: weathered-thatch value of oc-sugarcane-thatch raised a little for the smoother, glossier leaf; no identified pandanus roof photo was obtained The photo shows an unidentified Samoan leaf roof, for shape only. Colour not measured on pandanus."
+}

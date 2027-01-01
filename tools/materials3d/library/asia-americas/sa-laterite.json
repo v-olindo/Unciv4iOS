@@ -1,0 +1,93 @@
+{
+ "id": "sa-laterite",
+ "name": "Laterite, pitted rust-brown block",
+ "cultures": [
+  "SouthAsia"
+ ],
+ "eras": [
+  1,
+  7
+ ],
+ "baseColor": {
+  "linear": [
+   0.254,
+   0.114,
+   0.058
+  ],
+  "srgb": "#8A5F44"
+ },
+ "roughness": 0.95,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "ashlar",
+  "params": {
+   "course": 0.59,
+   "length": 1.2,
+   "lengthJitter": 0.12,
+   "joint": 0.008,
+   "jointDepth": 0.03,
+   "chamfer": 0.03,
+   "tooling": 0.6
+  },
+  "enlarge": 1.0,
+  "smallest": 0.59
+ },
+ "weathering": [
+  {
+   "kind": "moss",
+   "where": "streaks",
+   "amount": 0.5,
+   "color": {
+    "linear": [
+     0.042,
+     0.037,
+     0.032
+    ],
+    "srgb": "#3A3632"
+   }
+  },
+  {
+   "kind": "lichen",
+   "where": "patches",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.434,
+     0.423,
+     0.337
+    ],
+    "srgb": "#B0AE9D"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.07
+ },
+ "uses": [
+  "wall",
+  "fortification",
+  "trim",
+  "plinth"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Laterite",
+  "https://www.nature.com/articles/s40494-020-00383-2",
+  "https://www.mdpi.com/2571-9408/8/3/106",
+  "https://commons.wikimedia.org/wiki/File:Da_ong_Laterite.JPG",
+  "https://commons.wikimedia.org/wiki/File:A_typical_compound_for_Konkan_Homes_using_Laterite_(_Jambha_)_Stones_-_panoramio.jpg",
+  "https://commons.wikimedia.org/wiki/File:Moat_walls_of_sandstone_-_Angkor_Wat_(6202442648).jpg"
+ ],
+ "buildUp": {
+  "units": "Khmer 0.46-0.56 wide x 0.27-0.39 high (sources); length 0.5-0.9, estimated from photo; Indian 0.39 x 0.175 x 0.22; faces flat within 0.01, pits 0.01-0.04 across and up to 0.02 deep, arrises crumbled to radius 0.01-0.02 (estimated from photo)",
+  "laying": "running courses, blocks slide-fitted, vertical joints only roughly staggered; no mortar at Angkor",
+  "joints": "0.002-0.008 wide, dark, open where corners have broken to 0.02; Indian lime joints flush, pale",
+  "profile": "none; coping slabs of sandstone or laterite, half-round, on Khmer enclosure walls",
+  "wear": "corners and bottom two courses round first; pits grow; coping blocks shift",
+  "realGeometry": "coping 0.3-0.5 high, stepped plinths, corbelled gate heads"
+ },
+ "confidence": "high",
+ "notes": "Lightness: hue: middle of the measured photos; lightness: 0.14, an assumed mid-range for this stone (no published albedo found, UNVERIFIED) Da ong photo is saturated and warm, so its blue was not trusted. Block width 0.46-0.56 m measured at Khmer resthouses. Indian block size comes from one modern test series."
+}

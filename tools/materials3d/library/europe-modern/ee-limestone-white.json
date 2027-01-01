@@ -1,0 +1,90 @@
+{
+ "id": "ee-limestone-white",
+ "name": "White limestone of Vladimir and Suzdal",
+ "cultures": [
+  "EastEurope"
+ ],
+ "eras": [
+  0,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.52,
+   0.51,
+   0.455
+  ],
+  "srgb": "#BFBDB4"
+ },
+ "secondColor": {
+  "linear": [
+   0.45,
+   0.43,
+   0.38
+  ],
+  "srgb": "#B3AFA6"
+ },
+ "roughness": 0.85,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "ashlar",
+  "params": {
+   "course": 0.45,
+   "length": 0.95,
+   "joint": 0.004,
+   "jointDepth": 0.012,
+   "chamfer": 0.008,
+   "tooling": 0.25
+  },
+  "enlarge": 1.3,
+  "smallest": 0.45
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "streaks",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.1,
+     0.075,
+     0.05
+    ],
+    "srgb": "#594D3F"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.1,
+     0.075,
+     0.05
+    ],
+    "srgb": "#594D3F"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05
+ },
+ "uses": [
+  "wall",
+  "trim",
+  "column"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Cathedral_of_Saint_Demetrius",
+  "https://en.wikipedia.org/wiki/Moscow_Kremlin_Wall",
+  "https://commons.wikimedia.org/wiki/File:2026_1_%D0%94%D0%BC%D0%B8%D1%82%D1%80%D0%B8%D0%B5%D0%B2%D1%81%D0%BA%D0%B8%D0%B9_%D1%81%D0%BE%D0%B1%D0%BE%D1%80,_%D0%92%D0%BB%D0%B0%D0%B4%D0%B8%D0%BC%D0%B8%D1%80.jpg",
+  "https://commons.wikimedia.org/wiki/File:2026_2_%D0%94%D0%BC%D0%B8%D1%82%D1%80%D0%B8%D0%B5%D0%B2%D1%81%D0%BA%D0%B8%D0%B9_%D1%81%D0%BE%D0%B1%D0%BE%D1%80,_%D0%92%D0%BB%D0%B0%D0%B4%D0%B8%D0%BC%D0%B8%D1%80.jpg",
+  "https://commons.wikimedia.org/wiki/File:2026_4_%D0%94%D0%BC%D0%B8%D1%82%D1%80%D0%B8%D0%B5%D0%B2%D1%81%D0%BA%D0%B8%D0%B9_%D1%81%D0%BE%D0%B1%D0%BE%D1%80,_%D0%92%D0%BB%D0%B0%D0%B4%D0%B8%D0%BC%D0%B8%D1%80.jpg"
+ ],
+ "notes": "In use from era 2; allowed from 0, because the game's model of that age stands until the next one. Base colour: St Demetrius in cloudy light: .591/.597/.546, .658/.658/.591 and .266/.258/.195 (shaded side). Scaled to weathered pale limestone."
+}

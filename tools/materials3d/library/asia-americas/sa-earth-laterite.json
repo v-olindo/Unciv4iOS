@@ -1,0 +1,59 @@
+{
+ "id": "sa-earth-laterite",
+ "name": "Red laterite earth and gravel street",
+ "cultures": [
+  "SouthAsia"
+ ],
+ "eras": [
+  0,
+  7
+ ],
+ "baseColor": {
+  "linear": [
+   0.301,
+   0.144,
+   0.06
+  ],
+  "srgb": "#956A45"
+ },
+ "roughness": 0.97,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "packed_earth",
+  "params": {},
+  "enlarge": 1.0,
+  "smallest": null
+ },
+ "weathering": [
+  {
+   "kind": "wetness",
+   "where": "patches",
+   "amount": 0.25,
+   "color": {
+    "linear": [
+     0.156,
+     0.042,
+     0.018
+    ],
+    "srgb": "#6E3A24"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.07
+ },
+ "uses": [
+  "street",
+  "road",
+  "paving"
+ ],
+ "sources": [
+  "https://oar.icrisat.org/id/eprint/8129/contents",
+  "https://commons.wikimedia.org/wiki/File:Khoai_at_Shantiniketan_in_Birbhum_district_04.jpg"
+ ],
+ "confidence": "medium",
+ "notes": "Lightness: Luminance 0.17: judgement for dry red soil (published visible albedo of other Indian soils 0.07-0.18). Hue: three areas 1.99-2.43:1:0.32-0.38 in warm evening light, blue raised a little; published Munsell hue 7.5YR-2.5YR Eroded natural laterite surface, not a road. Splash staining on white walls is the telling detail."
+}

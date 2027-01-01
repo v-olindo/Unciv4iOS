@@ -1,0 +1,87 @@
+{
+ "id": "me-palm-thatch",
+ "name": "Huano palm thatch, weathered",
+ "cultures": [
+  "Mesoamerica"
+ ],
+ "eras": [
+  0,
+  7
+ ],
+ "baseColor": {
+  "linear": [
+   0.319,
+   0.25,
+   0.171
+  ],
+  "srgb": "#998973"
+ },
+ "roughness": 0.95,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "thatch_coat",
+  "params": {
+   "course": 0.5,
+   "step": 0.03,
+   "stem": 0.008,
+   "raggedness": 0.5
+  },
+  "enlarge": 1.5,
+  "smallest": 0.2
+ },
+ "weathering": [
+  {
+   "kind": "moss",
+   "where": "patches",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.045,
+     0.042,
+     0.027
+    ],
+    "srgb": "#3C3A2E"
+   }
+  },
+  {
+   "kind": "bleaching",
+   "where": "patches",
+   "amount": 0.2,
+   "color": {
+    "linear": [
+     0.418,
+     0.418,
+     0.397
+    ],
+    "srgb": "#ADADA9"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.07
+ },
+ "uses": [
+  "roof"
+ ],
+ "sources": [
+  "https://yucatantoday.com/en/blog/the-mighty-huano",
+  "https://backyardnature.net/yucatan/101/thatch.htm",
+  "https://yucatantoday.com/en/the-traditional-maya-house",
+  "https://commons.wikimedia.org/wiki/File:MayaHouse.JPG",
+  "https://commons.wikimedia.org/wiki/File:Casa_Maya_-_Xa%27anil_naj.jpg",
+  "https://commons.wikimedia.org/wiki/File:Casa_maya.jpg"
+ ],
+ "buildUp": {
+  "units": "leaf ribbons 2-4 cm wide, 0.4-0.8 m showing; total coat 15-25 cm (estimated from photo)",
+  "laying": "rows 12-20 cm apart, each leaf hooked over a rod",
+  "joints": "none",
+  "profile": "slope 50-60 degrees, eaves cut ragged and hanging 30-60 cm outside the wall (estimated from photo)",
+  "wear": "ridge rots first; eaves thin out",
+  "realGeometry": "eave thickness 15-25 cm, ridge bundle 20-40 cm high held by crossed poles, bare pole ends at the ridge, rounded (apsidal) ends"
+ },
+ "confidence": "high",
+ "notes": "Lightness: luminance Y=0.26 ASSUMED (usual range for this kind of surface, no published value found); hue from the photographs Roof is two thirds of the whole height, slope 50-60 degrees, hipped with rounded ends (estimated from photo)."
+}

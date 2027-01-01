@@ -15,9 +15,12 @@ import trades        # noqa: F401: likewise
 import late          # noqa: F401: replaces some of them
 import ships         # noqa: F401
 import early         # noqa: F401: replaces some of them
+import country
 import works
 
+works.MODELS.update(country.MODELS)
 build.MODELS.update(works.MODELS)
+build.FIRST.update(country.MODELS)
 
 
 def _one(name):

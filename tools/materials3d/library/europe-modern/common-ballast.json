@@ -1,0 +1,64 @@
+{
+ "id": "common-ballast",
+ "name": "Ballast: crushed stone of yards and embankments",
+ "cultures": [
+  "common"
+ ],
+ "eras": [
+  4,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.28,
+   0.28,
+   0.27
+  ],
+  "srgb": "#90908E"
+ },
+ "roughness": 0.9,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "gravel",
+  "params": {},
+  "enlarge": 3.0,
+  "smallest": 0.1
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "cavity",
+   "amount": 0.5,
+   "color": {
+    "linear": [
+     0.1,
+     0.075,
+     0.05
+    ],
+    "srgb": "#594D3F"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05
+ },
+ "uses": [
+  "paving",
+  "rail"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Track_ballast",
+  "https://pdfcoffee.com/bs-en-13450-2013-pdf-free.html (search summary)",
+  "https://www.scribd.com/document/671221895/PD-06682-8-2004 (search summary)",
+  "https://commons.wikimedia.org/wiki/File:EB1911_Railways_-_Half_of_English_Double_Track.jpg",
+  "https://en.wikipedia.org/wiki/Track_spacing",
+  "https://rmweb.co.uk/topic/118289-track-spacing/ (search summary)",
+  "https://commons.wikimedia.org/wiki/File:2018_at_Lawrence_Hill_-_relaying_main_line_(01).JPG",
+  "https://commons.wikimedia.org/wiki/File:2023-04-23_Station_Veenendaal_West_spoorwegborden.jpg"
+ ],
+ "notes": "Base colour: two photographs: new ballast Bristol .27 (r/g .99, b/g .98), Veenendaal .32 (r/g 1.04, b/g .93). Used nearly as measured, within the stone range .2-.5."
+}

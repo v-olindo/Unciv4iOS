@@ -1,0 +1,135 @@
+{
+ "id": "am-weatherboard",
+ "name": "Weatherboards in oil paint",
+ "cultures": [
+  "America"
+ ],
+ "eras": [
+  2,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.72,
+   0.7,
+   0.64
+  ],
+  "srgb": "#DDDAD1"
+ },
+ "secondColor": {
+  "linear": [
+   0.15,
+   0.15,
+   0.14
+  ],
+  "srgb": "#6C6C69"
+ },
+ "roughness": 0.55,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "planks",
+  "params": {
+   "width": 0.13,
+   "gap": 0.002,
+   "thickness": 0.018,
+   "direction": "horizontal",
+   "overlap": 0.03,
+   "nails": false
+  },
+  "enlarge": 2.4,
+  "smallest": 0.13
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "down",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.1,
+     0.075,
+     0.05
+    ],
+    "srgb": "#594D3F"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "streaks",
+   "amount": 0.15,
+   "color": {
+    "linear": [
+     0.1,
+     0.075,
+     0.05
+    ],
+    "srgb": "#594D3F"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05,
+  "palette": [
+   {
+    "linear": [
+     0.72,
+     0.7,
+     0.64
+    ],
+    "srgb": "#DDDAD1"
+   },
+   {
+    "linear": [
+     0.19,
+     0.18,
+     0.155
+    ],
+    "srgb": "#79766E"
+   },
+   {
+    "linear": [
+     0.16,
+     0.07,
+     0.045
+    ],
+    "srgb": "#6F4B3C"
+   },
+   {
+    "linear": [
+     0.5,
+     0.38,
+     0.16
+    ],
+    "srgb": "#BCA66F"
+   },
+   {
+    "linear": [
+     0.38,
+     0.36,
+     0.29
+    ],
+    "srgb": "#A6A293"
+   }
+  ]
+ },
+ "uses": [
+  "wall",
+  "cladding",
+  "trim"
+ ],
+ "sources": [
+  "https://wisconsinhistory.org/Records/Article/CS4286 (search summary)",
+  "https://en.wikipedia.org/wiki/Clapboard",
+  "https://www.colonialwilliamsburg.org/trend-tradition-magazine/summer-2016/paint-town/ (search summary)",
+  "https://livesandlegaciesblog.org/2017/04/12/why-red-how-we-picked-the-paint/ (search summary)",
+  "https://niagaranow.com/?p=108850 (search summary)",
+  "https://clickamericana.com/topics/home-garden/shades-past-victorian-house-paint-color-cards (search summary)",
+  "https://commons.wikimedia.org/wiki/File:20220430_at_wythe's_(1).jpg",
+  "https://commons.wikimedia.org/wiki/File:After_Picture_2.jpg"
+ ],
+ "notes": "Palette: white lead (about 1800 to 1842), bare, Spanish brown, ochre, Downing's drab. Base colour: Two white walls measure neutral (.39 .40 .39 and .445 each channel) but brightness is the camera's; albedo of aged lead/oil white 0.70 and slight yellowing are reasoned. Palette values are estimates from pigment names, not measured."
+}

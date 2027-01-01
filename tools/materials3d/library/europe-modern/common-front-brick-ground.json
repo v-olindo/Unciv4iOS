@@ -1,0 +1,142 @@
+{
+ "id": "common-front-brick-ground",
+ "name": "House of red brick, sash windows, stone lintels and sills: ground floor",
+ "cultures": [
+  "common"
+ ],
+ "eras": [
+  0,
+  7
+ ],
+ "baseColor": {
+  "linear": [
+   0.26,
+   0.098,
+   0.062
+  ],
+  "srgb": "#8B5846"
+ },
+ "secondColor": {
+  "linear": [
+   0.2,
+   0.175,
+   0.145
+  ],
+  "srgb": "#7C746A"
+ },
+ "roughness": 0.87,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "front_brick_ground",
+  "params": {},
+  "enlarge": 1.0
+ },
+ "weathering": [
+  {
+   "kind": "soot",
+   "where": "top",
+   "amount": 0.15,
+   "color": {
+    "linear": [
+     0.03,
+     0.029,
+     0.028
+    ],
+    "srgb": "#30302F"
+   }
+  },
+  {
+   "kind": "soot",
+   "where": "streaks",
+   "amount": 0.25,
+   "color": {
+    "linear": [
+     0.03,
+     0.029,
+     0.028
+    ],
+    "srgb": "#30302F"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.1,
+     0.075,
+     0.05
+    ],
+    "srgb": "#594D3F"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05,
+  "palette": [
+   {
+    "linear": [
+     0.26,
+     0.098,
+     0.062
+    ],
+    "srgb": "#8B5846"
+   },
+   {
+    "linear": [
+     0.33,
+     0.275,
+     0.2
+    ],
+    "srgb": "#9B8F7C"
+   },
+   {
+    "linear": [
+     0.22,
+     0.085,
+     0.06
+    ],
+    "srgb": "#815245"
+   },
+   {
+    "linear": [
+     0.3,
+     0.14,
+     0.09
+    ],
+    "srgb": "#956955"
+   },
+   {
+    "linear": [
+     0.2,
+     0.12,
+     0.09
+    ],
+    "srgb": "#7C6155"
+   }
+  ]
+ },
+ "uses": [
+  "wall_ground"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Brick",
+  "https://en.wikipedia.org/wiki/Brickwork",
+  "https://en.wikipedia.org/wiki/Federal_architecture",
+  "https://en.wikipedia.org/wiki/Fort_Sumter",
+  "https://forgottenbooks.com/de/books/ForensicAnalysisofBuildingMaterialsObtainedbyCoreDrillingFortSumterNationalMonum_11235589 (search summary)",
+  "https://api.physicallybased.info/materials (value as given in the brief)",
+  "https://commons.wikimedia.org/wiki/File:Salem_Town_Hall_in_Old_Town_Hall_Historic_District.jpg",
+  "https://commons.wikimedia.org/wiki/File:Poplar_Forest_front.jpg",
+  "https://commons.wikimedia.org/wiki/File:Lake_Drive_ranches_in_Bailey_Lakes.jpg",
+  "https://commons.wikimedia.org/wiki/File:Flemish_Bond_3389.jpg",
+  "https://commons.wikimedia.org/wiki/File:RamblerHouse.JPG",
+  "https://commons.wikimedia.org/wiki/File:470_Fort_Sumter,_Charleston,_South_Carolina9.jpg"
+ ],
+ "notes": "In use from era 2; allowed from 0, because the game's model of that age stands until the next one. Palette: red, buff (London stock, Chicago common), dark red, salmon, brown. Base colour: Salem .52 .17 .07 (low warm sun), Poplar Forest .107 .040 .025, Ohio ranch .53 .24 .13 (orange, sun), Rochester Indiana .30 .14 .13 with dark units .11 .037 .035; base = physicallybased Brick .262 .095 .061, which lies between them."
+}

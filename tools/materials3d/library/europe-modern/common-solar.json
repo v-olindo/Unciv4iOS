@@ -1,0 +1,52 @@
+{
+ "id": "common-solar",
+ "name": "Solar panels",
+ "cultures": [
+  "common"
+ ],
+ "eras": [
+  7,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.02,
+   0.022,
+   0.032
+  ],
+  "srgb": "#272932"
+ },
+ "secondColor": {
+  "linear": [
+   0.6,
+   0.6,
+   0.6
+  ],
+  "srgb": "#CBCBCB"
+ },
+ "roughness": 0.12,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "glass",
+  "params": {},
+  "enlarge": 1.0
+ },
+ "weathering": [],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05
+ },
+ "uses": [
+  "roof",
+  "cladding"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Solar_panel",
+  "https://en.wikipedia.org/wiki/Low-iron_glass",
+  "https://commons.wikimedia.org/wiki/File:2025-03-17_PV-Generator_2018_2021.jpg"
+ ],
+ "notes": "Dark blue cells under glass. Base colour: Array under blue sky .027 .041 .089 includes sky reflection and pale grid lines; lowered by half and made less blue. Older polycrystalline panels bluer, recent ones nearly black."
+}

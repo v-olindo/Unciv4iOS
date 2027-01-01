@@ -1,0 +1,86 @@
+{
+ "id": "ea-wall-palace-red",
+ "name": "Red-ochre lime wall",
+ "cultures": [
+  "EastAsia"
+ ],
+ "eras": [
+  2,
+  7
+ ],
+ "baseColor": {
+  "linear": [
+   0.337,
+   0.084,
+   0.051
+  ],
+  "srgb": "#9D5240"
+ },
+ "roughness": 0.92,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "plaster",
+  "params": {
+   "trowel": 0.5,
+   "cracks": 0.15,
+   "patches": 0.3
+  },
+  "enlarge": 1.0,
+  "smallest": null
+ },
+ "weathering": [
+  {
+   "kind": "bleaching",
+   "where": "patches",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.503,
+     0.141,
+     0.084
+    ],
+    "srgb": "#BC6952"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.45,
+   "color": {
+    "linear": [
+     0.159,
+     0.05,
+     0.036
+    ],
+    "srgb": "#6F3F35"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.07
+ },
+ "uses": [
+  "wall",
+  "fortification"
+ ],
+ "sources": [
+  "https://www.thepaper.cn/newsDetail_forward_32484366",
+  "https://m.researching.cn/articles/OJ4ce40c540710e376",
+  "https://en.wikipedia.org/wiki/Forbidden_City",
+  "https://commons.wikimedia.org/wiki/File:Palace_of_Earthly_Tranquility_(20220218133044).jpg",
+  "https://commons.wikimedia.org/wiki/File:Flickr_-_archer10_(Dennis)_-_China-6164.jpg"
+ ],
+ "buildUp": {
+  "units": "no units; coats in all about 0.01-0.02",
+  "laying": "brick wall, lime undercoat, red finish",
+  "joints": "none",
+  "profile": "top: yellow glazed coping with a pale sloped plaster or brick band below the eaves",
+  "wear": "foot blisters and peels first, then below leaking copings",
+  "realGeometry": "grey brick or stone plinth about 1/4-1/3 of the height on halls; coping roof projecting 0.3-0.5; batter slight"
+ },
+ "confidence": "medium",
+ "notes": "Measured #a74832, mixed with a fifth of the faded pink (#bc6952 and lower) that most of the walls show. Lightness: hue: median between sunlit (4.7:1:0.45) and shaded (8.9:1:0.59) walls of one photo, the overexposed second photo only as a check; lightness Y=0.13 estimated from hematite-in-lime, no published value Recorded recipe: red earth, glutinous rice, alum by weight 100 : 7.5 : 5 over a lime undercoat; some halls add iron-oxide red."
+}

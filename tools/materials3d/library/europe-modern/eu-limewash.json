@@ -1,0 +1,129 @@
+{
+ "id": "eu-limewash",
+ "name": "Limewash on plaster, clay or brick",
+ "cultures": [
+  "NorthEurope",
+  "EastEurope",
+  "America",
+  "Steppe"
+ ],
+ "eras": [
+  0,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.72,
+   0.7,
+   0.65
+  ],
+  "srgb": "#DDDAD3"
+ },
+ "roughness": 0.9,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "plaster",
+  "params": {
+   "trowel": 0.5,
+   "cracks": 0.15,
+   "patches": 0.3
+  },
+  "enlarge": 1.0
+ },
+ "weathering": [
+  {
+   "kind": "limewashWear",
+   "where": "patches",
+   "amount": 0.2,
+   "color": {
+    "linear": [
+     0.33,
+     0.235,
+     0.145
+    ],
+    "srgb": "#9B856A"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.45,
+   "color": {
+    "linear": [
+     0.1,
+     0.075,
+     0.05
+    ],
+    "srgb": "#594D3F"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "streaks",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.1,
+     0.075,
+     0.05
+    ],
+    "srgb": "#594D3F"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05,
+  "palette": [
+   {
+    "linear": [
+     0.72,
+     0.7,
+     0.65
+    ],
+    "srgb": "#DDDAD3"
+   },
+   {
+    "linear": [
+     0.62,
+     0.46,
+     0.23
+    ],
+    "srgb": "#CEB584"
+   },
+   {
+    "linear": [
+     0.6,
+     0.41,
+     0.33
+    ],
+    "srgb": "#CBAC9B"
+   }
+  ]
+ },
+ "uses": [
+  "wall",
+  "fortification",
+  "trim"
+ ],
+ "sources": [
+  "https://fet.uwe.ac.uk/conweb/house_ages/timber/section5.htm",
+  "https://buildingconservation.com/articles/wattleanddaub/wattleanddaub.htm",
+  "https://htt.herefordshire.gov.uk/herefordshires-past/the-post-medieval-period/architecture/buildings-1500-1750/building-materials",
+  "https://nationaltrust.org.uk/visit/suffolk/lavenham-guildhall/limewashing-at-lavenham-guildhall",
+  "https://en.wikipedia.org/wiki/Heuneburg",
+  "https://en.wikipedia.org/wiki/White_Tower_(Tower_of_London)",
+  "https://en.wikipedia.org/wiki/Whitewash",
+  "https://weekend.rambler.ru/read/40964026-dlya-chego-moskovskiy-kreml-perekrashivali-v-belyy/ (search summary)",
+  "https://msk1.ru/text/gorod/2025/02/09/75057485/ (search summary)",
+  "https://en.wikipedia.org/wiki/Mazanka",
+  "https://en.wikipedia.org/wiki/Izba",
+  "https://en.wikipedia.org/wiki/Burdei",
+  "https://en.wikipedia.org/wiki/Cucuteni%E2%80%93Trypillia_culture",
+  "https://commons.wikimedia.org/wiki/File:Freilichtmuseum_Heuneburg_(Rekonstruierte_Geb%C3%A4ude_und_Lehmziegelmauer).jpg"
+ ],
+ "notes": "Base colour: Neutral to slightly warm in the photographs (red/green 0.95-1.11, blue/green 0.85-1.05). Brightness set into the known 0.7-0.85 range for fresh limewash; 'dark' is the worn Lavenham wall."
+}

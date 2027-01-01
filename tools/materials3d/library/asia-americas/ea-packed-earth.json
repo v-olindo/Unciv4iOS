@@ -1,0 +1,73 @@
+{
+ "id": "ea-packed-earth",
+ "name": "Packed earth street and yard",
+ "cultures": [
+  "EastAsia"
+ ],
+ "eras": [
+  0,
+  4
+ ],
+ "baseColor": {
+  "linear": [
+   0.301,
+   0.238,
+   0.171
+  ],
+  "srgb": "#958673"
+ },
+ "roughness": 0.96,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "packed_earth",
+  "params": {},
+  "enlarge": 1.0,
+  "smallest": null
+ },
+ "weathering": [
+  {
+   "kind": "wetness",
+   "where": "patches",
+   "amount": 0.2,
+   "color": {
+    "linear": [
+     0.147,
+     0.102,
+     0.065
+    ],
+    "srgb": "#6B5A48"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.07
+ },
+ "uses": [
+  "street",
+  "road",
+  "paving"
+ ],
+ "sources": [
+  "https://en.chinaculture.org/library/2008-01/15/content_39349.htm",
+  "https://en.wikipedia.org/wiki/Chang%27an",
+  "https://www.scribd.com/document/500179760/Albedo-Bueno",
+  "https://par.nsf.gov/servlets/purl/10209484",
+  "https://commons.wikimedia.org/wiki/File:YoshinogariDwellings.jpg",
+  "https://commons.wikimedia.org/wiki/File:Yoshinogari1.jpg",
+  "https://commons.wikimedia.org/wiki/File:Korea-Samcheok-Gulpijip-Bark_shingled_house-01.jpg",
+  "https://commons.wikimedia.org/wiki/File:Hahoe_Folk_Village_-_panoramio.jpg"
+ ],
+ "buildUp": {
+  "units": "no units",
+  "laying": "spread and trodden or rammed",
+  "joints": "none",
+  "profile": "cambered 2-4 % to side ditches (estimated)",
+  "wear": "wheel ruts 5-10 cm deep, 1.2-1.5 m apart (estimated)",
+  "realGeometry": "side ditches, kerb of field stones, carriageways of the 45 m Han avenues"
+ },
+ "confidence": "high",
+ "notes": "Lightness: Hue from four grounds (R/G 1.06-1.41, B/G 0.56-0.89, median 1.24, 0.72); luminance 0.25 from dry soil 0.15-0.35"
+}

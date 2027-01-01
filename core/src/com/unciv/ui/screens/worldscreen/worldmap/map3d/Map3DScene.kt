@@ -808,7 +808,7 @@ internal class Map3DScene private constructor(
         fun Texture.bytes(hasMipmaps: Boolean) = width * height * 4L * (if (hasMipmaps) 4 else 3) / 3
         fun buffer(width: Int, height: Int) = width * height * 8L // colour and depth
         return listOf(fog.texture, paint.texture, shadowMask.texture, effects.texture).sumOf { it.bytes(false) } +
-            (groundTextures + listOfNotNull(buildingAtlas.takeIf { materials == null }, detail, trees)).sumOf { it.bytes(true) } + (materials?.let { Materials.bytes(it) } ?: 0L) +
+            (groundTextures + listOfNotNull(buildingAtlas.takeIf { materials == null }, detail, trees)).sumOf { it.bytes(true) } + (if (materials != null) Materials.bytes else 0L) +
             (smallBuffer?.let { buffer(it.width, it.height) } ?: 0L) +
             (shadowMap?.takeIf { !it.isFreed }?.let { buffer(it.width.toInt(), it.height.toInt()) } ?: 0L)
     }

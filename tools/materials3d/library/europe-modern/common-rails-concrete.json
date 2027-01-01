@@ -1,0 +1,68 @@
+{
+ "id": "common-rails-concrete",
+ "name": "Railway: concrete sleepers in pale granite ballast",
+ "cultures": [
+  "common"
+ ],
+ "eras": [
+  6,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.53,
+   0.513,
+   0.494
+  ],
+  "srgb": "#C0BEBB"
+ },
+ "secondColor": {
+  "linear": [
+   0.33,
+   0.315,
+   0.305
+  ],
+  "srgb": "#9B9896"
+ },
+ "roughness": 0.25,
+ "metallic": 1,
+ "reference": "Iron",
+ "pattern": {
+  "generator": "rail_track",
+  "params": {
+   "sleeper": "concrete",
+   "sleeperSpacing": 0.6,
+   "sleeperWidth": 0.3,
+   "dust": 0.5
+  },
+  "enlarge": 1.0,
+  "smallest": 0.3
+ },
+ "weathering": [],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05
+ },
+ "uses": [
+  "rail"
+ ],
+ "sources": [
+  "https://api.physicallybased.info/materials",
+  "https://www.cranerailclips.com/rail-dimensions/dimensions-of-railroad-tracks/ (search summary)",
+  "https://www.britishsteel.co.uk/wp-content/uploads/2026/02/british-steel-rail-profiles-and-grades-datasheet.pdf (search summary)",
+  "https://www.cranerailclips.com/136-lb-rail/ (search summary)",
+  "https://en.wikipedia.org/wiki/Concrete_sleeper",
+  "https://en.wikipedia.org/wiki/Railroad_tie",
+  "https://www.mmrs.co.uk/technical-articles/modern-permanent-way-3/ (search summary)",
+  "https://www.romicgroup.com/permanent-way/concrete-railway-sleepers/ (search summary)",
+  "https://www.researchgate.net/publication/361258456_Sleepers_Spacing_Analysis_in_Railway_Track_Infrastructure (search summary)",
+  "https://en.wikipedia.org/wiki/Track_ballast",
+  "https://pdfcoffee.com/bs-en-13450-2013-pdf-free.html (search summary)",
+  "https://www.scribd.com/document/671221895/PD-06682-8-2004 (search summary)",
+  "https://commons.wikimedia.org/wiki/File:EB1911_Railways_-_Half_of_English_Double_Track.jpg",
+  "https://en.wikipedia.org/wiki/Track_spacing"
+ ],
+ "notes": "Sleeper B70: 2.60 x 0.30 m. Base colour: physicallybased entry Iron (.53 .513 .494, metal). Photographs only confirm that it is a nearly neutral mirror of the sky (medians equal the sky's brightness, slightly blue), so they give no reflectance. light/dark and roughness .25 (.2 busy main line to .4 little used) are estimates."
+}

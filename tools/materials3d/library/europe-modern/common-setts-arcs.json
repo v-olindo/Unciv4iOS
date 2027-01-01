@@ -1,0 +1,69 @@
+{
+ "id": "common-setts-arcs",
+ "name": "Small granite setts of squares",
+ "cultures": [
+  "common"
+ ],
+ "eras": [
+  4,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.218,
+   0.22,
+   0.226
+  ],
+  "srgb": "#818183"
+ },
+ "secondColor": {
+  "linear": [
+   0.16,
+   0.14,
+   0.115
+  ],
+  "srgb": "#6F695F"
+ },
+ "roughness": 0.75,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "setts",
+  "params": {},
+  "enlarge": 2.6,
+  "smallest": 0.1
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "cavity",
+   "amount": 0.5,
+   "color": {
+    "linear": [
+     0.1,
+     0.075,
+     0.05
+    ],
+    "srgb": "#594D3F"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05
+ },
+ "uses": [
+  "paving",
+  "street"
+ ],
+ "sources": [
+  "https://www.bauprofessor.de/natursteinkleinpflaster/",
+  "https://www.bauprofessor.de/kopfsteinpflaster/",
+  "https://www.bauprofessor.de/naturpflaster/",
+  "https://commons.wikimedia.org/wiki/File:Sett_paving_on_Sankt_Hansgatan,_Gotland.jpg",
+  "https://commons.wikimedia.org/wiki/File:Palace_Square_setts_(SPb,_Russia).JPG"
+ ],
+ "notes": "Laid in arcs of 1.3 m; until there is a pattern for that, in courses: see NEEDED-PATTERNS.md. Base colour: Hue: mean of the measured medians, each scaled to equal luminance. Luminance set to 0.220: estimate: same stone as the coursed setts, more joint; pictures 0.37 and 0.21 (the St Petersburg stone is clearly darker). The light/dark spread is an estimate guided by the 20% lightest and darkest pixels, which also contain shadow, gaps and noise."
+}

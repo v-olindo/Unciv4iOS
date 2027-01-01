@@ -1,0 +1,90 @@
+{
+ "id": "sa-sandstone-angkor",
+ "name": "Khmer grey-green sandstone",
+ "cultures": [
+  "SouthAsia"
+ ],
+ "eras": [
+  2,
+  3
+ ],
+ "baseColor": {
+  "linear": [
+   0.279,
+   0.235,
+   0.178
+  ],
+  "srgb": "#908575"
+ },
+ "roughness": 0.88,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "ashlar",
+  "params": {
+   "course": 0.45,
+   "length": 0.95,
+   "joint": 0.004,
+   "jointDepth": 0.012,
+   "chamfer": 0.008,
+   "tooling": 0.25
+  },
+  "enlarge": 1.3,
+  "smallest": 0.45
+ },
+ "weathering": [
+  {
+   "kind": "moss",
+   "where": "streaks",
+   "amount": 0.5,
+   "color": {
+    "linear": [
+     0.042,
+     0.037,
+     0.032
+    ],
+    "srgb": "#3A3632"
+   }
+  },
+  {
+   "kind": "lichen",
+   "where": "patches",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.434,
+     0.423,
+     0.337
+    ],
+    "srgb": "#B0AE9D"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.07
+ },
+ "uses": [
+  "wall",
+  "fortification",
+  "trim",
+  "plinth"
+ ],
+ "sources": [
+  "https://www.nature.com/articles/s40494-020-00383-2",
+  "https://82nd-and-fifth.metmuseum.org/about-the-met/conservation-and-scientific-research/projects/khmer-stones",
+  "https://commons.wikimedia.org/wiki/File:Int%C3%A9rieur_du_temple_(Preah_Khan,_Angkor)_(6800765996).jpg",
+  "https://commons.wikimedia.org/wiki/File:20191210_Angkor_Wat_outer_gallery_wall_corner-1.jpg"
+ ],
+ "buildUp": {
+  "units": "0.6-1.3 x 0.25-0.45 x about 0.45, arrises sharp to radius 0.005, face smooth, carved in place; round lifting holes 0.03 wide, 0.03 deep often left (estimated from photo for length, holes)",
+  "laying": "dry stacking, no mortar, contact faces ground; joints stepped rather than level; corbelled, never true arches",
+  "joints": "under 0.002, visible only as a dark line; opened to 0.01-0.05 where the wall has moved",
+  "profile": "roof stones carved as half-round tile ribs about 0.15 wide (estimated from photo)",
+  "wear": "ledges and roof edges chip; lower 1 m flakes",
+  "realGeometry": "plinth mouldings 0.3-1.5 high, corbel roofs, pediments, window colonnettes"
+ },
+ "confidence": "high",
+ "notes": "Lightness: hue: middle of the measured photos; lightness: 0.24, an assumed mid-range for this stone (no published albedo found, UNVERIFIED) Grey to yellowish-brown type is the common one; freshly cut stone can be very dark grey (Met Museum). Do not paint the whole temple black: that is roof soiling."
+}

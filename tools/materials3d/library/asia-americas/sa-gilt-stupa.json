@@ -1,0 +1,70 @@
+{
+ "id": "sa-gilt-stupa",
+ "name": "Gold leaf and gold plate on brick stupas",
+ "cultures": [
+  "SouthAsia"
+ ],
+ "eras": [
+  1,
+  7
+ ],
+ "baseColor": {
+  "linear": [
+   0.95,
+   0.7,
+   0.3
+  ],
+  "srgb": "#F9DA95"
+ },
+ "roughness": 0.34,
+ "metallic": 1,
+ "reference": "Gold",
+ "pattern": {
+  "generator": "metal_plain",
+  "params": {},
+  "enlarge": 1.0,
+  "smallest": null
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "streaks",
+   "amount": 0.25,
+   "color": {
+    "linear": [
+     0.084,
+     0.056,
+     0.023
+    ],
+    "srgb": "#52432A"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.07
+ },
+ "uses": [
+  "ornament",
+  "metalwork",
+  "roof"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Shwedagon_Pagoda",
+  "https://eos.org/articles/a-golden-opportunity-to-save-shwedagon-pagodas-acclaimed-dome",
+  "https://physicallybased.info/",
+  "https://commons.wikimedia.org/wiki/File:DSC010_Myanmar_Yangon_Paya_Shw%C3%A9dagon_Pagoda_Main_Golden_Stupa_(7181923090).jpg",
+  "https://commons.wikimedia.org/wiki/File:Shwedagon_Pagoda,_Golden_stupa_2,_Yangon,_Myanmar.jpg"
+ ],
+ "buildUp": {
+  "units": "0.30 x 0.30 x 0.001-0.002, dented by 0.002-0.005; leaf follows the plaster (estimated from photo for thickness)",
+  "laying": "grid, rows follow rings, lapped downwards",
+  "joints": "seams 0.001-0.002, fine dark lines and rivet heads",
+  "profile": "turned rings: band and roll mouldings 0.2-1 m",
+  "wear": "leaf wears on edges near the ground",
+  "realGeometry": "bell, turban rings, lotus, banana bud, umbrella with bells"
+ },
+ "confidence": "high",
+ "notes": "Lightness: reflectance of gold from physicallybased.info (1.059,0.773,0.307), red clipped to 1 Gilding tradition at Shwedagon from the 15th century (Queen Shin Sawbu). Sources disagree: rivets, bolts or wires, and plate numbers. Roughness 0.3 plate, 0.45 leaf on plaster. Needs an environment to reflect, otherwise use the dull secondary colour."
+}

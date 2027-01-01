@@ -38,13 +38,13 @@ class MaterialsTest {
             val width = file.getInt(36)
             val height = file.getInt(40)
             assertEquals(of("height").single()[1].toInt(), height)
-            assertEquals(0x93B0, file.getInt(28)) // ASTC, 4 by 4
+            val block = mapOf(0x93B0 to 4, 0x93B4 to 6).getValue(file.getInt(28)) // ASTC
             val levels = file.getInt(56)
             assertEquals(32 - Integer.numberOfLeadingZeros(maxOf(width, height)), levels)
             var at = 64
             for (level in 0 until levels) {
                 val size = file.getInt(at)
-                assertEquals((maxOf(1, width shr level) + 3) / 4 * ((maxOf(1, height shr level) + 3) / 4) * 16, size)
+                assertEquals((maxOf(1, width shr level) + block - 1) / block * ((maxOf(1, height shr level) + block - 1) / block) * 16, size)
                 at += 4 + size
             }
             assertEquals(file.capacity(), at)
