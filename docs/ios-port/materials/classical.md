@@ -60,6 +60,8 @@ Before and after, cut from pictures at the closest zoom of the game (3.5), from 
 |---|---|---|---|---|---|
 | [picture](../screenshots/pbr/classical/era0.jpg) | [picture](../screenshots/pbr/classical/era1.jpg) | [picture](../screenshots/pbr/classical/era2.jpg) | [picture](../screenshots/pbr/classical/era4.jpg) | [picture](../screenshots/pbr/classical/era7.jpg) | [picture](../screenshots/pbr/classical/land.jpg) |
 
+At the [usual zoom](../screenshots/pbr/classical/usual.jpg) (1.2, medieval; before is the switch "PBR materials" off).
+
 ![Medieval towns, before and after](../screenshots/pbr/classical/era2.jpg)
 
 **What had to change besides the tables**
@@ -73,6 +75,7 @@ Before and after, cut from pictures at the closest zoom of the game (3.5), from 
 
 **Weak**, beside Mount Fuji:
 
+- **At the usual zoom hardly any of it can be seen.** Walls and streets are a little truer in colour, and that is all. The work pays off from close up.
 - The shapes are as simple as before. Flat walls with straight edges stay that, whatever is on them: no beams out of the Sahel's mosques, no bays over Cairo's streets, no stepped battlements. Fuji is good because its shape is right.
 - House fronts are small and in the shade. Much of what was modelled in them (lattices, brick porches) is lost at the size a phone shows.
 - The net of glazed bricks on Persian gates is thin from a distance. The plain blue gate before was wrong, but easier to see.
@@ -80,6 +83,10 @@ Before and after, cut from pictures at the closest zoom of the game (3.5), from 
 - Near Eastern towns of the first two eras have small domed shrines, which are not of that time.
 - Castles, universities and other buildings of `common/` have the materials of northern Europe everywhere.
 - Painted reliefs are on the two Egyptian temples only, which capitals seldom show.
+
+**Checked:** `scripts/preflight.sh --quick` on 29a1c88d0: READY. 1,846 tests, 24 skipped; only `LocalModTransferServerTest` fails, which depends on the machine. Textures at most 32.2 MB in Balanced. Two warnings: heap memory in one replay (188.7 MB), 33 texture bindings in `stress`. `legibility.py`: no row of these cultures fails. 89 patches for 254 materials take 5,584 of the atlas's 8,192 rows; 18 patterns are new, and with other parameters of existing ones this group added some 35 patches, more than the 15 that were planned for each.
+
+**Not seen:** any of it on a phone.
 
 ## One style for several nations
 
