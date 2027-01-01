@@ -318,16 +318,16 @@ def mount_kailash():
     p_, foot_ = np.float32(p), np.float32(np.minimum(base, 0.42))
 
     # Broad ledges, and how far apart: never the same twice
-    lines = np.array([0.335, 0.420, 0.463, 0.560, 0.655, 0.690, 0.790, 0.880, 0.925, 1.010, 1.085])
+    lines = np.array([0.352, 0.448, 0.545, 0.668, 0.702, 0.842, 0.905])
 
     def ledge(x, y, z):
         """Where a ledge is, and where the step right below it"""
-        at = y + 0.030 * noise(x * 2.2, 0, z * 2.2, 105) + 0.010 * noise(x * 9, 0, z * 9, 112) + 0.05 * x
+        at = y + 0.055 * noise(x * 2.2, 0, z * 2.2, 105) + 0.010 * noise(x * 9, 0, z * 9, 112) + 0.05 * x
         out = np.zeros_like(y); cut = np.zeros_like(y)
         for k, line in enumerate(lines):
-            here = smooth(-0.35, 0.05, noise(x * 3.1 + k * 7.3, k * 3.7, z * 3.1, 106))
+            here = smooth(0.02, 0.30, noise(x * 3.6 + k * 7.3, k * 3.7, z * 3.6, 106) + 0.25 * noise(x * 11, k * 2.3, z * 11, 115) + 0.05)
             above = at - line
-            out = np.maximum(out, here * smooth(-0.004, 0.002, above) * smooth(0.020 + 0.012 * (k % 3), 0.004, above))
+            out = np.maximum(out, here * smooth(-0.004, 0.002, above) * smooth(0.012 + 0.007 * (k % 3), 0.002, above))
             cut = np.maximum(cut, here * smooth(-0.045, -0.006, above) * smooth(0.004, -0.002, above))
         return out, cut
 
@@ -338,7 +338,7 @@ def mount_kailash():
         fine = 0.0035 * np.sin(y * 330 + 3 * noise(x * 4, 0, z * 4, 108))
         flutes = 0.011 * noise(x * 15, y * 3.5, z * 15, 109) + 0.005 * noise(x * 38, y * 10, z * 38, 113)
         low = smooth(0.10, 0.18, y) * (1 - up)
-        return up * (0.013 * under - 0.011 * on + fine + flutes) + low * 0.010 * noise(x * 18, y * 9, z * 18, 107)
+        return up * (0.009 * under - 0.007 * on + 0.6 * fine + 1.5 * flutes) + low * 0.010 * noise(x * 18, y * 9, z * 18, 107)
 
     def surface(p, n):
         x, y, z = p.T
@@ -356,9 +356,9 @@ def mount_kailash():
         c = c * (1 - up)[:, None] + rock * up[:, None]
         # Snow: the cap, from there tongues down the face where it is less steep, dust higher up, and a white line on each ledge
         cap = smooth(0.94, 1.08, y + 0.16 * patch + 0.05 * fine)
-        dust = 0.85 * smooth(0.40, 0.60, n[:, 1] + 0.22 * patch + 0.12 * fine) * smooth(0.45, 0.95, y + 0.10 * patch)
+        dust = 0.95 * smooth(0.34, 0.60, n[:, 1] + 0.34 * patch + 0.16 * fine + 0.30 * smooth(0.55, 1.05, y)) * smooth(0.42, 0.90, y + 0.22 * patch)
         gully = np.exp(-(np.abs(x + 0.055 + 0.10 * (z + 0.06)) / 0.013) ** 2) * smooth(0.0, 0.05, z)
-        snow = up * np.maximum.reduce([cap, dust, 0.95 * on, 0.95 * gully])
+        snow = up * np.maximum.reduce([cap, dust, 0.80 * on, 0.95 * gully])
         snow = np.maximum(snow, (1 - up) * smooth(0.24, 0.36, y + 0.14 * patch) * smooth(0.66, 0.88, n[:, 1]))
         c = paint(c, (0.955, 0.965, 0.985), snow)
         kind = mix(kind, 0.40, snow)
@@ -492,7 +492,9 @@ def mount_fuji():
 
     rng = np.random.default_rng(21)
     low = lambda px, pz: smooth(0.25, 0.17, look_up(height, px, pz)) * rim(px, pz, 0.86, 1.0)
-    plants = strew(rng, 380, lambda px, pz: low(px, pz) * smooth(-0.2, 0.15, noise(px * 5, pz * 5, 0, 148)), (0.040, 0.066), [PINE, PINE, OAK], height, 0.026)
+    belt = lambda px, pz: smooth(0.36, 0.24, look_up(height, px, pz)) * smooth(0.18, 0.24, look_up(height, px, pz)) * smooth(0.0, 0.25, noise(px * 7, pz * 7, 0, 149))
+    plants = strew(rng, 130, belt, (0.026, 0.044), [PINE, COLD_PINE], height, 0.022)
+    plants += strew(rng, 380, lambda px, pz: low(px, pz) * smooth(-0.2, 0.15, noise(px * 5, pz * 5, 0, 148)), (0.040, 0.066), [PINE, PINE, OAK], height, 0.026)
     plants += strew(rng, 26, lambda px, pz: smooth(0.08, 0.03, look_up(height, px, pz)) * rim(px, pz, 0.88, 1.02) * smooth(-0.1, 0.5, pz), (0.060, 0.085), [CHERRY], height, 0.05)
     return Solid(height, carve, surface, lambda px, pz: np.maximum(rim(px, pz, 0.84, 1.06), smooth(0.03, 0.07, look_up(height, px, pz))), plants=plants, radius=0.90, look=(-0.35, 0.0), wall=(1.5, 0.6))
 
@@ -680,7 +682,7 @@ def mount_sinai():
     high = smooth(0.18, 0.42, t)
     height = 0.98 * t ** 1.22 * mix(0.86, (0.66 + 0.40 * name) * (0.80 + 0.20 * joint), high) + (0.050 * (name2 - 0.5) - 0.030 * (1 - joint2)) * high
     # The summit, a block on its own
-    peak = 1.38 * np.clip(1 - rounded_square(x + 0.03, z + 0.06, 0.47, 2.8, 0.9), 0, 1) ** 0.66 * (0.86 + 0.06 * name2 + 0.08 * joint2)
+    peak = 1.24 * np.clip(1 - rounded_square(x + 0.03, z + 0.06, 0.47, 2.8, 0.9), 0, 1) ** 0.50 * (0.86 + 0.06 * name2 + 0.08 * joint2)
     height = np.maximum(height, peak * 0.98)
     height = np.maximum(height, 0)
     height, _ = erode(height, 60000, seed=15, strength=0.3, capacity=6, steps=60, hardness=0.9 * smooth(0.3, 0.45, height))
@@ -732,7 +734,7 @@ def el_dorado():
     far = np.hypot(x, z * 1.04) * (1 + 0.05 * noise(u * 1.5, v * 1.5, 0, 211))
     # A round lake in a ring of wooded hills, as if a bowl had been set into them
     crest = 0.60 + 0.05 * noise(u * 1.7, v * 1.7, 0, 212)
-    top = 0.34 + 0.09 * noise(u * 1.4 + 3, v * 1.4, 0, 213) + 0.10 * smooth(0.3, -0.8, z) - 0.10 * smooth(0.2, 0.9, v)
+    top = 0.34 + 0.09 * noise(u * 1.4 + 3, v * 1.4, 0, 213) + 0.10 * smooth(0.3, -0.8, z) - 0.19 * smooth(0.1, 0.9, v)
     inside = np.clip((far - 0.36) / (crest - 0.36), 0, 1)
     outside = np.clip(1 - (far - crest) / (0.99 - crest), 0, 1)
     height = np.where(far < crest, 0.055 + (top - 0.055) * smooth(0, 1, inside) ** 0.85, top * outside ** 1.25)
@@ -769,17 +771,17 @@ def el_dorado():
         c = paint(c, (0.720, 0.630, 0.430), beach); kind = mix(kind, 0.5, beach)
         water = smooth(shore + 0.004, shore - 0.006, far)
         deep = smooth(shore - 0.01, shore - 0.16, far)
-        lake = paint(colour(x, (0.270, 0.520, 0.400)), (0.055, 0.215, 0.190), deep)
+        lake = paint(colour(x, (0.340, 0.640, 0.480)), (0.080, 0.340, 0.280), deep)
         c = c * (1 - water)[:, None] + lake * water[:, None]
         kind = mix(kind, 0.25, water)
         return c, kind.astype(np.float32), (0.27 * water).astype(np.float32)
 
     rng = np.random.default_rng(31)
     wood = lambda px, pz: smooth(0.43, 0.47, look_up(far_, px, pz)) * (1 - look_up(cut_, px, pz)) * smooth(2.0, 1.3, look_up(lean, px, pz)) * rim(px, pz, 0.88, 1.0)
-    plants = strew(rng, 330, wood, (0.055, 0.095), [JUNGLE, JUNGLE, JUNGLE, PALM], height, 0.034)
+    plants = strew(rng, 300, lambda px, pz: wood(px, pz) * (1 - 0.75 * smooth(0.25, 0.40, pz) * smooth(0.62, 0.50, look_up(far_, px, pz))), (0.055, 0.095), [JUNGLE, JUNGLE, JUNGLE, PALM], height, 0.034)
     strand = lambda a, d: (float(np.cos(a) * d), float(np.sin(a) * d))
     at = lambda px, pz: float(look_up(height, np.array([px]), np.array([pz]))[0])
-    plants.append((RAFT, 0.02, 0.050, 0.04, 0.150))
+    plants.append((RAFT, 0.02, 0.050, 0.04, 0.180))
     for a in (0.75, 1.02, 2.55, 2.85): px, pz = strand(a, 0.415); plants.append((HUT, px, at(px, pz), pz, 0.060))
     for a in (1.45, 1.66, 2.22, 2.38): px, pz = strand(a, 0.392); plants.append((IDOL, px, at(px, pz), pz, 0.050))
     return Solid(height, carve, surface, lambda px, pz: np.maximum(rim(px, pz, 0.86, 1.06), smooth(0.04, 0.08, look_up(height, px, pz))), plants=plants, radius=0.90, look=(-0.30, 0.0), wall=(1.2, 0.8))
@@ -876,9 +878,14 @@ def old_faithful():
     height = height - 0.06 * smooth(1.1, 0.5, vent)
     # Where the water runs off after each eruption
     runs = np.zeros_like(x)
-    for (way, bend, wide, seed) in ((0.35, 0.5, 0.030, 1), (1.25, -0.4, 0.038, 2), (2.10, 0.35, 0.026, 3), (2.95, -0.5, 0.034, 4), (4.35, 0.4, 0.028, 5), (5.45, -0.3, 0.030, 6)):
-        off = np.angle(np.exp(1j * (turn - way - bend * np.sin(far * 6 + seed) * 0.5))) * far
-        runs = np.maximum(runs, np.exp(-(np.abs(off) / (wide * (0.5 + 1.2 * far))) ** 2) * smooth(0.10, 0.18, far) * smooth(1.0, 0.72, far))
+    wind = 0.45 * noise(x * 2.6, z * 2.6, 0, 252) + 0.16 * noise(x * 8, z * 8, 0, 253)
+    for (way, wide, seed, until) in ((0.20, 0.014, 1, 0.95), (0.62, 0.020, 2, 0.90), (1.10, 0.024, 3, 1.0), (1.48, 0.013, 4, 0.72), (1.95, 0.021, 5, 0.95), (2.62, 0.016, 6, 0.85), (3.10, 0.022, 7, 1.0), (4.10, 0.018, 8, 0.9), (4.9, 0.016, 9, 0.9), (5.65, 0.020, 10, 1.0)):
+        for side in (-1, 1):
+            # Each parts further down
+            fork = side * 0.17 * smooth(0.34 + 0.02 * seed, 0.62 + 0.02 * seed, far)
+            off = np.angle(np.exp(1j * (turn - way - fork - wind))) * far
+            breadth = wide * (0.55 + 1.1 * far) * (1 + 0.7 * noise(x * 9, z * 9, 0, 254 + seed))
+            runs = np.maximum(runs, np.exp(-(np.abs(off) / breadth) ** 2) * smooth(0.09, 0.20, far) * smooth(until, until * 0.6, far))
     height = height - 0.0075 * runs * smooth(0.02, 0.05, height)
     # Hot springs around it
     pools = np.full(x.shape, 9.0)
@@ -899,16 +906,17 @@ def old_faithful():
         patch = fractal(x * 6, z * 6, 0, 250, 3)
         fine = noise(x * 30, y * 30, z * 30, 251)
         # Grey-white sinter, ash grey where it is old
-        c = paint(colour(x, (0.800, 0.780, 0.735)), (0.640, 0.615, 0.570), smooth(-0.1, 0.45, patch + 0.3 * fine))
+        c = paint(colour(x, (0.720, 0.695, 0.645)), (0.540, 0.515, 0.475), smooth(-0.25, 0.40, patch + 0.35 * fine))
         c = paint(c, (0.880, 0.870, 0.840), 0.6 * smooth(0.25, 0.08, np.hypot(x, z)))
         c = paint(c, (0.560, 0.510, 0.440), 0.7 * smooth(0.10, 0.0, t) * smooth(-0.3, 0.3, patch))
         # Mats of bacteria: yellow where it is hot, orange, then brown as the water cools
         heat = np.hypot(x, z)
-        mat = paint(colour(x, (0.840, 0.640, 0.260)), (0.760, 0.400, 0.150), smooth(0.20, 0.42, heat))
-        mat = paint(mat, (0.420, 0.270, 0.150), smooth(0.45, 0.80, heat))
+        mat = paint(colour(x, (0.780, 0.640, 0.360)), (0.690, 0.420, 0.230), smooth(0.20, 0.42, heat))
+        mat = paint(mat, (0.430, 0.320, 0.215), smooth(0.45, 0.80, heat))
         c0 = c
         wet = smooth(0.15, 0.60, run + 0.18 * fine)
-        c = c * (1 - 0.88 * wet)[:, None] + mat * (0.88 * wet)[:, None]
+        stain = np.maximum(0.82 * wet, 0.30 * smooth(0.02, 0.25, run + 0.15 * patch))
+        c = c * (1 - stain)[:, None] + mat * stain[:, None]
         # Springs: deep blue, turquoise, then rings of yellow and orange
         ring = smooth(1.75, 1.25, pool)
         c = paint(c, (0.770, 0.420, 0.160), 0.85 * ring * smooth(1.05, 1.30, pool))
@@ -978,7 +986,7 @@ def great_barrier_reef():
         deep = np.maximum(smooth(0.02, 0.20, across + 0.06 * warp), 0.85 * passage)
         c = paint(c, (0.045, 0.190, 0.400), deep)
         # Surf along the wall
-        surf = np.exp(-((across - 0.045 + 0.05 * warp) / 0.017) ** 2) * (1 - passage) * smooth(-0.25, 0.15, fine + 0.3 * mid)
+        surf = np.exp(-((across - 0.050 + 0.05 * warp) / 0.022) ** 2) * (1 - passage) * smooth(-0.25, 0.15, fine + 0.3 * mid)
         c = paint(c, (0.930, 0.970, 0.970), 0.95 * surf)
         # The cay: a ring of pale shallows, sand, and green in its middle
         c = paint(c, (0.560, 0.860, 0.770), smooth(2.1, 1.25, cay))
@@ -990,8 +998,12 @@ def great_barrier_reef():
         return c, kind.astype(np.float32), gloss.astype(np.float32)
 
     rng = np.random.default_rng(37)
-    plants = strew(rng, 16, lambda px, pz: smooth(0.62, 0.50, look_up(cay_, px, pz)), (0.085, 0.130), [PALM, PALM, JUNGLE], height, 0.030)
-    return Solid(height, carve, surface, lambda px, pz: np.minimum(smooth(1.02, 0.80, np.hypot(px, pz) + 0.14 * look_up(warp_, px, pz)) * (0.35 + 0.65 * look_up(inside_, px, pz)) * 0.97, 0.97) + 0.03 * smooth(1.2, 1.0, look_up(cay_, px, pz)), plants=plants, radius=0.86, look=(-0.20, 0.0), wall=(1.0, 1.0))
+    plants = []
+    for i in range(15):
+        a, d = i * 2.4, 0.56 * np.sqrt((i + 0.5) / 15)
+        px, pz = 0.40 + 0.150 * d * np.cos(a), -0.20 + 0.075 * d * np.sin(a)
+        plants.append((PALM if i % 3 else BUSH, float(px), float(look_up(height, np.array([px]), np.array([pz]))[0]), float(pz), 0.115 if i % 3 else 0.014))
+    return Solid(height, carve, surface, lambda px, pz: np.minimum(smooth(1.02, 0.80, np.hypot(px, pz) + 0.14 * look_up(warp_, px, pz)) * (0.25 + 0.75 * smooth(0.16, 0.02, look_up(across_, px, pz))) * 0.97, 0.97) + 0.03 * smooth(1.2, 1.0, look_up(cay_, px, pz)), plants=plants, radius=0.86, look=(-0.20, 0.0), wall=(1.0, 1.0))
 
 
 MODELS = {

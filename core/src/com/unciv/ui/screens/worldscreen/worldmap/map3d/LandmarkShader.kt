@@ -65,9 +65,9 @@ void main() {
 #endif
     vec3 light = lit(color, normal, min(sunlitAt(v_world, normal), v_matter.x), ao, gloss, u_toEye);
     light += v_color.rgb * v_color.rgb * max(v_matter.z - 0.5, 0.0) * (3.6 + 1.3 * sin(u_time * 1.3 + v_world.y * 16.0 + above.a * 5.0));
-    // It ends in tongues and patches, like all kinds of land where they meet
+    // Water fades away. Land ends in tongues and patches, like all kinds of land where they meet
     float edge = v_matter.y + (above.g - 0.45) * 0.55 + (above.r - 0.55) * 0.35;
-    gl_FragColor = vec4(finished(light, v_fog), v_matter.y > 0.99 ? 1.0 : smoothstep(0.38, 0.62, edge) * smoothstep(0.0, 0.08, v_matter.y));
+    gl_FragColor = vec4(finished(light, v_fog), v_matter.y > 0.99 ? 1.0 : mix(smoothstep(0.38, 0.62, edge) * smoothstep(0.0, 0.08, v_matter.y), v_matter.y, step(0.10, gloss)));
 }
 """
 }
