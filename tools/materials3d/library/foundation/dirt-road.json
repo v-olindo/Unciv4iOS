@@ -1,0 +1,57 @@
+{
+ "id": "dirt-road",
+ "name": "Trodden earth road with two ruts",
+ "cultures": [
+  "common"
+ ],
+ "eras": [
+  0,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.29,
+   0.205,
+   0.125
+  ],
+  "srgb": "#937D63"
+ },
+ "roughness": 0.96,
+ "metallic": 0,
+ "reference": "Sand",
+ "pattern": {
+  "generator": "dirt_road",
+  "params": {},
+  "enlarge": 1.0,
+  "smallest": null
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "cavity",
+   "amount": 0.5,
+   "color": {
+    "linear": [
+     0.14,
+     0.095,
+     0.055
+    ],
+    "srgb": "#695742"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "road",
+  "street"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Dirt_road",
+  "https://physicallybased.info/"
+ ],
+ "notes": "Sand entry (0.44, 0.39, 0.23) darkened by loam."
+}

@@ -1,0 +1,40 @@
+{
+ "_about": "The vertical slice of the foundation session. Each row holds from that era on, until the next row.",
+ "Mediterranean": {
+  "0": {
+   "wall": [
+    "med-limewash",
+    "med-mudbrick-plastered"
+   ],
+   "roof": "med-thatch-reed",
+   "fortification": "med-tuff-ashlar",
+   "street": "dirt-road",
+   "door": "med-oak-weathered",
+   "road": "dirt-road"
+  },
+  "1": {
+   "wall": {
+    "id": "med-limewash",
+    "note": "each house takes a colour of the palette"
+   },
+   "roof": "med-terracotta-tegula",
+   "fortification": "med-tuff-ashlar",
+   "fortification_trim": "med-limestone-ashlar",
+   "temple_wall": "med-marble",
+   "palace_wall": "med-limestone-ashlar",
+   "column": "med-marble",
+   "street": "med-basalt-polygonal",
+   "plaza": "med-limestone-ashlar",
+   "door": "med-oak-weathered",
+   "ornament": "med-gilded-bronze"
+  }
+ },
+ "common": {
+  "0": {
+   "road": "dirt-road"
+  },
+  "4": {
+   "rail": "rail-steel-timber"
+  }
+ }
+}

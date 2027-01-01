@@ -1,0 +1,65 @@
+{
+ "id": "rail-steel-timber",
+ "name": "Railway: steel rails on creosoted sleepers in crushed stone",
+ "cultures": [
+  "common"
+ ],
+ "eras": [
+  4,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.53,
+   0.513,
+   0.494
+  ],
+  "srgb": "#C0BEBB"
+ },
+ "secondColor": {
+  "linear": [
+   0.24,
+   0.225,
+   0.205
+  ],
+  "srgb": "#86827D"
+ },
+ "roughness": 0.32,
+ "metallic": 1,
+ "reference": "Iron",
+ "pattern": {
+  "generator": "rail_track",
+  "params": {},
+  "enlarge": 1.0,
+  "smallest": 0.25
+ },
+ "weathering": [
+  {
+   "kind": "rust",
+   "where": "edge",
+   "amount": 0.9,
+   "color": {
+    "linear": [
+     0.13,
+     0.045,
+     0.02
+    ],
+    "srgb": "#653C27"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "rail"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Track_ballast",
+  "https://en.wikipedia.org/wiki/Railroad_tie",
+  "https://physicallybased.info/"
+ ],
+ "notes": "Only the heads of the rails are bright metal. Second colour: ballast of granite chippings; sleepers (0.045, 0.033, 0.025)."
+}
