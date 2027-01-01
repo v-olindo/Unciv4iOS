@@ -172,7 +172,7 @@ internal class Ways(private val grid: HexGrid3D, private val field: TerrainField
             val most = planned.filter { it !== strand && it.isRail == strand.isRail && (it.from == side || it.to == side) }.maxOfOrNull(::open) ?: -1
             if (open in 1 until most && most - open < 7) {
                 if (points === strand.points) points = points.copyOf()
-                for (i in open until most) (if (strand.from == side) i else strand.size - 1 - i).let { if (points[it * STRIDE + 5] == TUNNELLED) points[it * STRIDE + 5] = 0f }
+                for (i in open until min(most, strand.size)) (if (strand.from == side) i else strand.size - 1 - i).let { if (points[it * STRIDE + 5] == TUNNELLED) points[it * STRIDE + 5] = 0f }
                 continue
             }
             val there = if (side < 0 || field.hasRiverOn(tile, side)) -1 else beside(tile, side)

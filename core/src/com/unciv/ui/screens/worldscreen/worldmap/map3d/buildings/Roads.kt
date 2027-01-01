@@ -175,7 +175,7 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
                 // The bed is level from one side to the other, its verge runs out into the grass
                 val isVerge = c == 0 || c == columns - 1
                 val land = ground.height(strand.tile, x, z)
-                val lift = if (isVerge) max(0f, strand.y(i) - land - 0.03f) else max(strand.y(i), land) - land
+                val lift = if (land > strand.y(i) + BURIED) strand.y(i) - land else if (isVerge) max(0f, strand.y(i) - land - 0.03f) else max(strand.y(i), land) - land
                 val id = ground.vertex(strand.tile, x, z, strip, u, across[c], paint, if (isVerge || isFaded) 0f else whole * if (isWading) ground.dryness(strand.tile, x, z) else 1f, lift + if (strand.isRail) 0.008f else 0.004f)
                 if (i == 0 && c == 0) first = id
             }
@@ -261,7 +261,7 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
                 val x = strand.x(i) - strand.dz(i) * places[c]
                 val z = strand.z(i) + strand.dx(i) * places[c]
                 val land = ground.height(strand.tile, x, z)
-                id = ground.vertex(strand.tile, x, z, strip, u, across[c], paint, 1f, max(strand.y(i), land) - land + if (isRail) 0.008f else 0.004f)
+                id = ground.vertex(strand.tile, x, z, strip, u, across[c], paint, 1f, (if (land > strand.y(i) + BURIED) strand.y(i) else max(strand.y(i), land)) - land + if (isRail) 0.008f else 0.004f)
             }
             return id - 1
         }
@@ -662,6 +662,8 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
 
     companion object {
         private const val OVERLAP = 0.003f
+        /** With so much land above it a way is inside of the mountain, and must not lie on the slope over it */
+        private const val BURIED = 0.10f
         private const val FORECOURT_STEPS = 10
         /** Length over which one kind of road turns into another */
         private const val CHANGE = 0.34f

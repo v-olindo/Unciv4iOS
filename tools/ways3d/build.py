@@ -21,8 +21,9 @@ tracks = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(tracks)
 import textures   # noqa: E402: found by tracks3d/build.py
 import bridges    # noqa: E402
+import hills      # noqa: E402
 
-MODULES = [bridges]
+MODULES = [bridges, hills]
 # One strip of the atlas covers so much, across and along. It is repeated by mirroring.
 TALL, ALONG = 0.15, 0.80
 
@@ -90,7 +91,8 @@ def arrays(whole, light, name):
 def occlusion(whole, name):
     """Baked by Cycles, over the water, and under its deck for what stands below one"""
     helpers = []
-    bpy.ops.mesh.primitive_plane_add(size=2, location=(0, 0, -bridges.DEEP))
+    # The ground before a portal, or the bed of the river
+    bpy.ops.mesh.primitive_plane_add(size=2, location=(0, 0, -0.0004 if name in hills.PIECES else -bridges.DEEP))
     helpers.append(bpy.context.object)
     if name.split("@")[0].endswith(("bent", "pier", "abutment")):
         bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, 0.004))
@@ -112,7 +114,7 @@ def occlusion(whole, name):
 def model(name, far):
     tracks.clear()
     module, piece = pieces()[name]
-    module.state["far"] = far
+    bridges.state["far"] = far
     piece()
     whole = tracks.joined()
     return whole

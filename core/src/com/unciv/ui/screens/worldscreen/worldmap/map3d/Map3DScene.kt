@@ -503,7 +503,8 @@ internal class Map3DScene private constructor(
                 height = mix(strand.y(i - 1), strand.y(i), t)
             }
         }
-        return height
+        // On the boards, not on the line they were measured along
+        return height + DECK_LIFT
     }
 
     private fun updateTraffic() = traffic.update(ways, ::isNavigable, isBusy = { tileViews[it].getShownImprovement() != null }, trade = tradeOverseas()) { tile ->
@@ -1731,6 +1732,7 @@ internal class Map3DScene private constructor(
     companion object {
         /** From the middle of a bridge to its rail, and a little more for whoever leans on that */
         private const val BRIDGE_REACH = 0.15f
+        private const val DECK_LIFT = 0.012f
         private const val CHUNK_TILES = 8
         /** So many chunks wide and deep is what is drawn at once from high above, see [FarMeshes] */
         private const val BLOCK_CHUNKS = 2
