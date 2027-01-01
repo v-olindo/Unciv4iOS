@@ -239,7 +239,7 @@ _surfaces()
 def ballast_deck(reach=REACH):
     """Track on stones, which reach out to the walls beside it"""
     heights = deck("rails", 0.058, hump=0, reach=reach)
-    both(lambda s: strip_along("ballast", paint("spoil", (0.93, 0.945, 0.98)), heights, [(s * 0.058, 0, 0.9), (s * 0.090, -0.0010, 0.1)][::s], 0.625))
+    both(lambda s: strip_along("ballast", paint("spoil", (0.74, 0.71, 0.67)), heights, [(s * 0.058, 0, 0.9), (s * 0.074, -0.0030, 0.3)][::s], 0.625))
 
 
 @piece("deck-rails-short")

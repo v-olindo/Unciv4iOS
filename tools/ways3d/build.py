@@ -147,7 +147,7 @@ def main():
         for it in (near, far):
             # Where the packer knows the materials of tools/materials3d
             if hasattr(tracks.buildings, "materials"):
-                it.setdefault("light", tracks.buildings.materials.light_of(it))
+                if hasattr(tracks.buildings.materials, "light_of"): it.setdefault("light", tracks.buildings.materials.light_of(it))
                 tracks.buildings.materials.assign("works/" + name, it)
         p = near["pos"]
         shapes = zlib.compress(tracks.buildings.pack(near, places, height) + tracks.buildings.pack(far, places, height), 9)

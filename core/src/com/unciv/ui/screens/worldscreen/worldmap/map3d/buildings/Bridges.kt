@@ -76,7 +76,8 @@ internal object Bridges {
         // From the land to the water
         for (isFar in booleanArrayOf(false, true)) {
             val water = if (isFar) to else from
-            val land = if (isFar) end else -end
+            // No farther than the bank needs it, or a wall would lie on the grass
+            val land = if (isFar) min(end, max(bridge.landTo, water + APPROACH / 2) + INTO_LAND) else max(-end, min(bridge.landFrom, water - APPROACH / 2) - INTO_LAND)
             val count = max(1, (kotlin.math.abs(land - water) / APPROACH).roundToInt())
             for (i in 0 until count) {
                 val a = water + (land - water) * i / count
@@ -147,6 +148,7 @@ internal object Bridges {
     private const val GIRDER = 0.20f
     private const val APPROACH = 0.10f
     private const val BEARING = 0.025f
+    private const val INTO_LAND = 0.03f
     /** Of a track against a road */
     private const val NARROW = 0.80f
     private val MASONS = setOf("Mediterranean", "NorthEurope", "EastEurope", "EastAsia", "SouthAsia", "NearEast", "Egypt")
