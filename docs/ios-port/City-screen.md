@@ -1,14 +1,100 @@
 # City screen
 
-> **Being replaced on phones.** The owner on the iPhone 16 Pro: *"This screen is incredibly messy and hard to navigate. The side
-> windows [...] take up massive amounts of real estate and it's hard to see the main city screen and what to do."* And: *"it's not
-> very clear that the monument is in build."* Stage 1, mockups, is below. Until stage 2 is built, the game still shows the screen
-> described from "The panels" on.
+Three versions, all in the game:
 
-# The phone screen, stage 1: jobs, principles, mockups
+| | Where | Options > Display |
+|---|---|---|
+| **The city fills the screen** (below) | Touch devices, by default | "City fills its screen" on |
+| The panels (at the end of this page) | Desktop, and touch devices if wanted | "City fills its screen" off |
+| Upstream's | Anywhere | "Classic city screen" on |
 
-Pictures: `screenshots/city-screen-phone/mockups/`. They are the real game in the sim at iPhone 16 Pro size with real saves, not drawings;
-the buttons in them do nothing yet.
+# The city fills the screen
+
+The owner on the iPhone 16 Pro: *"This screen is incredibly messy and hard to navigate. The side windows [...] take up massive amounts of
+real estate and it's hard to see the main city screen and what to do."* And: *"it's not very clear that the monument is in build."*
+
+Everything here was seen in the sim at iPhone 16 Pro size. **Nothing has run on a device.**
+Pictures, before and after for every state: `screenshots/city-screen-phone/`.
+
+![opened, choosing, buying, citizens, buying a tile](screenshots/city-screen-phone/states-land-1.jpg)
+
+Upright: `states-port-1.jpg`, `states-port-2.jpg`. The rest lying: `states-land-2.jpg`. Late game: `late-land.jpg`, `late-port.jpg` (before, after).
+German at 150 %: `german-150-land.jpg`, `german-150-port.jpg`. Moving: `choose.gif`, `tiles.gif`.
+
+## What the city got
+
+Share of the window that nothing covers, and how far apart the tiles are that have to be tapped:
+
+| State | Lying, before | after | Upright, before | after |
+|---|---|---|---|---|
+| Just opened | 43 % | **82 %** | 40 % | **75 %** |
+| Choosing what to build | 43 % | **67 %** | 40 % | **62 %** |
+| The same, late game with a long queue | 43 % | **61 %** | 40 % | **51 %** |
+| Citizens | 44 % | **81 %** | 41 % | **73 %** |
+| Buying a tile, and one tapped | 44, 42 % | **81 %** | 41 % | **73 %** |
+| List of the buildings | 43 % | **56 %** | 41 % | 40 % |
+| Nothing in production | 43 % | **84 %** | 40 % | **77 %** |
+| Under siege | 43 % | **82 %** | 40 % | **75 %** |
+| Puppet | 42 % | **81 %** | 39 % | **74 %** |
+| Tiles apart, 8 citizens | 33 x 34 pt | **51 x 53 pt** | 31 x 33 pt | **51 x 53 pt** |
+| Tiles apart, 20 citizens | 36 x 38 pt | **48 x 50 pt** | 36 x 38 pt | **60 x 62 pt** |
+
+"Before" is flattering when lying: part of its 43 % is land left and right of the panels, where the city never is.
+
+## How it works
+
+- **Header.** One line, two upright. Arrows to the other cities, which stay in place whatever the name; citizens in a ring that fills until the next
+  one, turns until the borders grow, defence with a health bar if damaged, the yields. A tap on the yields opens where they come from, on the rest the
+  details. A yield that changes is green or orange for a moment.
+- **Now building.** Name, bar, "0/123", a large "7 turns left" as on the worker's sheet, a ring around the picture whose paler part is what this turn adds,
+  and what comes next, numbered. Gold with "Nothing is being built" when nothing is.
+- **Choosing.** What is in production is framed at the top and not in the list. A tap adds, the price buys, **i** explains. A price is only there if it can be
+  paid now; what stands in the way is on the card. The drawer closes when the choice went into production. It stays when it went into the queue, and
+  after buying. "Change" shows the queue with move and remove.
+- **Citizens.** A tap sends or frees somebody, a double tap locks. The tile's card has the same as buttons. **Focus** opens focus, growth and specialists
+  beside the land.
+- **Buy tile.** At most five prices, the best buy in gold with a star, a small coin on all others; each tells its price when tapped. The best has the most
+  worth for its price (`TileOffers`, tested), leaving out what culture brings within five turns anyway. Stays until "Done".
+- **Going back.** The corner shows an arrow while anything is open, a cross otherwise. One step at a time: card, drawer, mode, city. Back and Esc do the
+  same. A tap on the city closes a drawer.
+- **Other cities** also by a swipe across the city. What was open stays open. Not on the flat map, where a swipe moves the map.
+- A tap on a wonder or public building names it. A tap on the land opens Citizens.
+- Resistance, razing, puppet and king day stand as chips below the header. The demanded resource moved to Details, as it is seldom acted on at once.
+
+## For developers
+
+In `cityscreen/phone/`, unless said otherwise:
+
+| File | Job |
+|---|---|
+| `PhoneCityLayout` | What is open, where it goes, what is left for the city. Implements `CityLayout`, as does `CityPanels` |
+| `SummaryBar`, `NowBuilding` | Header and card |
+| `BuildDrawer` | The choices. It knows nothing about its place: layout B's rail could take over by replacing what `PhoneCityLayout` does with `build` |
+| `CityViews` | The two pictures of the 3D world and the flat map: where they look, taps and swipes |
+| `PhoneTileMarkers`, `TileMode`, `TileOffers` | Which marker a tile has in which mode |
+| `panels/ProductionActions` | Everything that changes the queue, used by both versions |
+
+- `CityCard`, `CityInfoPanel`, `CityLand` and `StatusChips` are those of the panels, with small switches.
+- Map rendering is untouched, only where it looks is new.
+- The first picture after a game was loaded came out dark, in the old screen too. It is taken twice now (`CityViews`). Why it is dark is a question for the 3D map.
+- **States for pictures**: while `scripts/ui-sim.sh` runs, `SimDriver` (desktop only) takes orders from the file `record.cmd` in the sim's state folder, such as
+  `load <file>`, `city <name>`, `queue a,b`, `puppet true`, `open`, `click Citizens`, `measure`.
+
+## Open
+
+1. Not on a device yet: how swipe and double tap feel, and whether the gold card is found at once.
+2. Under siege, only the health bar and the fire say so.
+3. The list of buildings covers as much as before when upright.
+4. At 150 % in landscape a full drawer shows two rows and a bit.
+5. Yields are small below the markers. The card of a tile has them large.
+6. Suggestion for the sessions that own the 3D cities: scaffolding for what is being built.
+7. No camera move onto the city: it is a still picture, and every step would cost a full frame of the 3D map.
+8. New texts are in German and French only (`New-strings.md`), and no native speaker has read them.
+
+# How it came about: jobs, principles, mockups
+
+Pictures: `screenshots/city-screen-phone/mockups/`. They are the real game in the sim with real saves, not drawings,
+but their buttons did nothing. What was built differs in places.
 
 ## What the screen is for
 
@@ -51,7 +137,7 @@ screenshots could be looked at, so where panels sit in those games is only said 
 | Northgard on phones | Rebuilt for touch and still cramped on a phone, comfortable on a tablet ([strategygame.org](https://strategygame.org/best-mobile-real-time-strategy-games-for-touch/)) | A phone needs its own layout | **Adopted**: made for the phone first |
 | Unciv itself | [#12746](https://github.com/yairm210/Unciv/issues/12746): long city names move the arrows about; [#12341](https://github.com/yairm210/Unciv/pull/12341): a queue that folds up | A button tapped repeatedly must not move | **Adopted**, and a fault of the mockups: there the right arrow moves with the name. It gets a fixed place |
 
-**What this changes in A**, not yet in the pictures:
+**What this changed in A**, after the pictures were made:
 1. The arrows to the previous and next city stay where they are whatever the name.
 2. The bar of the two tile modes switches between Citizens and Buy tile without going back first.
 3. The drawer stays open after buying.
@@ -121,45 +207,32 @@ the rest.
 
 ## Everything the old screen did, and where it goes
 
-"Tried" is ticked in stage 2, when it has been done in the sim.
+"Yes": done in the sim, and its effect on the game checked where there is one.
 
 | Action or information | Old | A | Tried |
 |---|---|---|---|
-| Queue something | Row in the left panel | Now building > row | |
-| What it does, unlocks, needs | **i** or hold | the same | |
-| Buy with gold | i > card > Buy | Price on the row, or the card | |
-| Buy with faith and the like | card | card | |
-| Reorder, remove | Queue strip | Now building > Next > Change | |
-| Add to all cities, to the top, disable, saved promotions | card > ... | the same | |
-| Pick a tile for a building that needs one | Hint over the map | The bar at the foot | |
-| Assign, free, lock a citizen | Citizens tab, tap or double tap | Citizens | |
-| Focus, avoid growth, reset | Yields, Citizens tab | Citizens > Focus | |
-| Specialists, great people | Citizens tab | Citizens > Focus, Details > Citizens | |
-| Buy a tile, buy a ring of tiles | Tap a price > card | Buy tile > tap | |
-| Tile's full text, other city on the tile | card > i | bar > i | |
-| Growth, borders, resistance, king day, demanded resource, city resources, units | Growth tab, chips | Header, Details > City | |
-| Buildings, find on the picture, sell | Buildings tab > card | Details > Buildings > card | |
-| Religion | Religion tab | Details > Religion | |
-| Statistics, rename, annex, raze, stop razing | Stats, ... | Details > City | |
-| Next and previous city | Arrows | Arrows, swipe on the city | |
-| Leave | X, Back | the same | |
-| Spying on a foreign city | No production panel | No card, no modes | |
-| Keyboard shortcuts | on the widgets | the same | |
+| Queue something | Row in the left panel | Now building > row | yes |
+| What it does, unlocks, needs | **i** or hold | the same | **i** yes, holding not yet |
+| Buy with gold | i > card > Buy | Price on the row, or the card | yes |
+| Buy with faith and the like | card | card | price seen, not bought |
+| Reorder, remove | Queue strip | Now building > Next > Change | seen, not yet tried |
+| Add to all cities, to the top, disable, saved promotions | card > ... | the same | menu opened, nothing chosen |
+| Pick a tile for a building that needs one | Hint over the map | Hint below the header | yes, with a building altered for it |
+| Assign, free, lock a citizen | Citizens tab, tap or double tap | Citizens | yes |
+| Focus, avoid growth, reset | Yields, Citizens tab | Citizens > Focus | yes |
+| Specialists, great people | Citizens tab | Citizens > Focus, Details > Citizens | yes |
+| Buy a tile, buy a ring of tiles | Tap a price > card | Buy tile > tap | tile yes; ring: menu opened |
+| Tile's full text, other city on the tile | card > i | bar > i | not yet |
+| Growth, borders, resistance, king day, demanded resource, city resources, units | Growth tab, chips | Header, Details > City | yes |
+| Buildings, find on the picture, sell | Buildings tab > card | Details > Buildings > card | yes |
+| Religion | Religion tab | Details > Religion | yes |
+| Statistics, rename, annex, raze, stop razing | Stats, ... | Details > City | yes; the rename window opened, not confirmed |
+| Next and previous city | Arrows | Arrows, swipe on the city | yes |
+| Leave | X, Back | the same | yes |
+| Spying on a foreign city | No production panel | No card, no modes | yes, with espionage switched on for it |
+| Keyboard shortcuts | on the widgets | the same | Esc only |
 
-## Found in the mockups, to be solved while building
-
-- At 150 % the price on a row is cut off (1,000 reads "1.0").
-- "Buy tile" must go or say why when there is nothing left to buy.
-- The new texts are English only.
-- Status such as resistance or a demanded resource is not in the mockups yet.
-- In the modes, yields are small below the markers in a city with much land.
-- Suggestion for the sessions that own the 3D cities: scaffolding in the city for what is being built.
-- A moving camera is not planned: the city is a still picture, and every step of a move would cost a full frame of the 3D map.
-
-The mockups are in `cityscreen/phone/CityLayoutMockups.kt`. Nothing in the game leads there, and the file goes away in stage 2; the header, the card and
-the rows next to it (`SummaryBar`, `NowBuilding`, `BuildChooser`) stay.
-
-# The panels (the screen until stage 2)
+# The panels
 
 Audit item 12. Look and tokens: `Design-system.md`. Screenshots: `screenshots/city-screen/`.
 
