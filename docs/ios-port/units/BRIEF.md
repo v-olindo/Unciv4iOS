@@ -13,3 +13,5 @@ Method, binding:
 - Checks: scripts/preflight.sh (full) before each report (known machine-dependent failure: LocalModTransferServerTest; the test run rewrites docs/Modders/Creating-a-UI-skin.md - restore it, never commit it; ./gradlew clean after merges; rebuild packed .bin files from sources, never pick a side of a binary in a merge).
 - Evidence, which the owner judges on: per unit the reference sheet beside a Blender render in the same views, the low-poly wireframe, and GIFs (never strips of stills) of idle, move and fight in the game at TRUE iPhone 16 Pro pixels at zoom 7, today's closest and default (no magnifying lens without a label), beside the old model. Under docs/ios-port/screenshots/. In every report: how many of your units are Blender-built, how many still old, costs, what is weak, which hosts you wanted.
 Work in stages of three to five units, most-seen first, and report after each stage.
+
+Read docs/ios-port/Modeling-playbook.md too (what has worked, what was sent back and why); add what you learn to its last section.
