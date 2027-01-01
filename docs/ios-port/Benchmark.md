@@ -277,6 +277,13 @@ Whether that was all of the 90 MB is only known after a run on the Mac.
 
 **The check.** With `rounds=4` or more the scene `at-rest` goes back to the main menu after each round and counts live meshes, shaders, framebuffers and textures, native buffers, GPU memory and, on iOS, the footprint (`... at rest` under `facts`). It is FAIL if one of them has grown after every round from the second on. `scripts/preflight.sh` does it with `scenes=early+screens`. With the font leak put back in it fails, as it should. Textures without a file are only counted when the game was launched with a benchmark, not from Options.
 
+**Why `turn-281` and `turn-282` went over the warning for Java's heap (188 to 190 of 188 MB, 1 January 2027).** Compared by heap dumps with the last version without a warning. One step, not a leak: the seven remodelled natural wonders of that map kept their packed models (1.7 MB), and the small figures have somewhat larger shapes (0.7 MB). The rest is chance: the same build differs by 5 MB from run to run, and some 15 MB of the figure are not in use at all, as the collector counts an array of more than half a megabyte with the rest of its last region. What was taken out instead:
+
+- The mesh of all small figures kept a second copy of itself only to close its gaps (5.8 MB in that game). It borrows one from `ArrayPool` now.
+- A wonder keeps where its levels of detail are in the file, and reads one when it is needed.
+
+Now 177 to 185 MB. The same turns played 4 times: 165, 164, 166, 166 MB. Seven turns in a row: 167 MB at the end. Close to the warning all the same, so whatever adds models there may bring it back.
+
 **What desktop has after 4 rounds of `scenes=leaks`**, 20 games loaded and 44 screens opened in each: the same number of all objects from round 2 on, and a process of 2,869, 2,920 and 2,914 MB. For that Java's heap has to have a fixed size and the C library must not keep what is freed:
 
 ```bash
