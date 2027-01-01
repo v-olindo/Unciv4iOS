@@ -643,10 +643,10 @@ def megaron_palace(m):
     """Hall with a porch of two columns at the back of a court, lower wings with flat roofs at its sides, on a terrace of great stones"""
     for a, b in (((-0.200, 0.150), (0.200, 0.150)), ((0.200, 0.150), (0.200, -0.160)), ((-0.200, -0.160), (-0.200, 0.150))): blocks(m, a, b, 0.0, 0.020, 1, GREYSTONE, 81, 0.05, 0.036)
     if m.fine: blocks(m, (0.200, -0.160), (-0.200, -0.160), 0.0, 0.020, 1, GREYSTONE, 82, 0.05, 0.040)
-    m.cover(m.ring(0.400, 0.310, 0, -0.005), 0.020, Paint("paving", (1.04, 0.96, 0.84)))
+    m.cover(m.ring(0.400, 0.310, 0, -0.005), 0.020, Paint("paving", (0.84, 0.74, 0.60)))
     m.stairs(0.090, 0, 0, 0.020, 0.178, 0.150, Paint("ashlar", (1.0, 0.94, 0.84)), 3)
     with m.at(y=0.020):
-        white, band = Paint("plaster", (1.02, 0.94, 0.82)), Paint("plaster", (0.70, 0.30, 0.20))
+        white, band = Paint("plaster", (0.98, 0.86, 0.70)), Paint("plaster", (0.70, 0.30, 0.20))
         with m.at(0, -0.052):
             w, d, h, rise = 0.130, 0.170, 0.064, 0.058
             front = 0.036

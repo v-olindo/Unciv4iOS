@@ -320,7 +320,7 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
             ))
         }
         // From afar small things are gone, and a baked shadow would stay behind as a stain
-        buildings.add(prefab, site.x + localX, y, site.z + localZ, turn, own, scale, isSmall = isSmall, isCasting = !isSmall)
+        buildings.add(prefab, site.x + localX, y, site.z + localZ, turn, if (own === tints && prefab.name.endsWith("@0")) thatched else own, scale, isSmall = isSmall, isCasting = !isSmall)
     }
 
     /** The first things on a new site: pegs and cords, timber and stone, and those who dig */
@@ -501,11 +501,12 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
         yard(0f, -0.02f, 0.60f, "spoil", ore.towards(dirty, 0.86f).shade(1.04f))
         // Each age by what is seen of it from far away: rings of pale rock, straw cones in a row, wheels, a tall engine house, a red tower
         val isPitted = !isBrine && (era == 0 || era == 2)
-        put(name, 0f, if (isPitted) -0.28f else -0.12f, if (isBrine) 2.05f else if (isPitted) 1.7f else if (era in 1..5) 2.5f else 2.2f, site.between(-0.12f, 0.12f), own)
+        if (era == 0 && !isBrine) firstMine(own)
+        else put(name, 0f, if (isPitted) -0.28f else -0.12f, if (isBrine) 2.05f else if (isPitted) 1.7f else if (era in 1..5) 2.5f else 2.2f, site.between(-0.12f, 0.12f), own)
         if (isPitted) for ((i, at) in (if (era == 0) PITS else SEAM).withIndex()) {
             val x = at.first + site.between(-0.04f, 0.04f)
             val z = at.second + site.between(-0.04f, 0.04f)
-            if (hypot(x, z) > 0.16f && !isOnRoad(x, z, 0.14f)) put("shaft", x, z, if (i % 3 == 0) 1.55f else 1.3f, site.angle(), own)
+            if (hypot(x, z) > 0.16f && !isOnRoad(x, z, 0.14f) && (era > 0 || taken.none { it.touches(x, z, 0.06f) })) put("shaft", x, z, if (i % 3 == 0) 1.55f else 1.3f, site.angle(), own)
         }
         if (era < 5) for (side in intArrayOf(-1, 1)) put("stumps", side * site.between(0.56f, 0.70f), site.between(-0.10f, 0.34f), 1.3f, site.angle(), isSmall = true)
         if (era in 1..4) put("logs", site.between(-0.50f, -0.40f), 0.34f, 1.0f, site.between(-0.5f, 0.5f), isSmall = true)
@@ -514,6 +515,34 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
             walk(-0.04f, 0.06f, 0.30f, 0.20f)
             walk(0.05f, 0.10f, -0.32f, 0.22f)
         }
+    }
+
+    /** Its face is cut into a slope, so it needs one that rises behind it and is nearly level before it. Without, they dig from above. */
+    private fun firstMine(own: Tints) {
+        var bestX = 0f
+        var bestZ = -0.28f
+        var least = Float.MAX_VALUE
+        var levelX = 0f
+        var levelZ = 0f
+        var leastUneven = Float.MAX_VALUE
+        for (x in floatArrayOf(0f, -0.20f, 0.20f)) for (step in 0..6) {
+            val z = -0.28f + step * 0.09f
+            val floor = ground(x, z)
+            val uneven = maxOf(abs(ground(x - 0.18f, z) - floor), abs(ground(x + 0.18f, z) - floor), abs(ground(x, z + 0.10f) - floor))
+            val missing = maxOf(floor - ground(x, z - 0.34f), floor - ground(x - 0.26f, z - 0.22f), floor - ground(x + 0.26f, z - 0.22f), floor - ground(x - 0.30f, z - 0.06f), floor - ground(x + 0.30f, z - 0.06f), 0f)
+            val fault = max(uneven, missing * 1.5f) + 0.02f * abs(x)
+            if (uneven < leastUneven) {
+                leastUneven = uneven
+                levelX = x
+                levelZ = z
+            }
+            if (fault < least) {
+                least = fault
+                bestX = x
+                bestZ = z
+            }
+        }
+        if (least < FACE_FAULT) put("mine", bestX, bestZ, 1.7f, 0f, own) else put("diggings", levelX, levelZ, 1.4f, 0f, own)
     }
 
     /** For a pit: its rim would stand out of the slope */
@@ -601,11 +630,11 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
     }
 
     private fun camp() {
-        val isEarly = model("lodge").name == "works/lodge"
+        val isEarly = model("lodge").name.let { it == "works/lodge" || it.endsWith("@0") }
         yard(0f, -0.16f, if (isEarly) 0.50f else 0.32f, "dirt", DUST.shade(0.90f))
         val name = model("lodge").name
         // All in one, but for the tents of some cultures and the huts and lodges of later times
-        val isWhole = era >= 6 || name == "works/lodge"
+        val isWhole = era >= 6 || isEarly
         if (isEarly) {
             put("lodge", 0f, -0.22f, 2.1f, 0f)
             enclosure(0f, -0.16f, 0.66f, 0.82f * PI.toFloat(), 2.18f * PI.toFloat())
@@ -896,6 +925,8 @@ Part("works/part-jack-blue", -0.117f, 0.076f, 0.060f, Mover.Motion.Nod), Part("w
         private const val YARD_STRIP = 0.22f
         private val WHITE = Paint(1f, 1f, 1f)
         private val CHURCHGOERS = setOf("NorthEurope", "EastEurope", "America")
+        /** How uneven the ground of a mine may be, or how much lower behind it, for a face of rock to stand there */
+        private const val FACE_FAULT = 0.065f
         private val PITS = listOf(-0.50f to -0.10f, 0.48f to -0.14f, -0.24f to 0.10f, 0.26f to 0.06f, -0.52f to 0.28f, 0.52f to 0.24f, 0.04f to 0.40f)
         /** Along the coal under the ground */
         private val SEAM = listOf(-0.62f to 0.02f, -0.40f to 0.16f, -0.16f to 0.24f, 0.12f to 0.22f, 0.36f to 0.12f, 0.60f to -0.02f)

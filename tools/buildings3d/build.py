@@ -9,6 +9,7 @@ import cultures
 import houses
 import citylife
 import first
+import square
 import strong
 import mesh
 import modern
@@ -36,11 +37,12 @@ for name, make in wonders.MODELS.items(): add(name, make)
 for name, make in palaces.MODELS.items(): add(name, make)
 for name, make in national.MODELS.items(): add(name, make)
 # Towns of the first era, instead of what the others have for it
-FIRST = {**first.MODELS, **strong.MODELS}
+FIRST = {**first.MODELS, **strong.MODELS, **square.MODELS}
 for name, make in FIRST.items(): add(name, make)
 # Those of works.py and land.py go into a file of their own: build_works.py
 for name, make in touches.MODELS.items(): add(name, make)
-for name, make in citylife.MODELS.items(): add(name, make)
+for name, make in citylife.MODELS.items():
+    if name not in FIRST: add(name, make)
 
 
 def TINTS_FOR_PREVIEW(name):
@@ -66,6 +68,7 @@ def strip_heights():
 def make(name, far=False, rays=96):
     m = mesh.Model(strip_heights(), far, seed=zlib.crc32(name.encode()) & 0xFFFF)
     MODELS[name](m)
+    assert m.tri, f"{name} has nothing to show {'from afar' if far else 'near by'}"
     a = m.arrays()
     if "/palace" in name and name not in FIRST and not name.startswith("touch/"): palaces.crown(a)
     a["ao"] = mesh.occlusion(a, rays)

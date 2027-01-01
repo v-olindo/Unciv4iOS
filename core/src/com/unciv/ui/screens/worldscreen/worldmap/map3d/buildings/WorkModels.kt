@@ -2,7 +2,7 @@ package com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings
 
 /**
  *  Which model of an improvement to show, by name: `works/Culture/what@era` or `works/what@era`, where the number is the first era it is used in, and
- *  without a number it is used from the start. See tools/buildings3d/land.py.
+ *  without a number it is used from the start. "what@0" is for the first era alone. See tools/buildings3d/land.py.
  *
  *  A culture's own model wins over everybody's, the latest one that is not from the future first. But from [MACHINE_AGE] on people build much the same
  *  everywhere, so a model of that time replaces what a culture had before it.
@@ -25,6 +25,7 @@ class WorkModels(private val isKnown: (String) -> Boolean) {
     }
 
     private fun latest(name: String, era: Int): Pair<String, Int>? {
+        if (era == 0 && isKnown("$name@0")) return "$name@0" to 0
         for (from in era downTo 1) if (isKnown("$name@$from")) return "$name@$from" to from
         return if (isKnown(name)) name to 0 else null
     }

@@ -52,16 +52,6 @@ def pennant(m): cloth(m, 0.100, 0.040, 0.10)
 
 # --- building sites ---
 
-@life("scaffold")
-def scaffold(m):
-    """One bay, 0.12 wide and 0.09 high, repeated along a wall and upwards. The wall is behind it."""
-    m.bar((-0.060, -0.002, 0.026), (-0.060, 0.092, 0.026), 0.0026, WOOD, sides=3)
-    m.box(0.124, 0.0030, 0.026, WOOD.shade(1.12), 0, 0.086, 0.014, bottom=True)
-    if m.far: return
-    m.bar((-0.060, 0.045, 0.027), (0.060, 0.045, 0.027), 0.0018, WOOD, sides=3)
-    m.bar((-0.060, 0.004, 0.028), (0.060, 0.084, 0.028), 0.0018, WOOD.shade(0.9), sides=3)
-
-
 @life("stack")
 def stack(m):
     """Stone and timber waiting to be used"""

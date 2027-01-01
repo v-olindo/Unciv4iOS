@@ -89,6 +89,7 @@ def tint_table(wall=(0.95, 0.88, 0.74), roof=(0.82, 0.42, 0.27), first=(0.36, 0.
 if __name__ == "__main__":
     from PIL import Image
     import build
+    import build_works     # noqa: F401: those of the land as well, "works/..."
     atlas_file, out, names = sys.argv[1:4]
     size = int(sys.argv[4]) if len(sys.argv) > 4 else 480
     turn = float(sys.argv[5]) if len(sys.argv) > 5 else 0.35

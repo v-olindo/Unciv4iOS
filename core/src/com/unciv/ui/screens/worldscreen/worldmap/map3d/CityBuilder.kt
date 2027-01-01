@@ -76,8 +76,8 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         // Capitals of nations have a palace. Elsewhere there is a square, open or with some other great building at its back.
         val hasPalace = city.isCapital() && !city.isCityState()
         val hasSquare = hilltop == null && !hasPalace
-        val centrepieces = if (era < 6) CENTREPIECES else LATER_CENTREPIECES
-        val centre = hilltop ?: if (!hasSquare) palace else centrepieces[character.centrepiece % centrepieces.size].let { set[it] ?: Prefabs["touch/$it"] } ?: palace
+        val centrepieces = if (era == 0) FIRST_CENTREPIECES else if (era < 6) CENTREPIECES else LATER_CENTREPIECES
+        val centre = hilltop ?: if (!hasSquare) palace else centrepieces[character.centrepiece % centrepieces.size].let { set[it] ?: touch(it, era) } ?: palace
         // Larger than life: from afar it tells one city from another
         /** Huts, timber and mud: nothing is paved yet, and the ruler lives in a hall among the others */
         val isFirst = era == 0
@@ -167,7 +167,7 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         for ((model, at, scale) in landmarks.placed) put(model, at[0], at[1], at[2], plain, scale, scale * (skyline(tops, at[0], at[1]) / (model.height * scale)).coerceIn(0.6f, 1f))
         for (canal in landmarks.canals) canal(canal)
         if (hasSquare) {
-            square(character, centreZ)
+            if (!isFirst) square(character, centreZ)    // else trodden earth
             val back = centreZ - character.squareDepth / 2 + centre.depth * centreScale / 2 + 0.01f
             put(centre, back * sin(turn) - centreZ * sin(turn), centreZ + (back - centreZ) * cos(turn), turn, plain, centreScale, centreScale * 1.10f)
         } else if (hasPrecinct) {
@@ -185,8 +185,8 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
             val (model, at) = placed
             val isNew = i == newCivicIndex
             val scale = at[3]
-            val part = put(model, at[0], at[1], at[2], plain, scale, built = if (isNew && details != null) details.builtShare else 1f)
-            for (name in civicNames[i]) noteplace(name, at, model.height * scale, listOf(part))
+            val part = if (isNew && details?.isPeggedOut == true) null else put(model, at[0], at[1], at[2], plain, scale, built = if (isNew && details != null) details.builtShare else 1f)
+            if (part != null) for (name in civicNames[i]) noteplace(name, at, model.height * scale, listOf(part))
             if (isNew) details?.buildingSite(at[0], at[1], at[2], model.width * scale, model.depth * scale, model.height * scale, hasCrane = true)
             else SMOKING[model.name.substringAfter('/').substringBefore('@')]?.let { details?.chimney(at[0], at[1], model.height * scale, if (era < 4) CityLife.Smoke.Hearth else CityLife.Smoke.Stack, it) }
         }
@@ -201,7 +201,7 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
             val (x, z) = wonderSites[wonders.size]
             val size = wonderSites[wonders.size][2] * Wonders.SCALE
             quay(newWonder, x, z, plain, size)
-            put(newWonder, x, z, 0f, plain, size, size * Wonders.loft(newWonder), built = details.builtShare)
+            if (!details.isPeggedOut) put(newWonder, x, z, 0f, plain, size, size * Wonders.loft(newWonder), built = details.builtShare)
             details.buildingSite(x, z, 0f, newWonder.width * size, newWonder.depth * size, newWonder.height * size * Wonders.loft(newWonder), hasCrane = true)
         }
         for ((model, at, scale) in landmarks.placed) if (model.name == "touch/chimneys") details?.chimney(at[0], at[1], model.height * scale, CityLife.Smoke.Stack)
@@ -253,7 +253,7 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
             if (lot === houseInWork) details?.buildingSite(lot.x, lot.z, lot.turn, model.width * scaleX, model.depth * scaleZ, model.height * scaleY, hasCrane = false)
             buildings.charring = 0f
         }
-        if (character.silhouette == CityCharacter.Silhouette.Avenue && era < 6) avenue(style, turn, centreZ + (if (hasSquare) character.squareDepth else centre.depth * centreScale) / 2 + 0.06f)
+        if (character.silhouette == CityCharacter.Silhouette.Avenue && era in 1..5) avenue(style, turn, centreZ + (if (hasSquare) character.squareDepth else centre.depth * centreScale) / 2 + 0.06f)
         yield(null)
         if (isWalled) walls(plan, set, plain, turn, character.sideGates, details)
         if (details != null && hasPrecinct) standards(details, precinct, centreZ, turn, palaceV, palaceDepth, centre.height * centreScale * loft + podiumHeight, isFirst)
@@ -458,7 +458,7 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
                 bank()?.let { plan.reserve(it[0], it[1], it[2], GHATS_WIDTH, 0.20f) }
                 return
             }
-            val model = Prefabs["touch/$name"] ?: Prefabs["works/$name"] ?: return
+            val model = touch(name, era) ?: Prefabs["works/$name"]?.takeIf { era > 0 } ?: return
             // Small ones larger than life, or nobody would notice them
             val scale = (0.20f / max(model.width, model.depth)).coerceIn(TOUCH_SCALE, 1.6f)
             // The first ones in front, where the banner does not hide them
@@ -471,8 +471,8 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         }
         for (name in homage) place(name, 0.44f, isFamous = true)
         val culture = cultureOf(city) ?: "Mediterranean"
-        if (homage.isEmpty() && population > 2 && era < 6 && character.silhouette == CityCharacter.Silhouette.Tower) character.tower(culture, era)?.let { name ->
-            val model = Prefabs["touch/$name"]
+        if (homage.isEmpty() && population > 2 && era < 6 && character.silhouette == CityCharacter.Silhouette.Tower) (if (era == 0) "watchtower" else character.tower(culture, era))?.let { name ->
+            val model = touch(name, era)
             if (model != null && CityCharacter.WONDER_INSTEAD[name] !in built) {
                 val scale = (0.30f / model.height).coerceIn(1.2f, 2.2f)
                 plan.placeNear(model.width * scale, model.depth * scale, (if (character.centrepiece % 2 == 0) 1 else -1) * 0.36f, 0.12f)?.let { placed.add(Triple(model, it, scale)) }
@@ -667,7 +667,7 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         val from = plan.frontOfSquare
         val to = min(plan.reach(PI.toFloat() / 2 - turn) + 0.12f, 0.98f)
         ground.lane(site.tile, (0..8).map { mix(from, to, it / 8f).let { v -> floatArrayOf(v * s, v * c) } }, Prefabs.strip(if (era == 0) "dirt" else "paving"), 0.056f, if (era == 0) dust.shade(0.84f) else WHITE, 1f, 0f)
-        for (lane in plan.paths) ground.lane(site.tile, lane, Prefabs.strip("road"), CityPlan.LANE / 2, WHITE, 0f, if (lane.size == 9) 0.6f else 0f)
+        for (lane in plan.paths) ground.lane(site.tile, lane, Prefabs.strip(if (era == 0) "dirt" else "road"), CityPlan.LANE / 2, if (era == 0) dust.shade(0.84f) else WHITE, 0f, if (lane.size == 9) 0.6f else 0f)
     }
 
     /** How far outside of the walls a place is, negative inside */
@@ -1174,6 +1174,10 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
 
         /** What may stand on the main square of a town that is no capital */
         private val CENTREPIECES = listOf("fountain", "library", "column", "market", "courtyard", "monument", "shrine", "temple", "garden")
+        private val FIRST_CENTREPIECES = listOf("well", "stage", "stalls", "monument", "well", "garden")
+        /** Of the landmarks of later times these would have been possible from the start */
+        private val FIRST_TOUCHES = setOf("pond", "palms", "mound", "stelae", "marae", "ziggurat", "step-pyramid", "obelisk", "obelisks", "terraces")
+        private fun touch(name: String, era: Int) = (if (era == 0) Prefabs["touch/$name@0"] else null) ?: Prefabs["touch/$name"]?.takeIf { era > 0 || name in FIRST_TOUCHES }
         private val LATER_CENTREPIECES = listOf("fountain", "theatre", "column", "park", "library", "pond", "temple", "garden", "stadium")
         private val SQUARES = listOf(Paint(1.04f, 1.02f, 0.98f), Paint(1.02f, 0.78f, 0.62f), Paint(0.72f, 0.72f, 0.74f), Paint(1.04f, 0.92f, 0.66f), Paint(0.86f, 0.90f, 0.96f))
 
