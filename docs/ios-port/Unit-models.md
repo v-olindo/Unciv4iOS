@@ -5,7 +5,7 @@ This is the plan and the record for units. How models are built: `tools/models3d
 
 **State: the method has changed.** Units are now modelled in Blender, one by one: [tools/models3d/studio](../../tools/models3d/studio/README.md). Made that way: **1** of the 729 model files, the Warrior
 (three men; also worn by the nations of Northern Europe). Still from the older generator: all others. [High mesh, phone mesh, wires and maps](screenshots/unit-models/studio/Warrior-modelled.jpg),
-[closest zoom](screenshots/unit-models/studio/Warrior-closest.jpg), [hands](screenshots/unit-models/studio/Warrior-hands.jpg); before and after side by side: [waiting](screenshots/unit-models/studio/Warrior-idle.gif),
+[closest zoom that can be reached, in real pixels of an iPhone 16 Pro](screenshots/unit-models/studio/Warrior-closest-zoom.jpg) (a man is some 100 pixels tall), [through a test lens, five times as close](screenshots/unit-models/studio/Warrior-magnified.jpg), [hands](screenshots/unit-models/studio/Warrior-hands.jpg); before and after side by side, through the same lens: [waiting](screenshots/unit-models/studio/Warrior-idle.gif),
 [running](screenshots/unit-models/studio/Warrior-walk.gif), [fighting](screenshots/unit-models/studio/Warrior-fight.gif). What is below tells how it was before.
 
 | 60 Warriors, 180 men ([picture](screenshots/unit-models/studio/Warrior-battle.jpg)), Full quality | Before | Now |
@@ -14,6 +14,8 @@ This is the plan and the record for units. How models are built: `tools/models3d
 | Close: draw calls / triangles of units | 100 / 381,441 | 100 / 367,473 |
 | One model: file, pictures | 86 KB, none | 313 KB, 410 KB |
 | Its pictures on the GPU while it is seen close, with mipmaps | none | 5 MB |
+
+**Open: are pictures worth it?** At 100 pixels a man, most of what they hold is finer than the screen. `claude/pbr-foundation` has 0.7 MB for all units together and bakes into vertices instead. To be compared at real size before more units are made.
 
 Measured on a desktop driver; nothing of this has been seen on a phone. Strong: faces, hands, muscles, stance, weight in the run and the blow, three different men. Weak: the thigh still comes through the kilt in the
 longest strides; less of the nation's colour than before (only the shield); hair up close is a few dozen stiff locks; cloth and hair do not swing. Against Mount Fuji: as well modelled and lit as it, but smaller on the screen.
