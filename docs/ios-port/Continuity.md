@@ -125,7 +125,7 @@ Four maps made for it (rivers, coasts, hills, improvements; eight nations and ag
 | 9 | "Arches" that were posts; a hard wedge of earth over the water beside them | **done** |
 | 10 | Bridges before anybody could build them | **done**: fords |
 | 11 | Black tears in mountains beside a cut | **done**: two tiles did not agree about their edge |
-| 12 | A road lies up the face of a cliff, far above the tunnel it belongs to | **done** |
+| 12 | A road lies up the face of a cliff, far above the tunnel it belongs to | **done**: where two ages of road meet at a border, one was spread over the other on top of the mountain |
 | 13 | Ways in the hills have kinks where tiles meet | open; curves are the first session's |
 | 14 | Portals stand free on low ridges like gallows | **done**: modelled anew with wing walls and the rock they are in |
 | 15 | Cuts and banks are bare earth: no retaining walls, no switchbacks, no snow sheds | open; deep cuts are steep rock faces now |
@@ -139,7 +139,7 @@ Found by a test, not seen: the game would stop with an error where two ways of u
 
 ## Bridges
 
-Before on the left: [roads, nearest zoom](screenshots/continuity-2/bridges-road-close.jpg), [railways, nearest zoom](screenshots/continuity-2/bridges-rail-close.jpg), [usual zoom](screenshots/continuity-2/bridges-default.jpg); [roads](screenshots/continuity-2/bridges-road-lens2.jpg) and [railways](screenshots/continuity-2/bridges-rail-lens2.jpg) through a lens of 2. At [zoom 7](screenshots/continuity-2/zoom7.jpg), in a trial merge with `claude/unit-models`.
+Before on the left: [roads, nearest zoom](screenshots/continuity-2/bridges-road-close.jpg), [railways, nearest zoom](screenshots/continuity-2/bridges-rail-close.jpg), [usual zoom](screenshots/continuity-2/bridges-default.jpg); [roads](screenshots/continuity-2/bridges-road-lens2.jpg) and [railways](screenshots/continuity-2/bridges-rail-lens2.jpg) through a lens of 2. At [zoom 7](screenshots/continuity-2/zoom7.jpg), in a trial merge with `claude/unit-models`. A late game: [pairs](screenshots/continuity-2/late-game.jpg).
 
 | Age | Road | Railway |
 |---|---|---|
@@ -158,7 +158,7 @@ Before on the left: [roads, nearest zoom](screenshots/continuity-2/bridges-road-
 
 ## Hills
 
-Pairs: [tunnels and cuts](screenshots/continuity-2/hills.jpg). `Earthworks`: a cut is as steep as before up to 0.22 beside the track, and a rock face from there on. So it ends within 0.64, and each tile looks that far beyond its corners. A way with more than 0.10 of land above it is inside of the mountain, and is not drawn on top of it.
+Pairs: [tunnels and cuts](screenshots/continuity-2/hills.jpg). `Earthworks`: a cut is as steep as before up to 0.22 beside the track, and a rock face from there on. So it ends within 0.64, and each tile looks that far beyond its corners. A way with more than 0.10 of land above it is inside of the mountain, and is not drawn on top of it; nor do roads of two ages run out over each other inside of a tunnel.
 
 ## Films
 
@@ -173,9 +173,12 @@ Tests: `BridgesTest` (bridges of all types from bank to bank, without gaps or st
 
 ## Blender, and laid by rule
 
-- **33 pieces modelled with bpy**, `tools/ways3d`: 31 for bridges and the ford, 2 portals. 220 KB, `Ways.bin`. They replace 5 generated bridges and 2 generated portals of `Works.bin`, which stay in that file unused.
+- **33 pieces modelled with bpy**, `tools/ways3d`: 31 for bridges and the ford, 2 portals. 206 KB, `Ways.bin`. They replace 5 generated bridges and 2 generated portals of `Works.bin`, which stay in that file unused.
 - **Generated models: none.** Kotlin measures, chooses, places, stretches and leans the pieces.
-- Physical materials: pieces use the strips of the atlas. In the trial merge with `claude/unit-models`, which has them, `tools/ways3d/build.py` wrote the new format without a change. It has to be run once after such a merge.
+- Physical materials, tried in a merge with `claude/unit-models`, which was not kept. What has to be done then:
+  1. Run `tools/ways3d/build.py` again. It writes the new format by itself.
+  2. See that `Tracks.bin` begins with `BLD3`: `tools/tracks3d/build.py` of this branch writes `BLD2`, and then no bridge is read either.
+  3. Roads get a paving of their own by culture there, and the decks do not, as the zoom 7 pictures show. `Roads.bridge` should ask for the same roles for `deck-*` as `Roads.stripOf` does for the road.
 
 ## Sources for the second part
 
