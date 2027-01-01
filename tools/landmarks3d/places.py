@@ -5,7 +5,7 @@ from scipy import ndimage
 from sculpt import (Solid, cells, colour, erode, fractal, grid, look_up, mix, noise, paint, ridged, settle, smooth)
 
 # Plants and stones, numbered as in Landmarks.kt
-PINE, COLD_PINE, ASPEN, GOLDEN_ASPEN, OAK, JUNGLE, BUSH, DESERT_OAK, SPINIFEX, PALM, CHERRY, BOULDER, REED, MEADOW, SHRINE, MINE, MONASTERY, HOUSE, RED_BOULDER, PALE_BOULDER = range(20)
+PINE, COLD_PINE, ASPEN, GOLDEN_ASPEN, OAK, JUNGLE, BUSH, DESERT_OAK, SPINIFEX, PALM, CHERRY, BOULDER, REED, MEADOW, SHRINE, MINE, MONASTERY, HOUSE, RED_BOULDER, PALE_BOULDER, RAFT, HUT, IDOL, FLOWER = range(24)
 
 
 def rim(x, z, inner=0.84, outer=1.04, seed=9):
@@ -726,6 +726,274 @@ def mount_sinai():
     return Solid(height, carve, surface, lambda px, pz: np.maximum(rim(px, pz, 0.84, 1.04), smooth(0.04, 0.08, look_up(height, px, pz))), plants=plants, radius=0.90, look=(-0.40, 0.0), wall=(1.3, 0.9))
 
 
+def el_dorado():
+    x, z = grid()
+    turn = np.arctan2(z, x); u, v = np.cos(turn), np.sin(turn)
+    far = np.hypot(x, z * 1.04) * (1 + 0.05 * noise(u * 1.5, v * 1.5, 0, 211))
+    # A round lake in a ring of wooded hills, as if a bowl had been set into them
+    crest = 0.60 + 0.05 * noise(u * 1.7, v * 1.7, 0, 212)
+    top = 0.34 + 0.09 * noise(u * 1.4 + 3, v * 1.4, 0, 213) + 0.10 * smooth(0.3, -0.8, z) - 0.10 * smooth(0.2, 0.9, v)
+    inside = np.clip((far - 0.36) / (crest - 0.36), 0, 1)
+    outside = np.clip(1 - (far - crest) / (0.99 - crest), 0, 1)
+    height = np.where(far < crest, 0.055 + (top - 0.055) * smooth(0, 1, inside) ** 0.85, top * outside ** 1.25)
+    ribs = ridged(u * 4, v * 4, far * 1.5, 214, 3)
+    height = height * (0.80 + 0.28 * ribs * smooth(0.36, 0.48, far) + 0.20 * smooth(0.48, 0.36, far))
+    # The cut in the rim, through which treasure seekers tried to drain it
+    off = np.angle(np.exp(1j * (turn - 1.95))) * far
+    cut = np.exp(-(np.abs(off) / 0.050) ** 2.2) * smooth(0.40, 0.48, far) * smooth(0.90, 0.72, far)
+    height = mix(height, np.minimum(height, 0.085), cut)
+    height, wet = erode(np.maximum(height, 0), 50000, seed=17, strength=0.2, capacity=5, steps=60, hardness=0.95 * smooth(0.46, 0.40, far))
+    shore = 0.375 + 0.012 * noise(u * 5, v * 5, 0, 215)
+    height = np.where(far < shore, 0.050, np.where(far < 0.55, np.maximum(height, (0.054 + 0.10 * np.maximum(far - shore, 0)) * smooth(0.54, 0.46, far)), height))
+    height = np.maximum(ndimage.gaussian_filter(height, 0.6), 0.004)
+    height = np.where(far < shore - 0.004, 0.050, height)
+    far_, cut_, shore_ = np.float32(far), np.float32(cut), np.float32(shore)
+    lean = np.float32(np.hypot(*np.gradient(ndimage.gaussian_filter(height, 1.5), x[0, 1] - x[0, 0])))
+
+    def carve(x, y, z):
+        cliff = look_up(cut_, x, z)
+        dry = smooth(0.38, 0.42, look_up(far_, x, z))
+        return dry * (0.010 * noise(x * 16, y * 16, z * 16, 216) + 0.010 * cliff * noise(x * 30, y * 10, z * 30, 217) + 0.005 * noise(x * 36, y * 36, z * 36, 218))
+
+    def surface(p, n):
+        x, y, z = p.T
+        far, shore, cut = look_up(far_, x, z), look_up(shore_, x, z), look_up(cut_, x, z)
+        patch = fractal(x * 5, y * 5, z * 5, 219, 3)
+        c = paint(colour(x, (0.215, 0.310, 0.135)), (0.370, 0.420, 0.205), smooth(-0.2, 0.4, patch))
+        kind = np.ones_like(x)
+        rock = np.maximum(smooth(0.62, 0.45, n[:, 1] + 0.15 * patch), cut * smooth(0.80, 0.60, n[:, 1]))
+        c = paint(c, (0.560, 0.470, 0.345), rock * smooth(0.06, 0.09, y))
+        kind = mix(kind, 0.0, rock)
+        # Emerald water, bright at the edge, with a beach of pale sand
+        beach = smooth(shore + 0.030, shore + 0.010, far)
+        c = paint(c, (0.720, 0.630, 0.430), beach); kind = mix(kind, 0.5, beach)
+        water = smooth(shore + 0.004, shore - 0.006, far)
+        deep = smooth(shore - 0.01, shore - 0.16, far)
+        lake = paint(colour(x, (0.270, 0.520, 0.400)), (0.055, 0.215, 0.190), deep)
+        c = c * (1 - water)[:, None] + lake * water[:, None]
+        kind = mix(kind, 0.25, water)
+        return c, kind.astype(np.float32), (0.27 * water).astype(np.float32)
+
+    rng = np.random.default_rng(31)
+    wood = lambda px, pz: smooth(0.43, 0.47, look_up(far_, px, pz)) * (1 - look_up(cut_, px, pz)) * smooth(2.0, 1.3, look_up(lean, px, pz)) * rim(px, pz, 0.88, 1.0)
+    plants = strew(rng, 330, wood, (0.055, 0.095), [JUNGLE, JUNGLE, JUNGLE, PALM], height, 0.034)
+    strand = lambda a, d: (float(np.cos(a) * d), float(np.sin(a) * d))
+    at = lambda px, pz: float(look_up(height, np.array([px]), np.array([pz]))[0])
+    plants.append((RAFT, 0.02, 0.050, 0.04, 0.150))
+    for a in (0.75, 1.02, 2.55, 2.85): px, pz = strand(a, 0.415); plants.append((HUT, px, at(px, pz), pz, 0.060))
+    for a in (1.45, 1.66, 2.22, 2.38): px, pz = strand(a, 0.392); plants.append((IDOL, px, at(px, pz), pz, 0.050))
+    return Solid(height, carve, surface, lambda px, pz: np.maximum(rim(px, pz, 0.86, 1.06), smooth(0.04, 0.08, look_up(height, px, pz))), plants=plants, radius=0.90, look=(-0.30, 0.0), wall=(1.2, 0.8))
+
+
+def fountain_of_youth():
+    x, z = grid()
+    # A horseshoe of mossy rock, open towards us. The spring comes out at the back, falls, and fills one basin after the other
+    a = np.arctan2(x, -(z + 0.05)); far = np.hypot(x, z + 0.05)
+    back = np.cos(a * 0.5) ** 1.2
+    edge = 0.37 + 0.05 * noise(np.cos(a) * 2, np.sin(a) * 2, 0, 221) + 0.022 * noise(x * 9, z * 9, 0, 222)
+    crag = 0.52 * back * (0.74 + 0.36 * ridged(x * 3.3, z * 3.3, 0, 223, 3))
+    wall = smooth(edge - 0.014, edge + 0.014, far)
+    # It steps down outwards too, in blocks
+    near, second, name = cells(x * 6.5, z * 6.5, 0, 224)
+    outer = smooth(0.93, 0.52, far + 0.09 * (name - 0.5))
+    rocks = crag * outer * (0.80 + 0.30 * name) * smooth(0.02, 0.35, back)
+    land = 0.030 * smooth(1.0, 0.6, far) * (1 + noise(x * 5, z * 5, 0, 225))
+    height = np.maximum(land, rocks * wall)
+    # The lip over which it falls
+    lip = np.exp(-(np.abs(x - 0.01) / 0.066) ** 4) * smooth(-0.20, -0.40, z)
+    height = mix(height, np.minimum(height, 0.400 - 0.06 * smooth(-0.45, -0.75, z)), lip * wall)
+    # Rims of sinter around round basins, each a little lower than the one before
+    water = np.zeros_like(x); level = np.zeros_like(x)
+    for (bx, bz, bw, bh) in ((0.02, -0.17, 0.235, 0.118), (-0.155, 0.095, 0.135, 0.083), (0.135, 0.120, 0.155, 0.072), (-0.025, 0.285, 0.140, 0.046), (0.215, 0.360, 0.105, 0.030), (-0.215, 0.330, 0.085, 0.034)):
+        d = np.hypot((x - bx) / bw, (z - bz) / (bw * 0.82)) * (1 + 0.10 * noise(x * 7 + bx * 9, z * 7, 0, 226))
+        side = bh * smooth(1.30, 1.06, d)
+        height = np.maximum(height, side * (d < 1.3))
+        pool = d < 1.0
+        height = np.where(pool & (wall < 0.5), np.minimum(height, bh - 0.008), height)
+        water = np.where(pool & (wall < 0.5), smooth(1.0, 0.94, d), water); level = np.where(pool, bh, level)
+    height = np.maximum(ndimage.gaussian_filter(height, 0.55), 0.004)
+    water_, wall_, far_, lip_ = np.float32(water), np.float32(wall), np.float32(far), np.float32(lip)
+    lean = np.float32(np.hypot(*np.gradient(ndimage.gaussian_filter(height, 1.5), x[0, 1] - x[0, 0])))
+
+    def carve(x, y, z):
+        up = smooth(0.06, 0.12, y) * look_up(wall_, x, z) * (1 - 0.8 * look_up(lip_, x, z))
+        near, second, name = cells(x * 11, y * 8, z * 11, 227)
+        return up * (0.020 * (name - 0.5) + 0.014 * smooth(0.14, 0.0, second - near) + 0.007 * noise(x * 30, y * 30, z * 30, 228))
+
+    def surface(p, n):
+        x, y, z = p.T
+        wall, far, water = look_up(wall_, x, z), look_up(far_, x, z), look_up(water_, x, z)
+        patch = fractal(x * 6, y * 6, z * 6, 229, 3)
+        fine = noise(x * 28, y * 28, z * 28, 230)
+        c = paint(colour(x, (0.290, 0.410, 0.170)), (0.440, 0.520, 0.240), smooth(-0.2, 0.4, patch)); kind = np.ones_like(x)
+        rock = paint(colour(x, (0.420, 0.405, 0.385)), (0.590, 0.565, 0.520), smooth(-0.3, 0.5, patch + 0.4 * fine))
+        moss = smooth(0.40, 0.70, n[:, 1] + 0.30 * patch)
+        rock = paint(rock, (0.270, 0.390, 0.140), moss)
+        up = smooth(0.07, 0.11, y) * wall
+        c = c * (1 - up)[:, None] + rock * up[:, None]; kind = mix(kind, moss, up)
+        # Sinter: cream, with a blush of gold where water runs over it
+        basin = smooth(0.58, 0.48, np.hypot(x, z - 0.06)) * (1 - wall) * smooth(0.018, 0.028, y)
+        sinter = paint(colour(x, (0.860, 0.800, 0.680)), (0.800, 0.620, 0.400), smooth(0.85, 0.45, n[:, 1]) * 0.7)
+        c = c * (1 - basin)[:, None] + sinter * basin[:, None]; kind = mix(kind, 0.1, basin)
+        blue = paint(colour(x, (0.420, 0.780, 0.760)), (0.090, 0.440, 0.540), smooth(0.35, 0.95, water + 0.10 * patch))
+        pool = smooth(0.05, 0.30, water)
+        c = c * (1 - pool)[:, None] + blue * pool[:, None]; kind = mix(kind, 0.25, pool)
+        # The falls: threads of white over dark, wet stone; and the brook that feeds them
+        face = np.exp(-(np.abs(x - 0.01) / 0.075) ** 4) * smooth(-0.30, -0.36, z) * smooth(0.10, 0.12, y)
+        drop = face * smooth(0.85, 0.5, n[:, 1])
+        c = paint(c, (0.185, 0.190, 0.190), 0.85 * drop)
+        thread = drop * smooth(-0.15, 0.25, noise(x * 46, y * 4.5, z * 10, 231) + 0.30 * np.exp(-((x - 0.01) / 0.03) ** 2))
+        c = paint(c, (0.900, 0.960, 0.970), thread)
+        brook = np.exp(-(np.abs(x - 0.01 - 0.05 * np.sin(z * 9)) / 0.030) ** 4) * smooth(-0.36, -0.40, z) * smooth(-0.86, -0.74, z) * smooth(0.5, 0.8, n[:, 1]) * smooth(0.2, 0.3, y)
+        c = paint(c, (0.300, 0.620, 0.640), brook)
+        kind = mix(kind, 0.25, np.maximum(drop, brook))
+        gloss = np.maximum.reduce([0.34 * pool, 0.20 * drop, 0.30 * brook])
+        return c, kind.astype(np.float32), gloss.astype(np.float32)
+
+    rng = np.random.default_rng(33)
+    crown = lambda px, pz: look_up(wall_, px, pz) * smooth(1.3, 0.8, look_up(lean, px, pz)) * smooth(0.12, 0.20, np.abs(px - 0.01))
+    low = lambda px, pz: smooth(0.60, 0.70, np.hypot(px, pz - 0.06)) * smooth(0.10, 0.05, look_up(height, px, pz)) * rim(px, pz, 0.88, 1.0)
+    plants = strew(rng, 46, crown, (0.090, 0.150), [OAK, JUNGLE, OAK, CHERRY], height, 0.060)
+    plants += strew(rng, 90, lambda px, pz: look_up(wall_, px, pz) * smooth(1.8, 1.0, look_up(lean, px, pz)), (0.014, 0.026), [BUSH, MEADOW], height, 0.025)
+    plants += strew(rng, 40, low, (0.100, 0.170), [OAK, CHERRY, OAK, JUNGLE], height, 0.090)
+    plants += strew(rng, 110, lambda px, pz: smooth(0.46, 0.54, np.hypot(px, pz - 0.06)) * (1 - look_up(wall_, px, pz)) * smooth(0.95, 0.80, np.hypot(px, pz)), (0.022, 0.040), [FLOWER, MEADOW, FLOWER], height, 0.030)
+    return Solid(height, carve, surface, lambda px, pz: np.maximum(rim(px, pz, 0.82, 1.06), smooth(0.05, 0.09, look_up(height, px, pz))), plants=plants, radius=0.84, look=(-0.18, 0.0), wall=(1.6, 1.3))
+
+
+def old_faithful():
+    x, z = grid()
+    turn = np.arctan2(z, x); u, v = np.cos(turn), np.sin(turn)
+    far = np.hypot(x, z)
+    reach = 0.56 * (1 + 0.16 * noise(u * 1.7, v * 1.7, 0, 241) + 0.05 * noise(u * 5, v * 5, 0, 242))
+    t = np.clip(1 - far / reach, 0, 1)
+    # A low mound that the water has built, terrace upon terrace, with a cone around the vent
+    slope = 0.135 * t ** 0.95 + 0.040 * smooth(0.22, 0.06, far)
+    step = 0.0115 * (1 + 0.5 * noise(x * 3, z * 3, 0, 243))
+    at = slope / step + 0.55 * noise(x * 11, z * 11, 0, 244)
+    terraced = (np.floor(at) + smooth(0.55, 0.95, at - np.floor(at))) * step
+    height = mix(slope, terraced, smooth(0.0, 0.08, t) * 0.9) + 0.006 * noise(x * 20, z * 20, 0, 245) * smooth(0.25, 0.05, far)
+    vent = np.hypot(x / 0.036, z / 0.024)
+    height = height - 0.06 * smooth(1.1, 0.5, vent)
+    # Where the water runs off after each eruption
+    runs = np.zeros_like(x)
+    for (way, bend, wide, seed) in ((0.35, 0.5, 0.030, 1), (1.25, -0.4, 0.038, 2), (2.10, 0.35, 0.026, 3), (2.95, -0.5, 0.034, 4), (4.35, 0.4, 0.028, 5), (5.45, -0.3, 0.030, 6)):
+        off = np.angle(np.exp(1j * (turn - way - bend * np.sin(far * 6 + seed) * 0.5))) * far
+        runs = np.maximum(runs, np.exp(-(np.abs(off) / (wide * (0.5 + 1.2 * far))) ** 2) * smooth(0.10, 0.18, far) * smooth(1.0, 0.72, far))
+    height = height - 0.0075 * runs * smooth(0.02, 0.05, height)
+    # Hot springs around it
+    pools = np.full(x.shape, 9.0)
+    for (px, pz, a, b) in ((-0.60, 0.34, 0.105, 0.072), (0.56, 0.44, 0.080, 0.058), (0.66, -0.20, 0.060, 0.045), (-0.44, -0.52, 0.066, 0.046)):
+        pools = np.minimum(pools, np.hypot((x - px) / a, (z - pz) / b) * (1 + 0.16 * noise(x * 8, z * 8, 0, 246)))
+    height = np.maximum(height, 0.016 * smooth(1.7, 1.12, pools))
+    height = np.where(pools < 1.0, 0.012, height)
+    height = np.maximum(ndimage.gaussian_filter(height, 0.5), 0.005 * (1 + noise(x * 6, z * 6, 0, 247)))
+    runs_, pools_, t_, vent_ = (np.float32(a) for a in (runs, pools, t, vent))
+
+    def carve(x, y, z):
+        up = smooth(0.015, 0.03, y)
+        return up * (0.004 * noise(x * 40, y * 40, z * 40, 248) + 0.012 * smooth(0.17, 0.06, np.hypot(x, z)) * np.abs(noise(x * 17, y * 17, z * 17, 249)))
+
+    def surface(p, n):
+        x, y, z = p.T
+        t, run, pool, vent = look_up(t_, x, z), look_up(runs_, x, z), look_up(pools_, x, z), look_up(vent_, x, z)
+        patch = fractal(x * 6, z * 6, 0, 250, 3)
+        fine = noise(x * 30, y * 30, z * 30, 251)
+        # Grey-white sinter, ash grey where it is old
+        c = paint(colour(x, (0.800, 0.780, 0.735)), (0.640, 0.615, 0.570), smooth(-0.1, 0.45, patch + 0.3 * fine))
+        c = paint(c, (0.880, 0.870, 0.840), 0.6 * smooth(0.25, 0.08, np.hypot(x, z)))
+        c = paint(c, (0.560, 0.510, 0.440), 0.7 * smooth(0.10, 0.0, t) * smooth(-0.3, 0.3, patch))
+        # Mats of bacteria: yellow where it is hot, orange, then brown as the water cools
+        heat = np.hypot(x, z)
+        mat = paint(colour(x, (0.840, 0.640, 0.260)), (0.760, 0.400, 0.150), smooth(0.20, 0.42, heat))
+        mat = paint(mat, (0.420, 0.270, 0.150), smooth(0.45, 0.80, heat))
+        c0 = c
+        wet = smooth(0.15, 0.60, run + 0.18 * fine)
+        c = c * (1 - 0.88 * wet)[:, None] + mat * (0.88 * wet)[:, None]
+        # Springs: deep blue, turquoise, then rings of yellow and orange
+        ring = smooth(1.75, 1.25, pool)
+        c = paint(c, (0.770, 0.420, 0.160), 0.85 * ring * smooth(1.05, 1.30, pool))
+        c = paint(c, (0.880, 0.740, 0.330), smooth(1.28, 1.14, pool))
+        blue = paint(colour(x, (0.300, 0.680, 0.660)), (0.035, 0.235, 0.440), smooth(1.0, 0.45, pool))
+        w = smooth(1.06, 0.98, pool)
+        c = c * (1 - w)[:, None] + blue * w[:, None]
+        hole = smooth(1.15, 0.75, vent)
+        c = paint(c, (0.160, 0.260, 0.290), hole)
+        # Out there dry grass takes over
+        meadow = smooth(0.60, 0.86, np.hypot(x, z) + 0.12 * patch) * (1 - ring) * (1 - 0.8 * wet)
+        c = paint(c, (0.560, 0.530, 0.330), meadow)
+        kind = mix(0.18, 0.9, meadow)
+        gloss = np.maximum.reduce([0.30 * w, 0.18 * wet, 0.30 * hole])
+        return c, kind.astype(np.float32), gloss.astype(np.float32)
+
+    rng = np.random.default_rng(35)
+    dry = lambda px, pz: smooth(0.72, 0.84, np.hypot(px, pz)) * (look_up(pools_, px, pz) > 1.9) * rim(px, pz, 0.92, 1.03) * smooth(0.75, 0.30, pz - 0.45)
+    plants = strew(rng, 70, dry, (0.120, 0.190), [PINE, COLD_PINE, PINE], height, 0.055)
+    plants += strew(rng, 60, lambda px, pz: smooth(0.62, 0.75, np.hypot(px, pz)) * (look_up(pools_, px, pz) > 1.8) * rim(px, pz, 0.88, 1.0), (0.012, 0.022), [SPINIFEX, MEADOW], height, 0.035)
+    plants += strew(rng, 16, lambda px, pz: smooth(0.60, 0.70, np.hypot(px, pz)) * (look_up(pools_, px, pz) > 1.8), (0.016, 0.034), [PALE_BOULDER], height, 0.05)
+    return Solid(height, carve, surface, lambda px, pz: rim(px, pz, 0.82, 1.06), plants=plants, radius=0.84, look=(-0.25, 0.0), wall=(1.5, 1.0))
+
+
+def great_barrier_reef():
+    x, z = grid()
+    # Seen from above, through clear water: everything is at the surface, and only its colour tells how deep it lies.
+    bend = 0.20 * np.sin(x * 2.4 + 0.7) + 0.09 * noise(x * 3, z * 3, 0, 261)
+    across = z - 0.34 - bend * 0.8                 # from the wall towards the open sea
+    warp = fractal(x * 3.4, z * 3.4, 0, 262, 3)
+    # Passages through which the tide runs
+    gap = np.minimum(np.abs(x + 0.47 + 0.10 * np.sin(z * 8)), np.abs(x - 0.34 - 0.09 * np.sin(z * 7)))
+    passage = smooth(0.085, 0.030, gap) * smooth(-0.30, -0.10, across)
+    wall = smooth(-0.24, -0.10, across + 0.10 * warp) * smooth(0.060, 0.0, across + 0.05 * warp) * (1 - passage)
+    near, second, name = cells(x * 4.6 + 0.5 * warp, z * 4.6 + 0.5 * warp, 0, 263)
+    bommies = smooth(0.36, 0.22, near) * (name > 0.50) * smooth(-0.12, -0.26, across) * smooth(0.98, 0.72, np.hypot(x, z))
+    web = smooth(0.84, 0.93, ridged(x * 5.0, z * 5.0 + 0.4 * x, 0, 264, 2)) * smooth(-0.15, 0.15, noise(x * 2.3, z * 2.3, 0, 271)) * smooth(-0.10, -0.22, across) * smooth(0.95, 0.70, np.hypot(x * 1.05, z))
+    cay = np.hypot((x - 0.40) / 0.150, (z + 0.20) / 0.075) * (1 + 0.16 * noise(x * 6, z * 6, 0, 265))
+    shoal = smooth(2.3, 1.0, cay)
+    height = np.full(x.shape, 0.012) + 0.055 * smooth(1.0, 0.25, cay)
+    height = ndimage.gaussian_filter(height, 1.0)
+    inside = smooth(0.02, -0.06, across)
+    f = lambda a: np.float32(a)
+    wall_, bom_, web_, cay_, across_, pass_, inside_, warp_ = map(f, (wall, bommies, web, cay, across, passage, inside, warp))
+
+    def carve(x, y, z): return 0 * x
+
+    def surface(p, n):
+        x, y, z = p.T
+        wall, bom, web, cay, across, passage, inside, warp = (look_up(a, x, z) for a in (wall_, bom_, web_, cay_, across_, pass_, inside_, warp_))
+        fine = noise(x * 34, z * 34, 0, 266); mid = noise(x * 14, z * 14, 0, 267)
+        # Lagoon: turquoise over white sand, deeper blue in its holes
+        c = paint(colour(x, (0.180, 0.620, 0.640)), (0.090, 0.420, 0.560), smooth(0.0, 0.45, warp + 0.2 * mid))
+        c = paint(c, (0.430, 0.800, 0.740), smooth(0.05, 0.45, -warp + 0.15 * mid) * inside)
+        # Coral: brown and olive, with flecks of violet, rose and ochre
+        coral = np.clip(np.maximum.reduce([0.95 * wall, bom, 0.8 * web]) + 0.35 * fine * np.maximum(wall, bom), 0, 1)
+        kinds = paint(colour(x, (0.400, 0.370, 0.220)), (0.520, 0.440, 0.270), smooth(-0.3, 0.4, mid))
+        kinds = paint(kinds, (0.620, 0.360, 0.330), 0.85 * smooth(0.15, 0.4, noise(x * 19, z * 19, 0, 268)))
+        kinds = paint(kinds, (0.450, 0.330, 0.520), 0.8 * smooth(0.2, 0.42, noise(x * 21, z * 21, 0, 269)))
+        kinds = paint(kinds, (0.760, 0.600, 0.260), 0.8 * smooth(0.22, 0.45, noise(x * 23, z * 23, 0, 270)))
+        # All of it a little under water
+        kinds = kinds * 0.80 + np.array([0.02, 0.10, 0.10])
+        c = c * (1 - coral)[:, None] + kinds * coral[:, None]
+        # A pale edge of sand around each
+        halo = smooth(0.05, 0.35, np.maximum(bom, web)) * (1 - smooth(0.35, 0.7, np.maximum(bom, web)))
+        c = paint(c, (0.520, 0.830, 0.760), 0.6 * halo)
+        deep = np.maximum(smooth(0.02, 0.20, across + 0.06 * warp), 0.85 * passage)
+        c = paint(c, (0.045, 0.190, 0.400), deep)
+        # Surf along the wall
+        surf = np.exp(-((across - 0.045 + 0.05 * warp) / 0.017) ** 2) * (1 - passage) * smooth(-0.25, 0.15, fine + 0.3 * mid)
+        c = paint(c, (0.930, 0.970, 0.970), 0.95 * surf)
+        # The cay: a ring of pale shallows, sand, and green in its middle
+        c = paint(c, (0.560, 0.860, 0.770), smooth(2.1, 1.25, cay))
+        c = paint(c, (0.930, 0.970, 0.960), 0.7 * np.exp(-((cay - 1.12) / 0.07) ** 2))
+        sand = smooth(1.08, 0.98, cay); c = paint(c, (0.900, 0.840, 0.690), sand)
+        green = smooth(0.66, 0.50, cay + 0.2 * mid); c = paint(c, (0.300, 0.420, 0.180), green)
+        kind = mix(0.32, 0.5, sand); kind = mix(kind, 1.0, green)
+        gloss = 0.16 * (1 - sand) * (1 - 0.7 * surf)
+        return c, kind.astype(np.float32), gloss.astype(np.float32)
+
+    rng = np.random.default_rng(37)
+    plants = strew(rng, 16, lambda px, pz: smooth(0.62, 0.50, look_up(cay_, px, pz)), (0.085, 0.130), [PALM, PALM, JUNGLE], height, 0.030)
+    return Solid(height, carve, surface, lambda px, pz: np.minimum(smooth(1.02, 0.80, np.hypot(px, pz) + 0.14 * look_up(warp_, px, pz)) * (0.35 + 0.65 * look_up(inside_, px, pz)) * 0.97, 0.97) + 0.03 * smooth(1.2, 1.0, look_up(cay_, px, pz)), plants=plants, radius=0.86, look=(-0.20, 0.0), wall=(1.0, 1.0))
+
+
 MODELS = {
     "Uluru": uluru,
     "Grand Mesa": grand_mesa,
@@ -737,4 +1005,8 @@ MODELS = {
     "Sri Pada": sri_pada,
     "Cerro de Potosi": cerro_de_potosi,
     "Mount Sinai": mount_sinai,
+    "El Dorado": el_dorado,
+    "Fountain of Youth": fountain_of_youth,
+    "Old Faithful": old_faithful,
+    "Great Barrier Reef": great_barrier_reef,
 }
