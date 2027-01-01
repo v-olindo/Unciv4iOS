@@ -10,11 +10,11 @@
  ],
  "baseColor": {
   "linear": [
-   0.386,
-   0.184,
-   0.084
+   0.407,
+   0.275,
+   0.162
   ],
-  "srgb": "#A77752"
+  "srgb": "#AB8F70"
  },
  "secondColor": {
   "linear": [
@@ -77,5 +77,5 @@
   "realGeometry": "kerbs, plinth steps 0.2-0.3, channel 0.2-0.3"
  },
  "confidence": "medium",
- "notes": "Lightness: hue: middle of the measured photos; lightness: 0.22, an assumed mid-range for this stone (no published albedo found, UNVERIFIED) (red version) Ordinary streets were earth or, in Nepal, brick set on edge; slab paving marks palaces and temples."
+ "notes": "Between the red slabs of Sikri (#a77752) and granite ones (#a48d6d). Lightness: hue: middle of the measured photos; lightness: 0.22, an assumed mid-range for this stone (no published albedo found, UNVERIFIED) (red version) Ordinary streets were earth or, in Nepal, brick set on edge; slab paving marks palaces and temples."
 }

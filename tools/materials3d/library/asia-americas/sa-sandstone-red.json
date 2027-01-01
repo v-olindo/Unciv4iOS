@@ -5,7 +5,7 @@
   "SouthAsia"
  ],
  "eras": [
-  2,
+  1,
   7
  ],
  "baseColor": {
@@ -89,5 +89,5 @@
   "realGeometry": "chajja eaves, brackets, kanjura merlons 0.6-1.0 high, columns, chhatri domes"
  },
  "confidence": "high",
- "notes": "Lightness: hue: mean of four measurements, 2.3 to 4.8 red over green; lightness 0.15 assumed, close to published brick 0.13 (physicallybased.info) Walls are never one flat red: about a third of rubble stones in the yard wall are buff to yellow. Plain red everywhere is a common mistake, and large areas of white marble belong mostly to the 17th century (general knowledge)."
+ "notes": "Mathura and Agra: cut since about the first century (the sculpture of Mathura), for forts mostly since the 11th. Lightness: hue: mean of four measurements, 2.3 to 4.8 red over green; lightness 0.15 assumed, close to published brick 0.13 (physicallybased.info) Walls are never one flat red: about a third of rubble stones in the yard wall are buff to yellow. Plain red everywhere is a common mistake, and large areas of white marble belong mostly to the 17th century (general knowledge)."
 }

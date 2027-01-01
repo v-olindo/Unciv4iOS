@@ -1,0 +1,83 @@
+{
+ "id": "ea-wattle-daub",
+ "name": "Wattle and daub, raw coat",
+ "cultures": [
+  "EastAsia"
+ ],
+ "eras": [
+  0,
+  4
+ ],
+ "baseColor": {
+  "linear": [
+   0.195,
+   0.144,
+   0.091
+  ],
+  "srgb": "#7A6A55"
+ },
+ "secondColor": {
+  "linear": [
+   0.275,
+   0.191,
+   0.114
+  ],
+  "srgb": "#8F795F"
+ },
+ "roughness": 0.95,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "wattle",
+  "params": {
+   "stake": 0.35,
+   "stakeDiameter": 0.05,
+   "withy": 0.03,
+   "daub": 0.85
+  },
+  "enlarge": 2.0,
+  "smallest": 0.1
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.45,
+   "color": {
+    "linear": [
+     0.147,
+     0.102,
+     0.06
+    ],
+    "srgb": "#6B5A45"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.07
+ },
+ "uses": [
+  "wall",
+  "wall_ground"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Choga_(architecture)",
+  "https://projects.mcah.columbia.edu/jaanus/record/kabekomai",
+  "https://aisf.or.jp/~jaanus/deta/a/arakabe.htm",
+  "https://www.scribd.com/document/500179760/Albedo-Bueno",
+  "https://par.nsf.gov/servlets/purl/10209484",
+  "https://commons.wikimedia.org/wiki/File:YoshinogariDwellings.jpg"
+ ],
+ "buildUp": {
+  "units": "lath: bamboo of 3-4 cm round and about 1 cm (Japanese source); daub 5-8 cm in all (from a 5.5 cm core and coats)",
+  "laying": "vertical and horizontal lath tied with rope, mud thrown on both sides",
+  "joints": "cracks 2-5 mm wide (estimated from photo)",
+  "profile": "undulates 1-2 cm over 1 m (estimated from photo)",
+  "wear": "foot and corners fall, lath shows",
+  "realGeometry": "posts, sill, wide eave overhang"
+ },
+ "confidence": "medium",
+ "notes": "The daub (#8f795f) is the second colour and covers most of it; the base colour is that of the withies. Lightness: Hue between raw kerb (R/G 1.31, shade) and ochre plaster (1.65); luminance 0.20 from soil albedo The reconstruction is modern; the look of Yayoi daub is inferred"
+}

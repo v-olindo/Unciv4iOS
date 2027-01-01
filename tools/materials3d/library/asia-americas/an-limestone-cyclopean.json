@@ -5,7 +5,7 @@
   "Andes"
  ],
  "eras": [
-  2,
+  1,
   7
  ],
  "baseColor": {
@@ -18,11 +18,11 @@
  },
  "secondColor": {
   "linear": [
-   0.04,
-   0.038,
-   0.036
+   0.102,
+   0.098,
+   0.087
   ],
-  "srgb": "#383735"
+  "srgb": "#5A5853"
  },
  "roughness": 0.88,
  "metallic": 0,
@@ -36,7 +36,7 @@
    "bulge": 0.05,
    "fitted": 0.5
   },
-  "enlarge": 3.0,
+  "enlarge": 1.8,
   "smallest": 0.38
  },
  "weathering": [
@@ -103,5 +103,5 @@
   "realGeometry": "every block over 0.3 m: pillows, lower-edge lifting notches, zigzag corners, 3 set-back terraces"
  },
  "confidence": "high",
- "notes": "Real blocks are up to 4 m and more high: the same patch as the walls of Cusco, laid on larger. Lightness: Measured ratio 1.01 : 1 : 0.95; median 0.26-0.33 in full sun without white reference; weathered grey limestone typically 0.25-0.40 (assumed range) Three zigzag terraces about 400 m long. Blocks are real geometry in the building, the texture should add only pitting."
+ "notes": "Real blocks are up to 4 m high and more. It shares the patch of the walls of Cusco, to save memory, and so looks too small in scale: see NEEDED-PATTERNS.md. Lightness: Measured ratio 1.01 : 1 : 0.95; median 0.26-0.33 in full sun without white reference; weathered grey limestone typically 0.25-0.40 (assumed range) Three zigzag terraces about 400 m long. Blocks are real geometry in the building, the texture should add only pitting."
 }

@@ -109,6 +109,13 @@ def matter(metallic, rough):
     return 128 * metallic + int(np.clip(round(rough * 64), 1, 127))
 
 
+def ownership(m):
+    """The lower, the better a patch can be baked with this material for all that share it. Where its colour is mixed with that of dirt or joints some of it stays
+    in the map, and would tint the others: so grey ones first. And the others can be at most twice as rough: so the rough ones first."""
+    c = m["baseColor"]["linear"]
+    return (max(c) - min(c)) / max(c) - m["roughness"]
+
+
 def write_table(every, names, owners, places):
     """What the game and tools/buildings3d need to know, as lines of words"""
     lines = ["# Written by tools/materials3d/atlas.py: where strips and materials are in MaterialsA.ktx and B (top, rows), and who uses what from which era on", "height %d" % HEIGHT]
@@ -135,7 +142,7 @@ def main():
     every = fmt.load()
     names = used()
     owners = {}         # patch -> the material whose colours and weathering it was baked with
-    for n in names: owners.setdefault(bake.patch_id(every[n]), n)
+    for n in sorted(names, key=lambda n: (ownership(every[n]), n)): owners.setdefault(bake.patch_id(every[n]), n)
     with ProcessPoolExecutor(4) as pool:
         old = list(pool.map(legacy, range(len(textures.STRIPS))))
         new = list(pool.map(patch, owners.values()))

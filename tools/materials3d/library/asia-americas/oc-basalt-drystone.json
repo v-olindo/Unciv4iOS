@@ -10,19 +10,19 @@
  ],
  "baseColor": {
   "linear": [
-   0.127,
-   0.107,
-   0.082
+   0.171,
+   0.147,
+   0.117
   ],
-  "srgb": "#645C51"
+  "srgb": "#736B60"
  },
  "secondColor": {
   "linear": [
-   0.008,
-   0.007,
-   0.005
+   0.042,
+   0.034,
+   0.025
   ],
-  "srgb": "#161410"
+  "srgb": "#3A342C"
  },
  "roughness": 0.92,
  "metallic": 0,
@@ -100,5 +100,5 @@
   "realGeometry": "platform edge, cap slabs, steps, upright back-rest stones; Puukohola walls 4.9-6.1 m high, about 3-3.7 m thick at base and 1.5-1.8 m at top"
  },
  "confidence": "high",
- "notes": "Between the shaded wall (#554d42) and the dry top in full light (#76716c). Lightness: Lelepa stones 0.17 of the white fascia x 0.7 = 0.07; Mo'okini 0.10 of the visitor's white shirt x 0.75 = 0.08 Vinapu variant: slabs averaging 2.5 x 1.7 m, tight joints, slightly pillowed, rounded corners. Scale the texture, do not reuse the boulder pattern."
+ "notes": "That of the dry top in full light (#76716c), a little browner; the wall itself was measured in the shade (#554d42). Lightness: Lelepa stones 0.17 of the white fascia x 0.7 = 0.07; Mo'okini 0.10 of the visitor's white shirt x 0.75 = 0.08 Vinapu variant: slabs averaging 2.5 x 1.7 m, tight joints, slightly pillowed, rounded corners. Scale the texture, do not reuse the boulder pattern."
 }

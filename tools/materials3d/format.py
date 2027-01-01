@@ -19,13 +19,15 @@ USES = {"wall", "wall_ground", "plinth", "roof", "ridge", "trim", "column", "bea
 # What a place on an object can be, for tools/materials3d/assign/*.json
 ROLES = {"wall", "wall_ground", "wall_rich", "plinth", "roof", "roof_rich", "ridge", "trim", "column", "beam", "door", "shutter", "street", "plaza", "fortification",
          "fortification_trim", "palace_wall", "palace_roof", "temple_wall", "temple_roof", "market_wall", "market_roof", "harbour", "farm_wall", "farm_roof",
-         "field_wall", "road", "road_paved", "road_asphalt", "road_edge", "bridge", "rail", "sleeper", "ballast", "chimney", "ornament"}
+         "field_wall", "hall_front", "wall_mat", "fortification_brick", "road", "road_paved", "road_asphalt", "road_edge", "bridge", "rail", "sleeper", "ballast", "chimney", "ornament"}
 
 # name: (params with their defaults, lengths in metres; what it is). "modelled" are patches of real geometry in Blender, "code" are noise only.
 PATTERNS = {
     "ashlar": ("modelled", {"course": 0.45, "length": 0.90, "lengthJitter": 0.15, "courseJitter": 0.0, "joint": 0.006, "jointDepth": 0.02, "chamfer": 0.012, "tooling": 0.4, "margin": 0.0, "bond": "running"}),
     "rubble": ("modelled", {"size": 0.28, "sizeJitter": 0.5, "roundness": 0.5, "joint": 0.03, "jointDepth": 0.04, "courses": 0.3}),
     "polygonal": ("modelled", {"size": 0.9, "sizeJitter": 0.35, "joint": 0.002, "bulge": 0.05}),
+    "inca_masonry": ("modelled", {"course": 0.45, "length": 0.65, "joint": 0.002, "bulge": 0.05, "fitted": 0.5}),
+    "woven_mat": ("modelled", {"strip": 0.10, "batten": 1.5}),
     "brick": ("modelled", {"length": 0.215, "height": 0.065, "joint": 0.010, "jointDepth": 0.005, "bond": "flemish", "chipping": 0.3, "warp": 0.2}),
     "mudbrick": ("modelled", {"length": 0.36, "height": 0.12, "joint": 0.02, "jointDepth": 0.01, "coat": 0.55, "straw": 0.5}),
     "rammed_earth": ("modelled", {"lift": 0.12, "formHeight": 0.75, "formLength": 2.4, "putlogs": True}),
@@ -34,6 +36,7 @@ PATTERNS = {
     "logs": ("modelled", {"diameter": 0.26, "chinking": 0.03, "taper": 0.1, "adzed": 0.0}),
     "wattle": ("modelled", {"stake": 0.35, "stakeDiameter": 0.04, "withy": 0.018, "daub": 0.0}),
     "thatch": ("modelled", {"course": 0.35, "bundle": 0.14, "stalk": 0.006, "thickness": 0.05, "raggedness": 0.5}),
+    "thatch_coat": ("modelled", {"course": 0.45, "step": 0.03, "stem": 0.008, "raggedness": 0.5}),
     "shingles": ("modelled", {"width": 0.12, "exposure": 0.20, "thickness": 0.012, "widthJitter": 0.35, "butt": "square", "curl": 0.4}),
     "slates": ("modelled", {"width": 0.30, "exposure": 0.22, "thickness": 0.007, "widthJitter": 0.1, "butt": "square"}),
     "stone_slabs": ("modelled", {"width": 0.5, "exposure": 0.35, "thickness": 0.04, "widthJitter": 0.4}),
@@ -57,6 +60,12 @@ PATTERNS = {
     "front_roman_ground": ("modelled", {}),
     "front_mud_upper": ("modelled", {}),
     "front_mud_ground": ("modelled", {}),
+    "front_asian_upper": ("modelled", {}),
+    "front_asian_ground": ("modelled", {}),
+    "front_india_upper": ("modelled", {}),
+    "front_india_ground": ("modelled", {}),
+    "front_inca": ("modelled", {}),
+    "front_asian_hall": ("modelled", {}),       # columns, doors and painted beams of palaces and temples: role "hall_front"
     "plaster": ("code", {"trowel": 0.5, "cracks": 0.1, "patches": 0.2, "scale": 0.6}),
     "packed_earth": ("code", {"stones": 0.2, "scale": 0.5}),
     "asphalt": ("code", {"aggregate": 0.012, "patches": 0.1, "cracks": 0.1}),

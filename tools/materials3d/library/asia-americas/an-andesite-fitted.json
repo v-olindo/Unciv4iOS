@@ -5,24 +5,24 @@
   "Andes"
  ],
  "eras": [
-  2,
+  1,
   7
  ],
  "baseColor": {
   "linear": [
-   0.171,
-   0.171,
-   0.168
+   0.216,
+   0.216,
+   0.205
   ],
-  "srgb": "#737372"
+  "srgb": "#80807D"
  },
  "secondColor": {
   "linear": [
-   0.03,
-   0.03,
-   0.028
+   0.068,
+   0.068,
+   0.065
   ],
-  "srgb": "#30302F"
+  "srgb": "#4A4A48"
  },
  "roughness": 0.8,
  "metallic": 0,
@@ -36,7 +36,7 @@
    "bulge": 0.05,
    "fitted": 0.5
   },
-  "enlarge": 1.3,
+  "enlarge": 1.8,
   "smallest": 0.38
  },
  "weathering": [
@@ -94,5 +94,5 @@
   "realGeometry": "batter, trapezoid doors with double jambs, niches, lintels, curved wall"
  },
  "confidence": "high",
- "notes": "From 1440 or so, hence era 3; the game shows the Inca as Andes from era 2, where the table uses it as well, so eras start at 2. Lightness: Ratio neutral (1.00 : 1 : 0.98) in a photo without white reference; luminance 0.17 taken from grey andesite, typical 0.12-0.22 (range assumed, no published albedo found) Mortarless. Coricancha blocks are only slightly pillowed, nearly flat; stronger pillows belong to an-andesite-polygonal. Curved wall about 6 m high (travel sources)."
+ "notes": "Colour between the faces (#737372) and the smoother margins (#898988): the patch has the shadows of the joints in it already. From 1440 or so, hence era 3; the game shows the Inca as Andes from era 2, where the table uses it as well, and models without a number are shown in eras 1 to 3, so it starts at 1. Lightness: Ratio neutral (1.00 : 1 : 0.98) in a photo without white reference; luminance 0.17 taken from grey andesite, typical 0.12-0.22 (range assumed, no published albedo found) Mortarless. Coricancha blocks are only slightly pillowed, nearly flat; stronger pillows belong to an-andesite-polygonal. Curved wall about 6 m high (travel sources)."
 }

@@ -20,13 +20,15 @@
  "metallic": 0,
  "ior": 1.5,
  "pattern": {
-  "generator": "tile_pantile",
+  "generator": "tile_mission",
   "params": {
-   "width": 0.265,
-   "exposure": 0.235
+   "width": 0.24,
+   "exposure": 0.33,
+   "rise": 0.07,
+   "slip": 0.4
   },
   "enlarge": 1.8,
-  "smallest": 0.235
+  "smallest": 0.24
  },
  "weathering": [
   {
