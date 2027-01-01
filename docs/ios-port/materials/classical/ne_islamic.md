@@ -10,13 +10,13 @@ Part of the [classical group](../classical.md). Measured colours are what the ca
 
 Eras 2 to 5; Iran; same idea in Iraq and Khurasan. Used for wall, vault, dome, fortification, bridge, paving.
 
-- **Build-up:** unit 220 x 50 x 220 mm (180-310 square x 40-70 thick (Mongol period, Iranica). Use 220 sq x 50 as the working size (estimate inside that range)). Square bricks laid flat. Face shows 220 mm stretchers and cut halves (110 mm) in running bond with half-lap; square brick has no header, so the wall face is long thin strips, ratio about 4.5:1 and 2.2:1. Arches: one ring of bricks on edge outlining the pointed arch. Parapets and sills: a soldier/rowlock course (bricks upright, 50 mm wide, 220 mm high), visible on Khaju Bridge. Joint 12 mm, recessed 3 mm, gypsum (gach), lime or clay-lime mortar, pale grey-buff.
+- **Build-up:** unit 220 x 50 x 220 mm (180-310 square x 40-70 thick (Mongol period, Iranica). Use 220 sq x 50 as the working size (estimate inside that range)). Square bricks laid flat. Face shows 220 mm stretchers and cut halves (110 mm) in running bond with half-lap; square brick has no header, so the wall face is long thin strips, ratio about 4.5:1 and 2.2:1. Arches: one ring of bricks on edge outlining the pointed arch. Parapets and sills: a soldier/rowlock course (bricks upright, 50 mm wide, 220 mm high), visible on Khaju Bridge. Bazaar vault (photo): square or compound piers 1-1.5 m wide (estimate), pointed cross arches, and over each bay a shallow dome whose brick courses lie in concentric polygons changing direction at the diagonals, round a small light hole; joints there are thick and pale against dark brick. Joint 12 mm, recessed 3 mm, gypsum (gach), lime or clay-lime mortar, pale grey-buff.
 - **Surface, fixing, wear:** Hand moulded: edges rounded 2-4 mm, faces wavy by 1-2 mm, drag marks from wire or strike; faces rubbed smooth on monuments.. solid bonded masonry. arrises chipped, odd bricks replaced with yellower new ones.
 - **Base colour** #AD9478 (luminance 0.31); roughness 0.88, metallic 0. Linear lum. about 0.31. Sunlit patch is overexposed (white stone plinth in same frame clips), shade patches carry warm bounce; average hue, lowered about 20%. Porous matt earthenware, no gloss visible even in raking sun.
 - **Varies:** Brick to brick +-8% luminance; hue pinkish buff to straw yellow. Darkest #8A7057, lightest #C9B598.
 - **Weathering:** Lowest 0.5-1 m darker and salt-blistered; pale dust on ledges; grey rain streaks under parapet soldiers. Moderate. Almost no moss.
 - **Measured:** #BDAFA0 (Khaju Bridge Isfahan Aarash (32).jpg, direct sun, slightly overexposed; brick plus joints); #B19B81 (Khaju Bridge Isfahan Aarash (32).jpg, bright open shade, warm bounce from paving); #A8937C (Khaju Bridge Isfahan Aarash (32).jpg, bright shade); #D7953C (Wall details.jpg, artificial warm lamp: shape reference only, NOT a colour source)
-- **Sources:** <https://www.iranicaonline.org/articles/brick-blocks-of-tempered-mud>, <https://commons.wikimedia.org/wiki/File:Khaju_Bridge_Isfahan_Aarash_(32).jpg>, <https://commons.wikimedia.org/wiki/File:Wall_details.jpg>
+- **Sources:** <https://www.iranicaonline.org/articles/brick-blocks-of-tempered-mud>, <https://commons.wikimedia.org/wiki/File:Khaju_Bridge_Isfahan_Aarash_(32).jpg>, <https://commons.wikimedia.org/wiki/File:Wall_details.jpg>, <https://commons.wikimedia.org/wiki/File:Bricks,_pillars,_and_vaults_(2966769898).jpg>
 
 ### `brick_persian_hazarbaf` Decorative brick bonds (hazarbaf, Seljuk brick style)
 
@@ -144,11 +144,11 @@ Eras 2 to 6; Anatolia, Istanbul, Syrian coast, Lebanon. Used for roof.
 
 - **Build-up:** unit 410 x 190 x 13 mm (410 long, 190 tapering to 160 wide (current product, +-2%, 3 kg, about 30 per m2); older 450-500 x 130-200 as general range). Tapered half-pipes: pan tiles hollow-up with narrow end down, cover tiles hollow-down over the gap with the wide end down. Column pitch about 200-220, exposed length about 300. Hipped low roofs, slope 20-30%, eaves 0.5-1.2 m deep with boarded soffit; ridge and hips of the same tiles in mortar. Joint 0 mm, recessed 0 mm, dry, or lime mortar at eaves and ridge. Overlap 110 mm.
 - **Surface, fixing, wear:** hand-made ripple 2-3 mm, rows wander by 10-20 mm. laid loose in mud and chips on boards. slipped and broken tiles, 3-5%.
-- **Base colour** #A65F41 (luminance 0.17); roughness 0.85, metallic 0. Lum. about 0.17, estimate for iron-rich fired clay; roofs visible in the Zeyrek photo are in shadow (#4C312D) and not usable. Matt terracotta.
+- **Base colour** #9A5C42 (luminance 0.15); roughness 0.85, metallic 0. Lum. about 0.15: between the newer lit roof (0.16, warm evening light) and old roof (0.07, grazing light). Matt terracotta.
 - **Varies:** #7E4631 to #C98A63, each tile its own tone; old roofs 20% straw-coloured tiles.
 - **Weathering:** Grey-green lichen and soot, strongest on north slopes and in the pans.
-- **Measured:** nothing; colour estimated
-- **Sources:** <https://www.ostim.org.tr/tunar-ins-ve-ins-malz-gida-mad-mahr-nak-taah/alaturka-kiremit>, <https://dergipark.org.tr/en/download/article-file/152244>, <https://www.archweb.com/en/?p=40018>
+- **Measured:** #A95A3C (Safranbolu traditional houses.jpg, low evening sun, newer red tile roof, tile type not resolved at this size); #644030 (Safranbolu traditional houses.jpg, same light, old brown roof, grazing light)
+- **Sources:** <https://www.ostim.org.tr/tunar-ins-ve-ins-malz-gida-mad-mahr-nak-taah/alaturka-kiremit>, <https://dergipark.org.tr/en/download/article-file/152244>, <https://www.archweb.com/en/?p=40018>, <https://commons.wikimedia.org/wiki/File:Safranbolu_traditional_houses.jpg>
 
 ### `ablaq_stone` Syrian ablaq: basalt, pale and ochre limestone
 
@@ -180,11 +180,11 @@ Eras 2 to 6; Iranian plateau; same idea in Iraq, Syria. Used for wall, dome, far
 
 - **Build-up:** unit 2000 x 1000 x 30 mm (coat 20-40 thick (estimate)). Continuous skin without joints over mud brick; hand-and-trowel sweeps 300-500 mm long, rounded corners R 30-60; renewed coats lap with faint edges. Courtyard fronts outline panels and niches in white gypsum. Joint 0 mm, recessed 0 mm, none.
 - **Surface, fixing, wear:** straw 10-40 mm long, density about 5-10% of face, lying at all angles; shrinkage cracks 1-2 mm in 100-300 mm polygons (estimates). thrown and trowelled on wetted mud brick. erodes in rain, renewed often, best in October-November at Yazd.
-- **Base colour** #A98A68 (luminance 0.28); roughness 0.95, metallic 0. Lum. about 0.27, estimate in mud range: the Yazd photo is a sunset, form only. Fibrous earth; straw glints tiny and sparse.
+- **Base colour** #A88D6D (luminance 0.28); roughness 0.95, metallic 0. Lum. about 0.28: sunlit walls measure 0.31-0.34, lowered about 12% for the bright sky and haze. Fibrous earth; straw glints tiny and sparse.
 - **Varies:** #8C6F51 damp/shaded earth to #C4A986 sun-bleached with straw.
 - **Weathering:** Rain runnels below parapets, spalls at foot (0.3-0.6 m) showing mud brick, darker damp band.
-- **Measured:** nothing; colour estimated
-- **Sources:** <https://commons.wikimedia.org/wiki/File:The_architecture_of_Yazd%27s_historic_houses_is_derived_from_clay_and_mud.jpg>, <https://doaj.org/article/ff1e86fed4d7459ab447cf96f7daa048>, <https://www.designingbuildings.co.uk/wiki/Mud_brick_in_Iran>
+- **Measured:** #AD9274 (Bad gir yazd.jpg, daylight sun, slightly soft and hazy, blue sky in frame; flat kahgel wall); #B49A7D (Bad gir yazd.jpg, same, arched parapet wall); #977D68 (Bad gir yazd.jpg, same, tower base in half shade)
+- **Sources:** <https://commons.wikimedia.org/wiki/File:The_architecture_of_Yazd%27s_historic_houses_is_derived_from_clay_and_mud.jpg>, <https://doaj.org/article/ff1e86fed4d7459ab447cf96f7daa048>, <https://www.designingbuildings.co.uk/wiki/Mud_brick_in_Iran>, <https://commons.wikimedia.org/wiki/File:Bad_gir_yazd.jpg>
 
 ### `mudbrick_bare` Khesht, sun-dried mud brick
 
@@ -216,11 +216,11 @@ Eras 2 to 6; Iran, Iraq, Syria, Arabia. Used for roof.
 
 - **Build-up:** unit 2000 x 1000 x 150 mm (earth 100-200 over brush and mats on poles 100-150 dia. at 300-500 centres, final kahgel 20-40 (estimates)). Seamless, falls 1-2% to spouts; parapet 0.5-1.8 m high. On vaulted buildings low domes with a small vent lantern make the roof surface. Better houses pave the terrace with square brick. Joint 0 mm, recessed 0 mm, none.
 - **Surface, fixing, wear:** stone-rolled, straw flecks. rammed by roller. re-coated before winter.
-- **Base colour** #AF9270 (luminance 0.31); roughness 0.95, metallic 0. Lum. about 0.30, estimate: kahgel bleached on top. Earth.
+- **Base colour** #AF9270 (luminance 0.31); roughness 0.95, metallic 0. Lum. about 0.30: roof measures 0.42 facing the sun in a hazy picture; lowered to the mud range. Earth.
 - **Varies:** #96795A to #C6AC88.
 - **Weathering:** Fine crack net, darker round spouts, pale dust.
-- **Measured:** nothing; colour estimated
-- **Sources:** <https://www.designingbuildings.co.uk/wiki/Mud_brick_in_Iran>, <https://commons.wikimedia.org/wiki/File:The_architecture_of_Yazd%27s_historic_houses_is_derived_from_clay_and_mud.jpg>
+- **Measured:** #BEAA92 (Bad gir yazd.jpg, sun, roof surface with a parapet edge in the patch)
+- **Sources:** <https://www.designingbuildings.co.uk/wiki/Mud_brick_in_Iran>, <https://commons.wikimedia.org/wiki/File:The_architecture_of_Yazd%27s_historic_houses_is_derived_from_clay_and_mud.jpg>, <https://commons.wikimedia.org/wiki/File:Bad_gir_yazd.jpg>
 
 ### `coral_rag` Hejazi coral stone, limed
 
@@ -310,13 +310,13 @@ Eras 6 to 7; Tehran, Isfahan, Gulf, Damascus. Used for wall, paving, plaza.
 
 Eras 4 to 5; Istanbul Beyoglu, Izmir, Beirut. Used for wall, trim.
 
-- **Build-up:** unit 900 x 350 x 25 mm (rusticated ground floor courses 300-400 (estimate)). 5-7 storeys, 3-5 windows wide, closed bay windows from 2nd floor on brackets, iron balcony rails, cornice 0.5-0.8 m. Ground floor channelled like ashlar with V-joints 20 wide; upper floors flat with cast garlands, masks and whiplash lines. Casa Botter (1901): real stone facing over an iron frame. Joint 20 mm, recessed 15 mm, false joints.
+- **Build-up:** unit 900 x 350 x 25 mm (rusticated ground floor courses 300-400 (estimate)). 5-7 storeys, 3-5 windows wide, closed bay windows from 2nd floor on brackets, iron balcony rails, cornice 0.5-0.8 m. Ground floor channelled like ashlar with V-joints 20 wide; upper floors flat with cast garlands, masks and whiplash lines. Casa Botter (1901): real stone facing over an iron frame. Photo: horizontal grooved render between pilasters, modillion cornices at two levels, hooded windows. Joint 20 mm, recessed 15 mm, false joints.
 - **Surface, fixing, wear:** floated, cast ornament 20-80 relief. render on solid brick with jack-arch floors. map cracks, lost ornament.
-- **Base colour** #C2B49E (luminance 0.47); roughness 0.88, metallic 0. Lum. about 0.46, estimate; also grey cement #A39E95, ochre #C9A974, rose #BF9486. Mineral render.
+- **Base colour** #C2B49E (luminance 0.47); roughness 0.88, metallic 0. Lum. about 0.46: between sunlit neighbour render and its shaded parts; also grey cement #A39E95, ochre #C9A974, rose #BF9486 (estimates). Mineral render.
 - **Varies:** Each house its own tint.
 - **Weathering:** Heavy coal soot: black below cornices and in ornament hollows, washed light on faces.
-- **Measured:** nothing; colour estimated
-- **Sources:** <https://visit.istanbul/casa-botter>, <https://artdogistanbul.com/en/istanbul-and-its-art-nouveau-heritage/>
+- **Measured:** #DBD2BD (Botter Apartmanı 2020.jpg, direct sun, painted render of the neighbour house (4% clipped))
+- **Sources:** <https://visit.istanbul/casa-botter>, <https://artdogistanbul.com/en/istanbul-and-its-art-nouveau-heritage/>, <https://commons.wikimedia.org/wiki/File:Botter_Apartman%C4%B1_2020.jpg>
 
 ### `tile_marseille` Marseille interlocking tile
 
@@ -418,13 +418,13 @@ Eras 2 to 7; Iranian courtyards, bazaars, squares. Used for paving, plaza, marke
 
 Eras 2 to 7; interiors, courtyards, Gulf and Anatolian villages. Used for wall, trim.
 
-- **Build-up:** unit - mm (coat 1-20 thick). Brushed wash on plaster, soft corners; upper floors of Damascus houses between dark timber strips. Joint  mm, recessed  mm, .
+- **Build-up:** unit - mm (coat 1-20 thick). Brushed wash on plaster, soft corners. Anatolian houses (Safranbolu): white panels framed by dark corner and floor timbers, groups of 3-5 tall windows with brown shutters. Damascus: between timber strips on upper floors. Joint  mm, recessed  mm, .
 - **Surface, fixing, wear:** brush marks 0.5-1. . flakes to the coat below.
 - **Base colour** #DDD8CD (luminance 0.69); roughness 0.85, metallic 0. Lum. about 0.69, within the white lime range. Chalky.
 - **Varies:** #C2B9A9 to #EBE8E0.
 - **Weathering:** Splash zone 0.3-0.5 m brown, grey runs at spouts.
 - **Measured:** #CDCAC8 (Sana'a House.JPG, sun, Sana'a gypsum)
-- **Sources:** <https://commons.wikimedia.org/wiki/File:Sana%27a_House.JPG>
+- **Sources:** <https://commons.wikimedia.org/wiki/File:Sana%27a_House.JPG>, <https://commons.wikimedia.org/wiki/File:Safranbolu_traditional_houses.jpg>
 
 ### `cedar_wood` Doors, beams and columns (plane, poplar, walnut, tamarisk)
 
@@ -478,7 +478,7 @@ Eras 2 to 7; not typical here; Damascus and Gulf revival buildings only. Used fo
 - Ottoman domes with real lead rolls: gores 0.9-1 m at the rim, rolls 25-40 mm high; drum windows with hexagon-pierced plaster screens; gilt finial
 - Ottoman timber house: upper floor out by 0.5-1 m on curved brackets, lap boards 170 mm, eaves 0.5-1.2 m, sash windows 0.8 x 1.7 m
 - Alaturka eaves: rows of half-pipe tiles, 200-220 mm pitch, ridge tiles
-- Windcatcher (Yazd): square or rectangular tower 3-4 m wide, 5-15 m high, 8-12 vertical slots per side with small cusped heads, cornice, timber poles sticking out 0.4-0.6 m in 3-4 rows (sizes estimated from photo; tallest known 33.8 m)
+- Windcatcher (Yazd): square or rectangular tower 3-4 m wide, 5-15 m high, about 5 vertical slots on the broad face of a small one and up to 12 on large ones, cusped heads under a second row of small openings, stepped cornice, poles sticking out 0.4-0.6 m at mid-height (sizes estimated from photos; tallest known 33.8 m)
 - Parapets 0.5-1.8 m high with pierced brick screens; flat roofs; low domes with lantern vents over baths and bazaar
 - Jeddah roshan: boxed timber bays about 2.4 m wide, 3 m high, 0.6 m deep on carved brackets, stacked; roof picket screens (estimate)
 - Sana'a: projecting brick friezes each floor, fanlights with white frames, crenellated parapet, 5-9 storeys
@@ -508,6 +508,10 @@ Eras 2 to 7; not typical here; Damascus and Gulf revival buildings only. Used fo
 | [Tafazzoli home-1](https://commons.wikimedia.org/wiki/File:Tafazzoli_home-1.jpg) | Tehran yellow brick in Flemish bond, tile strips, brick jack arches | CC BY-SA 4.0 | Farid.R |
 | [Old Iraqi Houses](https://commons.wikimedia.org/wiki/File:Old_Iraqi_Houses.jpg) | Baghdad brick house with canted bays (sepia filter: form only) | CC BY-SA 4.0 | Zaid T. Abduljabbar |
 | [At-Turaif District](https://commons.wikimedia.org/wiki/File:At-Turaif_District.jpg) | weathered Najdi mud walls, new capping, triangular vents | CC BY 2.0 | xiquinhosilva |
+| [Bad gir yazd](https://commons.wikimedia.org/wiki/File:Bad_gir_yazd.jpg) | windcatcher and kahgel walls in daylight | CC BY-SA 2.5 | Fabienkhan |
+| [Safranbolu traditional houses](https://commons.wikimedia.org/wiki/File:Safranbolu_traditional_houses.jpg) | Anatolian tiled roofs, white walls, projecting upper floors | CC BY-SA 3.0 | Ugur Basak |
+| [Bricks, pillars, and vaults (2966769898)](https://commons.wikimedia.org/wiki/File:Bricks,_pillars,_and_vaults_%282966769898%29.jpg) | brick piers and bay domes, Isfahan bazaar (dim light: form only) | CC BY-SA 2.0 | dynamosquito |
+| [Botter Apartmani 2020](https://commons.wikimedia.org/wiki/File:Botter_Apartman%C4%B1_2020.jpg) | Casa Botter stone front, grooved render neighbour | CC0 | Basak |
 
 ## Facts and where they were read
 
@@ -554,7 +558,7 @@ Eras 2 to 7; not typical here; Damascus and Gulf revival buildings only. Used fo
 - Tehran 20 x 10 x 5 cm brick: no page found; only the face ratio in one photograph supports it.
 - Seljuk and Abbasid brick sizes, khesht size and kahgel thickness: no measured figure found; values are estimates inside the Mongol-period range.
 - Sana'a brick size, coral block size, ablaq and kufeki course heights, cladding thickness: scaled from photographs or estimated. Khaju photo scale assumes 50 mm brick.
-- No usable daylight colour for: Iranian kahgel, hazarbaf wall, gypsum stucco, Baghdad brick, barrel tile, travertine, almasik brick, cement render. Their base colours are estimates in the plausible range and say so.
+- No usable daylight colour for: hazarbaf wall, gypsum stucco, Baghdad brick, Marseille tile, travertine, almasik brick, cement render. Their base colours are estimates in the plausible range and say so.
 - Single photograph for nearly every material instead of two or three, because the shared Commons queue was slow.
 - The haft-rangi close-up is digitally processed; its cobalt is probably too saturated.
 - Pattern text without a cited photograph (mo'arraq, muqarnas, turquoise domes, almasik, cladding, apartment fronts, setts, Jerusalem dressings) is general knowledge, not verified in this session.
