@@ -31,6 +31,8 @@ try { playwright = require('playwright'); } catch (e) { console.log(JSON.stringi
     const result = await page.evaluate(pairs => {
         const gl = document.createElement('canvas').getContext('webgl');
         if (!gl) return {missing: 'Chromium has no WebGL here'};
+        // Or the parts that need it would be left out here, and go unchecked
+        if (!gl.getExtension('OES_standard_derivatives')) return {missing: 'no derivatives'};
         const errors = [];
         for (const pair of pairs) {
             const program = gl.createProgram();

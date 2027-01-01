@@ -24,6 +24,7 @@ internal abstract class Moving(shape: Prefab.Shape, scale: Float, tints: Tints, 
     open fun isHidden(time: Float) = false
 
     protected val uv = shape.uv
+    private val matter = shape.matter
     protected val indices = shape.indices
     /** x, y, z and the normal of each corner around its own origin, in world size */
     protected val corners = FloatArray(shape.x.size * 6)
@@ -71,7 +72,7 @@ internal abstract class Moving(shape: Prefab.Shape, scale: Float, tints: Tints, 
             val upwards = corners[at + 3] * s + corners[at + 4] * c
             val ny = upwards * cosTilt - corners[at + 5] * sinTilt
             val nz = upwards * sinTilt + corners[at + 5] * cosTilt
-            writer.put(MeshWriter.packBytes(nx * cosTurn + nz * sinTurn + 0.5f, ny + 0.5f, -nx * sinTurn + nz * cosTurn + 0.5f, 0f))
+            writer.put(MeshWriter.packBytes(nx * cosTurn + nz * sinTurn + 0.5f, ny + 0.5f, -nx * sinTurn + nz * cosTurn + 0.5f, (matter[i].toInt() and 0xFF) / 255f))
             writer.put(Float.fromBits(uv[i]))
             writer.put(colors[i])
         }

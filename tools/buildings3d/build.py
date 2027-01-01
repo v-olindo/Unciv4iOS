@@ -7,6 +7,7 @@ import numpy as np
 
 import cultures
 import houses
+import materials
 import citylife
 import mesh
 import modern
@@ -62,6 +63,7 @@ def make(name, far=False, rays=96):
     if "/palace" in name and not name.startswith("touch/"): palaces.crown(a)
     a["ao"] = mesh.occlusion(a, rays)
     if name.startswith("life/part-"): a["ao"][:] = 0.95    # they move, so no side of them is always in the shade
+    materials.assign(name, a)
     return a
 
 
@@ -94,6 +96,12 @@ def pack(arrays, places, atlas_height):
     out += [np.round(u / 16 * 65535).astype(">u2").tobytes(), np.round(v * 32767).astype(">u2").tobytes()]
     out += [np.round(np.clip(arrays["col"][:, k], 0, 2) * 127.5).astype("u1").tobytes() for k in range(3)]
     out += [np.round(arrays["ao"] * 255).astype("u1").tobytes(), arrays["slot"].astype("u1").tobytes()]
+    # The same once more for the textures of tools/materials3d
+    top, high = arrays["place"][:, 0], arrays["place"][:, 1]
+    v = (top + high - 0.75 - np.clip(uv[:, 1], 0, 1) * (high - 1.5)) / materials.HEIGHT
+    out.append(np.round(v * 32767).astype(">u2").tobytes())
+    out += [np.round(np.clip(arrays["col2"][:, k], 0, 2) * 127.5).astype("u1").tobytes() for k in range(3)]
+    out += [arrays["slot2"].astype("u1").tobytes(), arrays["matter"].astype("u1").tobytes()]
     # Triangles as differences, which are small
     flat = arrays["tri"].reshape(-1)
     out.append(np.diff(flat, prepend=0).astype(">i2").tobytes())
@@ -131,7 +139,7 @@ def main():
         near_total += len(p)
         far_total += len(far["pos"])
         if "-v" in sys.argv: print(f"{name:32} {len(near['tri']):5} triangles near {len(far['tri']):5} far")
-    data = b"BLD2" + b"".join(body)
+    data = b"BLD3" + b"".join(body)
     with open(bin_, "wb") as f: f.write(data)
     print(f"{len(results)} models, {near_total} vertices near, {far_total} far; {len(data) / 1024:.0f} KB models, {os.path.getsize(png) / 1024:.0f} KB atlas; {time.time() - start:.0f} s")
 
