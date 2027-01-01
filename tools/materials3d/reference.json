@@ -1,0 +1,305 @@
+{
+ "_about": "Copied on 2027-01-01 from https://api.physicallybased.info/materials (physicallybased.info by Anton Palmqvist, CC0 1.0). Colours are linear sRGB. Their roughness is that of a polished sample: ours are set per material.",
+ "entries": {
+  "Aluminum": {
+   "color": [
+    0.916,
+    0.923,
+    0.924
+   ],
+   "metalness": 1,
+   "ior": 1.5,
+   "roughness": 0
+  },
+  "Blackboard": {
+   "color": [
+    0.039,
+    0.039,
+    0.039
+   ],
+   "metalness": 0,
+   "ior": 1.5,
+   "roughness": 0.9
+  },
+  "Bone": {
+   "color": [
+    0.793,
+    0.793,
+    0.664
+   ],
+   "metalness": 0,
+   "ior": 1.5,
+   "roughness": 0.9
+  },
+  "Brass": {
+   "color": [
+    0.91,
+    0.778,
+    0.423
+   ],
+   "metalness": 1,
+   "ior": 1.5,
+   "roughness": 0
+  },
+  "Brick": {
+   "color": [
+    0.262,
+    0.095,
+    0.061
+   ],
+   "metalness": 0,
+   "ior": 1.5,
+   "roughness": 0.9
+  },
+  "Car Paint": {
+   "color": [
+    0.1,
+    0.1,
+    0.1
+   ],
+   "metalness": 0,
+   "ior": 1.5,
+   "roughness": 0
+  },
+  "Charcoal": {
+   "color": [
+    0.02,
+    0.02,
+    0.02
+   ],
+   "metalness": 0,
+   "ior": 1.5,
+   "roughness": 0.9
+  },
+  "Chromium": {
+   "color": [
+    0.654,
+    0.685,
+    0.701
+   ],
+   "metalness": 1,
+   "ior": 1.5,
+   "roughness": 0
+  },
+  "Concrete": {
+   "color": [
+    0.51,
+    0.51,
+    0.51
+   ],
+   "metalness": 0,
+   "ior": 1.5,
+   "roughness": 0.5
+  },
+  "Copper": {
+   "color": [
+    0.932,
+    0.623,
+    0.522
+   ],
+   "metalness": 1,
+   "ior": 1.5,
+   "roughness": 0
+  },
+  "Glass": {
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "metalness": 0,
+   "ior": 1.52,
+   "roughness": 0
+  },
+  "Gold": {
+   "color": [
+    1.059,
+    0.773,
+    0.307
+   ],
+   "metalness": 1,
+   "ior": 1.5,
+   "roughness": 0
+  },
+  "Gray Card": {
+   "color": [
+    0.18,
+    0.18,
+    0.18
+   ],
+   "metalness": 0,
+   "ior": 1.5,
+   "roughness": 0.9
+  },
+  "Iron": {
+   "color": [
+    0.53,
+    0.513,
+    0.494
+   ],
+   "metalness": 1,
+   "ior": 1.5,
+   "roughness": 0
+  },
+  "Lead": {
+   "color": [
+    0.626,
+    0.64,
+    0.693
+   ],
+   "metalness": 1,
+   "ior": 1.5,
+   "roughness": 0
+  },
+  "Marble": {
+   "color": [
+    0.83,
+    0.791,
+    0.753
+   ],
+   "metalness": 0,
+   "ior": 1.5,
+   "roughness": 0
+  },
+  "Nickel": {
+   "color": [
+    0.697,
+    0.641,
+    0.563
+   ],
+   "metalness": 1,
+   "ior": 1.5,
+   "roughness": 0
+  },
+  "Office Paper": {
+   "color": [
+    0.794,
+    0.834,
+    0.884
+   ],
+   "metalness": 0,
+   "ior": 1.5,
+   "roughness": 0.8
+  },
+  "Plastic (PVC)": {
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "metalness": 0,
+   "ior": 1.542,
+   "roughness": 0
+  },
+  "Porcelain": {
+   "color": [
+    0.745,
+    0.745,
+    0.723
+   ],
+   "metalness": 0,
+   "ior": 1.5,
+   "roughness": 0
+  },
+  "Sand": {
+   "color": [
+    0.44,
+    0.386,
+    0.23074
+   ],
+   "metalness": 0,
+   "ior": 1.5,
+   "roughness": 0.9
+  },
+  "Silver": {
+   "color": [
+    0.991,
+    0.985,
+    0.974
+   ],
+   "metalness": 1,
+   "ior": 1.5,
+   "roughness": 0
+  },
+  "Snow": {
+   "color": [
+    0.85,
+    0.85,
+    0.85
+   ],
+   "metalness": 0,
+   "ior": 1.3098,
+   "roughness": 0.5
+  },
+  "Stainless Steel": {
+   "color": [
+    0.669,
+    0.639,
+    0.598
+   ],
+   "metalness": 1,
+   "ior": 1.5,
+   "roughness": 0
+  },
+  "Tire": {
+   "color": [
+    0.023,
+    0.023,
+    0.023
+   ],
+   "metalness": 0,
+   "ior": 1.5,
+   "roughness": 0.7
+  },
+  "Titanium": {
+   "color": [
+    0.441,
+    0.4,
+    0.361
+   ],
+   "metalness": 1,
+   "ior": 1.5,
+   "roughness": 0
+  },
+  "Tungsten": {
+   "color": [
+    0.537,
+    0.536,
+    0.519
+   ],
+   "metalness": 1,
+   "ior": 1.5,
+   "roughness": 0
+  },
+  "Water": {
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "metalness": 0,
+   "ior": 1.3325,
+   "roughness": 0
+  },
+  "Whiteboard": {
+   "color": [
+    0.869,
+    0.867,
+    0.771
+   ],
+   "metalness": 0,
+   "ior": 1.5,
+   "roughness": 0
+  },
+  "Zinc": {
+   "color": [
+    0.808,
+    0.844,
+    0.865
+   ],
+   "metalness": 1,
+   "ior": 1.5,
+   "roughness": 0
+  }
+ }
+}
