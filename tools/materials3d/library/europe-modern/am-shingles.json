@@ -11,11 +11,11 @@
  ],
  "baseColor": {
   "linear": [
-   0.22,
-   0.208,
-   0.187
+   0.255,
+   0.245,
+   0.225
   ],
-  "srgb": "#817E78"
+  "srgb": "#8A8882"
  },
  "secondColor": {
   "linear": [
@@ -70,11 +70,11 @@
   "palette": [
    {
     "linear": [
-     0.22,
-     0.208,
-     0.187
+     0.255,
+     0.245,
+     0.225
     ],
-    "srgb": "#817E78"
+    "srgb": "#8A8882"
    },
    {
     "linear": [
@@ -112,5 +112,5 @@
   "https://commons.wikimedia.org/wiki/File:Zalmon_Read_Barn_back_view.jpg",
   "https://commons.wikimedia.org/wiki/File:Abraham_Lincoln_Birthplace_National_Historic_Site.jpg"
  ],
- "notes": "Brighter than the medians below: those contain the shade in joints, gaps and grain, which the modelled patch makes itself. Base colour: Roof and wall of the Isaac Bell House are neutral grey in two photographs; a small bridge roof is warmer (.47 .42 .30 in sun); two other roofs .12-.13 neutral. Base neutral-warm grey at weathered-wood albedo 0.16."
+ "notes": "Midway between the median and the brightest fifth of what was measured: the median contains the shade in joints, gaps and grain, which the modelled patch makes itself. Base colour: Roof and wall of the Isaac Bell House are neutral grey in two photographs; a small bridge roof is warmer (.47 .42 .30 in sun); two other roofs .12-.13 neutral. Base neutral-warm grey at weathered-wood albedo 0.16."
 }

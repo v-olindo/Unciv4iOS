@@ -11,11 +11,11 @@
  ],
  "baseColor": {
   "linear": [
-   0.235,
-   0.18,
-   0.138
+   0.265,
+   0.215,
+   0.172
   ],
-  "srgb": "#857668"
+  "srgb": "#8D8073"
  },
  "secondColor": {
   "linear": [
@@ -82,11 +82,11 @@
   "palette": [
    {
     "linear": [
-     0.235,
-     0.18,
-     0.138
+     0.265,
+     0.215,
+     0.172
     ],
-    "srgb": "#857668"
+    "srgb": "#8D8073"
    },
    {
     "linear": [
@@ -130,5 +130,5 @@
   "https://commons.wikimedia.org/wiki/File:An_Izba_in_Suzdal.jpg",
   "https://commons.wikimedia.org/wiki/File:2026-07_Biskupin_(21).jpg"
  ],
- "notes": "Brighter than the medians below: those contain the shade in joints, gaps and grain, which the modelled patch makes itself. Between sheltered walls (.15) and the bare logs of Biskupin (.29). Brown where eaves shelter it, nearly neutral grey where rain and sun reach it. Base colour: Brown: mean of three brown measurements (.095/.056/.038, .181/.112/.080, .175/.120/.067). light = grey Biskupin logs as measured. dark = between the 20% dark values of those pictures. Brightness kept as photographed: lies within estimated aged-wood albedo 0.05-0.30."
+ "notes": "Midway between the median and the brightest fifth of what was measured: the median contains the shade in joints, gaps and grain, which the modelled patch makes itself. Between sheltered walls (.15) and the bare logs of Biskupin (.29). Brown where eaves shelter it, nearly neutral grey where rain and sun reach it. Base colour: Brown: mean of three brown measurements (.095/.056/.038, .181/.112/.080, .175/.120/.067). light = grey Biskupin logs as measured. dark = between the 20% dark values of those pictures. Brightness kept as photographed: lies within estimated aged-wood albedo 0.05-0.30."
 }

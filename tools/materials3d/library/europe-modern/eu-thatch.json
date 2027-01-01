@@ -12,11 +12,11 @@
  ],
  "baseColor": {
   "linear": [
-   0.215,
-   0.168,
-   0.12
+   0.25,
+   0.195,
+   0.13
   ],
-  "srgb": "#807261"
+  "srgb": "#897A65"
  },
  "roughness": 0.97,
  "metallic": 0,
@@ -83,5 +83,5 @@
   "https://commons.wikimedia.org/wiki/File:Uzhhorod,_Zakarpats'ka_oblast,_Ukraine_-_panoramio_(76).jpg",
   "https://commons.wikimedia.org/wiki/File:2026-07_Biskupin_(19).jpg"
  ],
- "notes": "Brighter than the medians below: those contain the shade in joints, gaps and grain, which the modelled patch makes itself. Grey-brown; golden only in its first year or two. Base colour: Six roofs: red/green 1.16-1.59, blue/green 0.50-0.89; mean 1.35 and 0.70. Green channel measured .047-.153, set to .127. 'light' is NEW straw, an estimate."
+ "notes": "Midway between the median and the brightest fifth of what was measured: the median contains the shade in joints, gaps and grain, which the modelled patch makes itself. Grey-brown; golden only in its first year or two. Base colour: Six roofs: red/green 1.16-1.59, blue/green 0.50-0.89; mean 1.35 and 0.70. Green channel measured .047-.153, set to .127. 'light' is NEW straw, an estimate."
 }

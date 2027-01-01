@@ -26,8 +26,8 @@ from physicallybased.info, where it has an entry (brick, concrete, sand, iron, z
 Of the 156 records 69 are of high confidence, 77 medium, 10 low; 8 have no photograph of their own; nearly all contain an estimate somewhere, often a depth or a length.
 
 **The middle of a measured patch is too dark for a base colour.** It contains the shade in joints, gaps and grain, and the modelled patch makes that shade again. The
-first towns in the game looked sooty for that reason. Materials of small units (cobbles, slates, logs, planks, thatch, field stone) are therefore set in the
-brighter half of what was measured, and say so in `notes`.
+first towns in the game looked sooty for that reason. Materials of small units (cobbles, slates, logs, planks, thatch, field stone) are therefore set
+about midway between the median and the brightest fifth of what was measured (`baseColor` and `light` in the records), and say so in `notes`.
 
 Much was read only as summaries of a web search, as the network lets through Wikipedia, Commons and physicallybased.info and little else. Such facts are marked
 "(s)", "(ss)" or "(search summary)" in the notes.
@@ -53,14 +53,15 @@ Much was read only as summaries of a web search, as the network lets through Wik
 
 The table the builders read is the JSON. In short, from the era named on:
 
-| | 0 | 1 | 2 | 4 | 5, 6 |
-|---|---|---|---|---|---|
-| NorthEurope | daub, thatch, oak, field stone; earth streets | half-timber, plain tiles; pale limestone for temple and palace, lead on rich roofs | cobbled streets | red brick, slate, Portland stone; granite setts; macadam between towns | asphalt |
-| EastEurope | logs, shingles, white limestone, gilding; earth | brick walls of cities | streets of planks (Novgorod) | render with white mouldings, painted iron roofs; setts | asphalt |
-| Steppe | felt, larch, rammed earth; lime and red wash on temples; earth | | | brick, painted iron; macadam | asphalt |
-| America | log cabins, grey shingles, palisade, field stone | | colonial brick | slate, white stone | asphalt |
-| NorthAmerica | elm bark under poles, palisade, trodden clay | | | brick, shingles, boards | asphalt |
-| everybody | | | | rails on tarred sleepers | asphalt roads (5), concrete sleepers (6) |
+| | 0 | 1 | 2 | 4 |
+|---|---|---|---|---|
+| NorthEurope | daub, thatch, oak, field stone; earth streets | half-timber, plain tiles; pale limestone for temple and palace | cobbled streets | red brick, slate, Portland stone; granite setts; macadam between towns |
+| EastEurope | logs, shingles, white limestone, gilding; earth | brick walls of cities | planked roads; cobbled squares | render with white mouldings, painted iron roofs; setts |
+| Steppe | felt, larch, rammed earth; lime and red wash on temples; earth | | | brick, painted iron; setts, macadam |
+| America | log cabins, grey shingles, palisade, field stone | walls of field stone | brick beside logs; cobbles | slate, white stone; setts |
+| NorthAmerica | elm bark under poles, palisade, trodden clay | | | brick, shingles, boards |
+
+Everybody: rails on tarred sleepers from era 4, on concrete ones from 6; asphalt roads between towns from 5. Streets inside towns stay setts after that.
 
 **Eras are stretched in places.** The game has models for eras 0, 1, 2, 4 and some others, and each stands until the next one. What is right for the Middle Ages therefore
 shows from era 1 in northern Europe. Materials that had to be allowed earlier than they were in use say so in `notes`. To set it right, northern Europe needs
@@ -68,6 +69,29 @@ houses of its own for era 2, and era 1 should keep those of era 0.
 
 **In the library but in no table yet**, as there is no role or no room for them: everything of eras 5 to 8 that stands on `common/*` models (concrete, glass, panels, cladding, flat roofs), brick
 Gothic in the north, pantiles, falu red, pastel render, brownstone, weatherboards, barns, glazed tiles of the steppe, buildings of the first nations after 1800.
+
+## In the game
+
+Left before, right with materials, at the closest zoom and drawn 2.6 times as large:
+[York, Aarhus, Hamburg](../screenshots/pbr/europe-modern/north.jpg) (eras 2, 0, 4), [Novgorod, Budapest, Karakorum](../screenshots/pbr/europe-modern/east-steppe.jpg) (2, 4, 2),
+[Boston, Onondaga, Stockholm](../screenshots/pbr/europe-modern/america.jpg) (2, 1, 6). [As they are on the phone](../screenshots/pbr/europe-modern/as-on-the-phone.jpg), at the usual and the closest zoom.
+
+**Strong:** half-timber, longhouses under their poles, render and iron roofs of Budapest, field stone walls, rails. Each culture has a ground, a wall and a roof of its own.
+
+**Weak**, beside Mount Fuji, worst first:
+
+1. Log walls and slate roofs are too dark on the side that faces the player, as the sun stands behind it. Their base colours are at the upper end of what was measured;
+   more would be made up. The light of shaded sides belongs to the foundation session.
+2. The shapes are as simple as before: flat walls, straight eaves, no overhang of storeys.
+3. Chapels, towers, market stalls and the palace's podium (`touch/*`, `common/podium`) keep the old look and stand out by it, too pale and too clean. So do all modern blocks.
+4. Cobbles cover whole towns as one even carpet: no gutters, no worn lanes.
+5. Not seen on a phone.
+
+**Room:** 37 patches, 3,488 of 4,096 rows. This group added 22, more than its share of 10 to 15; 608 rows are left for the other two. What could go first: log cabins (`am-front-logs`),
+concrete sleepers, the front of daub. When the other cultures are converted, rows of the old atlas become free.
+
+**In the game's code:** a house takes one colour of its material's palette (`Materials.colorOf`, lines `palette` in `Materials.txt`). Palaces and `common/*` models keep to
+what they are painted as: brick, render, logs or half-timber (`front_of` in `tools/buildings3d/materials.py`), in every culture.
 
 ## Needed as real geometry (for the graphics session)
 

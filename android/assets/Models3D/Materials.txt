@@ -57,11 +57,11 @@ strip spoil 1952 32
 strip stoneroad 1984 32
 strip asphalt 2016 32
 material am-fieldstone 2048 48 0.6583 0.6191 0.5477 64 0 8
-material am-front-logs 2096 32 0.6124 0.5292 0.4435 64 0 4
-palette am-front-logs 1.000 1.000 1.000 0.943 0.991 1.050 0.760 0.772 0.797
+material am-front-logs 2096 32 0.6390 0.5447 0.4435 64 0 4
+palette am-front-logs 1.000 1.000 1.000 0.904 0.963 1.050 0.728 0.750 0.797
 material am-palisade 2128 32 0.4655 0.4082 0.3651 64 0 4
-material am-shingles 2160 48 0.6055 0.5888 0.5583 64 0 8
-palette am-shingles 1.000 1.000 1.000 0.977 0.943 0.896 0.769 0.760 0.749
+material am-shingles 2160 48 0.6519 0.6390 0.6124 64 0 8
+palette am-shingles 1.000 1.000 1.000 0.907 0.869 0.816 0.714 0.700 0.683
 material am-white-stone 2208 48 1.1106 1.1068 1.0646 64 0 8
 material common-asphalt-road 2256 32 0.4655 0.4619 0.4619 64 5 8
 material common-earth-yard 2288 48 0.6843 0.5888 0.5066 64 0 8
@@ -87,11 +87,11 @@ palette ee-iron-roof 1.000 1.000 1.000 1.500 0.512 0.468 1.714 1.065 1.230 1.517
 material ee-limestone-white 2208 48 0.9309 0.9220 0.8708 91 0 8
 material ee-street-logs 2128 32 0.5657 0.5292 0.4601 62 0 4
 material eu-brick-gothic 2704 48 0.6455 0.4378 0.3416 64 1 4
-material eu-cobbles 2752 48 0.7188 0.6831 0.6364 64 0 4
+material eu-cobbles 2752 48 0.7472 0.7083 0.6608 64 0 4
 material eu-front-daub 2800 32 0.7416 0.6258 0.4916 64 0 1
 palette eu-front-daub 1.000 1.000 1.000 1.101 1.130 1.174 1.371 1.571 1.857 0.921 0.923 0.928
-material eu-front-logs 2832 32 0.6258 0.5477 0.4796 64 0 7
-palette eu-front-logs 1.000 1.000 1.000 0.945 0.928 0.893 1.072 1.167 1.263 0.684 0.645 0.614
+material eu-front-logs 2832 32 0.6646 0.5986 0.5354 64 0 7
+palette eu-front-logs 1.000 1.000 1.000 0.890 0.849 0.800 1.009 1.067 1.131 0.644 0.591 0.550
 material eu-front-timbered-ground 2864 32 1.0954 1.0801 1.0408 64 0 4
 palette eu-front-timbered-ground 1.000 1.000 1.000 0.957 0.894 0.784 0.928 0.811 0.595 0.913 0.765 0.713 0.986 0.971 0.928
 material eu-front-timbered-upper 2896 32 1.0954 1.0801 1.0408 64 0 4
@@ -104,13 +104,13 @@ material eu-oak-shingles 2160 48 0.6325 0.6137 0.5944 60 0 8
 palette eu-oak-shingles 1.000 1.000 1.000 1.000 1.000 1.005 1.258 1.262 1.276 0.842 0.828 0.813
 material eu-oak-silver 2128 32 0.6646 0.6416 0.5986 58 0 8
 material eu-portland 2208 48 0.8660 0.8563 0.8114 91 3 8
-material eu-rubble-grey 2048 48 0.6390 0.6124 0.5583 64 0 5
-palette eu-rubble-grey 1.000 1.000 1.000 1.069 1.075 1.060 0.969 0.980 1.021 0.833 0.699 0.654
-material eu-slate 2960 48 0.5323 0.5260 0.5385 64 3 8
-palette eu-slate 1.000 1.000 1.000 0.939 0.885 0.913 0.804 0.868 0.813
-material eu-thatch 3008 48 0.5986 0.5292 0.4472 64 0 8
-material eu-tile-plain 3056 48 0.5986 0.4619 0.3958 64 1 8
-palette eu-tile-plain 1.000 1.000 1.000 1.034 0.948 0.893 0.792 0.839 0.893 0.964 1.046 1.031
+material eu-rubble-grey 2048 48 0.6952 0.6708 0.6164 64 0 5
+palette eu-rubble-grey 1.000 1.000 1.000 0.983 0.981 0.960 0.891 0.894 0.925 0.766 0.638 0.592
+material eu-slate 2960 48 0.5627 0.5568 0.5627 64 3 8
+palette eu-slate 1.000 1.000 1.000 0.889 0.836 0.874 0.761 0.820 0.778
+material eu-thatch 3008 48 0.6455 0.5701 0.4655 64 0 8
+material eu-tile-plain 3056 48 0.6325 0.4796 0.3979 64 1 8
+palette eu-tile-plain 1.000 1.000 1.000 0.979 0.913 0.889 0.750 0.808 0.889 0.913 1.007 1.026
 material med-basalt-polygonal 3104 48 0.4378 0.4282 0.4183 64 1 3
 material med-front-ground 3152 32 1.0646 1.0247 0.9399 64 1 3
 palette med-front-ground 1.000 1.000 1.000 0.955 0.864 0.727 0.907 0.724 0.599 1.015 1.024 1.064 0.857 0.777 0.673

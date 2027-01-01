@@ -10,11 +10,11 @@
  ],
  "baseColor": {
   "linear": [
-   0.215,
-   0.128,
-   0.094
+   0.24,
+   0.138,
+   0.095
   ],
-  "srgb": "#806456"
+  "srgb": "#866857"
  },
  "roughness": 0.9,
  "metallic": 0,
@@ -74,11 +74,11 @@
   "palette": [
    {
     "linear": [
-     0.215,
-     0.128,
-     0.094
+     0.24,
+     0.138,
+     0.095
     ],
-    "srgb": "#806456"
+    "srgb": "#866857"
    },
    {
     "linear": [
@@ -119,5 +119,5 @@
   "https://commons.wikimedia.org/wiki/File:Lavenham_buildings_(4)_-_geograph.org.uk_-_6748097.jpg",
   "https://commons.wikimedia.org/wiki/File:Lavenham_houses_(1)_(geograph_6747194).jpg"
  ],
- "notes": "In use from era 2; allowed from 1, because the game's model of that age stands until the next one. Brighter than the medians below: those contain the shade in joints, gaps and grain, which the modelled patch makes itself. Base colour: Four old roofs: red/green 1.42-2.12, blue/green 0.70-0.88; mean 1.65 and 0.79. 'light' is a newer tile."
+ "notes": "In use from era 2; allowed from 1, because the game's model of that age stands until the next one. Midway between the median and the brightest fifth of what was measured: the median contains the shade in joints, gaps and grain, which the modelled patch makes itself. Base colour: Four old roofs: red/green 1.42-2.12, blue/green 0.70-0.88; mean 1.65 and 0.79. 'light' is a newer tile."
 }

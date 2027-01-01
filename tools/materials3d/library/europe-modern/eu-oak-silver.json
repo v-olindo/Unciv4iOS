@@ -82,5 +82,5 @@
   "https://commons.wikimedia.org/wiki/File:Wooden_shingles.jpg",
   "https://commons.wikimedia.org/wiki/File:Timber_framing_in_Lavenham.jpg"
  ],
- "notes": "Brighter than the medians below: those contain the shade in joints, gaps and grain, which the modelled patch makes itself. Base colour: Median of palisade (.098 .102 .089) and weathered boards (.314 .283 .275); hue almost neutral, red/green 0.95-1.11. Brightness: geometric middle of the two, an estimate."
+ "notes": "Midway between the median and the brightest fifth of what was measured: the median contains the shade in joints, gaps and grain, which the modelled patch makes itself. Base colour: Median of palisade (.098 .102 .089) and weathered boards (.314 .283 .275); hue almost neutral, red/green 0.95-1.11. Brightness: geometric middle of the two, an estimate."
 }

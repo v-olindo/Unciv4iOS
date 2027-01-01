@@ -87,5 +87,5 @@
   "https://commons.wikimedia.org/wiki/File:A_k%C3%BClv%C3%A1ros_(The_suburb)_-_panoramio_(1).jpg",
   "https://commons.wikimedia.org/wiki/File:MaimaichengUB1.jpg"
  ],
- "notes": "Brighter than the medians below: those contain the shade in joints, gaps and grain, which the modelled patch makes itself. Base colour: Overcast fence and post: [.23,.20,.17] and [.175,.14,.11]; mean taken."
+ "notes": "Midway between the median and the brightest fifth of what was measured: the median contains the shade in joints, gaps and grain, which the modelled patch makes itself. Base colour: Overcast fence and post: [.23,.20,.17] and [.175,.14,.11]; mean taken."
 }
