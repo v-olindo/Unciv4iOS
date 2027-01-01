@@ -12,18 +12,43 @@ venv/bin/python tools/buildings3d/preview.py android/assets/Models3D/Buildings.p
 Output is the same every time. Everything is original: textures are computed, models are written by hand after the real buildings.
 
 - `textures.py`: the materials. Horizontal strips that repeat sideways; alpha is gloss. Walls and roofs are pale, because each house tints them.
+- `materials.py`: which physical material each face gets, see `docs/ios-port/PBR-materials.md`. After `tools/materials3d/atlas.py` both `build.py --models` and `build_works.py` have to run.
 - `mesh.py`: solids with texture coordinates, and ambient occlusion by ray casting.
 - `houses.py`: plans of dwellings (cottage, house, row, tenement, courtyard, villa), built in any `Style`.
 - `roman.py`: public buildings and walls of the Mediterranean; harbour. `cultures.py`: styles, landmarks, temples and walls of the 13 others.
 - `modern.py`: industry and later, for everybody. `wonders.py`: world wonders. `palaces.py`: seats of government by culture. `national.py`: national wonders. `citylife.py`: what goes on in cities: scaffolding, cranes, banners, people, rubble. `land.py`, `trades.py`, `late.py`, `early.py`, `ships.py`, `ruins.py`, `life.py`: improvements of the land by era and culture, camps and ruins, with helpers and older models in `works.py`; `build_works.py` writes them to `Works.bin`. See `docs/ios-port/3D-improvements.md`.
-- The first era: `forms.py` (thatch that sags and lifts over doors, mud walls with soft corners, log walls, bark vaults, jars, ladders, fences), `first.py` (houses of 14 cultures), `strong.py` (walls and palaces), `country.py` (the land, in `Works.bin`), `square.py` (what stands in a town, building sites), `town.py` (registered last: what sets the cultures apart, stages of palaces, yards). What each is modelled after: `docs/ios-port/Buildings.md`. New models for later eras should be made of these forms. Near by, `mesh.follow_shade` splits large faces where the light changes across them.
+- The first era: `forms.py` (thatch that sags and lifts over doors, mud walls with soft corners, log walls, bark vaults, jars, ladders, fences), `first.py` (houses of 14 cultures), `strong.py` (walls and palaces), `country.py` (the land, in `Works.bin`), `square.py` (what stands in a town, building sites), `town.py` (registered last: what sets the cultures apart, stages of palaces, yards). What each is modelled after: `docs/ios-port/Buildings.md`. The Classical era: `classical.py`, where a `Kit` holds how a culture builds and everything ordinary is made from it; a later era can begin with other kits. New models for later eras should be made of these forms. Near by, `mesh.follow_shade` splits large faces where the light changes across them.
 - `build.py`: list of models and file writer. `preview.py`: ray-traced pictures without the game. Magenta means a face is inside out.
 
-Names are `culture/what`, with `@N` for "from era N on" (`@0`: only in era 0). What a culture lacks is taken from `common/`, then `Mediterranean/`.
+Names are `culture/what`, with `@N` for "from era N on" (`@0`: only in era 0, `@=1`: only in era 1). What a culture lacks is taken from `common/`, then `Mediterranean/`.
 One unit is a hexagon's corner radius. Fronts face +z. Models reach 0.07 below the ground so that they fit on slopes.
 The part of a wall that goes into the ground is a face of its own near by (`Model.storey`), so that doors end at the ground and not below it.
 Houses named `@0` have thatch, which the game colours as straw and not as tiles (`CityBuilder.put`).
 Whatever is inside `if m.fine:` is left out of the version for far away.
+
+
+## Modelled in Blender: `studio/`
+
+New buildings are modelled in Blender, not written as vertices. What is there replaces the older model of the same name.
+
+```bash
+python3.13 -m venv bl && bl/bin/pip install bpy numpy scipy pillow trimesh embreex     # bpy 5.3.1, 430 MB
+cd tools/buildings3d/studio && ../../../bl/bin/python celtic.py                       # builds, bakes, writes meshes/celtic.npz and celtic.blend: a minute
+bl/bin/python celtic.py -p folder -o palace,gate                                      # pictures of some: high-poly, game model, its wires, from afar
+python build.py --models && python build_works.py                                     # as before, needs no Blender
+```
+
+| File | |
+|---|---|
+| `craft.py` | operations of a modeller: bevel, boolean, solidify, lathe, crooked poles, displacement, painting of corners, single stalks. `L(high, near, far)` picks by level |
+| `timber.py` | parts: thatch in courses, daub, doorways, palisades, stores, hurdles, racks, people, banners |
+| `celtic.py`, one for each family | the buildings. A function builds its scene at three levels: HIGH to bake from and to look at, NEAR and FAR for the game |
+| `slots.py` | Principled materials by name, each bound to a strip, a colour and a slot of the game, which `tools/materials3d` can go on replacing |
+| `export.py` | the one exporter: unwraps, lets Cycles bake the sky each corner sees from the high-poly, cuts at the edges of strips |
+| `look.py`, `family.py` | pictures; what every family does when it is run |
+| `*.blend` | all models of a family with their parts, to open in Blender. Not in the app |
+
+Single stalks of thatch are for pictures only: baked from, they made roofs nearly black.
 
 ## How true the wonders are
 

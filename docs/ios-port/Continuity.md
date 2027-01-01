@@ -31,7 +31,7 @@ Pictures are pairs, before on the left. "Close" is zoom 4, magnified; [four town
 | 15 | Hair-thin gaps between tiles in roads | Both ended exactly at the edge | They overlap by a hair | |
 | 16 | Buffer stops, level crossings | Rough shapes | Modelled anew, with switch stands and signals | [pieces](screenshots/continuity/blender-pieces.jpg), [crossing](screenshots/continuity/land-2.jpg) |
 
-Looked at and left as it was: walls at the coast, bridges between two banks, tunnels and cuttings, resources and improvements beside each other, units on roads. The garrison stands on the road before the gate ([picture](screenshots/continuity/garrison.jpg)).
+Left to the second part below: walls at the coast, bridges, tunnels and cuttings, improvements beside each other, units on roads. The garrison stands on the road before the gate ([picture](screenshots/continuity/garrison.jpg)).
 
 ## Rules
 
@@ -56,7 +56,8 @@ Tests: `ContinuityTest` (all 57 combinations of two to six arms; 720 walled town
 ## Made in Blender, and laid by rule
 
 - **Modelled with bpy**, `tools/tracks3d`: switch stand and motor, two buffer stops, two level crossings, semaphore and colour light. Curves with the profile of a rail, bevel, array, displace and boolean modifiers; occlusion baked by Cycles; decimated for far away. 64 KB, `Tracks.bin`.
-- Track, roads and stations: see stage 2. Only the flat strips that are seen from farther away are not Blender's here; `claude/pbr-foundation` replaces them by baked ones.
+- Track, roads and stations: see stage 2. What is seen from farther away is flat: patches baked from Blender models with PBR materials on, else strips of the old atlas.
+- With PBR materials on, track, ballast and roads are patches baked from Blender models. Sleepers and rails of a junction are cut out of the patch of the track itself, so that both have one colour; where they are in it is in `Roads.trackWork`. Whoever changes the pattern `rail_track` has to keep sleepers 0.65 m apart and the rails where they are.
 
 ## Sources
 
@@ -114,12 +115,7 @@ All but the trial merge: this branch, without materials, and with today's camera
 
 In curves of a single line the outer rail lies up to 5 degrees higher.
 
-**Materials.** Each part names its role (`rail_steel`, `rail_sleeper`, `rail_ballast`, `road_plain`), so there is one set for near and far. To do when `claude/pbr-foundation` is merged:
-1. run `tools/tracks3d/build.py` again (it then writes the new format and the roles by itself);
-2. `WayPieces.copy`: the fourth byte of the normal is `(shape.matter[i].toInt() and 0xFF) / 255f` instead of 0;
-3. `Map3DScene.drawCloseWays`: `shader.set("u_relief", 7)` after `u_atlas`.
-
-Tried in a worktree: conflicts in `CityBuilder.precinct`, `MapCamera` and `build.py`, a few lines each. Slabs and kerbs are of one stone for all cultures, as `road_paved` is another one in each.
+**Materials.** Each part names its role (`rail_steel`, `rail_sleeper`, `rail_ballast`, `road_plain`), so there is one set for near and far. Slabs and kerbs are of one stone for all cultures, as `road_paved` is another one in each: where a culture's road is darker, as in the east, near and far differ.
 
 ## Curves
 
@@ -166,9 +162,92 @@ Units move, so their part differs by some 40,000 between runs. Modelled ways the
 - Hills: routes there are as before, and do not lean or ease over their edges.
 - Streets within towns, turning places and torn up ways are still flat in close views.
 - Forks of earth roads: where ruts cross, one lies over the other.
-- Bridges, coasts, cuttings and units on ways: `claude/continuity-2`. Until its decks are in, trains hover over today's bridges by 0.013, a fifth of the gauge, as they now run at the height of the modelled rails. Its session says that its open decks have rails at that height, and that a trial merge with ee928cc gave three conflicts, all "keep both".
+- Decks of stone bridges are flat slabs, where the road before them is modelled. Decks with ballast have flat rails, 0.005 lower than trains run.
+- Bridges, coasts, cuttings and units on ways: the second part below.
 
 - Five and six railways on one tile are a dense star of switches. It is right, and seldom seen, as the map does not join all neighbours.
 - A town's houses move a little when a new road arrives, as its street needs room.
 - Signals and switch stands do not move.
 - Not run on a phone.
+
+# Second part: water, hills, units and works
+
+Four maps made for it (rivers, coasts, hills, improvements; eight nations and ages on each), one with units, and the America save of 281 turns on a Large map.
+
+## Audit
+
+![Numbered](screenshots/continuity-2/audit.jpg)
+
+| # | Found | Now |
+|---|---|---|
+| 1 | The quay is one short straight block on a round shore; ships lie over the beach | open |
+| 2 | The main gate opens into the sea, and its forecourt hangs over the water | open |
+| 3 | Walls stand in the surf without a footing, the path around them runs into the water | open |
+| 4 | Where a river passes a town the wall stands on the bare bank: no embankment, no steps | open |
+| 5 | A harbour for the high seas on a lake of one tile | open |
+| 6 | Fences of fields go on over the beach into the water | open |
+| 7 | One slab 0.72 long for every river, however wide: piers on land, no abutments | **done**: put together over the water that is there |
+| 8 | The roadway of the bridge is not that of the road | **done**: the deck is the road, in one piece |
+| 9 | "Arches" that were posts; a hard wedge of earth over the water beside them | **done** |
+| 10 | Bridges before anybody could build them | **done**: fords |
+| 11 | Black tears in mountains beside a cut | **done**: two tiles did not agree about their edge |
+| 12 | A road lies up the face of a cliff, far above the tunnel it belongs to | **done**: where two ages of road meet at a border, one was spread over the other on top of the mountain |
+| 13 | Ways in the hills have kinks where tiles meet | open; curves are the first session's |
+| 14 | Portals stand free on low ridges like gallows | **done**: modelled anew with wing walls and the rock they are in |
+| 15 | Cuts and banks are bare earth: no retaining walls, no switchbacks, no snow sheds | open; deep cuts are steep rock faces now |
+| 16 | Units on roads in the hills stand right; on bridges their feet were a little below the boards | **done** for bridges |
+| 17 | No track leads from works to a railway, no siding | open |
+| 18 | Works in the second row from a road often have no track | open |
+| 19 | Fishing boats belong to no landing place | open |
+| 20 | Quarries are pale steps on a meadow, without a rock face around them | open |
+
+Found by a test, not seen: the game would stop with an error where two ways of unequal length leave a mountain by one tunnel. Fixed.
+
+## Bridges
+
+Before on the left: [roads, nearest zoom](screenshots/continuity-2/bridges-road-close.jpg), [railways, nearest zoom](screenshots/continuity-2/bridges-rail-close.jpg), [usual zoom](screenshots/continuity-2/bridges-default.jpg); [roads](screenshots/continuity-2/bridges-road-lens2.jpg) and [railways](screenshots/continuity-2/bridges-rail-lens2.jpg) through a lens of 2. At [zoom 7](screenshots/continuity-2/zoom7.jpg), in a trial merge with `claude/unit-models`. A late game: [pairs](screenshots/continuity-2/late-game.jpg).
+
+| Age | Road | Railway |
+|---|---|---|
+| Ancient | ford: a gravel bed seen through the water, stepping stones, a pole on each bank | |
+| Classical | timber on piles; stone arches in the Mediterranean and East Asia | |
+| Medieval to Industrial | stone arches, with balustrades in East Asia | arches where there were masons, else a timber trestle |
+| Modern | pony truss on stone abutments | through truss on stone abutments |
+| Atomic and later | concrete girders on columns | plate girders with a ballast trough |
+
+**Rules** (`buildings/Bridges.kt`, `Ways.Bridge`)
+1. River and banks are measured along the way, over its whole width. Abutments stand 0.012 beside the water, spans are as many as come closest to their usual length, and a pier stands wherever two of them meet.
+2. Walls lead from there up the bank, and end where that is as high as the deck. So do parapets.
+3. What is below the deck is stretched to the height above the water, what is above it is not. Plinths and arches always begin at the water line.
+4. The deck is one piece with the texture of the road or track, curved as the heights in `Ways` are, and dips under the road at both ends.
+5. Roads go through the river if neither of the two tiles belongs to somebody beyond the Ancient era, and no hills are beside it. Who can build bridges builds them from his side.
+
+## Hills
+
+Pairs: [tunnels and cuts](screenshots/continuity-2/hills.jpg). `Earthworks`: a cut is as steep as before up to 0.22 beside the track, and a rock face from there on. So it ends within 0.64, and each tile looks that far beyond its corners. A way with more than 0.10 of land above it is inside of the mountain, and is not drawn on top of it; nor do roads of two ages run out over each other inside of a tunnel.
+
+## Films
+
+| | |
+|---|---|
+| Roads | [ford](screenshots/continuity-2/ford.gif), [timber](screenshots/continuity-2/timber.gif), [East Asian arches](screenshots/continuity-2/asian-arches.gif), [stone arches](screenshots/continuity-2/stone-arches.gif), [truss](screenshots/continuity-2/road-truss.gif), [concrete](screenshots/continuity-2/concrete.gif) |
+| Railways | [arches](screenshots/continuity-2/viaduct.gif), [trestle](screenshots/continuity-2/trestle.gif), [truss](screenshots/continuity-2/rail-truss.gif), [plate girder](screenshots/continuity-2/plate-girder.gif) |
+| Hills | [cutting and tunnel](screenshots/continuity-2/cutting-and-tunnel.gif), [before](screenshots/continuity-2/before-cutting-and-tunnel.gif) |
+| Units | [riders over a bridge](screenshots/continuity-2/march-bridge.gif) |
+
+Tests: `BridgesTest` (bridges of all types from bank to bank, without gaps or steps, the same from both tiles; fords; mountains without cracks).
+
+## Blender, and laid by rule
+
+- **33 pieces modelled with bpy**, `tools/ways3d`: 31 for bridges and the ford, 2 portals. 206 KB, `Ways.bin`. They replace 5 generated bridges and 2 generated portals of `Works.bin`, which stay in that file unused.
+- **Generated models: none.** Kotlin measures, chooses, places, stretches and leans the pieces.
+- Physical materials, tried in a merge with `claude/unit-models`, which was not kept. What has to be done then:
+  1. Run `tools/ways3d/build.py` again. It writes the new format by itself.
+  2. See that `Tracks.bin` begins with `BLD3`: `tools/tracks3d/build.py` of this branch writes `BLD2`, and then no bridge is read either.
+  3. Roads get a paving of their own by culture there, and the decks do not, as the zoom 7 pictures show. `Roads.bridge` should ask for the same roles for `deck-*` as `Roads.stripOf` does for the road.
+
+## Sources for the second part
+
+Commons refused almost everything (429), so **only six pictures were seen**. All are of fords and early bridges: [Postbridge](https://commons.wikimedia.org/wiki/File:Postbridge_Clapper_Bridge_2005-07-21.jpg), [Tarr Steps](https://commons.wikimedia.org/wiki/File:Tarr_Steps_02.jpg), [stepping stones at Bolton Abbey](https://commons.wikimedia.org/wiki/File:SteppingStoneBoltonAbbey.jpg), [ford at Aufseß](https://commons.wikimedia.org/wiki/File:Ford_next_to_bridge_Aufsess.jpg) (Chianti, CC BY-SA 3.0), [Rawney Ford](https://commons.wikimedia.org/wiki/File:Rawney_Ford_(geograph_4388083).jpg) (John Walton, CC BY-SA 2.0), [Caesar's bridge, painted in 1814](https://commons.wikimedia.org/wiki/File:Il_ponte_di_Cesare_sul_Reno.jpg) (public domain).
+
+Stone arches, trusses, girders, trestles and portals were modelled from general knowledge and figures in search excerpts (ring 1/10 to 1/20 of a span; trusses 1/5 to 1/10 of it high; wing walls at some 45 degrees; railway cuttings in rock 1/8:1 to 1/2:1), **without a photograph**. They should be compared with some once Commons answers.

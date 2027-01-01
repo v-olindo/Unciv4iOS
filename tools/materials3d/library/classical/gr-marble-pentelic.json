@@ -1,0 +1,105 @@
+{
+ "id": "gr-marble-pentelic",
+ "name": "Pentelic marble, fresh",
+ "cultures": [
+  "Mediterranean"
+ ],
+ "eras": [
+  1,
+  1
+ ],
+ "baseColor": {
+  "linear": [
+   0.723,
+   0.701,
+   0.665
+  ],
+  "srgb": "#DDDAD5"
+ },
+ "roughness": 0.42,
+ "metallic": 0,
+ "ior": 1.5,
+ "reference": "Marble",
+ "pattern": {
+  "generator": "marble_polished",
+  "params": {
+   "veins": 0.25
+  },
+  "enlarge": 1.0,
+  "smallest": null
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.195,
+     0.144,
+     0.091
+    ],
+    "srgb": "#7A6A55"
+   }
+  },
+  {
+   "kind": "soot",
+   "where": "streaks",
+   "amount": 0.25,
+   "color": {
+    "linear": [
+     0.107,
+     0.091,
+     0.07
+    ],
+    "srgb": "#5C554B"
+   }
+  },
+  {
+   "kind": "lichen",
+   "where": "up",
+   "amount": 0.15
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "wall",
+  "column",
+  "trim"
+ ],
+ "sources": [
+  "https://commons.wikimedia.org/wiki/File:A_close-up_shot_of_the_Temple_of_Parthenon_being_restored.jpg",
+  "https://commons.wikimedia.org/wiki/File:Détails_de_l'entablements_du_Parthénon.jpg",
+  "https://commons.wikimedia.org/wiki/File:East_steps_of_the_Parthenon.jpg",
+  "https://www.taylorfrancis.com/chapters/edit/10.1201/9781439828229-85/athens-parthenon-analysis-interpretation-structural-failures-orthostate-northern-wall-toumbakari",
+  "https://learnmore.ancienttemple.ysma.gr/wp-content/uploads/2020/11/Acropolis_Greek_Temple_construction.pdf"
+ ],
+ "buildUp": {
+  "unitsMm": "1220 x 520 x 600",
+  "range": "Parthenon cella blocks 1220 x 520 (length x height, sourced); bed depth ~600 is an estimate, the wall alternates two-leaf and through courses. Crepis steps in East-steps photo are larger",
+  "laying": "Isodomic ashlar: equal course heights, vertical joints centred on the block below (half-bond). Parthenon long wall is 19 courses: taller orthostate course at the foot, then 17 courses of 1220 x 520. Even courses are two parallel leaves of stretchers, odd courses blocks laid across the wall. Columns: fluted drums, 20 flutes with sharp arrises",
+  "joints": "0.3 mm wide, 0 mm deep, none, dry; joints described as all but invisible (0.3 is a render value, estimate)",
+  "overlapMm": null,
+  "surface": "rubbed smooth, relief under 0.5 mm (estimate); faint grey-green parallel mica veining; anathyrosis is hidden inside the joint: smooth contact band 50-150 mm wide with sunk rough centre",
+  "fixing": "iron clamps horizontal, dowels vertical, sealed in molten lead; invisible from outside",
+  "wear": "arrises chipped 5-20 mm at steps, treads dished (estimate)"
+ },
+ "measured": [
+  {
+   "srgb": "#7F7972",
+   "file": "File:A close-up shot of the Temple of Parthenon being restored.jpg",
+   "light": "new insert, open shade, blue sky; same light as the patina patch"
+  },
+  {
+   "srgb": "#E5E3D9",
+   "file": "File:Détails de l'entablements du Parthénon.jpg",
+   "light": "new cornice block, overcast, near white"
+  }
+ ],
+ "confidence": "measured on 2 photographs, corrected for exposure",
+ "notes": "Set to linear ~0.70, normal for white marble; the overcast reading (0.77) is a little over-exposed, the shade one is under-exposed rubbed, not polished; fine sugar grain. 0.35 if ganosis wax is wanted Research: docs/ios-port/materials/classical/med_greek.md, `marble_pentelic`."
+}

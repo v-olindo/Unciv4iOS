@@ -1,0 +1,71 @@
+{
+ "id": "ea-thatch-straw",
+ "name": "Rice straw thatch, roped (choga)",
+ "cultures": [
+  "EastAsia"
+ ],
+ "eras": [
+  0,
+  5
+ ],
+ "baseColor": {
+  "linear": [
+   0.451,
+   0.371,
+   0.22
+  ],
+  "srgb": "#B3A481"
+ },
+ "roughness": 0.95,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "thatch_coat",
+  "params": {
+   "course": 0.5,
+   "step": 0.03,
+   "stem": 0.008,
+   "raggedness": 0.5
+  },
+  "enlarge": 1.5,
+  "smallest": 0.2
+ },
+ "weathering": [
+  {
+   "kind": "wetness",
+   "where": "patches",
+   "amount": 0.25,
+   "color": {
+    "linear": [
+     0.159,
+     0.125,
+     0.08
+    ],
+    "srgb": "#6F6350"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.07
+ },
+ "uses": [
+  "roof"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Choga_(architecture)",
+  "https://en.wikipedia.org/wiki/Hanok",
+  "https://commons.wikimedia.org/wiki/File:Hahoe_Folk_Village_-_panoramio.jpg"
+ ],
+ "buildUp": {
+  "units": "straw length 0.6-0.9 m (estimated)",
+  "laying": "mats laid from the eave up, held by straw ropes in a net about 0.5-1 m apart (estimated from photo)",
+  "joints": "none",
+  "profile": "0.2-0.4 m thick, soft domed hip, drooping eave (estimated from photo)",
+  "wear": "eave fringe and rope lines rot first",
+  "realGeometry": "rounded hip and eave volume, ropes 2-3 cm, pale top layer over a dark older one"
+ },
+ "confidence": "medium",
+ "notes": "Lightness: Hue from one sunlit roof (median R/G 1.18, B/G 0.70, overexposed; p10 1.48, 0.47), averaged; lightness estimated for dry straw, no published value found Reed or wheat straw also used"
+}

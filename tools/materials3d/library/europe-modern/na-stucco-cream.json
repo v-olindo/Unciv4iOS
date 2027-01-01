@@ -1,0 +1,57 @@
+{
+ "id": "na-stucco-cream",
+ "name": "Cream lime stucco (Chiefswood)",
+ "cultures": [
+  "NorthAmerica"
+ ],
+ "eras": [
+  4,
+  6
+ ],
+ "baseColor": {
+  "linear": [
+   0.5,
+   0.455,
+   0.37
+  ],
+  "srgb": "#BCB4A4"
+ },
+ "roughness": 0.9,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "plaster",
+  "params": {},
+  "enlarge": 1.0
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.1,
+     0.075,
+     0.05
+    ],
+    "srgb": "#594D3F"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05
+ },
+ "uses": [
+  "wall"
+ ],
+ "sources": [
+  "https://parks.canada.ca/culture/designation/lieu-site/chiefswood (search summary)",
+  "https://amp.cbc.ca/lite/story/1.3466631 (search summary)",
+  "https://commons.wikimedia.org/wiki/File:Chiefswood_(2026).jpg"
+ ],
+ "notes": "Base colour: Two parts measured in even light, .515 .474 .392 and .638 .584 .474; value set to the lower one because aged stucco reaches .45-.55 (estimate)."
+}

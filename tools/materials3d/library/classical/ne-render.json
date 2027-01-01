@@ -1,0 +1,98 @@
+{
+ "id": "ne-render",
+ "name": "Cement render on block",
+ "cultures": [
+  "NearEast"
+ ],
+ "eras": [
+  4,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.479,
+   0.413,
+   0.323
+  ],
+  "srgb": "#B8AC9A"
+ },
+ "roughness": 0.9,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "plaster",
+  "params": {
+   "trowel": 0.5,
+   "cracks": 0.15,
+   "patches": 0.3
+  },
+  "enlarge": 1.0,
+  "smallest": null
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.45,
+   "color": {
+    "linear": [
+     0.258,
+     0.191,
+     0.12
+    ],
+    "srgb": "#8B7961"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "streaks",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.238,
+     0.202,
+     0.15
+    ],
+    "srgb": "#867C6C"
+   }
+  },
+  {
+   "kind": "limewashWear",
+   "where": "patches",
+   "amount": 0.25,
+   "color": {
+    "linear": [
+     0.451,
+     0.342,
+     0.22
+    ],
+    "srgb": "#B39E81"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "wall",
+  "wall_ground"
+ ],
+ "sources": [
+  "https://csbe.org/stone-as-wallpaper-ii"
+ ],
+ "buildUp": {
+  "unitsMm": "3000 x 3000 x 15",
+  "range": "15-25 thick (estimate)",
+  "laying": "Flat fields between floor-slab lines; spatter (tyrolean) texture 2-5 mm common; painted cream, sand, grey; roof edge with water tanks, rebar stubs and satellite dishes.",
+  "joints": "0 mm wide, 0 mm deep, none",
+  "overlapMm": null,
+  "surface": "sponge-floated or spattered",
+  "fixing": "two coats on block",
+  "wear": "map cracks 0.2-1 mm, patches"
+ },
+ "measured": [],
+ "confidence": "colour estimated, no photograph measured",
+ "notes": "Lum. about 0.41, estimate; unpainted #9C978D. Cement. Research: docs/ios-port/materials/classical/ne_islamic.md, `render_cement`."
+}

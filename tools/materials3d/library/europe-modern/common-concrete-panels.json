@@ -1,0 +1,124 @@
+{
+ "id": "common-concrete-panels",
+ "name": "Concrete panels of housing blocks",
+ "cultures": [
+  "common"
+ ],
+ "eras": [
+  6,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.27,
+   0.255,
+   0.22
+  ],
+  "srgb": "#8E8A81"
+ },
+ "secondColor": {
+  "linear": [
+   0.42,
+   0.41,
+   0.38
+  ],
+  "srgb": "#ADACA6"
+ },
+ "roughness": 0.92,
+ "metallic": 0,
+ "ior": 1.5,
+ "reference": "Concrete",
+ "pattern": {
+  "generator": "concrete",
+  "params": {
+   "panel": 3.0
+  },
+  "enlarge": 1.0,
+  "smallest": 3.0
+ },
+ "weathering": [
+  {
+   "kind": "soot",
+   "where": "streaks",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.03,
+     0.029,
+     0.028
+    ],
+    "srgb": "#30302F"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "cavity",
+   "amount": 0.5,
+   "color": {
+    "linear": [
+     0.1,
+     0.075,
+     0.05
+    ],
+    "srgb": "#594D3F"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05,
+  "palette": [
+   {
+    "linear": [
+     0.27,
+     0.255,
+     0.22
+    ],
+    "srgb": "#8E8A81"
+   },
+   {
+    "linear": [
+     0.5,
+     0.52,
+     0.53
+    ],
+    "srgb": "#BCBFC0"
+   },
+   {
+    "linear": [
+     0.42,
+     0.3,
+     0.23
+    ],
+    "srgb": "#AD9584"
+   },
+   {
+    "linear": [
+     0.55,
+     0.53,
+     0.48
+    ],
+    "srgb": "#C4C0B8"
+   }
+  ]
+ },
+ "uses": [
+  "wall",
+  "cladding"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/WBS_70",
+  "https://en.wikipedia.org/wiki/Khrushchevka",
+  "https://wheki-dev.globalquakemodel.org/reports/report_55 (search summary)",
+  "https://gameasphalt.ru/en/1-335-planirovka-planirovka-kvartiry-hrushchevka-tipovye-serii-hrushchevok-osnovnye/ (search summary)",
+  "https://en.wikipedia.org/wiki/Panel_building",
+  "https://commons.wikimedia.org/wiki/File:-_panoramio_(2847).jpg",
+  "https://commons.wikimedia.org/wiki/File:Akatyevo,_Moskovskaya_oblast',_Russia,_140478_-_panoramio_(13).jpg",
+  "https://commons.wikimedia.org/wiki/File:Berezniki,_Perm_Krai,_Russia_-_panoramio_(4).jpg",
+  "https://commons.wikimedia.org/wiki/File:Ashitkovo_2023-05_1683646702.jpg",
+  "https://commons.wikimedia.org/wiki/File:Apatity_buildings_2022-05_01.jpg"
+ ],
+ "notes": "Storey 2.80 m. Reads through its joints, which are sealed with a pale band. Base colour: Patches of three 1-464 houses: .250 .262 .283 (winter haze), .205 .181 .117 (warm aggregate), .283 .246 .216 (pinkish, partly foliage). Mean hue warm grey, brightness as weathered concrete."
+}

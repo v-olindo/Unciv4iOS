@@ -1,0 +1,75 @@
+{
+ "id": "common-kerb-granite",
+ "name": "Granite kerbs, steps and edges of quays",
+ "cultures": [
+  "common"
+ ],
+ "eras": [
+  4,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.34,
+   0.328,
+   0.32
+  ],
+  "srgb": "#9E9B99"
+ },
+ "secondColor": {
+  "linear": [
+   0.3,
+   0.28,
+   0.25
+  ],
+  "srgb": "#959089"
+ },
+ "roughness": 0.75,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "ashlar",
+  "params": {
+   "course": 0.45,
+   "length": 0.95,
+   "joint": 0.004,
+   "jointDepth": 0.012,
+   "chamfer": 0.008,
+   "tooling": 0.25
+  },
+  "enlarge": 1.3,
+  "smallest": 0.45
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.1,
+     0.075,
+     0.05
+    ],
+    "srgb": "#594D3F"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05
+ },
+ "uses": [
+  "trim",
+  "harbour",
+  "paving"
+ ],
+ "sources": [
+  "https://webtest.rbkc.gov.uk/media/document/part-2---ground-surfaces",
+  "https://richmond.gov.uk/media/11650/psdg_chpt4.pdf",
+  "https://commons.wikimedia.org/wiki/File:Bollards_Monument_Square_Pudding_Lane_City_of_London_England.jpg"
+ ],
+ "notes": "Needs geometry: stands 12 cm above the street. Base colour: Hue: mean of the measured medians, each scaled to equal luminance. Luminance set to 0.330: estimate, granite little walked on, above the setts; picture 0.47. The light/dark spread is an estimate guided by the 20% lightest and darkest pixels, which also contain shadow, gaps and noise."
+}

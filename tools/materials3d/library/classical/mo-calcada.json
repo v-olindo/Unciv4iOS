@@ -1,0 +1,91 @@
+{
+ "id": "mo-calcada",
+ "name": "Calcada portuguesa: white limestone and black stone mosaic",
+ "cultures": [
+  "Mediterranean"
+ ],
+ "eras": [
+  4,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.565,
+   0.509,
+   0.392
+  ],
+  "srgb": "#C6BDA8"
+ },
+ "roughness": 0.45,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "setts",
+  "params": {
+   "length": 0.05,
+   "width": 0.05,
+   "joint": 0.005,
+   "crown": 0.002
+  },
+  "enlarge": 1.0,
+  "smallest": 0.05
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "cavity",
+   "amount": 0.5,
+   "color": {
+    "linear": [
+     0.195,
+     0.144,
+     0.091
+    ],
+    "srgb": "#7A6A55"
+   }
+  },
+  {
+   "kind": "wetness",
+   "where": "patches",
+   "amount": 0.1
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "street",
+  "paving"
+ ],
+ "sources": [
+  "https://commons.wikimedia.org/wiki/File:Cal%C3%A7ada_da_Pra%C3%A7a_do_Rossio.jpg",
+  "https://wiki.openstreetmap.org/wiki/Portugal/Propostas/Cal%C3%A7ada_Portuguesa_ENG",
+  "https://en.wikipedia.org/wiki/Portuguese_pavement"
+ ],
+ "buildUp": {
+  "unitsMm": "50 x 50 x 50",
+  "range": "artistic work 40-50 mm; walkways 50-70; carriageway 90-110 or 120-130 mm",
+  "laying": "Rossio waves: alternating black and white bands of equal width, each about 10-12 cubes wide (counted); cubes laid in rows following the curve, fan-like; ordinary pavements: white only, 45-degree or random cubes with black borders",
+  "joints": "5 mm wide, 4 mm deep, sand or stone powder with cement swept in",
+  "overlapMm": null,
+  "surface": "hand-split faces, flat tops worn smooth, relief 1-3 mm",
+  "fixing": "bed 40-70 mm sand or stone powder on compacted base",
+  "wear": "very slippery when worn; hollows and puddles"
+ },
+ "measured": [
+  {
+   "srgb": "#C1B395",
+   "file": "File:Calçada da Praça do Rossio.jpg",
+   "light": "low warm sun, joints included: white"
+  },
+  {
+   "srgb": "#515354",
+   "file": "File:Calçada da Praça do Rossio.jpg",
+   "light": "same: black, joints light"
+  }
+ ],
+ "confidence": "measured on 1 photographs, corrected for exposure",
+ "notes": "white: reading Y 0.46 includes dark joints, and warm light; slightly lighter and cooler. BLACK STONE: #3F4144 (reading #515354 is lifted by pale joint sand) foot-polished limestone; black 0.55; joints 0.95 Research: docs/ios-port/materials/classical/med_modern.md, `calcada_portuguesa`."
+}

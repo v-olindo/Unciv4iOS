@@ -1,0 +1,93 @@
+{
+ "id": "af-banco-timbuktu",
+ "name": "Timbuktu banco render, lumpy and paler",
+ "cultures": [
+  "SubSaharan"
+ ],
+ "eras": [
+  2,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.381,
+   0.254,
+   0.15
+  ],
+  "srgb": "#A68A6C"
+ },
+ "roughness": 0.95,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "hand_render",
+  "params": {},
+  "enlarge": 1.0,
+  "smallest": 0.12
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.4,
+   "color": {
+    "linear": [
+     0.147,
+     0.089,
+     0.047
+    ],
+    "srgb": "#6B543D"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "streaks",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.195,
+     0.117,
+     0.065
+    ],
+    "srgb": "#7A6048"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "wall",
+  "wall_ground"
+ ],
+ "sources": [
+  "https://archnet.org/sites/4668",
+  "https://commons.wikimedia.org/wiki/File:Djingareiber_cour.jpg"
+ ],
+ "buildUp": {
+  "unitsMm": "",
+  "range": "",
+  "laying": "Hand-thrown patches about 150-300 mm across, edges left proud, rows of brick faintly telegraphing",
+  "joints": "0 mm wide, 0 mm deep, sandy banco, clay with straw",
+  "overlapMm": null,
+  "surface": "lumps 10-25 mm relief, cracks 2-4 mm between patches (ESTIMATE from photo)",
+  "fixing": "by hand",
+  "wear": "patched often, not skimmed smooth"
+ },
+ "measured": [
+  {
+   "srgb": "#A88D6F",
+   "file": "File:Djingareiber cour.jpg",
+   "light": "bright overcast, sky white, fairly neutral"
+  },
+  {
+   "srgb": "#9E8568",
+   "file": "File:Djingareiber cour.jpg",
+   "light": "bright overcast"
+  }
+ ],
+ "confidence": "measured on 1 photographs, corrected for exposure",
+ "notes": "Neutral overcast light, two patches agree; 0.27 linear sandy clay Research: docs/ios-port/materials/classical/subsaharan.md, `banco_timbuktu`."
+}

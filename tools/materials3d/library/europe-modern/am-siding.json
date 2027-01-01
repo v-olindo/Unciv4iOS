@@ -1,0 +1,110 @@
+{
+ "id": "am-siding",
+ "name": "Aluminium and vinyl siding",
+ "cultures": [
+  "America"
+ ],
+ "eras": [
+  6,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.64,
+   0.62,
+   0.56
+  ],
+  "srgb": "#D1CEC5"
+ },
+ "secondColor": {
+  "linear": [
+   0.12,
+   0.12,
+   0.11
+  ],
+  "srgb": "#61615D"
+ },
+ "roughness": 0.5,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "planks",
+  "params": {
+   "width": 0.13,
+   "gap": 0.002,
+   "thickness": 0.018,
+   "direction": "horizontal",
+   "overlap": 0.03,
+   "nails": false
+  },
+  "enlarge": 2.4,
+  "smallest": 0.13
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "streaks",
+   "amount": 0.1,
+   "color": {
+    "linear": [
+     0.1,
+     0.075,
+     0.05
+    ],
+    "srgb": "#594D3F"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05,
+  "palette": [
+   {
+    "linear": [
+     0.64,
+     0.62,
+     0.56
+    ],
+    "srgb": "#D1CEC5"
+   },
+   {
+    "linear": [
+     0.46,
+     0.5,
+     0.5
+    ],
+    "srgb": "#B5BCBC"
+   },
+   {
+    "linear": [
+     0.55,
+     0.48,
+     0.33
+    ],
+    "srgb": "#C4B89B"
+   },
+   {
+    "linear": [
+     0.42,
+     0.46,
+     0.38
+    ],
+    "srgb": "#ADB5A6"
+   }
+  ]
+ },
+ "uses": [
+  "wall",
+  "cladding"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Siding_(construction)",
+  "https://en.wikipedia.org/wiki/Vinyl_siding",
+  "https://inspectapedia.com/exterior/Asbestos_Cement_Siding_Roofing_History.php (search summary)",
+  "https://commons.wikimedia.org/wiki/File:16-22_East_Lee_St_Hagerstown_MD1.jpg",
+  "https://commons.wikimedia.org/wiki/File:After_Picture_2.jpg"
+ ],
+ "notes": "Base colour: White row .36 .35 .33 and beige .40 .35 .26 in one street, both with shadow lines; raised to paint albedo 0.6 (reasoned)."
+}

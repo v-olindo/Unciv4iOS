@@ -1,0 +1,2810 @@
+[
+ {
+  "id": "bare-clay-daub",
+  "name": "Bare clay daub on wattle",
+  "cultures": [
+   "NorthEurope"
+  ],
+  "eras": [
+   0,
+   1,
+   2
+  ],
+  "uses": [
+   "wall"
+  ],
+  "baseColor": [
+   0.33,
+   0.235,
+   0.145
+  ],
+  "light": [
+   0.45,
+   0.35,
+   0.24
+  ],
+  "dark": [
+   0.2,
+   0.135,
+   0.08
+  ],
+  "roughness": 0.95,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "smooth-daub",
+   "metres": {
+    "panelBetweenPosts": 1.2,
+    "daubThickness": 0.1
+   },
+   "irregularity": "hand-smoothed, wavy by a few centimetres; posts show in some walls (estimates)",
+   "relief": "0.005-0.02 undulation, hairline cracks (estimate)"
+  },
+  "joint": {
+   "what": "none",
+   "baseColor": null
+  },
+  "weathering": "Rain washes the lowest 0.3-0.5 m and exposes straw; fine shrinkage cracks along posts; lime coat renewed or lost (estimate). Dry under deep eaves.",
+  "basis": "Hue from two reconstructions (red/green 1.74-1.88 in warm sun or shade next to ochre ground), pulled back to 1.40 because of the warm light; brightness estimated as dry loam, below physicallybased Sand .44 .386 .231.",
+  "measured": [
+   {
+    "file": "File:Hedebyhouses010.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Hedebyhouses010.jpg",
+    "licence": "CC BY-SA 2.5",
+    "author": "No machine-readable author provided. Caravaca~commonswiki assumed (based on copy",
+    "part": [
+     0.45,
+     0.62,
+     0.55,
+     0.76
+    ],
+    "linear": [
+     0.332,
+     0.191,
+     0.093
+    ],
+    "light": "sun, warm",
+    "darkest20pct": [
+     0.233,
+     0.129,
+     0.065
+    ],
+    "lightest20pct": [
+     0.423,
+     0.294,
+     0.203
+    ]
+   },
+   {
+    "file": "File:Glastonbury M74 Iron Age Roundhouse.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Glastonbury_M74_Iron_Age_Roundhouse.jpg",
+    "licence": "CC BY 4.0",
+    "author": "Tim Sheerman-Chase",
+    "part": [
+     0.3,
+     0.55,
+     0.36,
+     0.72
+    ],
+    "linear": [
+     0.051,
+     0.027,
+     0.01
+    ],
+    "light": "open shade",
+    "darkest20pct": [
+     0.028,
+     0.012,
+     0.003
+    ],
+    "lightest20pct": [
+     0.216,
+     0.156,
+     0.104
+    ]
+   }
+  ],
+  "sources": [
+   "https://en.wikipedia.org/wiki/Wattle_and_daub",
+   "https://en.wikipedia.org/wiki/Roundhouse_(dwelling)",
+   "https://api.physicallybased.info/materials"
+  ],
+  "confidence": "medium",
+  "notes": "Colour follows local subsoil. Use for poorer houses, barns and era 0-1; whitened version is limewash-white.",
+  "buildUp": {
+   "units": "whole wall faces, 0.08-0.15 thick (estimate); rounded arrises",
+   "laying": "hazel rods woven round upright stakes, daubed both sides (source: Wikipedia Wattle and daub)",
+   "fixing": "stakes in the ground or sprung into holes and grooves of the frame; daub keyed through the weave",
+   "joints": "no joints; cracks 1-3 mm (estimate)",
+   "profile": "none",
+   "wear": "foot of the wall first, then corners; patches of lighter new daub",
+   "realGeometry": "eaves 0.5-1 m out from the wall, low wall 1-1.5 m in roundhouses, leaning outer posts at Hedeby houses (seen in the photographs; lengths estimated)"
+  }
+ },
+ {
+  "id": "limewash-white",
+  "name": "Limewash on daub, plaster, rubble or mud brick",
+  "cultures": [
+   "NorthEurope"
+  ],
+  "eras": [
+   0,
+   1,
+   2
+  ],
+  "uses": [
+   "wall",
+   "trim",
+   "fortification",
+   "church"
+  ],
+  "baseColor": [
+   0.72,
+   0.7,
+   0.65
+  ],
+  "light": [
+   0.83,
+   0.82,
+   0.78
+  ],
+  "dark": [
+   0.48,
+   0.45,
+   0.39
+  ],
+  "roughness": 0.9,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "limewashed-surface",
+   "metres": {
+    "studSpacingClose": 0.45,
+    "panelSquare": 1.2
+   },
+   "irregularity": "brush-soft; follows whatever lies under it",
+   "relief": "0.002-0.01; rubble shows through as soft bumps (estimate)"
+  },
+  "joint": {
+   "what": "none",
+   "baseColor": null
+  },
+  "weathering": "Yearly or every few years renewed; sheds in streaks, grey-green at the foot and under sills, so mix fresh and dull houses.",
+  "basis": "Neutral to slightly warm in the photographs (red/green 0.95-1.11, blue/green 0.85-1.05). Brightness set into the known 0.7-0.85 range for fresh limewash; 'dark' is the worn Lavenham wall.",
+  "measured": [
+   {
+    "file": "File:Freilichtmuseum Heuneburg (Rekonstruierte Gebäude und Lehmziegelmauer).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Freilichtmuseum_Heuneburg_(Rekonstruierte_Geb%C3%A4ude_und_Lehmziegelmauer).jpg",
+    "licence": "CC BY-SA 3.0 / GFDL",
+    "author": "LepoRello",
+    "part": [
+     0.36,
+     0.72,
+     0.42,
+     0.82
+    ],
+    "linear": [
+     0.973,
+     0.965,
+     0.947
+    ],
+    "light": "sun",
+    "darkest20pct": [
+     0.165,
+     0.185,
+     0.199
+    ],
+    "lightest20pct": [
+     0.995,
+     0.996,
+     0.987
+    ]
+   },
+   {
+    "file": "File:Butser Farm Little Woodbury.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Butser_Farm_Little_Woodbury.jpg",
+    "licence": "CC BY-SA 3.0 / GFDL",
+    "author": "Midnightblueowl",
+    "part": [
+     0.14,
+     0.67,
+     0.2,
+     0.72
+    ],
+    "linear": [
+     0.323,
+     0.301,
+     0.254
+    ],
+    "light": "hazy sun",
+    "darkest20pct": [
+     0.169,
+     0.129,
+     0.102
+    ],
+    "lightest20pct": [
+     0.59,
+     0.532,
+     0.441
+    ]
+   },
+   {
+    "file": "File:1037186 I THE GUILDHALL, MARKET PLACE Lavenham 20260524 0002.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:1037186_I_THE_GUILDHALL,_MARKET_PLACE_Lavenham_20260524_0002.jpg",
+    "licence": "CC BY-SA 4.0 / GFDL",
+    "author": "Tilman2007",
+    "part": [
+     0.6,
+     0.5,
+     0.8,
+     0.72
+    ],
+    "linear": [
+     0.485,
+     0.509,
+     0.533
+    ],
+    "light": "open shade",
+    "darkest20pct": [
+     0.344,
+     0.359,
+     0.376
+    ],
+    "lightest20pct": [
+     0.603,
+     0.624,
+     0.66
+    ]
+   },
+   {
+    "file": "File:1037186 I THE GUILDHALL, MARKET PLACE Lavenham 20260524 0006.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:1037186_I_THE_GUILDHALL,_MARKET_PLACE_Lavenham_20260524_0006.jpg",
+    "licence": "CC BY-SA 4.0 / GFDL",
+    "author": "Tilman2007",
+    "part": [
+     0.45,
+     0.55,
+     0.55,
+     0.75
+    ],
+    "linear": [
+     0.397,
+     0.356,
+     0.319
+    ],
+    "light": "open shade",
+    "darkest20pct": [
+     0.23,
+     0.19,
+     0.16
+    ],
+    "lightest20pct": [
+     0.53,
+     0.5,
+     0.479
+    ]
+   },
+   {
+    "file": "File:Timber framing in Lavenham.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Timber_framing_in_Lavenham.jpg",
+    "licence": "CC BY 4.0",
+    "author": "sagesolar",
+    "part": [
+     0.52,
+     0.5,
+     0.56,
+     0.9
+    ],
+    "linear": [
+     0.863,
+     0.546,
+     0.184
+    ],
+    "light": "overcast",
+    "darkest20pct": [
+     0.355,
+     0.261,
+     0.174
+    ],
+    "lightest20pct": [
+     0.928,
+     0.606,
+     0.21
+    ]
+   },
+   {
+    "file": "File:Timber framing in Lavenham.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Timber_framing_in_Lavenham.jpg",
+    "licence": "CC BY 4.0",
+    "author": "sagesolar",
+    "part": [
+     0.02,
+     0.8,
+     0.16,
+     0.88
+    ],
+    "linear": [
+     0.634,
+     0.144,
+     0.122
+    ],
+    "light": "overcast",
+    "darkest20pct": [
+     0.322,
+     0.076,
+     0.072
+    ],
+    "lightest20pct": [
+     0.764,
+     0.188,
+     0.161
+    ]
+   }
+  ],
+  "sources": [
+   "https://fet.uwe.ac.uk/conweb/house_ages/timber/section5.htm",
+   "https://buildingconservation.com/articles/wattleanddaub/wattleanddaub.htm",
+   "https://htt.herefordshire.gov.uk/herefordshires-past/the-post-medieval-period/architecture/buildings-1500-1750/building-materials",
+   "https://nationaltrust.org.uk/visit/suffolk/lavenham-guildhall/limewashing-at-lavenham-guildhall",
+   "https://en.wikipedia.org/wiki/Heuneburg",
+   "https://en.wikipedia.org/wiki/White_Tower_(Tower_of_London)",
+   "https://en.wikipedia.org/wiki/Whitewash"
+  ],
+  "confidence": "high",
+  "notes": "Tints as house-to-house variation, linear, estimates calmer than the modern paints photographed: yellow ochre .62 .46 .23, buff .66 .56 .40, pink .60 .41 .33, earth red .36 .13 .085. Share: about 60% white/cream, 30% ochre/buff, 10% pink/red (estimate). Ochre, and pink from sand, are sourced (Herefordshire, search summary). 'Pig's blood' pink is called apocryphal by Wikipedia.",
+  "buildUp": {
+   "units": "thin coats on the wall, under 1 mm each (estimate)",
+   "laying": "brushed over frame AND panels (UWE, search summary)",
+   "fixing": "lime drawn into the damp surface (Wikipedia Whitewash)",
+   "joints": "none",
+   "profile": "none",
+   "wear": "flakes off oak first, leaving grey wood striped with white; foot of wall greens",
+   "realGeometry": "none of its own; on timber frames keep the beams as relief of 0.01-0.03 (estimate)"
+  }
+ },
+ {
+  "id": "oak-silver",
+  "name": "Oak left alone: silver-grey frame, posts, planks, palisade",
+  "cultures": [
+   "NorthEurope"
+  ],
+  "eras": [
+   0,
+   1,
+   2
+  ],
+  "uses": [
+   "beam",
+   "wall",
+   "trim",
+   "door",
+   "palisade",
+   "gate",
+   "bridge"
+  ],
+  "baseColor": [
+   0.21,
+   0.2,
+   0.178
+  ],
+  "light": [
+   0.35,
+   0.335,
+   0.315
+  ],
+  "dark": [
+   0.075,
+   0.065,
+   0.052
+  ],
+  "roughness": 0.85,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "vertical-planks-or-frame",
+   "metres": {
+    "plankWidth": 0.25,
+    "beamWidth": 0.2,
+    "closeStudGapMin": 0.18,
+    "closeStudGapMax": 0.4,
+    "palisadePost": 0.2
+   },
+   "irregularity": "hewn, tapering, no two widths the same; drying shakes along the grain",
+   "relief": "plank gaps 0.005-0.02 deep dark lines; grain 0.001-0.002 (estimate)"
+  },
+  "joint": {
+   "what": "none",
+   "baseColor": null
+  },
+  "weathering": "New oak is yellow-brown (estimate .36 .25 .14), grey within a few years where rain and sun reach it; stays brown under eaves; dark and green at the ground. NOT black.",
+  "basis": "Median of palisade (.098 .102 .089) and weathered boards (.314 .283 .275); hue almost neutral, red/green 0.95-1.11. Brightness: geometric middle of the two, an estimate.",
+  "measured": [
+   {
+    "file": "File:Goseck, Kreisgrabenanlage, Palisade-1.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Goseck,_Kreisgrabenanlage,_Palisade-1.jpg",
+    "licence": "CC BY 4.0",
+    "author": "Dguendel",
+    "part": [
+     0.55,
+     0.37,
+     0.9,
+     0.46
+    ],
+    "linear": [
+     0.098,
+     0.102,
+     0.089
+    ],
+    "light": "cloudy",
+    "darkest20pct": [
+     0.025,
+     0.027,
+     0.021
+    ],
+    "lightest20pct": [
+     0.257,
+     0.266,
+     0.24
+    ]
+   },
+   {
+    "file": "File:Wooden shingles.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Wooden_shingles.jpg",
+    "licence": "CC BY-SA 3.0 / CC BY-SA 2.5 / CC BY-SA 2.0 / CC BY-SA 1.0 / GFDL",
+    "author": "Unomano",
+    "part": [
+     0.1,
+     0.2,
+     0.9,
+     0.9
+    ],
+    "linear": [
+     0.314,
+     0.283,
+     0.275
+    ],
+    "light": "even",
+    "darkest20pct": [
+     0.054,
+     0.048,
+     0.042
+    ],
+    "lightest20pct": [
+     0.52,
+     0.485,
+     0.492
+    ]
+   },
+   {
+    "file": "File:Timber framing in Lavenham.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Timber_framing_in_Lavenham.jpg",
+    "licence": "CC BY 4.0",
+    "author": "sagesolar",
+    "part": [
+     0.52,
+     0.4,
+     0.98,
+     0.44
+    ],
+    "linear": [
+     0.159,
+     0.165,
+     0.13
+    ],
+    "light": "overcast",
+    "darkest20pct": [
+     0.023,
+     0.023,
+     0.032
+    ],
+    "lightest20pct": [
+     0.703,
+     0.505,
+     0.328
+    ]
+   }
+  ],
+  "sources": [
+   "https://nationaltrust.org.uk/visit/suffolk/lavenham-guildhall/limewashing-at-lavenham-guildhall",
+   "https://buildingconservation.com/articles/wattleanddaub/wattleanddaub.htm",
+   "https://en.wikipedia.org/wiki/Black-and-white_Revival_architecture",
+   "https://journals.ub.uni-heidelberg.de/index.php/nbdpfbw/article/view/14440/8315",
+   "https://en.wikipedia.org/wiki/Wattle_and_daub",
+   "https://en.wikipedia.org/wiki/Viking_ring_fortress"
+  ],
+  "confidence": "high",
+  "notes": "Black-painted timber is the mid-19th-century Black-and-white Revival. Ox-blood red beams: no genuine finding on medieval timber framing is known according to H. Wengerter (search summary); a red earth paint did exist on some timbers.",
+  "buildUp": {
+   "units": "plank 2-4 x 0.2-0.35 x 0.04-0.06; frame members 0.15-0.25 square; slightly waney arrises (estimates)",
+   "laying": "vertical planks edge to edge or tongued; frame in close studding 0.18-0.40 m apart (source) or square panels",
+   "fixing": "mortice, tenon and wooden pegs (source: Timber framing); palisade posts rammed into a trench",
+   "joints": "open, 5-20 mm (estimate)",
+   "profile": "none",
+   "wear": "post feet rot; ends split; lower edge of boards cups",
+   "realGeometry": "posts, braces, jetty beams with 0.3-0.5 m overhang (estimate), pointed or sawn palisade tops"
+  }
+ },
+ {
+  "id": "tarred-pine",
+  "name": "Tarred pine staves, shingles and portals",
+  "cultures": [
+   "NorthEurope"
+  ],
+  "eras": [
+   2
+  ],
+  "uses": [
+   "wall",
+   "roof",
+   "church"
+  ],
+  "baseColor": [
+   0.042,
+   0.034,
+   0.029
+  ],
+  "light": [
+   0.11,
+   0.095,
+   0.085
+  ],
+  "dark": [
+   0.012,
+   0.01,
+   0.009
+  ],
+  "roughness": 0.65,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "vertical-staves-and-pointed-shingles",
+   "metres": {
+    "staveWidth": 0.3,
+    "shingleWidth": 0.1,
+    "shingleExposure": 0.18
+   },
+   "irregularity": "regular courses, ends rounded or pointed",
+   "relief": "shingle butt 0.02, stave joints 0.01 (estimate)"
+  },
+  "joint": {
+   "what": "none",
+   "baseColor": null
+  },
+  "weathering": "Fresh tar near black and a little glossy; south faces burn out to warm brown, shingle edges to silver; re-tarred every few years (estimate).",
+  "basis": "Measured .030 .025 .023 (overcast, whole roof with shadows) and .044 .038 .041 (shade); raised slightly for self-shadowing.",
+  "measured": [
+   {
+    "file": "File:Borgund stave church 2009.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:Borgund_stave_church_2009.JPG",
+    "licence": "CC BY-SA 3.0",
+    "author": "User:Sveter (Please credit as \"Petr Šmerkl, Wikipedia\" in case you use this outs",
+    "part": [
+     0.45,
+     0.5,
+     0.62,
+     0.54
+    ],
+    "linear": [
+     0.03,
+     0.025,
+     0.023
+    ],
+    "light": "overcast",
+    "darkest20pct": [
+     0.001,
+     0.0,
+     0.0
+    ],
+    "lightest20pct": [
+     0.617,
+     0.604,
+     0.604
+    ]
+   },
+   {
+    "file": "File:2018 Borgund Stave Church.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:2018_Borgund_Stave_Church.jpg",
+    "licence": "CC BY-SA 2.0",
+    "author": "mendhak",
+    "part": [
+     0.35,
+     0.7,
+     0.55,
+     0.78
+    ],
+    "linear": [
+     0.114,
+     0.117,
+     0.13
+    ],
+    "light": "cloudy, edited picture",
+    "darkest20pct": [
+     0.005,
+     0.005,
+     0.007
+    ],
+    "lightest20pct": [
+     0.747,
+     0.714,
+     0.707
+    ]
+   },
+   {
+    "file": "File:Borgund stavkirke - Norway 20220806 (52606509579).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Borgund_stavkirke_-_Norway_20220806_(52606509579).jpg",
+    "licence": "CC BY 2.0",
+    "author": "Maarten Heerlien from Voorschoten, The Netherlands",
+    "part": [
+     0.62,
+     0.4,
+     0.8,
+     0.7
+    ],
+    "linear": [
+     0.044,
+     0.038,
+     0.041
+    ],
+    "light": "deep shade",
+    "darkest20pct": [
+     0.008,
+     0.008,
+     0.007
+    ],
+    "lightest20pct": [
+     0.207,
+     0.192,
+     0.211
+    ]
+   }
+  ],
+  "sources": [
+   "https://en.wikipedia.org/wiki/Borgund_Stave_Church",
+   "https://en.wikipedia.org/wiki/Stave_church"
+  ],
+  "confidence": "high",
+  "notes": "Norwegian stave churches; Borgund was built between 1180 and 1250 (source). The first roof covering was probably boards laid lengthwise; shingles became usual later (Wikipedia, Borgund). Portals painted green, red, black and white. At thumbnail size keep the silver edges or the church turns into a black blob.",
+  "buildUp": {
+   "units": "staves 0.3 wide, shingles 0.45 x 0.1 x 0.02 (estimates)",
+   "laying": "staves tongued and grooved between sill and wall plate (source); shingles staggered half a width, two to three layers",
+   "fixing": "wooden pegs and grooves; sills on a stone footing",
+   "joints": "tight",
+   "profile": "none",
+   "wear": "shingle tips wear thin and pale; tar runs",
+   "realGeometry": "three to five stacked steep roofs, dragon heads on the gables, ridge combs, outer gallery"
+  }
+ },
+ {
+  "id": "thatch-weathered",
+  "name": "Thatch of straw or reed, weathered",
+  "cultures": [
+   "NorthEurope"
+  ],
+  "eras": [
+   0,
+   1,
+   2
+  ],
+  "uses": [
+   "roof"
+  ],
+  "baseColor": [
+   0.17,
+   0.127,
+   0.088
+  ],
+  "light": [
+   0.42,
+   0.32,
+   0.175
+  ],
+  "dark": [
+   0.055,
+   0.042,
+   0.03
+  ],
+  "roughness": 0.97,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "thatch",
+   "metres": {
+    "coatThickness": 0.35,
+    "courseExposure": 0.3,
+    "stalkDiameter": 0.005
+   },
+   "irregularity": "soft, sagging, rounded at hips and ridge; streaks run down the slope",
+   "relief": "0.01-0.03 stalk ends, patches where birds pull (estimate)"
+  },
+  "joint": {
+   "what": "none",
+   "baseColor": null
+  },
+  "weathering": "Golden only for the first 2-3 years (estimate), then grey-brown; moss and lichen on shaded and north slopes, strongest under trees and near the ridge; streaks below the ridge.",
+  "basis": "Six roofs: red/green 1.16-1.59, blue/green 0.50-0.89; mean 1.35 and 0.70. Green channel measured .047-.153, set to .127. 'light' is NEW straw, an estimate.",
+  "measured": [
+   {
+    "file": "File:Thatched Roof Moss.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Thatched_Roof_Moss.jpg",
+    "licence": "public domain",
+    "author": "own work",
+    "part": [
+     0.05,
+     0.3,
+     0.95,
+     0.95
+    ],
+    "linear": [
+     0.178,
+     0.153,
+     0.076
+    ],
+    "light": "sun, close",
+    "darkest20pct": [
+     0.032,
+     0.026,
+     0.011
+    ],
+    "lightest20pct": [
+     0.495,
+     0.44,
+     0.283
+    ]
+   },
+   {
+    "file": "File:Hedebyhouses010.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Hedebyhouses010.jpg",
+    "licence": "CC BY-SA 2.5",
+    "author": "No machine-readable author provided. Caravaca~commonswiki assumed (based on copy",
+    "part": [
+     0.45,
+     0.32,
+     0.8,
+     0.48
+    ],
+    "linear": [
+     0.153,
+     0.107,
+     0.093
+    ],
+    "light": "hazy sun",
+    "darkest20pct": [
+     0.044,
+     0.024,
+     0.02
+    ],
+    "lightest20pct": [
+     0.385,
+     0.297,
+     0.272
+    ]
+   },
+   {
+    "file": "File:Glastonbury M74 Iron Age Roundhouse.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Glastonbury_M74_Iron_Age_Roundhouse.jpg",
+    "licence": "CC BY 4.0",
+    "author": "Tim Sheerman-Chase",
+    "part": [
+     0.3,
+     0.3,
+     0.7,
+     0.5
+    ],
+    "linear": [
+     0.074,
+     0.047,
+     0.032
+    ],
+    "light": "sun",
+    "darkest20pct": [
+     0.007,
+     0.003,
+     0.001
+    ],
+    "lightest20pct": [
+     0.457,
+     0.386,
+     0.329
+    ]
+   },
+   {
+    "file": "File:Butser Farm Little Woodbury.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Butser_Farm_Little_Woodbury.jpg",
+    "licence": "CC BY-SA 3.0 / GFDL",
+    "author": "Midnightblueowl",
+    "part": [
+     0.35,
+     0.35,
+     0.65,
+     0.5
+    ],
+    "linear": [
+     0.188,
+     0.12,
+     0.068
+    ],
+    "light": "hazy sun",
+    "darkest20pct": [
+     0.037,
+     0.017,
+     0.007
+    ],
+    "lightest20pct": [
+     0.495,
+     0.37,
+     0.251
+    ]
+   },
+   {
+    "file": "File:Danish thatched-roof house 01.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Danish_thatched-roof_house_01.jpg",
+    "licence": "CC BY-SA 3.0",
+    "author": "Oxfordian Kissuth",
+    "part": [
+     0.38,
+     0.22,
+     0.62,
+     0.34
+    ],
+    "linear": [
+     0.112,
+     0.095,
+     0.08
+    ],
+    "light": "cloudy",
+    "darkest20pct": [
+     0.031,
+     0.026,
+     0.019
+    ],
+    "lightest20pct": [
+     0.294,
+     0.28,
+     0.257
+    ]
+   },
+   {
+    "file": "File:Bignor cottage.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:Bignor_cottage.JPG",
+    "licence": "public domain",
+    "author": "Charlesdrakew",
+    "part": [
+     0.3,
+     0.2,
+     0.65,
+     0.32
+    ],
+    "linear": [
+     0.136,
+     0.112,
+     0.087
+    ],
+    "light": "mixed",
+    "darkest20pct": [
+     0.034,
+     0.03,
+     0.026
+    ],
+    "lightest20pct": [
+     0.29,
+     0.268,
+     0.241
+    ]
+   },
+   {
+    "file": "File:Thatched Roof Moss.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Thatched_Roof_Moss.jpg",
+    "licence": "public domain",
+    "author": "own work",
+    "part": [
+     0.5,
+     0.29,
+     0.6,
+     0.41
+    ],
+    "linear": [
+     0.072,
+     0.082,
+     0.007
+    ],
+    "light": "sun",
+    "darkest20pct": [
+     0.028,
+     0.03,
+     0.005
+    ],
+    "lightest20pct": [
+     0.344,
+     0.296,
+     0.161
+    ]
+   }
+  ],
+  "sources": [
+   "https://en.wikipedia.org/wiki/Thatching",
+   "https://en.wikipedia.org/wiki/Roundhouse_(dwelling)"
+  ],
+  "confidence": "high",
+  "notes": "Moss cushions .075 .082 .018 (measured .072 .082 .007). Heather thatch: darker brown-grey, estimate .10 .08 .065 (only fresh flowering heather was found in photographs). In England water reed was rare outside East Anglia; straw was the normal material. New thatch banned in London from 1212. Danish island of Laesoe: seaweed roofs, grey and very thick, a photograph shows them but the period was not checked.",
+  "buildUp": {
+   "units": "bundles ('yelms') laid to a coat of 0.3-0.4 (estimate); old roofs gathered layers up to 2.1 m (source)",
+   "laying": "from eaves upwards, each course covers the fixings of the one below",
+   "fixing": "twisted hazel spars and horizontal sways (source)",
+   "joints": "none",
+   "profile": "cut eaves edge 0.25-0.4 thick, slightly undercut (estimate)",
+   "wear": "ridge renewed every 12-15 years (source, UK); surface thins until spars show; moss cushions",
+   "realGeometry": "pitch 45-55 degrees (source); thick rounded eaves, cone on roundhouses, hipped ends, turf or straw ridge"
+  }
+ },
+ {
+  "id": "turf-sod",
+  "name": "Turf walls and grass roofs",
+  "cultures": [
+   "NorthEurope"
+  ],
+  "eras": [
+   0,
+   1,
+   2
+  ],
+  "uses": [
+   "wall",
+   "roof",
+   "rampart",
+   "farm"
+  ],
+  "baseColor": [
+   0.15,
+   0.122,
+   0.105
+  ],
+  "light": [
+   0.3,
+   0.27,
+   0.24
+  ],
+  "dark": [
+   0.065,
+   0.05,
+   0.042
+  ],
+  "roughness": 1.0,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "turf-herringbone",
+   "metres": {
+    "sodLength": 0.4,
+    "courseHeight": 0.15,
+    "stripThickness": 0.05
+   },
+   "irregularity": "slanting sods, direction changes row by row, with flat strips between",
+   "relief": "0.02-0.04, grass tufts in the strips"
+  },
+  "joint": {
+   "what": "none",
+   "baseColor": null
+  },
+  "weathering": "Dries from dark brown to grey-brown; grass grows from strips and shoulder; roof green in summer, straw-coloured in late summer.",
+  "basis": "Wall measured directly in overcast light; blue/green lowered from 0.98 to 0.86 because of the grey sky (estimate).",
+  "measured": [
+   {
+    "file": "File:Turf wall.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Turf_wall.jpg",
+    "licence": "CC BY-SA 4.0 / CC BY-SA 3.0 / public domain",
+    "author": "Villy Fink Isaksen",
+    "part": [
+     0.35,
+     0.3,
+     0.65,
+     0.65
+    ],
+    "linear": [
+     0.153,
+     0.125,
+     0.122
+    ],
+    "light": "overcast",
+    "darkest20pct": [
+     0.071,
+     0.053,
+     0.054
+    ],
+    "lightest20pct": [
+     0.304,
+     0.272,
+     0.265
+    ]
+   },
+   {
+    "file": "File:Iceland Glaumbaer.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Iceland_Glaumbaer.jpg",
+    "licence": "CC BY-SA 2.5",
+    "author": "Christian Wirth, Wirthi at German Wikipedia",
+    "part": [
+     0.18,
+     0.25,
+     0.3,
+     0.45
+    ],
+    "linear": [
+     0.107,
+     0.095,
+     0.038
+    ],
+    "light": "overcast",
+    "darkest20pct": [
+     0.047,
+     0.042,
+     0.011
+    ],
+    "lightest20pct": [
+     0.348,
+     0.35,
+     0.323
+    ]
+   },
+   {
+    "file": "File:Trelleborg Nebengebäude 01.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:Trelleborg_Nebengeb%C3%A4ude_01.JPG",
+    "licence": "CC BY-SA 4.0",
+    "author": "Schorle",
+    "part": [
+     0.35,
+     0.42,
+     0.75,
+     0.52
+    ],
+    "linear": [
+     0.445,
+     0.413,
+     0.223
+    ],
+    "light": "overcast",
+    "darkest20pct": [
+     0.253,
+     0.229,
+     0.101
+    ],
+    "lightest20pct": [
+     0.717,
+     0.66,
+     0.432
+    ]
+   }
+  ],
+  "sources": [
+   "https://en.wikipedia.org/wiki/Icelandic_turf_house",
+   "https://en.wikipedia.org/wiki/Viking_ring_fortress"
+  ],
+  "confidence": "high",
+  "notes": "Grass roof: .11 .10 .042 green-brown to .40 .36 .20 dry. Settlement of Iceland from the 9th century. The white wooden gables of Glaumbaer are 18th-19th century: do not use them for the Viking age; gables were turf or grey board.",
+  "buildUp": {
+   "units": "sods 0.4 x 0.15 x 0.1, soft edges (estimates from the picture)",
+   "laying": "herringbone rows with flat turf strips between, or plain blocks; stone footing of one to three courses (source: foundation of flat stones)",
+   "fixing": "own weight and root growth",
+   "joints": "none",
+   "profile": "none",
+   "wear": "foot slumps, outer face bulges; grass grows over the edges",
+   "realGeometry": "walls 1-2 m thick (estimate) with battered faces, rounded roof shoulders, grass fringe"
+  }
+ },
+ {
+  "id": "rubble-grey",
+  "name": "Grey rubble: dry-stone, ragstone and flint walls, also face of a murus gallicus",
+  "cultures": [
+   "NorthEurope"
+  ],
+  "eras": [
+   0,
+   1,
+   2
+  ],
+  "uses": [
+   "wall",
+   "fortification",
+   "castle",
+   "church",
+   "farm",
+   "plinth"
+  ],
+  "baseColor": [
+   0.19,
+   0.175,
+   0.145
+  ],
+  "light": [
+   0.42,
+   0.4,
+   0.35
+  ],
+  "dark": [
+   0.058,
+   0.052,
+   0.042
+  ],
+  "roughness": 0.92,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "random-to-coursed-rubble",
+   "metres": {
+    "unitWidth": 0.3,
+    "unitHeight": 0.15,
+    "joint": 0.02,
+    "flintUnit": 0.1
+   },
+   "irregularity": "each stone different; roughly level beds every 0.5 m; flint: fist-sized nodules in much pale mortar",
+   "relief": "dry 0.03-0.08 open joints, mortared 0.01-0.02 (estimate)"
+  },
+  "joint": {
+   "what": "lime mortar, coarse, pale buff; none in dry-stone",
+   "baseColor": [
+    0.42,
+    0.38,
+    0.31
+   ]
+  },
+  "weathering": "White and orange lichen on tops, moss on north faces, dark streaks under battlements; ragstone is grey-green or blue-grey when quarried, later weathers warmer (source).",
+  "basis": "Six walls: dry-stone .150 .153 .114, ragstone .100 .087 .063 and .114 .093 .072, Conwy .125 .093 .061, flint .231 .216 .198, Murus Gallicus display .397 .434 .451 (blue museum light). Brightness raised because shadows in the joints are included.",
+  "measured": [
+   {
+    "file": "File:Dry stone wall building 01.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Dry_stone_wall_building_01.jpg",
+    "licence": "CC0",
+    "author": "Immanuel Giel",
+    "part": [
+     0.6,
+     0.62,
+     0.95,
+     0.95
+    ],
+    "linear": [
+     0.15,
+     0.153,
+     0.114
+    ],
+    "light": "overcast",
+    "darkest20pct": [
+     0.023,
+     0.024,
+     0.015
+    ],
+    "lightest20pct": [
+     0.522,
+     0.53,
+     0.458
+    ]
+   },
+   {
+    "file": "File:Borgund stave church 2009.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:Borgund_stave_church_2009.JPG",
+    "licence": "CC BY-SA 3.0",
+    "author": "User:Sveter (Please credit as \"Petr Šmerkl, Wikipedia\" in case you use this outs",
+    "part": [
+     0.05,
+     0.75,
+     0.6,
+     0.95
+    ],
+    "linear": [
+     0.107,
+     0.109,
+     0.08
+    ],
+    "light": "overcast",
+    "darkest20pct": [
+     0.01,
+     0.008,
+     0.005
+    ],
+    "lightest20pct": [
+     0.38,
+     0.391,
+     0.358
+    ]
+   },
+   {
+    "file": "File:Boxley Abbey Barn 01.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Boxley_Abbey_Barn_01.jpg",
+    "licence": "CC BY 2.0",
+    "author": "John K Thorne",
+    "part": [
+     0.36,
+     0.68,
+     0.46,
+     0.75
+    ],
+    "linear": [
+     0.1,
+     0.087,
+     0.063
+    ],
+    "light": "cloudy",
+    "darkest20pct": [
+     0.033,
+     0.029,
+     0.022
+    ],
+    "lightest20pct": [
+     0.26,
+     0.223,
+     0.158
+    ]
+   },
+   {
+    "file": "File:Castle Keep and Wall.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Castle_Keep_and_Wall.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "PaulyFD",
+    "part": [
+     0.72,
+     0.5,
+     0.85,
+     0.6
+    ],
+    "linear": [
+     0.114,
+     0.093,
+     0.072
+    ],
+    "light": "sun",
+    "darkest20pct": [
+     0.033,
+     0.024,
+     0.017
+    ],
+    "lightest20pct": [
+     0.48,
+     0.428,
+     0.369
+    ]
+   },
+   {
+    "file": "File:3250 Conwy Castle, Chapel Tower, seen from the South Conwy 20240529 0141 DxO.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:3250_Conwy_Castle,_Chapel_Tower,_seen_from_the_South_Conwy_20240529_0141_DxO.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Tilman2007",
+    "part": [
+     0.45,
+     0.6,
+     0.75,
+     0.9
+    ],
+    "linear": [
+     0.125,
+     0.093,
+     0.061
+    ],
+    "light": "cloudy",
+    "darkest20pct": [
+     0.024,
+     0.014,
+     0.007
+    ],
+    "lightest20pct": [
+     0.453,
+     0.398,
+     0.34
+    ]
+   },
+   {
+    "file": "File:-2021-12-27 Water butt, Holy Trinity church, West Runton, Norfolk.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:-2021-12-27_Water_butt,_Holy_Trinity_church,_West_Runton,_Norfolk.JPG",
+    "licence": "CC BY-SA 4.0",
+    "author": "Kolforn ( Kolforn ) I'd appreciate if you could mail me (Kolforn@gmail.com) if y",
+    "part": [
+     0.66,
+     0.05,
+     0.95,
+     0.8
+    ],
+    "linear": [
+     0.231,
+     0.216,
+     0.198
+    ],
+    "light": "overcast",
+    "darkest20pct": [
+     0.074,
+     0.067,
+     0.059
+    ],
+    "lightest20pct": [
+     0.559,
+     0.543,
+     0.527
+    ]
+   },
+   {
+    "file": "File:KMM - Murus Gallicus.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:KMM_-_Murus_Gallicus.jpg",
+    "licence": "CC BY-SA 3.0",
+    "author": "Wolfgang Sauber",
+    "part": [
+     0.15,
+     0.3,
+     0.44,
+     0.6
+    ],
+    "linear": [
+     0.397,
+     0.434,
+     0.451
+    ],
+    "light": "museum light",
+    "darkest20pct": [
+     0.125,
+     0.139,
+     0.145
+    ],
+    "lightest20pct": [
+     0.632,
+     0.689,
+     0.713
+    ]
+   }
+  ],
+  "sources": [
+   "https://en.wikipedia.org/wiki/Kentish_ragstone",
+   "https://en.wikipedia.org/wiki/Murus_gallicus",
+   "https://en.wikipedia.org/wiki/White_Tower_(Tower_of_London)",
+   "https://en.wikipedia.org/wiki/Broch"
+  ],
+  "confidence": "high",
+  "notes": "Regional tint: limestone uplands .28 .26 .21; flint .23 .216 .195 with near-black split faces .04 .04 .045 (split-face value is an estimate); red-brown sandstone .17 .11 .08 (estimate). Castles were often plastered or limewashed: the Tower of London's keep was whitewashed by order of Henry III in 1240; use limewash-white for royal castles. Granite was not measured.",
+  "buildUp": {
+   "units": "0.1-0.5 long, 0.08-0.25 high, 0.2-0.4 deep, broken faces, blunt arrises (estimates); ragstone beds are 0.15-0.60 thick (source)",
+   "laying": "two skins with rubble core; long stones bind through; flints in level rows",
+   "fixing": "dry, or lime mortar. MURUS GALLICUS: horizontal beams, ends showing between the stones, about 0.6 m apart (source), fixed lengthwise by mortices, nails or iron spikes; on the museum model ends are 0.25 of their sideways spacing and sit directly above one another with about 1.2 beam heights of stone between",
+   "joints": "open and dark in dry-stone; 10-30 mm flush mortar elsewhere (estimate)",
+   "profile": "none",
+   "wear": "top courses fall first; mortar washes out at the foot",
+   "realGeometry": "coping stones, battlements 0.6-1 m, corner stones (ashlar quoins), beam ends 0.2-0.3 square in oak-silver, earth ramp behind"
+  }
+ },
+ {
+  "id": "limestone-pale",
+  "name": "Pale limestone ashlar of churches and palaces",
+  "cultures": [
+   "NorthEurope"
+  ],
+  "eras": [
+   2
+  ],
+  "uses": [
+   "wall",
+   "trim",
+   "church",
+   "palace",
+   "window-tracery"
+  ],
+  "baseColor": [
+   0.52,
+   0.48,
+   0.39
+  ],
+  "light": [
+   0.67,
+   0.63,
+   0.52
+  ],
+  "dark": [
+   0.25,
+   0.21,
+   0.165
+  ],
+  "roughness": 0.85,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "fine-ashlar",
+   "metres": {
+    "unitWidth": 0.5,
+    "unitHeight": 0.28,
+    "joint": 0.005
+   },
+   "irregularity": "course heights differ from row to row; stones nearly flat with faint tooling",
+   "relief": "0.001-0.003 (estimate)"
+  },
+  "joint": {
+   "what": "lime mortar",
+   "baseColor": [
+    0.55,
+    0.52,
+    0.44
+   ]
+  },
+  "weathering": "Rain-washed edges stay cream, sheltered undersides, mouldings and north walls turn grey. Heavy black crust belongs to the age of coal: leave it out before era 4.",
+  "basis": "York .607 .571 .462 and Canterbury .644 .604 .491, hue 1.07 : 1 : 0.81 in both; Caen in sun 1.24 : 1 : 0.80. Exposure is bright, so taken down to .48 green.",
+  "measured": [
+   {
+    "file": "File:Minster York1.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:Minster_York1.JPG",
+    "licence": "CC BY-SA 2.5",
+    "author": "Krystian Hasterok",
+    "part": [
+     0.48,
+     0.45,
+     0.6,
+     0.65
+    ],
+    "linear": [
+     0.607,
+     0.571,
+     0.462
+    ],
+    "light": "hazy",
+    "darkest20pct": [
+     0.095,
+     0.084,
+     0.062
+    ],
+    "lightest20pct": [
+     0.974,
+     0.942,
+     0.798
+    ]
+   },
+   {
+    "file": "File:2016-09-25 Kathedrale von Canterbury 03.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:2016-09-25_Kathedrale_von_Canterbury_03.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Geoprofi Lars",
+    "part": [
+     0.35,
+     0.5,
+     0.5,
+     0.7
+    ],
+    "linear": [
+     0.644,
+     0.604,
+     0.491
+    ],
+    "light": "overcast",
+    "darkest20pct": [
+     0.215,
+     0.196,
+     0.158
+    ],
+    "lightest20pct": [
+     0.83,
+     0.786,
+     0.676
+    ]
+   },
+   {
+    "file": "File:1015 Abbaye aux Hommes in Caen Photo by Giles Laurent.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:1015_Abbaye_aux_Hommes_in_Caen_Photo_by_Giles_Laurent.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Giles Laurent",
+    "part": [
+     0.44,
+     0.55,
+     0.49,
+     0.75
+    ],
+    "linear": [
+     0.242,
+     0.195,
+     0.156
+    ],
+    "light": "sun",
+    "darkest20pct": [
+     0.085,
+     0.072,
+     0.059
+    ],
+    "lightest20pct": [
+     0.831,
+     0.752,
+     0.635
+    ]
+   },
+   {
+    "file": "File:1015 Abbaye aux Hommes in Caen Photo by Giles Laurent.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:1015_Abbaye_aux_Hommes_in_Caen_Photo_by_Giles_Laurent.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Giles Laurent",
+    "part": [
+     0.02,
+     0.58,
+     0.25,
+     0.64
+    ],
+    "linear": [
+     0.202,
+     0.195,
+     0.188
+    ],
+    "light": "sun",
+    "darkest20pct": [
+     0.072,
+     0.077,
+     0.096
+    ],
+    "lightest20pct": [
+     0.296,
+     0.307,
+     0.341
+    ]
+   }
+  ],
+  "sources": [
+   "https://en.wikipedia.org/wiki/Caen_stone",
+   "https://en.wikipedia.org/wiki/York_Minster",
+   "https://en.wikipedia.org/wiki/Lutetian_limestone"
+  ],
+  "confidence": "high",
+  "notes": "Variants: Caen light creamy yellow (.52 .46 .36), Paris cream-grey, York/Tadcaster creamy white, Cotswold golden .44 .35 .22 (estimate; the pictures were overgrown or half limewashed), Tournai blue-grey .17 .175 .18 (estimate, no measurement). Portland was not checked for medieval use. Many churches were painted or limewashed outside: Limburg cathedral was white, red, yellow-brown, black and a little green, traces used for the repaint of 1968-72 (Wikipedia).",
+  "buildUp": {
+   "units": "0.3-0.7 x 0.2-0.35 x 0.2-0.3, sharp arrises, face tooled diagonally (estimates)",
+   "laying": "level courses, joints shifted by a quarter to half a stone",
+   "fixing": "lime mortar",
+   "joints": "3-8 mm flush (estimate); Norman work wider, up to 20 mm (estimate)",
+   "profile": "none",
+   "wear": "string courses, pinnacles and plinths erode first",
+   "realGeometry": "buttresses, pinnacles, string courses, tracery, battlement or pierced parapet, steep lead or tile roof"
+  }
+ },
+ {
+  "id": "sandstone-red",
+  "name": "Red-brown sandstone of the Rhine and Vosges",
+  "cultures": [
+   "NorthEurope"
+  ],
+  "eras": [
+   2
+  ],
+  "uses": [
+   "wall",
+   "trim",
+   "church",
+   "castle"
+  ],
+  "baseColor": [
+   0.235,
+   0.19,
+   0.172
+  ],
+  "light": [
+   0.36,
+   0.3,
+   0.272
+  ],
+  "dark": [
+   0.1,
+   0.085,
+   0.078
+  ],
+  "roughness": 0.9,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "ashlar",
+   "metres": {
+    "unitWidth": 0.6,
+    "unitHeight": 0.3,
+    "joint": 0.006
+   },
+   "irregularity": "stone-to-stone change between pink, red-brown and grey-violet: this mottling IS the look",
+   "relief": "0.002-0.005 (estimate)"
+  },
+  "joint": {
+   "what": "lime mortar",
+   "baseColor": [
+    0.36,
+    0.31,
+    0.25
+   ]
+  },
+  "weathering": "Darkens to brown-grey, black only in sheltered hollows; rain-washed edges pinker.",
+  "basis": "Overcast pictures of the Strasbourg choir: .153 .138 .141 and .212 .184 .181 (red/green 1.10-1.15, under a grey sky, aged); a picture in low sun 1.38. Chosen 1.24.",
+  "measured": [
+   {
+    "file": "File:Chevet roman de la cathédrale de Strasbourg.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Chevet_roman_de_la_cath%C3%A9drale_de_Strasbourg.jpg",
+    "licence": "CC BY-SA 3.0",
+    "author": "Roland Burckel",
+    "part": [
+     0.38,
+     0.5,
+     0.6,
+     0.68
+    ],
+    "linear": [
+     0.153,
+     0.138,
+     0.141
+    ],
+    "light": "overcast",
+    "darkest20pct": [
+     0.025,
+     0.029,
+     0.039
+    ],
+    "lightest20pct": [
+     0.26,
+     0.236,
+     0.227
+    ]
+   },
+   {
+    "file": "File:Chevet roman de la cathédrale de Strasbourg.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Chevet_roman_de_la_cath%C3%A9drale_de_Strasbourg.jpg",
+    "licence": "CC BY-SA 3.0",
+    "author": "Roland Burckel",
+    "part": [
+     0.42,
+     0.55,
+     0.5,
+     0.68
+    ],
+    "linear": [
+     0.212,
+     0.184,
+     0.181
+    ],
+    "light": "overcast",
+    "darkest20pct": [
+     0.141,
+     0.123,
+     0.124
+    ],
+    "lightest20pct": [
+     0.296,
+     0.266,
+     0.252
+    ]
+   },
+   {
+    "file": "File:Cathédrale Notre-Dame de Strasbourg août 2014.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Cath%C3%A9drale_Notre-Dame_de_Strasbourg_ao%C3%BBt_2014.jpg",
+    "licence": "CC BY-SA 3.0",
+    "author": "Photo Claude TRUONG-NGOC",
+    "part": [
+     0.42,
+     0.35,
+     0.58,
+     0.55
+    ],
+    "linear": [
+     0.188,
+     0.136,
+     0.084
+    ],
+    "light": "low sun, edited picture",
+    "darkest20pct": [
+     0.008,
+     0.002,
+     0.001
+    ],
+    "lightest20pct": [
+     0.78,
+     0.631,
+     0.417
+    ]
+   }
+  ],
+  "sources": [
+   "https://en.wikipedia.org/wiki/Strasbourg_Cathedral"
+  ],
+  "confidence": "medium",
+  "notes": "Less red than expected: measured stone is brown-grey with a pink cast. Cologne and its surroundings used Drachenfels trachyte instead (source: Springer article, search summary): light to mid grey with a warm tone, estimate .24 .22 .19; the cathedral's near-black look today is a modern pollution crust with gypsum (measured today .19-.23 red channel, dark parts .02-.03).",
+  "buildUp": {
+   "units": "0.4-0.9 x 0.25-0.4 x 0.3; crisp arrises, hammered or combed face (estimates)",
+   "laying": "level courses, joints shifted by a third to half",
+   "fixing": "lime mortar; tongs holes in the face of large blocks (estimate from general knowledge)",
+   "joints": "4-8 mm flush (estimate)",
+   "profile": "none",
+   "wear": "bedding planes flake, edges round",
+   "realGeometry": "buttresses, gables, corner towers; small houses use it only for plinth, door and window frames"
+  }
+ },
+ {
+  "id": "brick-gothic",
+  "name": "Baltic brick with black glazed headers",
+  "cultures": [
+   "NorthEurope"
+  ],
+  "eras": [
+   2
+  ],
+  "uses": [
+   "wall",
+   "church",
+   "fortification",
+   "townhall",
+   "palace"
+  ],
+  "baseColor": [
+   0.25,
+   0.115,
+   0.07
+  ],
+  "light": [
+   0.4,
+   0.22,
+   0.14
+  ],
+  "dark": [
+   0.085,
+   0.036,
+   0.025
+  ],
+  "roughness": 0.88,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "gothic-bond",
+   "metres": {
+    "unitWidth": 0.28,
+    "unitHeight": 0.09,
+    "unitDepth": 0.14,
+    "joint": 0.015
+   },
+   "irregularity": "hand-moulded, colour changes brick by brick from orange to purple-brown; glazed ends in lattice, bands or whole rows",
+   "relief": "0.003-0.006, edges rounded"
+  },
+  "joint": {
+   "what": "lime mortar, near white to buff",
+   "baseColor": [
+    0.5,
+    0.46,
+    0.38
+   ]
+  },
+  "weathering": "Lichen and salt veils, darker at the foot; glaze chips and shows red. Large repaired patches of different red are typical.",
+  "basis": "Malbork single bricks .266 .127 .072, unglazed side of a moulded brick .376 .125 .061 (flash), physicallybased Brick .262 .095 .061.",
+  "measured": [
+   {
+    "file": "File:Malbork (DerHexer) 2010-07-14 122.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Malbork_(DerHexer)_2010-07-14_122.jpg",
+    "licence": "CC BY-SA 3.0 / CC BY-SA 2.5 / CC BY-SA 2.0 / CC BY-SA 1.0 / GFDL",
+    "author": "DerHexer",
+    "part": [
+     0.46,
+     0.68,
+     0.5,
+     0.72
+    ],
+    "linear": [
+     0.266,
+     0.127,
+     0.072
+    ],
+    "light": "open shade",
+    "darkest20pct": [
+     0.051,
+     0.016,
+     0.007
+    ],
+    "lightest20pct": [
+     0.49,
+     0.293,
+     0.206
+    ]
+   },
+   {
+    "file": "File:Malbork (DerHexer) 2010-07-14 322.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Malbork_(DerHexer)_2010-07-14_322.jpg",
+    "licence": "CC BY-SA 3.0 / CC BY-SA 2.5 / CC BY-SA 2.0 / CC BY-SA 1.0 / GFDL",
+    "author": "DerHexer",
+    "part": [
+     0.56,
+     0.68,
+     0.66,
+     0.84
+    ],
+    "linear": [
+     0.527,
+     0.292,
+     0.15
+    ],
+    "light": "low sun",
+    "darkest20pct": [
+     0.13,
+     0.06,
+     0.026
+    ],
+    "lightest20pct": [
+     0.829,
+     0.57,
+     0.351
+    ]
+   },
+   {
+    "file": "File:Formstein glasiert.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:Formstein_glasiert.JPG",
+    "licence": "CC BY-SA 3.0 / CC BY-SA 2.5 / CC BY-SA 2.0 / CC BY-SA 1.0 / GFDL",
+    "author": "Poupou l'quourouce",
+    "part": [
+     0.05,
+     0.42,
+     0.15,
+     0.6
+    ],
+    "linear": [
+     0.376,
+     0.125,
+     0.061
+    ],
+    "light": "flash",
+    "darkest20pct": [
+     0.107,
+     0.054,
+     0.035
+    ],
+    "lightest20pct": [
+     0.485,
+     0.194,
+     0.115
+    ]
+   },
+   {
+    "file": "File:Germany Luebeck townhall bricks (detail).JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:Germany_Luebeck_townhall_bricks_(detail).JPG",
+    "licence": "CC BY-SA 3.0 / GFDL",
+    "author": "Arnold Paul",
+    "part": [
+     0.05,
+     0.05,
+     0.95,
+     0.95
+    ],
+    "linear": [
+     0.114,
+     0.095,
+     0.076
+    ],
+    "light": "even",
+    "darkest20pct": [
+     0.022,
+     0.017,
+     0.016
+    ],
+    "lightest20pct": [
+     0.568,
+     0.493,
+     0.425
+    ]
+   },
+   {
+    "file": "File:Formstein glasiert.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:Formstein_glasiert.JPG",
+    "licence": "CC BY-SA 3.0 / CC BY-SA 2.5 / CC BY-SA 2.0 / CC BY-SA 1.0 / GFDL",
+    "author": "Poupou l'quourouce",
+    "part": [
+     0.25,
+     0.62,
+     0.6,
+     0.8
+    ],
+    "linear": [
+     0.078,
+     0.061,
+     0.045
+    ],
+    "light": "flash",
+    "darkest20pct": [
+     0.023,
+     0.016,
+     0.012
+    ],
+    "lightest20pct": [
+     0.293,
+     0.244,
+     0.198
+    ]
+   }
+  ],
+  "sources": [
+   "https://en.wikipedia.org/wiki/Brick_Gothic",
+   "https://api.physicallybased.info/materials",
+   "https://www.baunetzwissen.de/glossar/k/klosterformat-1326607"
+  ],
+  "confidence": "high",
+  "notes": "Glazed brick: baseColor .035 .030 .027, roughness .25 (estimate), measured .078 .061 .045 under flash; also green-brown, rare. Recessed fields ('blind windows') plastered white: use limewash-white. At map zoom the glazed pattern should be drawn larger than real or dropped. Era 2 only, from the mid 12th century (Brandenburg cathedral 1165, Luebeck cathedral 1173).",
+  "buildUp": {
+   "units": "0.28 x 0.09 x 0.15 to 0.30 x 0.10 x 0.14 (source: Wikipedia), tolerance about 1 cm (estimate); rounded arrises, creased faces",
+   "laying": "stretcher and header alternate in every row (seen on Luebeck town hall), also two stretchers and a header",
+   "fixing": "lime mortar 15 mm (source)",
+   "joints": "15 mm, flush to slightly recessed 3 mm (depth estimate)",
+   "profile": "none",
+   "wear": "face scales off, leaving a hollow with the mortar standing proud; glaze chips at edges",
+   "realGeometry": "stepped or pinnacled gables, blind niches 0.1-0.2 deep, round towers with tile cones, boulder plinth"
+  }
+ },
+ {
+  "id": "plain-tile",
+  "name": "Plain clay (peg) tiles and beaver-tail tiles",
+  "cultures": [
+   "NorthEurope"
+  ],
+  "eras": [
+   2
+  ],
+  "uses": [
+   "roof"
+  ],
+  "baseColor": [
+   0.17,
+   0.105,
+   0.08
+  ],
+  "light": [
+   0.31,
+   0.17,
+   0.105
+  ],
+  "dark": [
+   0.06,
+   0.038,
+   0.03
+  ],
+  "roughness": 0.9,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "plain-tile-courses",
+   "metres": {
+    "unitWidth": 0.165,
+    "gauge": 0.1,
+    "length": 0.267,
+    "thickness": 0.013
+   },
+   "irregularity": "slightly cambered, each tile lifts a little: the roof shimmers; ridge and eaves sag",
+   "relief": "0.012-0.02 step per course"
+  },
+  "joint": {
+   "what": "none",
+   "baseColor": null
+  },
+  "weathering": "New tiles orange-red; after decades brown with grey and ochre lichen, darker on the north side and near trees; replaced tiles as bright spots.",
+  "basis": "Four old roofs: red/green 1.42-2.12, blue/green 0.70-0.88; mean 1.65 and 0.79. 'light' is a newer tile.",
+  "measured": [
+   {
+    "file": "File:Boxley Abbey Barn 01.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Boxley_Abbey_Barn_01.jpg",
+    "licence": "CC BY 2.0",
+    "author": "John K Thorne",
+    "part": [
+     0.2,
+     0.5,
+     0.34,
+     0.66
+    ],
+    "linear": [
+     0.072,
+     0.045,
+     0.036
+    ],
+    "light": "cloudy",
+    "darkest20pct": [
+     0.035,
+     0.021,
+     0.018
+    ],
+    "lightest20pct": [
+     0.161,
+     0.108,
+     0.088
+    ]
+   },
+   {
+    "file": "File:Boxley Abbey Barn 02.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Boxley_Abbey_Barn_02.jpg",
+    "licence": "CC BY 2.0",
+    "author": "John K Thorne",
+    "part": [
+     0.28,
+     0.3,
+     0.6,
+     0.5
+    ],
+    "linear": [
+     0.205,
+     0.144,
+     0.117
+    ],
+    "light": "bright cloudy",
+    "darkest20pct": [
+     0.092,
+     0.063,
+     0.054
+    ],
+    "lightest20pct": [
+     0.429,
+     0.322,
+     0.266
+    ]
+   },
+   {
+    "file": "File:Lavenham buildings (4) - geograph.org.uk - 6748097.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Lavenham_buildings_(4)_-_geograph.org.uk_-_6748097.jpg",
+    "licence": "CC BY-SA 2.0",
+    "author": "Michael Dibb",
+    "part": [
+     0.15,
+     0.22,
+     0.7,
+     0.33
+    ],
+    "linear": [
+     0.141,
+     0.067,
+     0.047
+    ],
+    "light": "sun",
+    "darkest20pct": [
+     0.051,
+     0.017,
+     0.01
+    ],
+    "lightest20pct": [
+     0.356,
+     0.306,
+     0.375
+    ]
+   },
+   {
+    "file": "File:Lavenham houses (1) (geograph 6747194).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Lavenham_houses_(1)_(geograph_6747194).jpg",
+    "licence": "CC BY-SA 2.0",
+    "author": "Michael Dibb",
+    "part": [
+     0.32,
+     0.17,
+     0.5,
+     0.35
+    ],
+    "linear": [
+     0.27,
+     0.184,
+     0.162
+    ],
+    "light": "sun",
+    "darkest20pct": [
+     0.016,
+     0.006,
+     0.008
+    ],
+    "lightest20pct": [
+     0.732,
+     0.892,
+     0.871
+    ]
+   }
+  ],
+  "sources": [
+   "https://archaeologydataservice.ac.uk/catalogue/adsdata/arch-5456-1/dissemination/1998-1999/MedievalCeramics_1998-1999-22-23_66-71.pdf",
+   "https://www.buildingdesignindex.co.uk/entry/39974/Aldershaw-Handmade-Tiles/Handmade-peg-tiles/",
+   "https://en.wikipedia.org/wiki/Thatching",
+   "https://en.wikipedia.org/wiki/Roof_tiles"
+  ],
+  "confidence": "high",
+  "notes": "Length 10.5 x 6.25-6.5 inch (0.267 x 0.159-0.165) is the 1477 standard, so slightly after this cell; sizes varied before and after (trade source, search summary). German towns moved from monk-and-nun to beaver tails during the Middle Ages (baunetzwissen, search summary).",
+  "buildUp": {
+   "units": "0.267 x 0.16 x 0.013 (length and width sourced, thickness estimate), cambered 5 mm; early ones thicker",
+   "laying": "each row shifted half a tile, double lap so that three tiles overlap at each batten; gauge 0.09-0.10 (estimate)",
+   "fixing": "two holes near the top, oak pegs or often nails (source), hung on laths; weight 1.3-1.5 kg (source, search summary)",
+   "joints": "open butt 2-3 mm",
+   "profile": "flat, (0,0) (.16,0), camber .005",
+   "wear": "tiles slip where pegs rot, frost flakes the surface; moss sits in the gaps",
+   "realGeometry": "pitch 40 degrees at least (source), typically 50; half-round ridge tiles, swept valleys, sagging ridge"
+  }
+ },
+ {
+  "id": "monk-nun-tile",
+  "name": "Monk-and-nun tiles of the Baltic and southern Germany",
+  "cultures": [
+   "NorthEurope"
+  ],
+  "eras": [
+   2
+  ],
+  "uses": [
+   "roof"
+  ],
+  "baseColor": [
+   0.29,
+   0.145,
+   0.095
+  ],
+  "light": [
+   0.44,
+   0.21,
+   0.13
+  ],
+  "dark": [
+   0.17,
+   0.145,
+   0.085
+  ],
+  "roughness": 0.88,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "monk-and-nun",
+   "metres": {
+    "pitchSideways": 0.22,
+    "gauge": 0.33,
+    "length": 0.4,
+    "rollHeight": 0.09
+   },
+   "irregularity": "strong vertical ribs, each roll a little askew",
+   "relief": "0.07-0.10 from valley to roll"
+  },
+  "joint": {
+   "what": "lime mortar under the rolls and at the eaves, showing white",
+   "baseColor": [
+    0.5,
+    0.47,
+    0.41
+   ]
+  },
+  "weathering": "Green moss and grey lichen sit in the channels and on overlaps, crowns of the rolls stay red.",
+  "basis": "Old tile crown .491 .266 .195 (overcast, Kalundborg), new roof .658 .266 .144, Malbork .283 .098 .038 in low sun; hue set to 2.0 : 1 : 0.66, brightness near physicallybased Brick.",
+  "measured": [
+   {
+    "file": "File:Mönch Nonne kalundborg P3180069.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:M%C3%B6nch_Nonne_kalundborg_P3180069.JPG",
+    "licence": "CC BY-SA 3.0 / CC BY-SA 2.5 / CC BY-SA 2.0 / CC BY-SA 1.0 / GFDL",
+    "author": "Jom",
+    "part": [
+     0.2,
+     0.3,
+     0.35,
+     0.45
+    ],
+    "linear": [
+     0.491,
+     0.266,
+     0.195
+    ],
+    "light": "overcast",
+    "darkest20pct": [
+     0.128,
+     0.093,
+     0.064
+    ],
+    "lightest20pct": [
+     0.66,
+     0.549,
+     0.458
+    ]
+   },
+   {
+    "file": "File:Mönch Nonne kalundborg P3180069.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:M%C3%B6nch_Nonne_kalundborg_P3180069.JPG",
+    "licence": "CC BY-SA 3.0 / CC BY-SA 2.5 / CC BY-SA 2.0 / CC BY-SA 1.0 / GFDL",
+    "author": "Jom",
+    "part": [
+     0.05,
+     0.2,
+     0.95,
+     0.75
+    ],
+    "linear": [
+     0.246,
+     0.181,
+     0.12
+    ],
+    "light": "overcast",
+    "darkest20pct": [
+     0.066,
+     0.057,
+     0.03
+    ],
+    "lightest20pct": [
+     0.638,
+     0.494,
+     0.388
+    ]
+   },
+   {
+    "file": "File:Dach mnisz i mniszka.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Dach_mnisz_i_mniszka.jpg",
+    "licence": "public domain",
+    "author": "Masur",
+    "part": [
+     0.1,
+     0.5,
+     0.9,
+     0.95
+    ],
+    "linear": [
+     0.658,
+     0.266,
+     0.144
+    ],
+    "light": "overcast, new roof",
+    "darkest20pct": [
+     0.084,
+     0.02,
+     0.01
+    ],
+    "lightest20pct": [
+     0.917,
+     0.422,
+     0.262
+    ]
+   },
+   {
+    "file": "File:Malbork (DerHexer) 2010-07-14 322.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Malbork_(DerHexer)_2010-07-14_322.jpg",
+    "licence": "CC BY-SA 3.0 / CC BY-SA 2.5 / CC BY-SA 2.0 / CC BY-SA 1.0 / GFDL",
+    "author": "DerHexer",
+    "part": [
+     0.57,
+     0.45,
+     0.64,
+     0.58
+    ],
+    "linear": [
+     0.283,
+     0.098,
+     0.038
+    ],
+    "light": "low sun",
+    "darkest20pct": [
+     0.05,
+     0.016,
+     0.006
+    ],
+    "lightest20pct": [
+     0.729,
+     0.371,
+     0.214
+    ]
+   }
+  ],
+  "sources": [
+   "https://www.baunetzwissen.de/glossar/m/moench--und-nonnendeckung-49119",
+   "https://journals.ub.uni-heidelberg.de/index.php/nnu/article/view/73682/67350",
+   "https://en.wikipedia.org/wiki/Imbrex_and_tegula"
+  ],
+  "confidence": "medium",
+  "notes": "In use from the 11th-12th century, more from c.1200 (Lower Saxony study, search summary). No medieval measurements were found. Churches, castles, town houses; in most of Germany later replaced by beaver tails. For Roman provinces in passing: flat tegula with imbrex, colour .36 .20 .11 (estimate from a museum picture).",
+  "buildUp": {
+   "units": "0.40 long, 0.16-0.20 wide, 0.015 thick, tapering (estimates)",
+   "laying": "nun (hollow up) edge to edge, monk over the gap; next row overlaps 0.06-0.08 (estimate)",
+   "fixing": "nun has a nib hooked on the batten, monk is closed at its top end and narrower (source); the nib of the next one stops it; bedded in lime mortar",
+   "joints": "mortar 20-30 mm at the ends",
+   "profile": "nun: arc of radius .09 open up, monk: arc of radius .07-.08 open down, offset half a pitch (estimate from picture)",
+   "wear": "mortar falls out at the eaves, single monks slide",
+   "realGeometry": "pitch 40 degrees at least (source); scalloped eaves line, white-mortared ridge; ribs are visible in the outline of gables"
+  }
+ },
+ {
+  "id": "stone-slate",
+  "name": "Limestone and sandstone slab roof",
+  "cultures": [
+   "NorthEurope"
+  ],
+  "eras": [
+   2
+  ],
+  "uses": [
+   "roof"
+  ],
+  "baseColor": [
+   0.2,
+   0.172,
+   0.138
+  ],
+  "light": [
+   0.4,
+   0.36,
+   0.3
+  ],
+  "dark": [
+   0.05,
+   0.042,
+   0.033
+  ],
+  "roughness": 0.93,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "diminishing-stone-slates",
+   "metres": {
+    "eavesLength": 0.6,
+    "ridgeLength": 0.15,
+    "eavesExposure": 0.25,
+    "ridgeExposure": 0.07,
+    "thickness": 0.02
+   },
+   "irregularity": "big slabs at the eaves, small at the ridge; ragged edges",
+   "relief": "0.02-0.03 step, strong shadows"
+  },
+  "joint": {
+   "what": "lime torching behind, mortar at the ridge",
+   "baseColor": [
+    0.42,
+    0.38,
+    0.31
+   ]
+  },
+  "weathering": "Grey and orange lichen, moss in the gaps; darkest at shaded eaves.",
+  "basis": "Two Kencot (Oxfordshire) roofs .095 .063 .041 and .117 .109 .098 in sun with deep shadows; faces are brighter than the median, estimate .172.",
+  "measured": [
+   {
+    "file": "File:Kencot Cotswold Stone tiled roof West Oxfordshire England darker.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Kencot_Cotswold_Stone_tiled_roof_West_Oxfordshire_England_darker.jpg",
+    "licence": "CC BY-SA 4.0 / CC BY 4.0",
+    "author": "Acabashi",
+    "part": [
+     0.45,
+     0.25,
+     0.6,
+     0.6
+    ],
+    "linear": [
+     0.095,
+     0.063,
+     0.041
+    ],
+    "light": "sun",
+    "darkest20pct": [
+     0.005,
+     0.001,
+     0.001
+    ],
+    "lightest20pct": [
+     0.469,
+     0.428,
+     0.401
+    ]
+   },
+   {
+    "file": "File:Kencot dilapidated cottage west of the church West Oxfordshire England.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Kencot_dilapidated_cottage_west_of_the_church_West_Oxfordshire_England.jpg",
+    "licence": "CC BY-SA 4.0 / CC BY 4.0",
+    "author": "Acabashi",
+    "part": [
+     0.2,
+     0.2,
+     0.6,
+     0.32
+    ],
+    "linear": [
+     0.117,
+     0.109,
+     0.098
+    ],
+    "light": "sun",
+    "darkest20pct": [
+     0.003,
+     0.002,
+     0.003
+    ],
+    "lightest20pct": [
+     0.631,
+     0.601,
+     0.586
+    ]
+   }
+  ],
+  "sources": [
+   "https://buildingconservation.com/articles/collyweston-roofs/collyweston-roofs.html",
+   "https://www.cotswold.gov.uk/media/hojnam3m/cotswold-stone-slate-roofing-technical-guidance-2000.pdf",
+   "https://www.derbyshire.gov.uk/site-elements/documents/pdf/environment/conservation/buildingmaterialsadvice/stone-slate-roofs-model-specification-clauses.pdf",
+   "https://en.wikipedia.org/wiki/Collyweston_stone_slate"
+  ],
+  "confidence": "medium",
+  "notes": "Regional: Cotswolds, Northamptonshire, Pennines. Course sizes except the Collyweston maximum (0.6 wide, 0.9 long) are estimates. The Roman province knew stone slabs as well (not checked).",
+  "buildUp": {
+   "units": "eaves up to 0.9 x 0.6 (source, Collyweston), ridge about 0.15; 0.015-0.025 thick (estimate), dressed edges, riven face",
+   "laying": "diminishing courses from eaves to ridge (source), side and head lap at least 0.075 (source, modern specification)",
+   "fixing": "oak pegs through one or two holes, hooked on riven oak laths (source)",
+   "joints": "open 5-10 mm",
+   "profile": "flat",
+   "wear": "pegs rot and slabs slip; roof timbers sag under about 100 kg per square metre (source: 1000 kg per 10 square metres)",
+   "realGeometry": "pitch about 47 degrees, up to 65 (source); sawn stone ridge, swept valleys, coped gables"
+  }
+ },
+ {
+  "id": "oak-shingle",
+  "name": "Split oak shingles, silver-grey",
+  "cultures": [
+   "NorthEurope"
+  ],
+  "eras": [
+   1,
+   2
+  ],
+  "uses": [
+   "roof",
+   "wall",
+   "spire"
+  ],
+  "baseColor": [
+   0.24,
+   0.226,
+   0.214
+  ],
+  "light": [
+   0.42,
+   0.4,
+   0.385
+  ],
+  "dark": [
+   0.07,
+   0.06,
+   0.052
+  ],
+  "roughness": 0.87,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "wood-shingles",
+   "metres": {
+    "unitWidth": 0.12,
+    "exposure": 0.18,
+    "thickness": 0.02
+   },
+   "irregularity": "widths vary by a third, butts ragged, corners curl up",
+   "relief": "0.015-0.025 step"
+  },
+  "joint": {
+   "what": "none",
+   "baseColor": null
+  },
+  "weathering": "Silver after a few years, black-grey and mossy to the north; brown where new.",
+  "basis": "Weathered boards .314 .283 .275, Heuneburg roof .250 .246 .235, castle tower .423 .429 .468 in sun; hue 1.06 : 1 : 0.95.",
+  "measured": [
+   {
+    "file": "File:Wooden shingles.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Wooden_shingles.jpg",
+    "licence": "CC BY-SA 3.0 / CC BY-SA 2.5 / CC BY-SA 2.0 / CC BY-SA 1.0 / GFDL",
+    "author": "Unomano",
+    "part": [
+     0.1,
+     0.2,
+     0.9,
+     0.9
+    ],
+    "linear": [
+     0.314,
+     0.283,
+     0.275
+    ],
+    "light": "even",
+    "darkest20pct": [
+     0.054,
+     0.048,
+     0.042
+    ],
+    "lightest20pct": [
+     0.52,
+     0.485,
+     0.492
+    ]
+   },
+   {
+    "file": "File:Freilichtmuseum Heuneburg (Rekonstruierte Gebäude und Lehmziegelmauer).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Freilichtmuseum_Heuneburg_(Rekonstruierte_Geb%C3%A4ude_und_Lehmziegelmauer).jpg",
+    "licence": "CC BY-SA 3.0 / GFDL",
+    "author": "LepoRello",
+    "part": [
+     0.42,
+     0.45,
+     0.55,
+     0.6
+    ],
+    "linear": [
+     0.25,
+     0.246,
+     0.235
+    ],
+    "light": "sun",
+    "darkest20pct": [
+     0.087,
+     0.084,
+     0.077
+    ],
+    "lightest20pct": [
+     0.448,
+     0.438,
+     0.417
+    ]
+   },
+   {
+    "file": "File:Bachritterburg.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Bachritterburg.jpg",
+    "licence": "CC BY-SA 3.0 / GFDL",
+    "author": "Frank Sautter",
+    "part": [
+     0.65,
+     0.3,
+     0.85,
+     0.38
+    ],
+    "linear": [
+     0.423,
+     0.429,
+     0.468
+    ],
+    "light": "sun",
+    "darkest20pct": [
+     0.06,
+     0.057,
+     0.052
+    ],
+    "lightest20pct": [
+     0.757,
+     0.763,
+     0.774
+    ]
+   }
+  ],
+  "sources": [
+   "https://www.ribevikingecenter.dk/en/explore/viking-farm-buildings",
+   "https://en.wikipedia.org/wiki/Wood_shingle"
+  ],
+  "confidence": "high",
+  "notes": "Oak shingles were found at the Viking-age sites Trelleborg and Hviding (Ribe Viking Centre, search summary): right for halls of the ring fortresses. On medieval churches, spires and keeps. For era 1 (Hallstatt houses) the reconstructions show them, direct finds were not checked.",
+  "buildUp": {
+   "units": "0.4-0.6 x 0.10-0.15 x 0.02, split along the grain, lower end cut straight or pointed (estimates)",
+   "laying": "staggered by half a width, double or triple lap",
+   "fixing": "wooden pegs or iron nails on laths; nails visible in the picture",
+   "joints": "open 2-6 mm",
+   "profile": "flat, curling 5-10 mm at the corners (estimate)",
+   "wear": "lower edges wear thin, corners curl, single ones missing",
+   "realGeometry": "pitch 45-60 degrees (estimate); hip and ridge boards, pointed edges on spires"
+  }
+ },
+ {
+  "id": "lead-sheet",
+  "name": "Sand-cast lead sheet, weathered",
+  "cultures": [
+   "NorthEurope"
+  ],
+  "eras": [
+   2
+  ],
+  "uses": [
+   "roof",
+   "spire",
+   "gutter"
+  ],
+  "baseColor": [
+   0.37,
+   0.37,
+   0.355
+  ],
+  "light": [
+   0.52,
+   0.52,
+   0.5
+  ],
+  "dark": [
+   0.2,
+   0.2,
+   0.195
+  ],
+  "roughness": 0.6,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "lead-rolls",
+   "metres": {
+    "rollSpacing": 0.65,
+    "sheetLength": 2.0,
+    "rollDiameter": 0.045
+   },
+   "irregularity": "sheets sag slightly, cross joints staggered",
+   "relief": "roll 0.04-0.05 high, lap 0.006"
+  },
+  "joint": {
+   "what": "none",
+   "baseColor": null
+  },
+  "weathering": "New: dull silver, darkens within weeks, then an even pale grey film with white run marks below laps.",
+  "basis": "Close-up of a Cologne cathedral roof is blue from the sky (.254 .392 .533, not usable for hue); the same roof from far .768 .761 .716 in sun, hue 1.01 : 1 : 0.94. Brightness estimated. The metal itself: physicallybased Lead .626 .64 .693.",
+  "measured": [
+   {
+    "file": "File:Köln Dom Dach.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:K%C3%B6ln_Dom_Dach.JPG",
+    "licence": "CC BY-SA 4.0",
+    "author": "Utprovence",
+    "part": [
+     0.05,
+     0.05,
+     0.38,
+     0.55
+    ],
+    "linear": [
+     0.254,
+     0.392,
+     0.533
+    ],
+    "light": "overcast, blue skylight",
+    "darkest20pct": [
+     0.154,
+     0.256,
+     0.375
+    ],
+    "lightest20pct": [
+     0.388,
+     0.564,
+     0.739
+    ]
+   },
+   {
+    "file": "File:Kölner Dom von Osten.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:K%C3%B6lner_Dom_von_Osten.jpg",
+    "licence": "CC BY-SA 3.0",
+    "author": "Thomas Wolf , www.foto-tw.de",
+    "part": [
+     0.3,
+     0.6,
+     0.75,
+     0.64
+    ],
+    "linear": [
+     0.768,
+     0.761,
+     0.716
+    ],
+    "light": "hazy sun",
+    "darkest20pct": [
+     0.326,
+     0.304,
+     0.265
+    ],
+    "lightest20pct": [
+     0.916,
+     0.907,
+     0.853
+    ]
+   }
+  ],
+  "sources": [
+   "https://buildingconservation.com/articles/sandcast_lead/sandcast_lead.html",
+   "https://camdocs.camden.gov.uk/CMWebDrawer/Record/7308678/file/document",
+   "https://api.physicallybased.info/materials"
+  ],
+  "confidence": "medium",
+  "notes": "metallic 0 on purpose: the patina is an opaque salt film; if it looks like plaster use metallic 0.3. Cathedral roofs, great keeps and palaces only. Spacing of rolls is an estimate; the picture shows one roll and staggered laps.",
+  "buildUp": {
+   "units": "sheets about 2 x 0.65 x 0.003 or thicker: cast lead was 'considerably thicker' than today, at least 7 lb per square foot (source, about 3.1 mm)",
+   "laying": "from the eaves up, cross laps staggered between neighbouring strips (seen), 0.1-0.15 lap (estimate)",
+   "fixing": "dressed over wooden rolls, nailed at the top edge (estimate)",
+   "joints": "standing rolls",
+   "profile": "roll: half circle of radius .022 (estimate)",
+   "wear": "creeps downhill, splits at the nails; white streaks",
+   "realGeometry": "parallel ribs down the slope, ridge roll; near-flat or up to 60 degrees"
+  }
+ },
+ {
+  "id": "cobbles-medieval",
+  "name": "Round cobbles in earth, with gutter",
+  "cultures": [
+   "NorthEurope"
+  ],
+  "eras": [
+   1,
+   2
+  ],
+  "uses": [
+   "street",
+   "plaza",
+   "yard"
+  ],
+  "baseColor": [
+   0.17,
+   0.152,
+   0.142
+  ],
+  "light": [
+   0.33,
+   0.3,
+   0.285
+  ],
+  "dark": [
+   0.05,
+   0.042,
+   0.038
+  ],
+  "roughness": 0.85,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "random-cobbles",
+   "metres": {
+    "unitWidth": 0.12,
+    "unitHeight": 0.1,
+    "joint": 0.02
+   },
+   "irregularity": "river or field stones, sizes 0.06-0.2, long side across the traffic",
+   "relief": "0.015-0.03 domed"
+  },
+  "joint": {
+   "what": "sand and trodden earth",
+   "baseColor": [
+    0.16,
+    0.125,
+    0.085
+   ]
+  },
+  "weathering": "Filled with mud and straw, rutted; polished crowns when wet; grass at the walls.",
+  "basis": "Elm Hill, Norwich, overcast: .168 .147 .141, hue 1.14 : 1 : 0.96.",
+  "measured": [
+   {
+    "file": "File:12-16 Elm Hill - geograph.org.uk - 2897949.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:12-16_Elm_Hill_-_geograph.org.uk_-_2897949.jpg",
+    "licence": "CC BY-SA 2.0",
+    "author": "Jo Turner",
+    "part": [
+     0.05,
+     0.85,
+     0.6,
+     0.98
+    ],
+    "linear": [
+     0.168,
+     0.147,
+     0.141
+    ],
+    "light": "overcast",
+    "darkest20pct": [
+     0.042,
+     0.032,
+     0.03
+    ],
+    "lightest20pct": [
+     0.341,
+     0.309,
+     0.3
+    ]
+   },
+   {
+    "file": "File:Butser Farm Little Woodbury.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Butser_Farm_Little_Woodbury.jpg",
+    "licence": "CC BY-SA 3.0 / GFDL",
+    "author": "Midnightblueowl",
+    "part": [
+     0.35,
+     0.78,
+     0.6,
+     0.84
+    ],
+    "linear": [
+     0.644,
+     0.546,
+     0.423
+    ],
+    "light": "hazy sun",
+    "darkest20pct": [
+     0.432,
+     0.352,
+     0.25
+    ],
+    "lightest20pct": [
+     0.722,
+     0.626,
+     0.496
+    ]
+   }
+  ],
+  "sources": [
+   "https://nhe.esdm.co.uk/Monument/MNF1180",
+   "https://her.northamptonshire.gov.uk/Monument/MNN19840",
+   "https://journals.ub.uni-heidelberg.de/index.php/amold/article/view/35659/29308"
+  ],
+  "confidence": "medium",
+  "notes": "Only main streets and markets of towns; everything else is trodden earth: estimate .22 .165 .105 dry, .09 .065 .042 wet; light chalky ground .50 .43 .33 (Butser picture .644 .546 .423 in sun). Hedeby-type towns and Baltic ports: plank streets in oak-silver (wooden street floors are sourced for Novgorod; the Hedeby reconstruction shows planks). Elm Hill's present surface was not dated.",
+  "buildUp": {
+   "units": "0.06-0.20 rounded stones set on end (estimate)",
+   "laying": "no courses; larger stones along the gutter",
+   "fixing": "set in sand or earth and rammed",
+   "joints": "15-30 mm, silted",
+   "profile": "none",
+   "wear": "sinks into ruts; stones missing in patches filled with gravel; surfaces piled up, 1.7 m at Gold Street Northampton (source)",
+   "realGeometry": "gutter in the middle or at the side: a plank-lined one in King's Lynn was 0.9 wide and 0.45 deep (source); stepping stones, house plinths"
+  }
+ }
+]

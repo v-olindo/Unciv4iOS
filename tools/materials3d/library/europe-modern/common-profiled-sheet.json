@@ -1,0 +1,101 @@
+{
+ "id": "common-profiled-sheet",
+ "name": "Coated trapezoidal sheet of sheds and stores",
+ "cultures": [
+  "common"
+ ],
+ "eras": [
+  6,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.48,
+   0.49,
+   0.49
+  ],
+  "srgb": "#B8BABA"
+ },
+ "roughness": 0.45,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "corrugated",
+  "params": {},
+  "enlarge": 3.2,
+  "smallest": 0.076
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "streaks",
+   "amount": 0.15,
+   "color": {
+    "linear": [
+     0.1,
+     0.075,
+     0.05
+    ],
+    "srgb": "#594D3F"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05,
+  "palette": [
+   {
+    "linear": [
+     0.48,
+     0.49,
+     0.49
+    ],
+    "srgb": "#B8BABA"
+   },
+   {
+    "linear": [
+     0.62,
+     0.62,
+     0.6
+    ],
+    "srgb": "#CECECB"
+   },
+   {
+    "linear": [
+     0.2,
+     0.28,
+     0.36
+    ],
+    "srgb": "#7C90A2"
+   },
+   {
+    "linear": [
+     0.13,
+     0.18,
+     0.13
+    ],
+    "srgb": "#657665"
+   },
+   {
+    "linear": [
+     0.06,
+     0.062,
+     0.065
+    ],
+    "srgb": "#454648"
+   }
+  ]
+ },
+ "uses": [
+  "wall",
+  "roof",
+  "cladding"
+ ],
+ "sources": [
+  "https://source.thenbs.com/product/tpp-1000-32/ (search summary)",
+  "https://www.cladco.co.uk/media/pdf/32_1000_Galvanised_Datasheet.pdf (search summary)"
+ ],
+ "notes": "Base colour: estimate: no photograph measured. Common colours light grey, white, goosewing grey, blue (.06 .12 .28), dark green (.04 .09 .06), all estimates."
+}

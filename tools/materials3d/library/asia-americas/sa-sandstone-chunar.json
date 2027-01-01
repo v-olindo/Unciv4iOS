@@ -1,0 +1,70 @@
+{
+ "id": "sa-sandstone-chunar",
+ "name": "Chunar sandstone, Mauryan polish",
+ "cultures": [
+  "SouthAsia"
+ ],
+ "eras": [
+  1,
+  1
+ ],
+ "baseColor": {
+  "linear": [
+   0.474,
+   0.319,
+   0.159
+  ],
+  "srgb": "#B7996F"
+ },
+ "roughness": 0.18,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "marble_polished",
+  "params": {
+   "veins": 0.25
+  },
+  "enlarge": 1.0,
+  "smallest": null
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "streaks",
+   "amount": 0.2,
+   "color": {
+    "linear": [
+     0.068,
+     0.054,
+     0.044
+    ],
+    "srgb": "#4A423B"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.07
+ },
+ "uses": [
+  "column",
+  "ornament"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Pillars_of_Ashoka",
+  "https://en.wikipedia.org/wiki/Mauryan_polish",
+  "https://commons.wikimedia.org/wiki/File:Ashoka_pillar_at_Vaishali,_Bihar,_India.jpg",
+  "https://commons.wikimedia.org/wiki/File:Great_Sanchi_Stup_masonry_work.jpg"
+ ],
+ "buildUp": {
+  "units": "shaft 12-15 m, diameter about 0.9-1.2 tapering to 0.6-0.9 (typical figures, UNVERIFIED); deviation from round under 2 mm (estimate)",
+  "laying": "set directly in the ground or on a slab; capital on a metal dowel",
+  "joints": "none; 2-3 mm line at the capital",
+  "profile": "smooth tapered shaft without base or flutes; bell capital with long petals, rope moulding, round abacus 0.3 m, animal",
+  "wear": "abacus edge, animal ears, graffiti at hand height",
+  "realGeometry": "bell, abacus, animal all real geometry"
+ },
+ "confidence": "medium",
+ "notes": "Mauryan polish: the one stone here that mirrors. Lightness: Luminance 0.34: a little under physicallybased.info Sand (0.39), judgement. Hue half-way between the Vaishali pillar (2.02:1:0.29 in a hazy yellow picture) and pale buff stone at Sanchi (1.25:1:0.68) Polish is ONLY Mauryan (3rd c. BC); later stone is matt. Text sources: buff, fine-grained, small black spots."
+}

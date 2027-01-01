@@ -1,0 +1,165 @@
+{
+ "id": "mo-front-ground",
+ "name": "Cream / stone-colour stucco (Torino arcades, Athens, 1900s blocks)",
+ "cultures": [
+  "Mediterranean"
+ ],
+ "eras": [
+  4,
+  5
+ ],
+ "baseColor": {
+  "linear": [
+   0.716,
+   0.584,
+   0.381
+  ],
+  "srgb": "#DCC9A6"
+ },
+ "roughness": 0.9,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "front_render_ground",
+  "params": {},
+  "enlarge": 1.0,
+  "smallest": null
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.45,
+   "color": {
+    "linear": [
+     0.258,
+     0.191,
+     0.12
+    ],
+    "srgb": "#8B7961"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "streaks",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.238,
+     0.202,
+     0.15
+    ],
+    "srgb": "#867C6C"
+   }
+  },
+  {
+   "kind": "limewashWear",
+   "where": "patches",
+   "amount": 0.25,
+   "color": {
+    "linear": [
+     0.451,
+     0.342,
+     0.22
+    ],
+    "srgb": "#B39E81"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "palette": [
+   {
+    "linear": [
+     0.716,
+     0.584,
+     0.381
+    ],
+    "srgb": "#DCC9A6"
+   },
+   {
+    "linear": [
+     0.485,
+     0.305,
+     0.102
+    ],
+    "srgb": "#B9965A"
+   },
+   {
+    "linear": [
+     0.381,
+     0.114,
+     0.07
+    ],
+    "srgb": "#A65F4B"
+   },
+   {
+    "linear": [
+     0.597,
+     0.262,
+     0.216
+    ],
+    "srgb": "#CB8C80"
+   },
+   {
+    "linear": [
+     0.723,
+     0.434,
+     0.361
+    ],
+    "srgb": "#DDB0A2"
+   },
+   {
+    "linear": [
+     0.61,
+     0.552,
+     0.456
+    ],
+    "srgb": "#CDC4B4"
+   }
+  ]
+ },
+ "uses": [
+  "wall_ground"
+ ],
+ "sources": [
+  "https://commons.wikimedia.org/wiki/File:Palazzo_Villa,_Torino,_piazza_San_Carlo.jpg",
+  "https://commons.wikimedia.org/wiki/File:%CE%A0%CE%BB%CE%AC%CE%BA%CE%B1_6552.jpg"
+ ],
+ "buildUp": {
+  "unitsMm": "- x - x 20",
+  "range": "coat 15-25 mm, ESTIMATE (no source found for this number)",
+  "laying": "continuous coat; string courses, pilasters (flat strips projecting 20-40 mm) and window frames modelled in the same plaster; hairline day-joints at string courses",
+  "joints": "0 mm wide, 0 mm deep, none",
+  "overlapMm": null,
+  "surface": "fine float finish, trowel swirls and undulation +-2 mm over 1 m; relief grain 0.3 mm (ESTIMATE (no source found for this number))",
+  "fixing": "lime-sand render on brick or rubble, mineral tint in limewash or top coat (lime with a little yellow earth)",
+  "wear": "hairline cracks, blisters, patch repairs of other tone, flaking to grey-white ground in hand-size patches (seen in the Torino photo)"
+ },
+ "measured": [
+  {
+   "srgb": "#CECEC9",
+   "file": "File:Palazzo Villa, Torino, piazza San Carlo.jpg",
+   "light": "full sun, blue sky, neutral"
+  },
+  {
+   "srgb": "#C5C1B7",
+   "file": "File:Palazzo Villa, Torino, piazza San Carlo.jpg",
+   "light": "sun, rusticated corner with joints"
+  },
+  {
+   "srgb": "#998A74",
+   "file": "File:Πλάκα 6552.jpg",
+   "light": "open shade, garden wall"
+  },
+  {
+   "srgb": "#F7DAB1",
+   "file": "File:Πλάκα 6552.jpg",
+   "light": "full sun, 11 % clipped: too bright"
+  }
+ ],
+ "confidence": "measured on 2 photographs, corrected for exposure",
+ "notes": "between the sunny near-white Torino reading (Y 0.62) and the shaded Athens one (Y 0.26) matt lime or silicate paint Research: docs/ios-port/materials/classical/med_modern.md, `stucco_cream`."
+}

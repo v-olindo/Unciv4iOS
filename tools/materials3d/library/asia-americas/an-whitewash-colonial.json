@@ -1,0 +1,119 @@
+{
+ "id": "an-whitewash-colonial",
+ "name": "White limewash with blue or ochre woodwork and bands",
+ "cultures": [
+  "Andes"
+ ],
+ "eras": [
+  3,
+  7
+ ],
+ "baseColor": {
+  "linear": [
+   0.701,
+   0.687,
+   0.644
+  ],
+  "srgb": "#DAD8D2"
+ },
+ "roughness": 0.9,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "plaster",
+  "params": {
+   "trowel": 0.5,
+   "cracks": 0.15,
+   "patches": 0.3
+  },
+  "enlarge": 1.0,
+  "smallest": null
+ },
+ "weathering": [
+  {
+   "kind": "limewashWear",
+   "where": "patches",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.202,
+     0.109,
+     0.06
+    ],
+    "srgb": "#7C5D45"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.45,
+   "color": {
+    "linear": [
+     0.202,
+     0.109,
+     0.06
+    ],
+    "srgb": "#7C5D45"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.07,
+  "palette": [
+   {
+    "linear": [
+     0.701,
+     0.687,
+     0.644
+    ],
+    "srgb": "#DAD8D2"
+   },
+   {
+    "linear": [
+     0.418,
+     0.212,
+     0.093
+    ],
+    "srgb": "#AD7F56"
+   },
+   {
+    "linear": [
+     0.552,
+     0.503,
+     0.429
+    ],
+    "srgb": "#C4BCAF"
+   },
+   {
+    "linear": [
+     0.485,
+     0.235,
+     0.114
+    ],
+    "srgb": "#B9855F"
+   }
+  ]
+ },
+ "uses": [
+  "wall",
+  "wall_ground"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Historic_Centre_of_Cuzco",
+  "https://en.wikipedia.org/wiki/Inca_architecture",
+  "https://commons.wikimedia.org/wiki/File:Casona_Siete_angelitos-San_Blas_Cusco.jpg",
+  "https://commons.wikimedia.org/wiki/File:Peru_-_Cusco_052_-_traditional_courtyard_(6938771030).jpg"
+ ],
+ "buildUp": {
+  "units": "mud 30-50 mm, lime skin 2-5 mm, many wash layers",
+  "laying": "over adobe and the Inca stone base, which stays bare",
+  "joints": "none",
+  "profile": "corners rounded 20-40 mm",
+  "wear": "foot first, then below leaking eaves",
+  "realGeometry": "deep reveals 0.5-0.8 m, timber lintels, stone door frames, eave with exposed rafters"
+ },
+ "confidence": "high",
+ "notes": "Lightness: Known limewash albedo about 0.75 Blue woodwork is widespread in Cusco today; its colonial date was not verified."
+}

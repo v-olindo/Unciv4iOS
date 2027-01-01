@@ -25,7 +25,7 @@ def piece(name):
 def paint(strip, color, roughness=0.8, metallic=0.0, lay=None, role=None):
     """lay: how the strip lies on it, if not as on buildings: repeats along x and share of its height across y for each unit, and where on it y = 0 is.
     role: what it is called in tools/materials3d, if that has a material for it"""
-    name = f"{strip}|{color[0]:.3f},{color[1]:.3f},{color[2]:.3f}" + ("|%g,%g,%g" % lay if lay else "|") + "|" + (role or "")
+    name = f"{strip}|{color[0]:.3f},{color[1]:.3f},{color[2]:.3f}" + (("|%g,%g,%g" % lay if lay else "|") + "|" + (role or "") if lay or role else "")
     made = bpy.data.materials.get(name)
     if made: return made
     made = bpy.data.materials.new(name)

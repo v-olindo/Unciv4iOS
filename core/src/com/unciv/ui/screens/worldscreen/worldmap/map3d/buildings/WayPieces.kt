@@ -54,7 +54,7 @@ internal class WayPieces(private val originX: Float, private val originZ: Float,
             var nz = shape.normalZ[i] / aside
             val length = 2 * sqrt(nx * nx + ny * ny + nz * nz).coerceAtLeast(1e-5f)
             nx /= length; ny /= length; nz /= length
-            target[at + 3] = MeshWriter.packBytes(nx * found[3] - nz * found[4] + 0.5f, ny + 0.5f, nx * found[4] + nz * found[3] + 0.5f, 0f)
+            target[at + 3] = MeshWriter.packBytes(nx * found[3] - nz * found[4] + 0.5f, ny + 0.5f, nx * found[4] + nz * found[3] + 0.5f, (shape.matter[i].toInt() and 0xFF) / 255f)
             target[at + 4] = Float.fromBits(shape.uv[i] + shift)
             target[at + 5] = MeshWriter.packBytes((shape.red[i].toInt() and 0xFF) * red, (shape.green[i].toInt() and 0xFF) * green, (shape.blue[i].toInt() and 0xFF) * blue, (shape.occlusion[i].toInt() and 0xFF) / 255f)
             at += BuildingBatch.FLOATS_PER_VERTEX

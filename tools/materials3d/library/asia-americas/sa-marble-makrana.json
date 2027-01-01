@@ -1,0 +1,73 @@
+{
+ "id": "sa-marble-makrana",
+ "name": "White marble (Makrana), plain and inlaid; also Jain temples",
+ "cultures": [
+  "SouthAsia"
+ ],
+ "eras": [
+  3,
+  7
+ ],
+ "baseColor": {
+  "linear": [
+   0.776,
+   0.708,
+   0.631
+  ],
+  "srgb": "#E4DBD0"
+ },
+ "roughness": 0.35,
+ "metallic": 0,
+ "ior": 1.5,
+ "reference": "Marble",
+ "pattern": {
+  "generator": "marble_polished",
+  "params": {
+   "veins": 0.25
+  },
+  "enlarge": 1.0,
+  "smallest": null
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "streaks",
+   "amount": 0.25,
+   "color": {
+    "linear": [
+     0.451,
+     0.332,
+     0.223
+    ],
+    "srgb": "#B39C82"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.07
+ },
+ "uses": [
+  "trim",
+  "wall",
+  "ornament"
+ ],
+ "sources": [
+  "https://www.designingbuildings.co.uk/wiki/Taj_Mahal",
+  "https://en.wikipedia.org/wiki/Dilwara_Temples",
+  "https://physicallybased.info/",
+  "https://commons.wikimedia.org/wiki/File:TajMahalDetail20080211-8.jpg",
+  "https://commons.wikimedia.org/wiki/File:Semi-Precious_Stones_Inlay_at_the_Taj_Mahal.jpg"
+ ],
+ "buildUp": {
+  "units": "about 0.6-2 x 0.3-0.6, thickness 0.05-0.15 alternately thin and deep (estimated from photo); faces flat to 0.001, arrises sharp",
+  "laying": "alternating stretcher slabs and headers, clamped with iron",
+  "joints": "0.0005-0.001 flush, greyish; black inlay strips 0.01-0.02 wide often mark edges",
+  "profile": "inlay flush; chevron bands 0.06-0.15 wide",
+  "wear": "slab corners chip, rust from clamps cracks slabs",
+  "realGeometry": "pishtaq frames, chamfered corners, plinth 5-7 m, dome rib and lotus, jali"
+ },
+ "confidence": "high",
+ "notes": "Lightness: published marble (0.83,0.791,0.753) from physicallybased.info, lowered to 0.72 for age; hue of three photos Jain white marble merged here (sa-jain-white dropped): same quarry by most accounts, though one source names Ambaji for Dilwara; polish lower, roughness 0.5. Flower inlay is only a few cm wide: visible on dados, arch spandrels, never as all-over pattern. Core is brick."
+}

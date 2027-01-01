@@ -1,0 +1,114 @@
+{
+ "id": "ne-tile-cobalt",
+ "name": "Haft-rangi painted tile (cuerda seca look)",
+ "cultures": [
+  "NearEast"
+ ],
+ "eras": [
+  2,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.025,
+   0.048,
+   0.342
+  ],
+  "srgb": "#2C3E9E"
+ },
+ "roughness": 0.18,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "glazed_tile_wall",
+  "params": {
+   "width": 0.22,
+   "height": 0.22
+  },
+  "enlarge": 1.0,
+  "smallest": 0.22
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "cavity",
+   "amount": 0.5,
+   "color": {
+    "linear": [
+     0.27,
+     0.198,
+     0.122
+    ],
+    "srgb": "#8E7B62"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "streaks",
+   "amount": 0.15,
+   "color": {
+    "linear": [
+     0.352,
+     0.254,
+     0.15
+    ],
+    "srgb": "#A08A6C"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "cladding",
+  "ornament"
+ ],
+ "sources": [
+  "https://commons.wikimedia.org/wiki/File:Haft-rang_tilework._Shah_Mosque_(Isfahan).jpg",
+  "https://commons.wikimedia.org/wiki/File:Khaju_Bridge_Isfahan_Aarash_(32).jpg",
+  "https://www.metmuseum.org/art/collection/search/444949",
+  "https://collections.lacma.org/object/32764",
+  "https://www.rom.on.ca/blogs/safavid-tile-project-ii-rebuilding-friezes"
+ ],
+ "buildUp": {
+  "unitsMm": "225 x 225 x 22",
+  "range": "214-240 square; 22 thick (museum pieces)",
+  "laying": "Plain square grid, straight aligned joints both ways, set regardless of arch edge (edge tiles cut). Design flows over many tiles: large spiral arabesque on cobalt, about 8 tiles wide and mirrored on the axis. Black line 1-2 mm round every colour. Spandrels framed by a half-tile border of flower heads, then a brick arch ring.",
+  "joints": "2 mm wide, 0.5 mm deep, gypsum plaster, pale, often stained",
+  "overlapMm": null,
+  "surface": "flat; each tile out of plane by up to 1 mm, so reflections break at the grid",
+  "fixing": "plaster bed on brick",
+  "wear": "corner chips, replaced tiles of different blue"
+ },
+ "measured": [
+  {
+   "srgb": "#384AB1",
+   "file": "File:Haft-rang tilework. Shah Mosque (Isfahan).jpg",
+   "light": "diffuse daylight; median of pixels classed as cobalt; picture shows digital ghosting and raised saturation"
+  },
+  {
+   "srgb": "#529FB8",
+   "file": "File:Haft-rang tilework. Shah Mosque (Isfahan).jpg",
+   "light": "same, pixels classed as turquoise"
+  },
+  {
+   "srgb": "#E3D29F",
+   "file": "File:Haft-rang tilework. Shah Mosque (Isfahan).jpg",
+   "light": "same, yellow-cream"
+  },
+  {
+   "srgb": "#277CB6",
+   "file": "File:Khaju Bridge Isfahan Aarash (32).jpg",
+   "light": "shaded spandrel in blue skylight, k-means cluster turquoise; too blue"
+  },
+  {
+   "srgb": "#031A57",
+   "file": "File:Khaju Bridge Isfahan Aarash (32).jpg",
+   "light": "same, cobalt line and border, underexposed"
+  }
+ ],
+ "confidence": "measured on 2 photographs, corrected for exposure",
+ "notes": "Cobalt ground, lum. about 0.06: between the boosted close-up and the underexposed bridge panel. Turquoise #3A93AB, cream-yellow #D2BE86, white #D9D5C8, black #1E1C22, green #6F8F62. Glossy alkali glaze with pin-holes and waviness; Safavid glazes are low-lead mixed alkali. Research: docs/ios-port/materials/classical/ne_islamic.md, `tile_haft_rangi`."
+}

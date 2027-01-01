@@ -15,11 +15,18 @@ import kotlin.math.max
 
 /** A building, ready to be copied into a mesh. Front towards +z, standing on y = 0. */
 internal class Prefab(val name: String, val minX: Float, val maxX: Float, val minZ: Float, val maxZ: Float, val height: Float, private val packed: Packed) {
-    private val shapes by lazy { Prefabs.unpack(packed.bytes()) }
+    private var unpacked: Pair<Shape, Shape>? = null
+    private val shapes get() = unpacked ?: Prefabs.unpack(packed.bytes()).also { unpacked = it }
     val near get() = shapes.first
     val far get() = shapes.second
     /** From high above, where it is a few pixels wide: only the largest faces of [far] */
-    val distant by lazy { shapes.second.reduced() }
+    val distant get() = reduced ?: shapes.second.reduced().also { reduced = it }
+    private var reduced: Shape? = null
+    /** It is unpacked anew when it is needed again */
+    fun forget() {
+        unpacked = null
+        reduced = null
+    }
     val width get() = maxX - minX
     val depth get() = maxZ - minZ
 
@@ -29,6 +36,8 @@ internal class Prefab(val name: String, val minX: Float, val maxX: Float, val mi
         /** Texture coordinates as the vertex buffer has them */
         val uv: IntArray,
         val red: ByteArray, val green: ByteArray, val blue: ByteArray, val occlusion: ByteArray,
+        /** Which material, see [Materials]: how rough, and whether metal. 0 for none. */
+        val matter: ByteArray,
         /** Which colour of the [Tints] applies */
         val slot: ByteArray,
         val indices: ShortArray
@@ -62,7 +71,7 @@ internal class Prefab(val name: String, val minX: Float, val maxX: Float, val mi
             val from = places.keys.toIntArray()
             fun shorts(of: ShortArray) = ShortArray(from.size) { of[from[it]] }
             fun bytes(of: ByteArray) = ByteArray(from.size) { of[from[it]] }
-            return Shape(shorts(x), shorts(y), shorts(z), bytes(normalX), bytes(normalY), bytes(normalZ), IntArray(from.size) { uv[from[it]] }, bytes(red), bytes(green), bytes(blue), bytes(occlusion), bytes(slot), faces)
+            return Shape(shorts(x), shorts(y), shorts(z), bytes(normalX), bytes(normalY), bytes(normalZ), IntArray(from.size) { uv[from[it]] }, bytes(red), bytes(green), bytes(blue), bytes(occlusion), bytes(matter), bytes(slot), faces)
         }
     }
 
@@ -100,10 +109,12 @@ private class Counting(stream: InputStream) : FilterInputStream(stream) {
 
 /** Everything built that has a model, by name: "culture/plan". Written by tools/buildings3d. */
 internal object Prefabs {
-    private const val MAGIC = 0x424C4432 // "BLD2"
+    private const val MAGIC = 0x424C4433 // "BLD3"
 
     /** Lower and upper edge of a material in the texture atlas */
-    class Strip(val top: Float, val bottom: Float)
+    /** @param tint Of a material with a colour of its own, as the vertices need it
+     *  @param matter See [Shape.matter][Prefab.Shape.matter] */
+    class Strip(val top: Float, val bottom: Float, val tint: com.unciv.ui.screens.worldscreen.worldmap.map3d.Paint? = null, val matter: Int = 0)
 
     private val strips = HashMap<String, Strip>()
     private val models = HashMap<String, Prefab>()
@@ -115,8 +126,11 @@ internal object Prefabs {
 
     fun strip(name: String): Strip {
         load()
-        return strips.getValue(name)
+        return (if (Materials.isOn) Materials.strip(name) else null) ?: strips.getValue(name)
     }
+
+    /** When other materials are wanted from now on */
+    fun forget() { for (model in models.values) model.forget() }
 
     fun names(): Set<String> {
         load()
@@ -132,6 +146,8 @@ internal object Prefabs {
         read("Works.bin")
         // Made in Blender by tools/tracks3d. Some take the place of older ones.
         read("Tracks.bin")
+        // Likewise by tools/ways3d: bridges
+        read("Ways.bin")
     }
 
     private fun read(pack: String) {
@@ -178,16 +194,29 @@ internal object Prefabs {
         val u = shorts()
         val v = shorts()
         val uv = IntArray(vertices) { (v[it].toInt() shl 16) or (u[it].toInt() and 0xFFFF) }
-        val red = bytes()
-        val green = bytes()
-        val blue = bytes()
+        var red = bytes()
+        var green = bytes()
+        var blue = bytes()
         val occlusion = bytes()
-        val slot = bytes()
+        var slot = bytes()
+        // The same with physical materials: another place in another atlas, and other colours
+        val isPhysical = Materials.isOn
+        val otherV = shorts()
+        val otherColors = Array(3) { bytes() }
+        val otherSlot = bytes()
+        var matter = bytes()
+        if (isPhysical) {
+            for (i in uv.indices) uv[i] = (otherV[i].toInt() shl 16) or (u[i].toInt() and 0xFFFF)
+            red = otherColors[0]
+            green = otherColors[1]
+            blue = otherColors[2]
+            slot = otherSlot
+        } else matter = ByteArray(vertices)
         var last = 0
         val indices = ShortArray(triangles * 3) {
             last += readShort()
             last.toShort()
         }
-        return Prefab.Shape(x, y, z, normalX, normalY, normalZ, uv, red, green, blue, occlusion, slot, indices)
+        return Prefab.Shape(x, y, z, normalX, normalY, normalZ, uv, red, green, blue, occlusion, matter, slot, indices)
     }
 }

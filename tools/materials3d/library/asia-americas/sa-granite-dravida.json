@@ -1,0 +1,80 @@
+{
+ "id": "sa-granite-dravida",
+ "name": "South Indian granite",
+ "cultures": [
+  "SouthAsia"
+ ],
+ "eras": [
+  2,
+  7
+ ],
+ "baseColor": {
+  "linear": [
+   0.332,
+   0.238,
+   0.136
+  ],
+  "srgb": "#9C8667"
+ },
+ "roughness": 0.82,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "ashlar",
+  "params": {
+   "course": 0.59,
+   "length": 1.2,
+   "lengthJitter": 0.12,
+   "joint": 0.008,
+   "jointDepth": 0.03,
+   "chamfer": 0.03,
+   "tooling": 0.6
+  },
+  "enlarge": 1.0,
+  "smallest": 0.59
+ },
+ "weathering": [
+  {
+   "kind": "moss",
+   "where": "streaks",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.087,
+     0.067,
+     0.045
+    ],
+    "srgb": "#53493C"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.07
+ },
+ "uses": [
+  "wall",
+  "fortification",
+  "trim",
+  "plinth"
+ ],
+ "sources": [
+  "https://archeyes.com/brihadisvara-temple-a-masterpiece-of-south-indian-dravidian-architecture/",
+  "https://escholarship.org/content/qt2gj1082j/qt2gj1082j_noSplash_9fdf01ceec7bc17592774871efcb2144.pdf",
+  "https://en.wikipedia.org/wiki/Hampi",
+  "https://commons.wikimedia.org/wiki/File:1010_CE_Brihadishwara_Shiva_Temple,_wall_relief,_built_by_Rajaraja_I,_Thanjavur_Tamil_Nadu_India.jpg",
+  "https://commons.wikimedia.org/wiki/File:Relief_detail,_Brihadeeswara.jpg",
+  "https://commons.wikimedia.org/wiki/File:Hazara_Rama_carving_detail.jpg"
+ ],
+ "buildUp": {
+  "units": "0.8-2.0 x 0.4-0.6 in walls, up to 2 m high in gate piers; pecked face, relief 0.002-0.005, arrises radius 0.01 (estimated from photo except 2 m)",
+  "laying": "level dry courses, no mortar, joints loosely staggered; slabs span 2-3 m",
+  "joints": "0.001-0.005 dark line",
+  "profile": "none",
+  "wear": "arrises round slowly; scales 0.01-0.02 thick",
+  "realGeometry": "plinth mouldings 0.3-0.5 each, pilasters, cornice (kapota) 0.5 out, pillars 0.5-0.9"
+ },
+ "confidence": "high",
+ "notes": "Lightness: hue: middle of the measured photos; lightness: 0.25, an assumed mid-range for this stone (no published albedo found, UNVERIFIED) Split blocks show rows of wedge holes (Hampi). Brick and stucco take over above the granite gate base."
+}

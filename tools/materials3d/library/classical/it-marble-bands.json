@@ -1,0 +1,128 @@
+{
+ "id": "it-marble-bands",
+ "name": "White Carrara, green Verde di Prato, pink marble facing",
+ "cultures": [
+  "Mediterranean"
+ ],
+ "eras": [
+  2,
+  4
+ ],
+ "baseColor": {
+  "linear": [
+   0.665,
+   0.631,
+   0.558
+  ],
+  "srgb": "#D5D0C5"
+ },
+ "secondColor": {
+  "linear": [
+   0.076,
+   0.114,
+   0.107
+  ],
+  "srgb": "#4E5F5C"
+ },
+ "roughness": 0.5,
+ "metallic": 0,
+ "ior": 1.5,
+ "reference": "Marble",
+ "pattern": {
+  "generator": "striped_ashlar",
+  "params": {
+   "course": 0.3,
+   "length": 1.0,
+   "joint": 0.002,
+   "jointDepth": 0.001
+  },
+  "enlarge": 1.0,
+  "smallest": 0.3
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.195,
+     0.144,
+     0.091
+    ],
+    "srgb": "#7A6A55"
+   }
+  },
+  {
+   "kind": "soot",
+   "where": "streaks",
+   "amount": 0.25,
+   "color": {
+    "linear": [
+     0.107,
+     0.091,
+     0.07
+    ],
+    "srgb": "#5C554B"
+   }
+  },
+  {
+   "kind": "lichen",
+   "where": "up",
+   "amount": 0.15
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "wall"
+ ],
+ "sources": [
+  "https://commons.wikimedia.org/wiki/File:Exterior_of_the_Florence_Baptistry_1.JPG",
+  "https://commons.wikimedia.org/wiki/File:Cupola_di_santa_maria_del_fiore_dal_campanile_di_giotto,_02.JPG",
+  "https://flore.unifi.it/retrieve/e398c37d-c11c-179a-e053-3705fe0a4cff/Santo_2018_IOP.pdf",
+  "https://flore.unifi.it/retrieve/e398c382-2fe6-179a-e053-3705fe0a4cff/PUBBLICATO%20applsci-12-00861-v2.pdf"
+ ],
+ "buildUp": {
+  "unitsMm": "1000 x 300 x 60",
+  "range": "Scaled on a passer-by: bands about 300 high (+/-20 percent), white panels about 1000 x 2000 in green frames about 100-150 wide. Slab depth 40-80 is an ESTIMATE",
+  "laying": "Two systems: (a) alternating white and green courses, equal height, on corner piers and Romanesque bodies; (b) tall white rectangles each framed by a green strip, then a white margin, with blind arches. Pink as thin strips and inlay from the 14th c. (cathedral, campanile).",
+  "joints": "2 mm wide, 1 mm deep, fine lime putty",
+  "overlapMm": null,
+  "surface": "polished once, now matt; veins diagonal, panels often book-matched; relief under 1 mm",
+  "fixing": "slabs on lime bed with iron/lead cramps to brick or stone core",
+  "wear": "white turns grey with rain streaks"
+ },
+ "measured": [
+  {
+   "srgb": "#DCD6C8",
+   "file": "File:Cupola di santa maria del fiore dal campanile di giotto, 02.JPG",
+   "light": "overcast daylight"
+  },
+  {
+   "srgb": "#E3DECE",
+   "file": "File:Cupola di santa maria del fiore dal campanile di giotto, 02.JPG",
+   "light": "overcast daylight"
+  },
+  {
+   "srgb": "#69777C",
+   "file": "File:Exterior of the Florence Baptistry 1.JPG",
+   "light": "dim cold shade: exposure only, not albedo"
+  },
+  {
+   "srgb": "#1D3237",
+   "file": "File:Exterior of the Florence Baptistry 1.JPG",
+   "light": "dim cold shade: green serpentinite"
+  },
+  {
+   "srgb": "#858C9D",
+   "file": "File:SiCappellaDelPiazzaRoofDetail.JPG",
+   "light": "open shade / soft skylight, slightly cool"
+  }
+ ],
+ "confidence": "measured on 3 photographs, corrected for exposure",
+ "notes": "White: overcast dome ribs read Y 0.68-0.73; weathered marble taken at 0.62. Green: in the baptistery photo it is 0.16 of the white, so about Y 0.09-0.10 weathered polish; green 0.45, white 0.55 Research: docs/ios-port/materials/classical/med_later.md, `marble_tuscan_bands`."
+}

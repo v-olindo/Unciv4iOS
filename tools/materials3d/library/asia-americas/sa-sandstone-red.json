@@ -1,0 +1,93 @@
+{
+ "id": "sa-sandstone-red",
+ "name": "Agra-Sikri red sandstone",
+ "cultures": [
+  "SouthAsia"
+ ],
+ "eras": [
+  1,
+  7
+ ],
+ "baseColor": {
+  "linear": [
+   0.323,
+   0.107,
+   0.054
+  ],
+  "srgb": "#9A5C42"
+ },
+ "roughness": 0.85,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "ashlar",
+  "params": {
+   "course": 0.45,
+   "length": 0.95,
+   "joint": 0.004,
+   "jointDepth": 0.012,
+   "chamfer": 0.008,
+   "tooling": 0.25
+  },
+  "enlarge": 1.3,
+  "smallest": 0.45
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "cavity",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.125,
+     0.031,
+     0.016
+    ],
+    "srgb": "#633122"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.451,
+     0.342,
+     0.22
+    ],
+    "srgb": "#B39E81"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.07
+ },
+ "uses": [
+  "wall",
+  "fortification",
+  "trim",
+  "plinth"
+ ],
+ "sources": [
+  "https://iugs-geoheritage.org/geoheritage_stones/vindhyan-sandstone/",
+  "https://en.unesco.org/silkroad/content/fatehpur-sikri",
+  "https://en.wikipedia.org/wiki/Agra_Fort",
+  "https://physicallybased.info/",
+  "https://commons.wikimedia.org/wiki/File:Fathepur_sikri_-_wall_works.JPG",
+  "https://commons.wikimedia.org/wiki/File:Wall,_Fatehpur_Sikri_Fort.jpg",
+  "https://commons.wikimedia.org/wiki/File:City_wall_Fatehpur_Sikri.jpg"
+ ],
+ "buildUp": {
+  "units": "facing 0.4-1.2 x 0.25-0.45, dressed flat to 0.002, arrises crisp; rubble 0.15-0.45 x 0.08-0.15, split faces bulging 0.01-0.02 (estimated from photo)",
+  "laying": "ashlar with fine lime joints and iron clamps; rubble in rough courses with pinning stones",
+  "joints": "ashlar 0.001-0.003 flush; rubble 0.01-0.02, lime, recessed 0.005-0.01",
+  "profile": "chajja slabs about 0.05 thick, sloping, 0.6-1.2 out (estimated from photo)",
+  "wear": "bed-parallel flaking at the foot; slab edges chip",
+  "realGeometry": "chajja eaves, brackets, kanjura merlons 0.6-1.0 high, columns, chhatri domes"
+ },
+ "confidence": "high",
+ "notes": "Mathura and Agra: cut since about the first century (the sculpture of Mathura), for forts mostly since the 11th. Lightness: hue: mean of four measurements, 2.3 to 4.8 red over green; lightness 0.15 assumed, close to published brick 0.13 (physicallybased.info) Walls are never one flat red: about a third of rubble stones in the yard wall are buff to yellow. Plain red everywhere is a common mistake, and large areas of white marble belong mostly to the 17th century (general knowledge)."
+}

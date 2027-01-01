@@ -1,0 +1,66 @@
+{
+ "id": "ee-plank-roof",
+ "name": "Roof of long boards down the slope (tes)",
+ "cultures": [
+  "EastEurope"
+ ],
+ "eras": [
+  0,
+  5
+ ],
+ "baseColor": {
+  "linear": [
+   0.25,
+   0.24,
+   0.225
+  ],
+  "srgb": "#898682"
+ },
+ "roughness": 0.9,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "planks",
+  "params": {
+   "width": 0.18,
+   "direction": "vertical"
+  },
+  "enlarge": 1.6,
+  "smallest": 0.18
+ },
+ "weathering": [
+  {
+   "kind": "moss",
+   "where": "north",
+   "amount": 0.25,
+   "color": {
+    "linear": [
+     0.075,
+     0.082,
+     0.018
+    ],
+    "srgb": "#4D5124"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05
+ },
+ "uses": [
+  "roof"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Biskupin",
+  "https://www.gazeta.ru/science/news/752395.shtml (search summary)",
+  "https://www.livelib.ru/work/1002459348/quotes-ya-poslal-tebe-berestu-valentin-yanin (search summary)",
+  "https://commons.wikimedia.org/wiki/File:%D0%97%D0%B0%D0%B1%D1%80%D0%BE%D1%88%D0%B5%D0%BD%D0%BD%D1%8B%D0%B9_%D0%B4%D0%BE%D0%BC_-_panoramio_(11).jpg",
+  "https://commons.wikimedia.org/wiki/File:%D0%9A%D1%83%D0%B7%D0%BD%D1%8F_%D0%B7_%D1%81._%D0%97%D0%B0%D0%BB%D1%8E%D1%82%D1%82%D1%8F.jpg",
+  "https://commons.wikimedia.org/wiki/File:2026-07_Biskupin_(21).jpg",
+  "https://commons.wikimedia.org/wiki/File:Missing_brick.JPG",
+  "https://commons.wikimedia.org/wiki/File:2003._ul._Pr%C3%B3%C5%BCna_14,_Warszawa_(4).jpg"
+ ],
+ "notes": "Base colour: Mean of measured roofs (.231/.216/.191 sun; .287/.279/.275 overcast). light from the Biskupin parapet .429/.423/.429."
+}

@@ -1,0 +1,86 @@
+{
+ "id": "steppe-red-wash",
+ "name": "Red ochre wash on temple walls",
+ "cultures": [
+  "Steppe"
+ ],
+ "eras": [
+  0,
+  5
+ ],
+ "baseColor": {
+  "linear": [
+   0.28,
+   0.085,
+   0.05
+  ],
+  "srgb": "#90523F"
+ },
+ "secondColor": {
+  "linear": [
+   0.235,
+   0.215,
+   0.19
+  ],
+  "srgb": "#858079"
+ },
+ "roughness": 0.92,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "plaster",
+  "params": {
+   "trowel": 0.5,
+   "cracks": 0.15,
+   "patches": 0.3
+  },
+  "enlarge": 1.0
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.4,
+   "color": {
+    "linear": [
+     0.1,
+     0.075,
+     0.05
+    ],
+    "srgb": "#594D3F"
+   }
+  },
+  {
+   "kind": "bleaching",
+   "where": "patches",
+   "amount": 0.15,
+   "color": {
+    "linear": [
+     0.4,
+     0.38,
+     0.35
+    ],
+    "srgb": "#AAA6A0"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05
+ },
+ "uses": [
+  "wall"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Architecture_of_Mongolia",
+  "https://en.wikipedia.org/wiki/Erdene_Zuu_Monastery",
+  "https://commons.wikimedia.org/wiki/File:Bogd_Khan_Green_Palace_11.jpg",
+  "https://commons.wikimedia.org/wiki/File:Bogd_Khan_Green_Palace_12.jpg",
+  "https://commons.wikimedia.org/wiki/File:Mongolei_Kloster_Amarbajasgalant.JPG",
+  "https://commons.wikimedia.org/wiki/File:Eastern_Zuu_Temple_01.jpg",
+  "https://commons.wikimedia.org/wiki/File:Living_in_UB_(20428738929).jpg"
+ ],
+ "notes": "In use from era 1; allowed from 0, because the game's model of that age stands until the next one. Base colour: Five walls, medians from [.13,.05,.02] to [.64,.20,.08]; overcast ones at 0.13-0.34 red weigh most."
+}

@@ -1,0 +1,112 @@
+{
+ "id": "ro-travertine",
+ "name": "Travertine ashlar (Tivoli)",
+ "cultures": [
+  "Mediterranean"
+ ],
+ "eras": [
+  1,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.485,
+   0.413,
+   0.332
+  ],
+  "srgb": "#B9AC9C"
+ },
+ "roughness": 0.75,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "ashlar",
+  "params": {
+   "course": 0.45,
+   "length": 0.95,
+   "joint": 0.004,
+   "jointDepth": 0.012,
+   "chamfer": 0.008,
+   "tooling": 0.25
+  },
+  "enlarge": 1.3,
+  "smallest": 0.45
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.195,
+     0.144,
+     0.091
+    ],
+    "srgb": "#7A6A55"
+   }
+  },
+  {
+   "kind": "soot",
+   "where": "streaks",
+   "amount": 0.25,
+   "color": {
+    "linear": [
+     0.107,
+     0.091,
+     0.07
+    ],
+    "srgb": "#5C554B"
+   }
+  },
+  {
+   "kind": "lichen",
+   "where": "up",
+   "amount": 0.15
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "wall",
+  "trim",
+  "bridge"
+ ],
+ "sources": [
+  "https://commons.wikimedia.org/wiki/File:Porta_Maggiore_(%22Larger_Gate%22).jpg",
+  "https://commons.wikimedia.org/wiki/File:Porta_Maggiore_(Larger_Gate)_in_2018.05.jpg",
+  "https://www.hmdb.org/m.asp?m=84411"
+ ],
+ "buildUp": {
+  "unitsMm": "1400 x 590 x 700",
+  "range": "Course ~550-600, length 900-2500 (estimate; no measured source seen)",
+  "laying": "Dry ashlar with level beds; at Porta Maggiore the half-columns keep bulging drum rustication ~100+ mm proud, attic is smooth with two thin string courses",
+  "joints": "1.5 mm wide, 1 mm deep, Dry, iron clamps in lead",
+  "overlapMm": null,
+  "surface": "Banded, with elongated horizontal pores 2-30 mm long following the beds",
+  "fixing": "Clamps and dowels",
+  "wear": "Pores enlarge; edges chip"
+ },
+ "measured": [
+  {
+   "srgb": "#B4AAA8",
+   "file": "File:Porta Maggiore (Larger Gate) in 2018.05.jpg",
+   "light": "bright overcast, camera slightly magenta; attic"
+  },
+  {
+   "srgb": "#948A7D",
+   "file": "File:Porta Maggiore (\"Larger Gate\").jpg",
+   "light": "even overcast, neutral; large attic patch"
+  },
+  {
+   "srgb": "#999085",
+   "file": "File:Porta Maggiore (\"Larger Gate\").jpg",
+   "light": "same, lower attic"
+  }
+ ],
+ "confidence": "measured on 2 photographs, corrected for exposure",
+ "notes": "Hue from the neutral overcast photo (weathered, Y 0.26-0.28); raised to Y~0.42 for maintained stone, in line with the brighter second photo (0.41). Dense but pitted limestone, honed when new Research: docs/ios-port/materials/classical/med_roman.md, `travertine`."
+}

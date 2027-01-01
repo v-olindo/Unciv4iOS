@@ -81,8 +81,8 @@ def arrays(whole, light):
     pos, nor, uv, col, strip, roles, ao, tri, known = [], [], [], [], [], [], [], [], {}
     for face in mesh.polygons:
         kind, color, *lay = mesh.materials[face.material_index].name.split("|")
-        use = lay[1] or None
-        lay = [float(x) for x in lay[0].split(",")] if lay[0] else None
+        lay, use = lay or ("", "")
+        lay = [float(x) for x in lay.split(",")] if lay else None
         color = tuple(float(c) for c in color.split(",")[:3])
         n = face.normal
         corners = []
@@ -98,7 +98,7 @@ def arrays(whole, light):
             if key not in known:
                 known[key] = len(pos)
                 # Blender's (x, y, z) is the game's (x, z up, -y)
-                pos.append((p.x, p.z, -p.y)); nor.append((m.x, m.z, -m.y)); uv.append((u * ALONG + 1, min(1, max(0, 0.5 + v * ACROSS * 0.5)))); col.append(color); strip.append(kind); roles.append(use); ao.append([])
+                pos.append((p.x, p.z, -p.y)); nor.append((m.x, m.z, -m.y)); uv.append((u * ALONG + 1, min(1, max(0, 0.5 + v * ACROSS * 0.5)))); col.append(color); strip.append(kind); roles.append(use or None); ao.append([])
             ao[known[key]].append(light[loop])
             corners.append(known[key])
         tri.append(corners)

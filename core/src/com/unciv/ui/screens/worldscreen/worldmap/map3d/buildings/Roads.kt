@@ -201,8 +201,8 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
 
     /** For a place without a direction: stones, or earth */
     private fun fillOf(material: String, paint: Paint) = when (material) {
-        "stoneroad" -> Prefabs.strip("paving") to Paint(paint.r * 0.93f, paint.g * 0.915f, paint.b * 0.895f)
-        else -> Prefabs.strip("dirt") to Paint(paint.r * 0.98f, paint.g * 0.99f, paint.b * 1.0f)
+        "stoneroad" -> (Materials.of(culture, era, "road_paved") ?: Prefabs.strip("paving")) to Paint(paint.r * 0.93f, paint.g * 0.915f, paint.b * 0.895f)
+        else -> (Materials.of(culture, era, "road_plain") ?: Prefabs.strip("dirt")) to Paint(paint.r * 0.98f, paint.g * 0.99f, paint.b * 1.0f)
     }
 
     private fun ribbon(strand: Ways.Strand, isStartSoft: Boolean, isEndSoft: Boolean, holes: List<Int> = emptyList(), isStartDead: Boolean = false, isEndDead: Boolean = false, isTrack: Boolean = false,
@@ -214,8 +214,9 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
         val columns = across.size
         if (!ground.hasRoomFor(strand.size * columns)) return
         val (material, paint) = surface(strand.isRail, isTrack, strand.tile)
-        val strip = Prefabs.strip(material)
+        val strip = stripOf(material)
         val isDirt = isTrack && era >= 4
+        val isWading = strand.from >= 0 && ways.isFord(strand.tile, strand.from) || strand.to >= 0 && ways.isFord(strand.tile, strand.to)
         val repeats = GroundBatch.repeatsPerUnit(if (strand.isRail) 0.15f else RoadPaths.HALF_WIDTH * 2)
         var length = 0f
         for (i in 1 until strand.size) length += hypot(strand.x(i) - strand.x(i - 1), strand.z(i) - strand.z(i - 1))
@@ -241,8 +242,8 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
                 // The bed is level from one side to the other, its verge runs out into the grass
                 val isVerge = c == 0 || c == columns - 1
                 val land = ground.height(strand.tile, x, z)
-                val lift = if (isVerge) max(0f, strand.y(i) - land - 0.03f) else max(strand.y(i), land) - land
-                val id = ground.vertex(strand.tile, x, z, strip, u, across[c], paint, if (isVerge || isFaded) 0f else whole, lift + if (strand.isRail) 0.008f else 0.004f)
+                val lift = if (land > strand.y(i) + BURIED) strand.y(i) - land else if (isVerge) max(0f, strand.y(i) - land - 0.03f) else max(strand.y(i), land) - land
+                val id = ground.vertex(strand.tile, x, z, strip, u, across[c], paint, if (isVerge || isFaded) 0f else whole * if (isWading) ground.dryness(strand.tile, x, z) else 1f, lift + if (strand.isRail) 0.008f else 0.004f)
                 if (i == 0 && c == 0) first = id
             }
         }
@@ -279,7 +280,7 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
         val (material, paint) = surface(false, false, beside, other)
         // Drawn on one side of the edge only: on the newer road
         if (other >= era || isLeftover(strand) || surface(false, false, strand.tile).first == material) return
-        val strip = Prefabs.strip(material)
+        val strip = stripOf(material, other)
         val columns = ROAD_ACROSS.size
         if (!ground.hasRoomFor(7 * columns)) return
         val repeats = GroundBatch.repeatsPerUnit(RoadPaths.HALF_WIDTH * 2)
@@ -288,7 +289,7 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
         var before = -1
         for (n in 0 until strand.size) {
             val i = if (isFromStart) n else strand.size - 1 - n
-            if (strand.isOnBridge(i)) return
+            if (strand.isOnBridge(i) || strand.isInTunnel(i)) return
             if (n > 0) (if (isFromStart) i - 1 else i + 1).let { gone += hypot(strand.x(i) - strand.x(it), strand.z(i) - strand.z(it)) }
             val cover = (1f - gone / CHANGE).coerceIn(0f, 1f)
             var id = 0
@@ -316,7 +317,7 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
         val inner = intArrayOf(1, across.size - 2)
         if (!ground.hasRoomFor(strand.size)) return
         val (material, paint) = surface(isRail, false, strand.tile)
-        val strip = Prefabs.strip(material)
+        val strip = stripOf(material)
         val repeats = GroundBatch.repeatsPerUnit(if (isRail) 0.15f else RoadPaths.HALF_WIDTH * 2)
         fun isDrawn(i: Int) = (!strand.isOnBridge(i) || !strand.isOnBridge(i + 1)) && !(strand.isInTunnel(i) && strand.isInTunnel(i + 1))
         var u = 0f
@@ -327,7 +328,7 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
                 val x = strand.x(i) - strand.dz(i) * places[c]
                 val z = strand.z(i) + strand.dx(i) * places[c]
                 val land = ground.height(strand.tile, x, z)
-                id = ground.vertex(strand.tile, x, z, strip, u, across[c], paint, 1f, max(strand.y(i), land) - land + if (isRail) 0.008f else 0.004f)
+                id = ground.vertex(strand.tile, x, z, strip, u, across[c], paint, 1f, (if (land > strand.y(i) + BURIED) strand.y(i) else max(strand.y(i), land)) - land + if (isRail) 0.008f else 0.004f)
             }
             return id - 1
         }
@@ -348,7 +349,7 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
     private fun crossroads(fork: RoadFork, roads: List<Ways.Strand>) {
         val tile = roads[0].tile
         val (material, paint) = surface(false, false, tile)
-        val strip = Prefabs.strip(material)
+        val strip = stripOf(material)
         val kerbs = fork.kerbs
         if (!ground.hasRoomFor(kerbs.size * 40)) return
         fun lift(x: Float, z: Float, y: Float) = max(0f, y - ground.height(tile, x, z)) + 0.0045f
@@ -400,7 +401,7 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
         val columns = RUTS.size
         if (!ground.hasRoomFor(road.size * columns)) return
         val (material, paint) = surface(false, false, road.tile)
-        val strip = Prefabs.strip(material)
+        val strip = stripOf(material)
         val repeats = GroundBatch.repeatsPerUnit(RoadPaths.HALF_WIDTH * 2)
         val from = fork.arms.first { it.side == road.from }
         val to = fork.arms.first { it.side == road.to }
@@ -432,7 +433,11 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
         val work = TrackWork(tracks)
         val tile = tracks[0].tile
         for (track in tracks) ballast(track, work)
-        val strip = Prefabs.strip("rails")
+        val strip = stripOf("rails")
+        // The baked track has its sleepers elsewhere
+        val isBaked = strip !== Prefabs.strip("rails")
+        val sleeperFrom = if (isBaked) 0.27f else SLEEPER_FROM
+        val sleeperWide = if (isBaked) 0.46f else SLEEPER_WIDE
         fun point(x: Float, z: Float, y: Float, u: Float, v: Float, lift: Float): Int {
             val land = ground.height(tile, x, z)
             return ground.vertex(tile, x, z, strip, u, v, PAINT, 1f, max(y, land) - land + lift)
@@ -443,13 +448,15 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
         for ((n, it) in work.single().withIndex()) {
             if (!ground.hasRoomFor(4)) return
             // One out of the texture, whichever; only its middle, so that it can be as long as it needs to be
-            val u = (n % 8 + SLEEPER_FROM) / SLEEPERS
-            val half = TrackWork.PITCH * SLEEPER_WIDE / 2
+            val u = (n % 8 + sleeperFrom) / SLEEPERS
+            val half = TrackWork.PITCH * sleeperWide / 2
             var first = 0
             for (c in 0..3) {
                 val along = if (c < 2) -half else half
                 val aside = if (c % 2 == 0) -it.left else it.right
-                val id = point(it.x + it.dx * along - it.dz * aside, it.z + it.dz * along + it.dx * aside, it.y, u + if (c < 2) 0f else SLEEPER_WIDE / SLEEPERS, if (c % 2 == 0) 0.36f else 0.64f, 0.009f)
+                val x = it.x + it.dx * along - it.dz * aside
+                val z = it.z + it.dz * along + it.dx * aside
+                val id = point(x, z, it.y, u + if (c < 2) 0f else sleeperWide / SLEEPERS, if (c % 2 == 0) 0.36f else 0.64f, 0.009f)
                 if (c == 0) first = id
             }
             ground.nearTriangle(first, first + 1, first + 2)
@@ -526,7 +533,7 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
     private fun ballast(track: Ways.Strand, work: TrackWork) {
         val columns = BED_PLACES.size
         if (!ground.hasRoomFor(track.size * columns)) return
-        val strip = Prefabs.strip("spoil")
+        val strip = Materials.of(culture, era, "rail_ballast") ?: Prefabs.strip("spoil")
         val repeats = GroundBatch.repeatsPerUnit(0.15f)
         var u: Float
         val gone = FloatArray(track.size)
@@ -570,7 +577,7 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
                 if (i == 0 && !isToe) first = id
             }
             for (i in 0 until strand.size - 1) {
-                if (max(heights[i], heights[i + 1]) < HEAP || strand.isOnBridge(i) && strand.isOnBridge(i + 1)) continue
+                if (max(heights[i], heights[i + 1]) < HEAP || strand.isOnBridge(i) || strand.isOnBridge(i + 1)) continue
                 val a = first + i * 2
                 ground.nearTriangle(a, a + 1, a + 2)
                 ground.nearTriangle(a + 1, a + 3, a + 2)
@@ -624,7 +631,7 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
         // Before asphalt a yard of trodden earth
         val isPaved = era >= 5 && !isTrack
         val (material, paint) = if (isPaved) surface(false, isTrack, tile) else "dirt" to GRAVEL
-        val strip = Prefabs.strip(material)
+        val strip = stripOf(material)
         val repeats = GroundBatch.repeatsPerUnit(RoadPaths.HALF_WIDTH * 2)
         fun corner(angle: Float, reach: Float, across: Float, alpha: Float): Int {
             val dx = cos(angle) * reach
@@ -655,6 +662,15 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
         val reach = radius + 0.045f
         put(tile, "roadend", x + cos(aside) * reach, z + sin(aside) * reach, max(y, ground.height(tile, x + cos(aside) * reach, z + sin(aside) * reach)), atan2(-cos(aside), -sin(aside)), SCALE)
     }
+
+    /** Of physical materials, where the culture has one for it */
+    private fun stripOf(material: String, era: Int = this.era) = when (material) {
+        "rails" -> Materials.of(culture, era, "rail")
+        "stoneroad" -> Materials.of(culture, era, "road_paved")
+        "road" -> Materials.of(culture, era, "road")
+        "asphalt" -> Materials.of(culture, era, "road_asphalt")
+        else -> null
+    } ?: Prefabs.strip(material)
 
     /** Material and colour of a way */
     private fun surface(isRail: Boolean, isTrack: Boolean, tile: Int, era: Int = this.era): Pair<String, Paint> {
@@ -691,8 +707,24 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
     private fun bridge(tile: Int, side: Int) {
         val beside = grid.neighbors[tile * 6 + side]
         if (beside < tile && ways.kind(beside) != WayKind.None) return
+        if (ways.isFord(tile, side)) put(tile, "ford", NEIGHBOR_X[side] / 2, NEIGHBOR_Z[side] / 2, Bridges.WATERLINE, atan2(-NEIGHBOR_Z[side], NEIGHBOR_X[side]), 1f)
         val bridge = ways.bridge(tile, side) ?: return
-        put(tile, if (ways.isRail(tile, side)) "railbridge" else "bridge", NEIGHBOR_X[side] / 2, NEIGHBOR_Z[side] / 2, (bridge.near + bridge.far) / 2, atan2(-NEIGHBOR_Z[side], NEIGHBOR_X[side]), 1f, Ways.BRIDGE * 2 / 0.7f, (bridge.far - bridge.near) / (2 * Ways.BRIDGE))
+        val isRail = ways.isRail(tile, side)
+        // Whoever knows more about it has built it
+        val era = max(era, eraOf(beside) ?: era)
+        val dx = NEIGHBOR_X[side] / HexGrid3D.SQRT3
+        val dz = NEIGHBOR_Z[side] / HexGrid3D.SQRT3
+        val turn = atan2(-dz, dx)
+        for (it in Bridges.pieces(bridge, Bridges.typeOf(isRail, era, culture), era)) {
+            val prefab = Prefabs["works/${it.name}"] ?: Prefabs[Works.MODELS.find(it.name, culture, era) ?: continue] ?: continue
+            buildings.add(prefab, grid.x[tile] + NEIGHBOR_X[side] / 2 + dx * it.at, it.y, grid.z[tile] + NEIGHBOR_Z[side] / 2 + dz * it.at,
+                if (it.turned) turn + PI.toFloat() else turn, Tints.PLAIN, it.stretch, it.stretchY, it.stretchZ, isCasting = false, slope = it.slope)
+        }
+        val posts = max(1, ((bridge.waterTo - bridge.waterFrom) / 0.09f).toInt())
+        for (i in 0..posts) {
+            val at = bridge.waterFrom + (bridge.waterTo - bridge.waterFrom) * i / posts
+            buildings.cast(grid.x[tile] + NEIGHBOR_X[side] / 2 + dx * at, grid.z[tile] + NEIGHBOR_Z[side] / 2 + dz * at, if (isRail) 0.055f else 0.075f, bridge.height(at))
+        }
     }
 
     /** Boards between the rails where a road leads over them */
@@ -712,6 +744,8 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
 
     companion object {
         private const val OVERLAP = 0.003f
+        /** With so much land above it a way is inside of the mountain, and must not lie on the slope over it */
+        private const val BURIED = 0.10f
         private const val FORECOURT_STEPS = 10
         /** Radius of the place before the door of something large */
         private const val DOOR = 0.15f

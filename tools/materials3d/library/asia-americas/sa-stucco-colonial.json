@@ -1,0 +1,128 @@
+{
+ "id": "sa-stucco-colonial",
+ "name": "Limewashed stucco with monsoon algae",
+ "cultures": [
+  "SouthAsia"
+ ],
+ "eras": [
+  4,
+  7
+ ],
+ "baseColor": {
+  "linear": [
+   0.651,
+   0.533,
+   0.332
+  ],
+  "srgb": "#D3C19C"
+ },
+ "roughness": 0.9,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "plaster",
+  "params": {
+   "trowel": 0.5,
+   "cracks": 0.15,
+   "patches": 0.3
+  },
+  "enlarge": 1.0,
+  "smallest": null
+ },
+ "weathering": [
+  {
+   "kind": "moss",
+   "where": "streaks",
+   "amount": 0.5,
+   "color": {
+    "linear": [
+     0.042,
+     0.037,
+     0.027
+    ],
+    "srgb": "#3A362E"
+   }
+  },
+  {
+   "kind": "limewashWear",
+   "where": "patches",
+   "amount": 0.25,
+   "color": {
+    "linear": [
+     0.361,
+     0.122,
+     0.068
+    ],
+    "srgb": "#A2624A"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.07,
+  "palette": [
+   {
+    "linear": [
+     0.651,
+     0.533,
+     0.332
+    ],
+    "srgb": "#D3C19C"
+   },
+   {
+    "linear": [
+     0.571,
+     0.323,
+     0.084
+    ],
+    "srgb": "#C79A52"
+   },
+   {
+    "linear": [
+     0.624,
+     0.352,
+     0.262
+    ],
+    "srgb": "#CFA08C"
+   },
+   {
+    "linear": [
+     0.723,
+     0.687,
+     0.584
+    ],
+    "srgb": "#DDD8C9"
+   },
+   {
+    "linear": [
+     0.262,
+     0.366,
+     0.479
+    ],
+    "srgb": "#8CA3B8"
+   }
+  ]
+ },
+ "uses": [
+  "wall"
+ ],
+ "sources": [
+  "https://mci.si.edu/node/1290643",
+  "https://link.springer.com/article/10.1007/s13213-019-01472-9",
+  "https://gtwhi.com.my/wp-content/uploads/2019/04/Value-Your-Shophouse-Style_Eng.pdf",
+  "https://www.ura.gov.sg/Corporate/Guidelines/Conservation/Conservation-Guidelines/Part-1-Overview/Understanding-The-Shophouse/Front-Facade",
+  "https://en.wikipedia.org/wiki/Chettinad",
+  "https://commons.wikimedia.org/wiki/File:20160121_Sri_Lanka_3562_crop_Colombo_sRGB_(25770975705).jpg"
+ ],
+ "buildUp": {
+  "units": "plaster 15-25 mm in 2-3 coats on brick (estimated); waviness +-4 mm per m",
+  "laying": "on brick in lime mortar; walls 0.25-0.5 m (estimated)",
+  "joints": "ruled lines 5-10 mm wide, 3-5 mm deep where imitating stone (estimated from photo)",
+  "profile": "cornice projects 0.2-0.5 m in 3-5 steps",
+  "wear": "edges of cornices, pipe lines and the lower metre fail first; loss 15-25 mm deep to brick",
+  "realGeometry": "Arches, pilasters, cornices, balustrades, louvred shutters (green/brown), five-foot way (legally at least 5 ft = 1.5 m) with piers"
+ },
+ "confidence": "medium",
+ "notes": "Lightness: hue from two patches (ratio 1.18-1.29 : 1 : 0.56-0.75), photo overexposed; lightness set to Y about 0.54, weathered coloured limewash Lime, not plastic paint, before about 1950: matt, patchy, layers of older colours. The black belongs to ledges and streaks, never as even dirt."
+}

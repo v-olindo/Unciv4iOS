@@ -1,0 +1,101 @@
+{
+ "id": "me-adobe",
+ "name": "Sun-dried adobe, bare",
+ "cultures": [
+  "Mesoamerica"
+ ],
+ "eras": [
+  0,
+  7
+ ],
+ "baseColor": {
+  "linear": [
+   0.328,
+   0.235,
+   0.162
+  ],
+  "srgb": "#9B8570"
+ },
+ "roughness": 0.95,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "mudbrick",
+  "params": {
+   "length": 0.44,
+   "height": 0.14,
+   "joint": 0.02,
+   "jointDepth": 0.012,
+   "coat": 0.6
+  },
+  "enlarge": 2.0,
+  "smallest": 0.14
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.4,
+   "color": {
+    "linear": [
+     0.195,
+     0.13,
+     0.08
+    ],
+    "srgb": "#7A6550"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.07,
+  "palette": [
+   {
+    "linear": [
+     0.328,
+     0.235,
+     0.162
+    ],
+    "srgb": "#9B8570"
+   },
+   {
+    "linear": [
+     0.301,
+     0.216,
+     0.202
+    ],
+    "srgb": "#95807C"
+   },
+   {
+    "linear": [
+     0.624,
+     0.429,
+     0.279
+    ],
+    "srgb": "#CFAF90"
+   }
+  ]
+ },
+ "uses": [
+  "wall",
+  "field_wall"
+ ],
+ "sources": [
+  "https://www.redalyc.org/journal/943/94375433005/movil",
+  "https://en.wikipedia.org/wiki/Templo_Mayor",
+  "https://commons.wikimedia.org/wiki/File:AdobeWallOaxaca.JPG",
+  "https://commons.wikimedia.org/wiki/File:Casa_antigua_de_adobe_en_Teolocholco,_Tlaxcala_01.jpg",
+  "https://commons.wikimedia.org/wiki/File:San_Juan_Bautista_Cuicatlan-_adobe_wall_eroding_at_edge_of_an_empty_lot.jpg"
+ ],
+ "buildUp": {
+  "units": "0.45 x 0.12 x 0.35 m (source), tolerance +-15 mm, arrises rounded 10-20 mm, face hollowed up to 20 mm when weathered (estimated from photo)",
+  "laying": "running bond, courses wander +-10 mm; header-deep wall 0.35-0.5 m",
+  "joints": "20 mm mud, flush when new; eroded walls show the joint proud by 5-20 mm or brick proud, both occur (estimated from photo)",
+  "profile": "none",
+  "wear": "bottom 0.4 m and top course go first; holes 2-5 cm",
+  "realGeometry": "stone plinth 0.3-0.6 m high, tile or stone coping with 10-15 cm overhang, timber lintels showing at openings"
+ },
+ "confidence": "high",
+ "notes": "Lightness: luminance Y=0.25 ASSUMED (usual range for this kind of surface, no published value found); hue from the photographs; the lime-blue wall beside the Oaxaca one reads 1.5-2.5 times lighter Brick 0.45 x 0.35 x 0.12 m is from a Guanajuato study of eight house, fence and hacienda samples. A second Oaxaca figure seen in a search digest, 0.40 x 0.20 x 0.15 m (Santiago Amatlan), could not be tied to one page. Pre-Hispanic sizes: UNVERIFIED (not standardised at San Andres)."
+}

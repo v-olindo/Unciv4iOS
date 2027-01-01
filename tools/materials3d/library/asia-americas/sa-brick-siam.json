@@ -1,0 +1,98 @@
+{
+ "id": "sa-brick-siam",
+ "name": "Siamese and Burmese temple brick",
+ "cultures": [
+  "SouthAsia"
+ ],
+ "eras": [
+  2,
+  7
+ ],
+ "baseColor": {
+  "linear": [
+   0.314,
+   0.112,
+   0.047
+  ],
+  "srgb": "#985E3D"
+ },
+ "secondColor": {
+  "linear": [
+   0.462,
+   0.342,
+   0.254
+  ],
+  "srgb": "#B59E8A"
+ },
+ "roughness": 0.93,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "brick",
+  "params": {
+   "length": 0.37,
+   "height": 0.09,
+   "joint": 0.012,
+   "jointDepth": 0.006,
+   "bond": "running",
+   "chipping": 0.4
+  },
+  "enlarge": 3.0,
+  "smallest": 0.09
+ },
+ "weathering": [
+  {
+   "kind": "moss",
+   "where": "streaks",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.032,
+     0.018,
+     0.009
+    ],
+    "srgb": "#322418"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.258,
+     0.191,
+     0.12
+    ],
+    "srgb": "#8B7961"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.07
+ },
+ "uses": [
+  "wall",
+  "fortification"
+ ],
+ "sources": [
+  "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC11396232/",
+  "https://resolve.cambridge.org/core/books/abs/bagan-and-the-world/analysis-of-construction-technologies-in-pyu-cities-and-bagan/6DD719FD1192CE328F6713FE5ABA59ED",
+  "https://so04.tci-thaijo.org/index.php/NAJUA/article/view/280202",
+  "https://physicallybased.info/",
+  "https://commons.wikimedia.org/wiki/File:Ayutthaya_Wat_Mahatat.jpg",
+  "https://commons.wikimedia.org/wiki/File:Wat_Mahathat_Ayutthaya.jpg"
+ ],
+ "buildUp": {
+  "units": "0.36 x 0.055 x 0.19, +-0.01; edges worn to radius 0.01",
+  "laying": "headers and stretchers mixed, half overlap",
+  "joints": "0.005-0.012, recessed up to 0.01 when washed out; Bagan under 0.005",
+  "profile": "brick cut to make lotus and redented corners",
+  "wear": "exposed top courses fall, corners round",
+  "realGeometry": "redented corners, tiers, niches, leaning stupas"
+ },
+ "confidence": "high",
+ "notes": "Uses the bond of the large grey brick, as nobody can count courses at this size. Lightness: hue: three Ayutthaya measurements agree (2.8-2.9); lightness near published brick 0.13; same photo gives brick = 0.54 x aged stucco City in use: plastered white or gilded. Early Ayutthaya prang have laterite inside or in places. In Bagan the joints are famously thin (general knowledge)."
+}

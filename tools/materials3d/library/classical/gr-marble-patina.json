@@ -1,0 +1,114 @@
+{
+ "id": "gr-marble-patina",
+ "name": "Pentelic marble, iron-gold patina",
+ "cultures": [
+  "Mediterranean"
+ ],
+ "eras": [
+  1,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.552,
+   0.418,
+   0.287
+  ],
+  "srgb": "#C4AD92"
+ },
+ "roughness": 0.7,
+ "metallic": 0,
+ "ior": 1.5,
+ "reference": "Marble",
+ "pattern": {
+  "generator": "marble_polished",
+  "params": {
+   "veins": 0.25
+  },
+  "enlarge": 1.0,
+  "smallest": null
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.195,
+     0.144,
+     0.091
+    ],
+    "srgb": "#7A6A55"
+   }
+  },
+  {
+   "kind": "soot",
+   "where": "streaks",
+   "amount": 0.25,
+   "color": {
+    "linear": [
+     0.107,
+     0.091,
+     0.07
+    ],
+    "srgb": "#5C554B"
+   }
+  },
+  {
+   "kind": "lichen",
+   "where": "up",
+   "amount": 0.15
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "wall",
+  "column",
+  "trim"
+ ],
+ "sources": [
+  "https://commons.wikimedia.org/wiki/File:A_close-up_shot_of_the_Temple_of_Parthenon_being_restored.jpg",
+  "https://commons.wikimedia.org/wiki/File:Détails_de_l'entablements_du_Parthénon.jpg",
+  "https://link.springer.com/10.1186/s40494-015-0038-1",
+  "https://inis.iaea.org/records/chw28-phc60"
+ ],
+ "buildUp": {
+  "unitsMm": "1220 x 520 x 600",
+  "range": "as marble_pentelic",
+  "laying": "as marble_pentelic",
+  "joints": "2 mm wide, 3 mm deep, none; opened by chipped edges (estimate)",
+  "overlapMm": null,
+  "surface": "sugary, 0.5-1 mm grain relief; patina layer itself is only 0.10-0.15 mm thick",
+  "fixing": "as marble_pentelic",
+  "wear": "spalls 20-200 mm wide with sharp edges and a paler core (read from photos)"
+ },
+ "measured": [
+  {
+   "srgb": "#685545",
+   "file": "File:A close-up shot of the Temple of Parthenon being restored.jpg",
+   "light": "old drum in open shade next to new marble"
+  },
+  {
+   "srgb": "#C1AD97",
+   "file": "File:Détails de l'entablements du Parthénon.jpg",
+   "light": "old shaft, overcast"
+  },
+  {
+   "srgb": "#D3C3AD",
+   "file": "File:Détails de l'entablements du Parthénon.jpg",
+   "light": "architrave, overcast"
+  },
+  {
+   "srgb": "#E1C29E",
+   "file": "File:East steps of the Parthenon.jpg",
+   "light": "stylobate/columns in low warm sun: hue exaggerated"
+  }
+ ],
+ "confidence": "measured on 3 photographs, corrected for exposure",
+ "notes": "Same-light ratio of old to new marble in the restoration photo gives about #B69C85 when new marble is 0.70; overcast readings give #C1AD97-#D3C3AD. Middle taken granular, etched surface Research: docs/ios-port/materials/classical/med_greek.md, `marble_weathered`."
+}

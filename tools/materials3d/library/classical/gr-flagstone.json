@@ -1,0 +1,80 @@
+{
+ "id": "gr-flagstone",
+ "name": "Limestone slab paving (sacred way, acropolis ramp, Minoan road)",
+ "cultures": [
+  "Mediterranean"
+ ],
+ "eras": [
+  0,
+  1
+ ],
+ "baseColor": {
+  "linear": [
+   0.451,
+   0.407,
+   0.328
+  ],
+  "srgb": "#B3AB9B"
+ },
+ "roughness": 0.6,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "flagstones",
+  "params": {
+   "size": 0.9,
+   "sizeJitter": 0.25,
+   "joint": 0.01,
+   "wear": 0.4
+  },
+  "enlarge": 1.3,
+  "smallest": 0.9
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "cavity",
+   "amount": 0.5,
+   "color": {
+    "linear": [
+     0.195,
+     0.144,
+     0.091
+    ],
+    "srgb": "#7A6A55"
+   }
+  },
+  {
+   "kind": "wetness",
+   "where": "patches",
+   "amount": 0.1
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "paving",
+  "street"
+ ],
+ "sources": [
+  "https://odysseyadventures.ca/articles/knossos/articleKnossos03.approach.html",
+  "https://digi.ub.uni-heidelberg.de/diglit/evans1921bd1/0236",
+  "https://en.wikipedia.org/wiki/Panathenaic_Way"
+ ],
+ "buildUp": {
+  "unitsMm": "1000 x 150 x 700",
+  "range": "Knossos causeway slabs 700 wide in double row = 1400 strip (sourced); others 600-1500, estimate",
+  "laying": "Knossos: raised central double row of oblong slabs, clay-pebble concrete on each side, whole road 3750-3800 wide. Courts: thick irregular slabs, polygonal, fitted. Sacred ways: irregular rectangles in loose cross rows, 4-5 m wide (estimate)",
+  "joints": "15 mm wide, 15 mm deep, earth or plaster",
+  "overlapMm": null,
+  "surface": "pecked, foot-polished centre; cross grooves on ramps",
+  "fixing": "bedded on rubble and clay",
+  "wear": "edges rounded 20 mm, centre dished 10-20 mm"
+ },
+ "measured": [],
+ "confidence": "colour estimated, no photograph measured",
+ "notes": "No paving photo obtained; estimate for grey-cream limestone, linear 0.41 foot-polished limestone Research: docs/ios-port/materials/classical/med_greek.md, `flagstone_limestone`."
+}

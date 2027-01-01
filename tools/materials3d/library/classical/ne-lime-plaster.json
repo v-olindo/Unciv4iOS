@@ -1,0 +1,105 @@
+{
+ "id": "ne-lime-plaster",
+ "name": "White lime or gypsum wash",
+ "cultures": [
+  "NearEast"
+ ],
+ "eras": [
+  2,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.723,
+   0.687,
+   0.61
+  ],
+  "srgb": "#DDD8CD"
+ },
+ "roughness": 0.85,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "plaster",
+  "params": {
+   "trowel": 0.5,
+   "cracks": 0.15,
+   "patches": 0.3
+  },
+  "enlarge": 1.0,
+  "smallest": null
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.45,
+   "color": {
+    "linear": [
+     0.258,
+     0.191,
+     0.12
+    ],
+    "srgb": "#8B7961"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "streaks",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.238,
+     0.202,
+     0.15
+    ],
+    "srgb": "#867C6C"
+   }
+  },
+  {
+   "kind": "limewashWear",
+   "where": "patches",
+   "amount": 0.25,
+   "color": {
+    "linear": [
+     0.451,
+     0.342,
+     0.22
+    ],
+    "srgb": "#B39E81"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "wall",
+  "wall_ground"
+ ],
+ "sources": [
+  "https://commons.wikimedia.org/wiki/File:Sana%27a_House.JPG",
+  "https://commons.wikimedia.org/wiki/File:Safranbolu_traditional_houses.jpg"
+ ],
+ "buildUp": {
+  "unitsMm": "",
+  "range": "coat 1-20 thick",
+  "laying": "Brushed wash on plaster, soft corners. Anatolian houses (Safranbolu): white panels framed by dark corner and floor timbers, groups of 3-5 tall windows with brown shutters. Damascus: between timber strips on upper floors.",
+  "joints": " mm wide,  mm deep, ",
+  "overlapMm": null,
+  "surface": "brush marks 0.5-1",
+  "fixing": "",
+  "wear": "flakes to the coat below"
+ },
+ "measured": [
+  {
+   "srgb": "#CDCAC8",
+   "file": "File:Sana'a House.JPG",
+   "light": "sun, Sana'a gypsum"
+  }
+ ],
+ "confidence": "measured on 1 photographs, corrected for exposure",
+ "notes": "Lum. about 0.69, within the white lime range. Chalky. Research: docs/ios-port/materials/classical/ne_islamic.md, `lime_plaster`."
+}

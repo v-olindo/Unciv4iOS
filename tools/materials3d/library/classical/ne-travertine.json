@@ -1,0 +1,103 @@
+{
+ "id": "ne-travertine",
+ "name": "Travertine and limestone facade slabs",
+ "cultures": [
+  "NearEast"
+ ],
+ "eras": [
+  5,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.61,
+   0.521,
+   0.392
+  ],
+  "srgb": "#CDBFA8"
+ },
+ "roughness": 0.45,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "ashlar",
+  "params": {
+   "course": 0.45,
+   "length": 0.95,
+   "joint": 0.004,
+   "jointDepth": 0.012,
+   "chamfer": 0.008,
+   "tooling": 0.25
+  },
+  "enlarge": 1.3,
+  "smallest": 0.45
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.323,
+     0.22,
+     0.125
+    ],
+    "srgb": "#9A8163"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "up",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.521,
+     0.397,
+     0.254
+    ],
+    "srgb": "#BFA98A"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "streaks",
+   "amount": 0.15,
+   "color": {
+    "linear": [
+     0.352,
+     0.254,
+     0.15
+    ],
+    "srgb": "#A08A6C"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "cladding",
+  "trim"
+ ],
+ "sources": [
+  "https://www.mdpi.com/2075-5309/11/10/438",
+  "https://mgtstoneco.stonecontact.com/",
+  "https://www.dezeen.com/2019/01/03/caat-studios-house-stone-travertine-mahallat-iran/amp/"
+ ],
+ "buildUp": {
+  "unitsMm": "800 x 400 x 20",
+  "range": "300-400 wide, 400-1200 long, 20-30 thick (trade sizes, estimate)",
+  "laying": "Slabs in level rows, stacked joints or half lap, vein horizontal; sawn edges; window reveals in the same stone, thin cornice at each floor.",
+  "joints": "3 mm wide, 1 mm deep, white cement grout",
+  "overlapMm": null,
+  "surface": "honed, holes 1-10 mm filled or open",
+  "fixing": "stuck with cement mortar on block, plus wire or scoop ties; 162 such claddings in Tehran gave an expected life near 65 years",
+  "wear": "single slabs lost, patches of other colour"
+ },
+ "measured": [],
+ "confidence": "colour estimated, no photograph measured",
+ "notes": "Lum. about 0.53, estimate for cream Mahallat travertine; walnut variety #A3866A. Honed stone, fine pores. Research: docs/ios-port/materials/classical/ne_islamic.md, `travertine`."
+}

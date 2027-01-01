@@ -11,6 +11,8 @@ object DrawStages {
         Smoothing("edges not smoothed"),
         /** Roads, fields and borders */
         Decals("no roads and borders"),
+        /** Buildings, streets and rails in the same colours, but without relief, roughness and reflections */
+        Materials("buildings without physical materials"),
         /** Trees, buildings, animals, smoke */
         Scenery("no trees and buildings"),
         Units("no units"),

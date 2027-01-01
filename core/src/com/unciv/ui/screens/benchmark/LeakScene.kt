@@ -60,7 +60,7 @@ internal class LeakScene(private val scenes: BenchmarkScenes, private val run: B
         val kept = ArrayList<Batch>()
         again(result, "batch of a screen, kept", 20) { kept.add(batch()) }
         for (batch in kept) batch.dispose()
-        againAndDispose(result, "all shaders of the 3D map", 5) { Map3DShaders(quality == Map3DQuality.Economy, quality == Map3DQuality.Full).also { it.compileAll() } }
+        againAndDispose(result, "all shaders of the 3D map", 5) { Map3DShaders(quality == Map3DQuality.Economy, quality == Map3DQuality.Full, quality != Map3DQuality.Economy).also { it.compileAll() } }
         againAndDispose(result, "loading screen", 10) { LoadingScreen(game.screen).also { it.render(0.03f) }.let { screen -> Disposable { screen.dispose() } } }
         // A new font each time
         again(result, "main menu", 5) { scenes.run { toMenu() } }

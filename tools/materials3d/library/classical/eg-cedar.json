@@ -1,0 +1,94 @@
+{
+ "id": "eg-cedar",
+ "name": "Cedar and other joinery: flag masts, temple doors, house doors, beams",
+ "cultures": [
+  "Egypt"
+ ],
+ "eras": [
+  0,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.262,
+   0.114,
+   0.054
+  ],
+  "srgb": "#8C5F42"
+ },
+ "roughness": 0.65,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "planks",
+  "params": {
+   "width": 0.18,
+   "direction": "vertical"
+  },
+  "enlarge": 1.6,
+  "smallest": 0.18
+ },
+ "weathering": [
+  {
+   "kind": "bleaching",
+   "where": "patches",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.323,
+     0.279,
+     0.231
+    ],
+    "srgb": "#9A9084"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.147,
+     0.089,
+     0.047
+    ],
+    "srgb": "#6B543D"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "door",
+  "beam"
+ ],
+ "sources": [
+  "https://digitalkarnak.ucsc.edu/?p=4184",
+  "https://digitalkarnak.ucsc.edu/?p=4199",
+  "https://archiv.ub.uni-heidelberg.de/propylaeumdok/5978/1/Fauerbach_ArchitekturLichtUndSchatten_2007.pdf",
+  "https://egyptology.yale.edu/expeditions/current-expeditions/tell-edfu-project/overview-other-edfu-monuments",
+  "https://commons.wikimedia.org/wiki/File:Medinet_Habu_R03.jpg"
+ ],
+ "buildUp": {
+  "unitsMm": "250 x 4000 x 60",
+  "range": "flag masts taller than the pylon and tapering; one base at Karnak's ninth pylon over 1 m wide; Edfu pylon measured at 32.5 m with recesses, masts given as 40 m in one popular source. Doors: planks 150-300 wide, 40-80 thick (estimate)",
+  "laying": "Masts: single round shafts on stone bases in square notches in the pylon face, 2 to 8 per pylon, cloth pennants at the top. Doors: vertical planks on battens, later Cairene doors framed in small panels",
+  "joints": "2 mm wide, 2 mm deep, none",
+  "overlapMm": null,
+  "surface": "adzed then smoothed; grain 1 mm relief when weathered",
+  "fixing": "pivots top and bottom; masts held by brackets through the pylon windows",
+  "wear": "greys and checks"
+ },
+ "measured": [
+  {
+   "srgb": "#A68263",
+   "file": "File:Medinet Habu R03.jpg",
+   "light": "old bare plank gate in sun"
+  }
+ ],
+ "confidence": "measured on 1 photographs, corrected for exposure",
+ "notes": "new oiled cedar about Y 0.15 (estimate); weathered planks measured Y 0.25 oiled or weathered wood Research: docs/ios-port/materials/classical/egypt.md, `cedar_wood`."
+}

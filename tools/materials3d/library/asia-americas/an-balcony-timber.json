@@ -1,0 +1,72 @@
+{
+ "id": "an-balcony-timber",
+ "name": "Lima box balcony timber",
+ "cultures": [
+  "Andes"
+ ],
+ "eras": [
+  3,
+  5
+ ],
+ "baseColor": {
+  "linear": [
+   0.065,
+   0.036,
+   0.023
+  ],
+  "srgb": "#48352A"
+ },
+ "roughness": 0.55,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "planks",
+  "params": {
+   "width": 0.18,
+   "direction": "vertical"
+  },
+  "enlarge": 1.6,
+  "smallest": 0.18
+ },
+ "weathering": [
+  {
+   "kind": "bleaching",
+   "where": "edge",
+   "amount": 0.25,
+   "color": {
+    "linear": [
+     0.238,
+     0.171,
+     0.12
+    ],
+    "srgb": "#867361"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.07
+ },
+ "uses": [
+  "trim",
+  "beam",
+  "door"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Historic_Centre_of_Lima",
+  "https://commons.wikimedia.org/wiki/Category:Balconies_in_Lima",
+  "https://commons.wikimedia.org/wiki/File:2017_Lima_-_Casa_del_Oidor.jpg",
+  "https://commons.wikimedia.org/wiki/File:Casona_Siete_angelitos-San_Blas_Cusco.jpg"
+ ],
+ "buildUp": {
+  "units": "panels 0.4-0.5 x 0.4-0.5 m, stiles 60-90 mm wide, field sunk 15-25 mm; turned balusters 40-60 mm",
+  "laying": "three bands: closed panels, lattice or panes, cornice",
+  "joints": "2-4 mm, dark",
+  "profile": "corbel: S-curve 0.4 m out, 0.3 m high",
+  "wear": "lower rail and corbel ends rot; paint cracks",
+  "realGeometry": "box 0.8-1.2 m deep, corbels every 0.5-0.7 m, cornice, lattice bars 15-20 mm"
+ },
+ "confidence": "medium",
+ "notes": "Lightness: Dark varnished hardwood assumed near 0.04 luminance; hue from the dark window frame and worn posts in Cusco Wood species not verified. The measured Lima balcony is painted grey-blue, not brown."
+}

@@ -50,6 +50,7 @@ internal class DisplayTab(
             add(button).pad(10f).row()
         }
         addSelectBox("3D map quality", settings::map3dQuality, GameSettings.Map3DQuality.entries)
+        addCheckbox("PBR materials (not in Economy)", settings::map3dMaterials)
         addCheckbox("Animate waves and trees on the 3D map", settings.map3dAmbientFps > 0) {
             settings.map3dAmbientFps = if (it) 10 else 0
         }

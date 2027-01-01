@@ -1,0 +1,87 @@
+{
+ "id": "am-barn-red",
+ "name": "Barn boards in iron oxide and oil",
+ "cultures": [
+  "America"
+ ],
+ "eras": [
+  4,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.22,
+   0.05,
+   0.034
+  ],
+  "srgb": "#813F34"
+ },
+ "secondColor": {
+  "linear": [
+   0.02,
+   0.01,
+   0.008
+  ],
+  "srgb": "#271916"
+ },
+ "roughness": 0.85,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "planks",
+  "params": {
+   "width": 0.18,
+   "direction": "vertical"
+  },
+  "enlarge": 1.6,
+  "smallest": 0.18
+ },
+ "weathering": [
+  {
+   "kind": "bleaching",
+   "where": "streaks",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.4,
+     0.38,
+     0.35
+    ],
+    "srgb": "#AAA6A0"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.1,
+     0.075,
+     0.05
+    ],
+    "srgb": "#594D3F"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05
+ },
+ "uses": [
+  "wall",
+  "door"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Barn",
+  "https://en.wikipedia.org/wiki/Grain_elevator",
+  "https://commons.wikimedia.org/wiki/File:2009-0810-NorthOaks-HillFarm.jpg",
+  "https://commons.wikimedia.org/wiki/File:Armstrong_Farm_barns.jpg",
+  "https://commons.wikimedia.org/wiki/File:Amish_Country_Byway_-_Red_Barn_with_Tractor_-_NARA_-_7716998.jpg",
+  "https://commons.wikimedia.org/wiki/File:Zalmon_Read_Barn_back_view.jpg",
+  "https://commons.wikimedia.org/wiki/File:GrainElevatorEsthervilleIA2006-05-20.JPG"
+ ],
+ "notes": "Base colour: Four barns: .22 .042 .019; .26 .045 .033; .093 .013 .017; two sides of a fourth, sun-bleached, .43 .11 .09 and .56 .18 .16. Base = the first two; light toward the bleached one; dark = the third."
+}

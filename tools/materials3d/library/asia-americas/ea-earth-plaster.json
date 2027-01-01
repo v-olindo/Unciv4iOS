@@ -1,0 +1,86 @@
+{
+ "id": "ea-earth-plaster",
+ "name": "Smooth earth plaster (ochre clay and straw)",
+ "cultures": [
+  "EastAsia"
+ ],
+ "eras": [
+  0,
+  4
+ ],
+ "baseColor": {
+  "linear": [
+   0.429,
+   0.258,
+   0.144
+  ],
+  "srgb": "#AF8B6A"
+ },
+ "roughness": 0.92,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "plaster",
+  "params": {
+   "trowel": 0.5,
+   "cracks": 0.15,
+   "patches": 0.3
+  },
+  "enlarge": 1.0,
+  "smallest": null
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.45,
+   "color": {
+    "linear": [
+     0.258,
+     0.191,
+     0.12
+    ],
+    "srgb": "#8B7961"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "streaks",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.147,
+     0.136,
+     0.114
+    ],
+    "srgb": "#6B675F"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.07
+ },
+ "uses": [
+  "wall"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Choga_(architecture)",
+  "https://projects.mcah.columbia.edu/jaanus/record/tsuchikabe",
+  "https://www.scribd.com/document/500179760/Albedo-Bueno",
+  "https://par.nsf.gov/servlets/purl/10209484",
+  "https://commons.wikimedia.org/wiki/File:Hahoe_Folk_Village_-_panoramio.jpg",
+  "https://commons.wikimedia.org/wiki/File:Korea-Samcheok-Gulpijip-Bark_shingled_house-01.jpg"
+ ],
+ "buildUp": {
+  "units": "coat about 1.5 cm (JAANUS arakabe); test wall 5.5 cm core with 1 cm coats",
+  "laying": "coarse coat, middle coat, finish coat",
+  "joints": "none; shrink gap of 2-5 mm beside posts (estimated from photo)",
+  "profile": "flat panel set back behind the posts",
+  "wear": "edges beside posts and lowest 30 cm go first",
+  "realGeometry": "posts and rails stand 2-5 cm proud of the panel (estimated from photo)"
+ },
+ "confidence": "medium",
+ "notes": "Lightness: Hue from two Korean walls (R/G 1.63-1.69, B/G 0.48-0.62); luminance 0.29 from light dry clay 0.15-0.35 White finishing is a separate lime or white clay coat, for the elite"
+}

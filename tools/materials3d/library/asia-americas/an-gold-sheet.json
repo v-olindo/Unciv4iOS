@@ -1,0 +1,67 @@
+{
+ "id": "an-gold-sheet",
+ "name": "Gold sheet cladding (Coricancha)",
+ "cultures": [
+  "Andes"
+ ],
+ "eras": [
+  1,
+  3
+ ],
+ "baseColor": {
+  "linear": [
+   0.95,
+   0.7,
+   0.3
+  ],
+  "srgb": "#F9DA95"
+ },
+ "roughness": 0.28,
+ "metallic": 1,
+ "reference": "Gold",
+ "pattern": {
+  "generator": "metal_plain",
+  "params": {},
+  "enlarge": 1.0,
+  "smallest": null
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "cavity",
+   "amount": 0.25,
+   "color": {
+    "linear": [
+     0.202,
+     0.144,
+     0.06
+    ],
+    "srgb": "#7C6A45"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.07
+ },
+ "uses": [
+  "ornament",
+  "metalwork"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Coricancha",
+  "https://physicallybased.info/",
+  "https://www.worldhistory.org/Coricancha/"
+ ],
+ "buildUp": {
+  "units": "0.5 x 0.5 x 0.0004 m (computed), edges cut by hand +-3 mm, hammered hollows 20-40 mm wide, 0.5-1 mm deep",
+  "laying": "one layer fixed to the stone, slight overlap 5-10 mm (assumed)",
+  "joints": "overlap line, raised 0.5 mm",
+  "profile": "-",
+  "wear": "pin holes tear, corners lift",
+  "realGeometry": "none beyond the wall; cornice band about 0.2-0.3 m high (Spanish accounts, UNVERIFIED)"
+ },
+ "confidence": "medium",
+ "notes": "Lightness: physicallybased.info gold (1.059, 0.773, 0.307), red clipped to 1 No Inca cladding survives, hence no photo. 2 kg on 0.25 m2 means about 0.4 mm of gold (computed from density 19.3). Use on a band or inner room, not on whole buildings."
+}

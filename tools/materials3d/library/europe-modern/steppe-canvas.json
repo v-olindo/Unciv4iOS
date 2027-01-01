@@ -1,0 +1,84 @@
+{
+ "id": "steppe-canvas",
+ "name": "White cotton cover of gers",
+ "cultures": [
+  "Steppe"
+ ],
+ "eras": [
+  5,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.66,
+   0.645,
+   0.615
+  ],
+  "srgb": "#D4D2CE"
+ },
+ "secondColor": {
+  "linear": [
+   0.05,
+   0.038,
+   0.028
+  ],
+  "srgb": "#3F372F"
+ },
+ "roughness": 0.88,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "felt_cover",
+  "params": {},
+  "enlarge": 1.0
+ },
+ "weathering": [
+  {
+   "kind": "soot",
+   "where": "top",
+   "amount": 0.2,
+   "color": {
+    "linear": [
+     0.03,
+     0.029,
+     0.028
+    ],
+    "srgb": "#30302F"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.1,
+     0.075,
+     0.05
+    ],
+    "srgb": "#594D3F"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05
+ },
+ "uses": [
+  "roof",
+  "wall"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Architecture_of_Mongolia",
+  "https://en.wikipedia.org/wiki/Yurt",
+  "https://mongoliabusiness.mn/?p=3407 (search summary)",
+  "https://en.wikipedia.org/wiki/Ger_district",
+  "https://commons.wikimedia.org/wiki/File:Gher_(Yurt)_settlement_(2540209073).jpg",
+  "https://commons.wikimedia.org/wiki/File:Ger_District_near_power_plant,_Ulaanbaatar_-_Nathalie_Daoust.jpg",
+  "https://commons.wikimedia.org/wiki/File:A_k%C3%BClv%C3%A1ros_(The_suburb)_-_panoramio_(1).jpg",
+  "https://commons.wikimedia.org/wiki/File:Kazakh_yurt.jpg"
+ ],
+ "notes": "Recent: a photograph of 1913 still shows bare felt. Base colour: Measured hue is neutral (new) to slightly warm (old); highlights are clipped so brightness is set to 0.65-0.80 for white cotton (estimate)."
+}

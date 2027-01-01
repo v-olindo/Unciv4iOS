@@ -1,0 +1,122 @@
+{
+ "id": "eg-cairo-ashlar",
+ "name": "Muqattam limestone ashlar",
+ "cultures": [
+  "Egypt"
+ ],
+ "eras": [
+  2,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.497,
+   0.361,
+   0.223
+  ],
+  "srgb": "#BBA282"
+ },
+ "roughness": 0.85,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "ashlar",
+  "params": {
+   "course": 0.45,
+   "length": 0.95,
+   "joint": 0.004,
+   "jointDepth": 0.012,
+   "chamfer": 0.008,
+   "tooling": 0.25
+  },
+  "enlarge": 1.3,
+  "smallest": 0.45
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.323,
+     0.22,
+     0.125
+    ],
+    "srgb": "#9A8163"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "up",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.521,
+     0.397,
+     0.254
+    ],
+    "srgb": "#BFA98A"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "streaks",
+   "amount": 0.15,
+   "color": {
+    "linear": [
+     0.352,
+     0.254,
+     0.15
+    ],
+    "srgb": "#A08A6C"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "wall",
+  "fortification",
+  "trim"
+ ],
+ "sources": [
+  "https://ijcs.ro/public/IJCS-23-40_Elyamani.pdf",
+  "https://doi.org/10.3390/heritage4010030",
+  "https://air.unimi.it/bitstream/2434/772984/2/Cairo%202_Rovella%20et%20al.%2C%202020.pdf",
+  "https://commons.wikimedia.org/wiki/File:Bayt_al-Razzaz_exterior.jpg",
+  "https://commons.wikimedia.org/wiki/File:Wall_of_Wekalet_El_Ghouri.jpg"
+ ],
+ "buildUp": {
+  "unitsMm": "600 x 390 x 300",
+  "range": "ESTIMATE from photographs: wall courses about 370-410 high if the store doors at Wikalat al-Ghuri are 1.0-1.1 m wide, blocks 450-800 long; house walls about 300-350 high with blocks from nearly square to 1.7:1 (Bayt al-Razzaz). Structural walls 0.9-1.0 m thick (Qaytbay mosque, 1474)",
+  "laying": "Level courses of equal height across a front; perpends random but off the joint below by a quarter block or more; two faces of ashlar with rubble and lime core (core samples from al-Shafi'i mausoleum show inner and outer leaves)",
+  "joints": "3 mm wide, 1 mm deep, lime, sometimes with ash, pale grey-cream",
+  "overlapMm": null,
+  "surface": "fine-chiselled flat, tool marks 1 mm; weathered sugar-like pitting 2-10 mm",
+  "fixing": "lime mortar",
+  "wear": "lower 1-4 m powders and scales from rising damp and salt; replaced blocks show as clean pale rectangles"
+ },
+ "measured": [
+  {
+   "srgb": "#B5956D",
+   "file": "File:Bayt al-Razzaz exterior.jpg",
+   "light": "bright shade, overcast-like, warm white balance; white vehicle in frame"
+  },
+  {
+   "srgb": "#A8947F",
+   "file": "File:Bayt al-Razzaz exterior.jpg",
+   "light": "bright shade, overcast-like, warm white balance; white vehicle in frame"
+  },
+  {
+   "srgb": "#B29679",
+   "file": "File:Bayt al-Razzaz exterior.jpg",
+   "light": "bright shade, overcast-like, warm white balance; white vehicle in frame"
+  }
+ ],
+ "confidence": "measured on 1 photographs, corrected for exposure",
+ "notes": "measured Y 0.31-0.33 in warm bright shade; cast reduced, value raised to Y 0.38. New-cut stone is yellowish-cream and darkens fine porous limestone Research: docs/ios-port/materials/classical/egypt.md, `ashlar_cairo`."
+}

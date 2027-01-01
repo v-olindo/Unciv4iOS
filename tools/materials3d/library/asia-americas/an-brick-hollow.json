@@ -1,0 +1,94 @@
+{
+ "id": "an-brick-hollow",
+ "name": "Unfinished hollow brick in a concrete frame",
+ "cultures": [
+  "Andes"
+ ],
+ "eras": [
+  6,
+  7
+ ],
+ "baseColor": {
+  "linear": [
+   0.328,
+   0.15,
+   0.091
+  ],
+  "srgb": "#9B6C55"
+ },
+ "secondColor": {
+  "linear": [
+   0.328,
+   0.319,
+   0.301
+  ],
+  "srgb": "#9B9995"
+ },
+ "roughness": 0.9,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "brick",
+  "params": {
+   "length": 0.37,
+   "height": 0.09,
+   "joint": 0.012,
+   "jointDepth": 0.006,
+   "bond": "running",
+   "chipping": 0.4
+  },
+  "enlarge": 3.0,
+  "smallest": 0.09
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "patches",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.216,
+     0.159,
+     0.144
+    ],
+    "srgb": "#806F6A"
+   }
+  },
+  {
+   "kind": "salt",
+   "where": "patches",
+   "amount": 0.2,
+   "color": {
+    "linear": [
+     0.552,
+     0.527,
+     0.503
+    ],
+    "srgb": "#C4C0BC"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.07
+ },
+ "uses": [
+  "wall"
+ ],
+ "sources": [
+  "https://www.promart.pe/ladrillo-king-kong-18-huecos/p",
+  "https://rpp.pe/campanas/contenido-patrocinado/que-tipo-de-ladrillo-usar-para-evitar-riesgos-en-tu-vivienda-noticia-1121269",
+  "https://commons.wikimedia.org/wiki/File:Villa_El_Salvador_2024.jpg"
+ ],
+ "buildUp": {
+  "units": "0.23 x 0.09 x 0.11-0.125 m, +-4 mm; arrises 2-3 mm; face ribbed on pandereta, grooves 2-3 mm deep",
+  "laying": "running bond, half shift; toothed 50 mm into columns cast afterwards",
+  "joints": "10-20 mm grey cement, smeared, flush to 5 mm proud",
+  "profile": "-",
+  "wear": "corners chipped; holes show at ends",
+  "realGeometry": "frame 0.25 x 0.25 m columns (estimated), slab edges, starter bars 0.5-1 m on the roof, tooth edges"
+ },
+ "confidence": "medium",
+ "notes": "Lightness: Fresh brick near physicallybased.info brick (0.262, 0.095, 0.061), raised for the orange hollow type; dusty tone from Villa El Salvador One photo, distant: only the dusty tone is measured, the fresh orange is assumed. Plain concrete itself belongs to the shared set."
+}

@@ -1,0 +1,108 @@
+{
+ "id": "it-tile-dome",
+ "name": "Flat red dome tiles with white marble ribs (Florence)",
+ "cultures": [
+  "Mediterranean"
+ ],
+ "eras": [
+  2,
+  4
+ ],
+ "baseColor": {
+  "linear": [
+   0.352,
+   0.178,
+   0.091
+  ],
+  "srgb": "#A07555"
+ },
+ "roughness": 0.88,
+ "metallic": 0,
+ "ior": 1.5,
+ "reference": "Brick",
+ "pattern": {
+  "generator": "tile_plain",
+  "params": {
+   "width": 0.3,
+   "exposure": 0.31,
+   "thickness": 0.025
+  },
+  "enlarge": 1.0,
+  "smallest": 0.3
+ },
+ "weathering": [
+  {
+   "kind": "lichen",
+   "where": "patches",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.262,
+     0.238,
+     0.168
+    ],
+    "srgb": "#8C8672"
+   }
+  },
+  {
+   "kind": "soot",
+   "where": "cavity",
+   "amount": 0.4,
+   "color": {
+    "linear": [
+     0.05,
+     0.04,
+     0.036
+    ],
+    "srgb": "#3F3835"
+   }
+  },
+  {
+   "kind": "bleaching",
+   "where": "up",
+   "amount": 0.2
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "roof"
+ ],
+ "sources": [
+  "https://commons.wikimedia.org/wiki/File:Cupola_di_santa_maria_del_fiore_dal_campanile_di_giotto,_02.JPG",
+  "https://commons.wikimedia.org/wiki/File:Exterior_of_the_Florence_Baptistry_1.JPG",
+  "https://brunelleschi.imss.fi.it/itineraries/multimedia/TheDomeStructure.html"
+ ],
+ "buildUp": {
+  "unitsMm": "380 x 300 x 25",
+  "range": "ESTIMATE from photograph: tile width 270-380, exposed height about 300",
+  "laying": "Rectangular flat tiles in level rows, perpends staggered half a tile; eight curved faces divided by white marble ribs about 1.5-2 m wide (est.); small round openings in three rows",
+  "joints": "3 mm wide, 0 mm deep, lime",
+  "overlapMm": 70,
+  "surface": "flat, lower edge casts a 20-25 mm shadow line",
+  "fixing": "bedded in lime, hooked/nailed (est.)",
+  "wear": "replaced tiles make a patchwork"
+ },
+ "measured": [
+  {
+   "srgb": "#AE8054",
+   "file": "File:Cupola di santa maria del fiore dal campanile di giotto, 02.JPG",
+   "light": "overcast daylight"
+  },
+  {
+   "srgb": "#9F7046",
+   "file": "File:Cupola di santa maria del fiore dal campanile di giotto, 02.JPG",
+   "light": "overcast daylight"
+  },
+  {
+   "srgb": "#7C706E",
+   "file": "File:Exterior of the Florence Baptistry 1.JPG",
+   "light": "hazy back light"
+  }
+ ],
+ "confidence": "measured on 2 photographs, corrected for exposure",
+ "notes": "Overcast, ribs beside it read #E3DECE (Y 0.73, slightly yellow): neutralised and lowered about 15 percent fired clay Research: docs/ios-port/materials/classical/med_later.md, `tile_dome_florence`."
+}

@@ -1,0 +1,156 @@
+{
+ "id": "af-render",
+ "name": "Cement render, painted, on hollow sandcrete block",
+ "cultures": [
+  "SubSaharan"
+ ],
+ "eras": [
+  4,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.584,
+   0.474,
+   0.328
+  ],
+  "srgb": "#C9B79B"
+ },
+ "roughness": 0.85,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "plaster",
+  "params": {
+   "trowel": 0.5,
+   "cracks": 0.15,
+   "patches": 0.3
+  },
+  "enlarge": 1.0,
+  "smallest": null
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.45,
+   "color": {
+    "linear": [
+     0.258,
+     0.191,
+     0.12
+    ],
+    "srgb": "#8B7961"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "streaks",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.238,
+     0.202,
+     0.15
+    ],
+    "srgb": "#867C6C"
+   }
+  },
+  {
+   "kind": "limewashWear",
+   "where": "patches",
+   "amount": 0.25,
+   "color": {
+    "linear": [
+     0.451,
+     0.342,
+     0.22
+    ],
+    "srgb": "#B39E81"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "palette": [
+   {
+    "linear": [
+     0.584,
+     0.474,
+     0.328
+    ],
+    "srgb": "#C9B79B"
+   },
+   {
+    "linear": [
+     0.651,
+     0.527,
+     0.319
+    ],
+    "srgb": "#D3C099"
+   },
+   {
+    "linear": [
+     0.672,
+     0.638,
+     0.539
+    ],
+    "srgb": "#D6D1C2"
+   },
+   {
+    "linear": [
+     0.479,
+     0.296,
+     0.188
+    ],
+    "srgb": "#B89478"
+   },
+   {
+    "linear": [
+     0.485,
+     0.552,
+     0.456
+    ],
+    "srgb": "#B9C4B4"
+   },
+   {
+    "linear": [
+     0.624,
+     0.397,
+     0.254
+    ],
+    "srgb": "#CFA98A"
+   }
+  ]
+ },
+ "uses": [
+  "wall",
+  "wall_ground"
+ ],
+ "sources": [
+  "https://core.ac.uk/download/33344678.pdf",
+  "https://commons.wikimedia.org/wiki/File:Elevation_walls_(adobe_blocks)_(5349496274).jpg",
+  "https://commons.wikimedia.org/wiki/File:Gobarau_minaret.jpg"
+ ],
+ "buildUp": {
+  "unitsMm": "450 x 225 x 225",
+  "range": "block 450x225x225 two-cell (sourced, Nigeria); 400x200x150/200 in francophone countries ESTIMATE",
+  "laying": "Running bond, hidden; bare block on unfinished upper floors, side and yard walls; concrete frame, band beams flush",
+  "joints": "20 mm wide, 3 mm deep, cement-sand",
+  "overlapMm": null,
+  "surface": "render 15-20 mm (ESTIMATE), wood-float, 0.5-1 mm grain",
+  "fixing": "mortar",
+  "wear": "hairline cracks at frame"
+ },
+ "measured": [
+  {
+   "srgb": "#9C7E61",
+   "file": "File:Elevation walls (adobe blocks) (5349496274).jpg",
+   "light": "sun; unpainted render stained by earth, Burkina"
+  }
+ ],
+ "confidence": "measured on 1 photographs, corrected for exposure",
+ "notes": "Painted cream/ochre is the commonest coat, set at 0.48 linear; bare render about #9C8B78 emulsion on float finish Research: docs/ios-port/materials/classical/subsaharan.md, `render_cement`."
+}

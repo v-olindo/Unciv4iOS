@@ -1,0 +1,84 @@
+{
+ "id": "ea-front-hall",
+ "name": "Hall front: lacquered columns, lattice doors, painted beams and brackets",
+ "cultures": [
+  "EastAsia"
+ ],
+ "eras": [
+  1,
+  7
+ ],
+ "baseColor": {
+  "linear": [
+   0.301,
+   0.034,
+   0.024
+  ],
+  "srgb": "#95342B"
+ },
+ "roughness": 0.42,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "front_asian_hall",
+  "params": {},
+  "enlarge": 1.0,
+  "smallest": null
+ },
+ "weathering": [
+  {
+   "kind": "bleaching",
+   "where": "streaks",
+   "amount": 0.2,
+   "color": {
+    "linear": [
+     0.451,
+     0.13,
+     0.1
+    ],
+    "srgb": "#B36559"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.159,
+     0.05,
+     0.036
+    ],
+    "srgb": "#6F3F35"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.07
+ },
+ "uses": [
+  "column",
+  "wall",
+  "ornament"
+ ],
+ "sources": [
+  "https://news.bjd.com.cn/2026/06/16/11809137.shtml",
+  "https://m.researching.cn/articles/OJd5a04492079b7273",
+  "https://koreascience.or.kr/article/JAKO202022949729959.page",
+  "https://commons.wikimedia.org/wiki/File:Palace_color_decorative_painting.JPG",
+  "https://commons.wikimedia.org/wiki/File:Palace_of_Earthly_Tranquility_(20220218133044).jpg",
+  "https://commons.wikimedia.org/wiki/File:S%C3%A9oul_palais.jpg"
+ ],
+ "buildUp": {
+  "units": "ground several mm thick in 4-5 coats with one hemp layer; single coat 0.002-0.003 (weak source)",
+  "laying": "trowelled and rubbed on round timber",
+  "joints": "none",
+  "profile": "round column, slight taper; stone base with drum moulding",
+  "wear": "foot and sunny side",
+  "realGeometry": "column base stone, brackets, door studs (palace gates 9 x 9 gilded) 0.05-0.10 diameter"
+ },
+ "confidence": "medium",
+ "notes": "The lacquer is the material. Beams azurite #3c5b9b and malachite #306f61 darkened by the eaves, lines of gold leaf. Roughness between fresh lacquer (0.3) and chalked (0.6). Lightness: hue: between the lit (5.7:1:0.75) and shaded (17-44:1:0.7) columns; lightness Y=0.09 estimated (cinnabar/hematite in oil) Chinese columns are mostly tung-oil paint over brick-ash, hemp and pig-blood ground (yi ma wu hui), not true lacquer."
+}

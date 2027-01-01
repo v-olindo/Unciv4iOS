@@ -1,0 +1,116 @@
+{
+ "id": "mo-montjuic",
+ "name": "Montjuic sandstone",
+ "cultures": [
+  "Mediterranean"
+ ],
+ "eras": [
+  4,
+  5
+ ],
+ "baseColor": {
+  "linear": [
+   0.27,
+   0.223,
+   0.162
+  ],
+  "srgb": "#8E8270"
+ },
+ "roughness": 0.9,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "ashlar",
+  "params": {
+   "course": 0.45,
+   "length": 0.95,
+   "joint": 0.004,
+   "jointDepth": 0.012,
+   "chamfer": 0.008,
+   "tooling": 0.25
+  },
+  "enlarge": 1.3,
+  "smallest": 0.45
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.195,
+     0.144,
+     0.091
+    ],
+    "srgb": "#7A6A55"
+   }
+  },
+  {
+   "kind": "soot",
+   "where": "streaks",
+   "amount": 0.25,
+   "color": {
+    "linear": [
+     0.107,
+     0.091,
+     0.07
+    ],
+    "srgb": "#5C554B"
+   }
+  },
+  {
+   "kind": "lichen",
+   "where": "up",
+   "amount": 0.15
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "wall",
+  "trim"
+ ],
+ "sources": [
+  "https://commons.wikimedia.org/wiki/File:Castell_de_Montjuic_-_Fossat_entrada_-_Barcelona_(Catalonia).jpg",
+  "https://commons.wikimedia.org/wiki/File:Carrer_de_Mallorca_des-de_la_terrassa_de_l'Hotel_Condes_de_Barcelona.jpg",
+  "https://mdpi.com/2075-163X/10/2/154"
+ ],
+ "buildUp": {
+  "unitsMm": "600 x 300 x 200",
+  "range": "fortress facing blocks roughly 250-450 x 150-200 (read from photo); ashlar size is an ESTIMATE (no source found for this number)",
+  "laying": "ground floor rusticated in regular courses, smooth ashlar or stucco imitating it above",
+  "joints": "5 mm wide, 2 mm deep, lime",
+  "overlapMm": null,
+  "surface": "quartz grains to 1 mm, some pebbly beds; pecked faces 2 mm",
+  "fixing": "bonded",
+  "wear": "very durable, silica-cemented: sharp arrises survive"
+ },
+ "measured": [
+  {
+   "srgb": "#746A58",
+   "file": "File:Castell de Montjuic - Fossat entrada - Barcelona (Catalonia).jpg",
+   "light": "sun at an angle; patch includes dark joints"
+  },
+  {
+   "srgb": "#9A8D6C",
+   "file": "File:Castell de Montjuic - Fossat entrada - Barcelona (Catalonia).jpg",
+   "light": "full sun, warmer beds"
+  },
+  {
+   "srgb": "#A07249",
+   "file": "File:Castell de Montjuic - Fossat entrada - Barcelona (Catalonia).jpg",
+   "light": "gate pier, orange-brown variety"
+  },
+  {
+   "srgb": "#C8C2A9",
+   "file": "File:Carrer de Mallorca des-de la terrassa de l'Hotel Condes de Barcelona.jpg",
+   "light": "overcast; pale cleaned Eixample front, stone not identified"
+  }
+ ],
+ "confidence": "measured on 2 photographs, corrected for exposure",
+ "notes": "fortress patches Y 0.15-0.27; raised for the joint shadow granular sandstone Research: docs/ios-port/materials/classical/med_modern.md, `sandstone_montjuic`."
+}

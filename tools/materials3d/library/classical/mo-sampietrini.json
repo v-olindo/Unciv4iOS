@@ -1,0 +1,92 @@
+{
+ "id": "mo-sampietrini",
+ "name": "Sampietrini setts",
+ "cultures": [
+  "Mediterranean"
+ ],
+ "eras": [
+  4,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.102,
+   0.105,
+   0.114
+  ],
+  "srgb": "#5A5B5F"
+ },
+ "roughness": 0.55,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "setts",
+  "params": {},
+  "enlarge": 2.4,
+  "smallest": 0.1
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "cavity",
+   "amount": 0.5,
+   "color": {
+    "linear": [
+     0.195,
+     0.144,
+     0.091
+    ],
+    "srgb": "#7A6A55"
+   }
+  },
+  {
+   "kind": "wetness",
+   "where": "patches",
+   "amount": 0.1
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "street",
+  "paving"
+ ],
+ "sources": [
+  "https://commons.wikimedia.org/wiki/File:Selciarolo_al_Lavatore_1080256.JPG",
+  "https://commons.wikimedia.org/wiki/File:Grigi_di_Roma.jpg",
+  "https://www.wantedinrome.com/news/sampietrini-the-story-of-romes-iconic-cobblestones.html",
+  "https://mapei.com/it/en/realta-mapei/detail/the-revival-of-sanpietrini-cobblestones"
+ ],
+ "buildUp": {
+  "unitsMm": "120 x 120 x 60",
+  "range": "most common 12x12x6 cm, largest 12x12x18, 6x6 rare; another source: top ~10 cm, 12-18 cm deep",
+  "laying": "truncated pyramid, flat top; PHOTO: straight parallel courses with staggered cross joints, set to a string, courses running diagonally to the street edge. Large squares also use interlocking segmental arches (archi contrastanti): general knowledge, no source reached, radius about 1-1.5 m ESTIMATE",
+  "joints": "12 mm wide, 8 mm deep, sand, later cement or bitumen; grass in quiet corners",
+  "overlapMm": null,
+  "surface": "split faces worn to a shallow dome 3-5 mm high, arrises rounded 8-10 mm",
+  "fixing": "rammed into 50-100 mm sand",
+  "wear": "polished, shiny when wet; settling and ruts +-20 mm"
+ },
+ "measured": [
+  {
+   "srgb": "#CDCDD2",
+   "file": "File:Selciarolo al Lavatore 1080256.JPG",
+   "light": "bright shade, new dusty stones, overexposed"
+  },
+  {
+   "srgb": "#998E81",
+   "file": "File:Selciarolo al Lavatore 1080256.JPG",
+   "light": "side of a sett in shade"
+  },
+  {
+   "srgb": "#4C4E56",
+   "file": "File:Grigi di Roma.jpg",
+   "light": "edited (HDR) picture: asphalt-grey paving beyond, record only"
+  }
+ ],
+ "confidence": "measured on 2 photographs, corrected for exposure",
+ "notes": "fresh dusty setts read pale because the picture is overexposed; worn leucitite is dark grey (a trade source calls it black and shiny), so Y 0.105 by judgement traffic-polished lava; 0.15 wet, joints 0.95 Research: docs/ios-port/materials/classical/med_modern.md, `sampietrini`."
+}

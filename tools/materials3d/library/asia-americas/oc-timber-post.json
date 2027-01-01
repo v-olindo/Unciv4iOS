@@ -1,0 +1,71 @@
+{
+ "id": "oc-timber-post",
+ "name": "House posts, breadfruit / ifilele, unpainted",
+ "cultures": [
+  "Oceania"
+ ],
+ "eras": [
+  0,
+  7
+ ],
+ "baseColor": {
+  "linear": [
+   0.296,
+   0.227,
+   0.15
+  ],
+  "srgb": "#94836C"
+ },
+ "roughness": 0.8,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "planks",
+  "params": {
+   "width": 0.18,
+   "direction": "vertical"
+  },
+  "enlarge": 1.6,
+  "smallest": 0.18
+ },
+ "weathering": [
+  {
+   "kind": "bleaching",
+   "where": "edge",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.352,
+     0.332,
+     0.296
+    ],
+    "srgb": "#A09C94"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.07
+ },
+ "uses": [
+  "beam",
+  "column",
+  "door"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Architecture_of_Samoa",
+  "https://commons.wikimedia.org/wiki/File:Fale_on_Manono_Island.jpg",
+  "https://commons.wikimedia.org/wiki/File:The_Protectors.jpg"
+ ],
+ "buildUp": {
+  "units": "outer posts 0.076-0.102 m diameter, 1.5 m above floor, 0.61 m in the ground; centre posts 0.15-0.30 m diameter, 4.9-7.6 m long, 1.2 m in the ground. Photos show small beach fale posts thicker than that",
+  "laying": "set in the ground, 0.9-1.2 m apart",
+  "joints": "none",
+  "profile": "round, tapered, adzed flats 5-10 cm long",
+  "wear": "foot rots, cracks up to 1 cm",
+  "realGeometry": "every post and the curved eave beam (about 0.10 m) is real geometry"
+ },
+ "confidence": "medium",
+ "notes": "Weathered posts were measured at #7c7469 with their cracks in it; here between that and the brown of oiled wood, and lighter, as the patch adds the cracks. Lightness: between the post median (0.17 of sunlit coral sand, partly shaded) and its sunlit p90 (0.45 of sand), sand 0.5-0.55"
+}

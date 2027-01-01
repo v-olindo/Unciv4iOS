@@ -264,6 +264,7 @@ Cities, wonders, improvements, roads and fields are textured. They have a vertex
 - **Models** are copied into one mesh per chunk, so a city costs one draw call, and one more for the ground under it. 24 bytes per vertex: position, normal, texture coordinates, tint with ambient occlusion in alpha.
 - **Two levels of detail.** The simpler one is used below 62 pixels per world unit, which includes the default zoom of the sim, and then also in the shadow map: columns and battlements smaller than a pixel only flicker.
 - **One atlas**, 512 x 2048 (5.6 MB with mipmaps), on texture unit 5. Strips repeat sideways and never downwards, so no fract() and no seams.
+- **Physical materials** (Balanced and Full, switch "PBR materials"): another atlas and another shader, `MaterialShader`, in place of these, on units 5 and 7. See [PBR-materials.md](PBR-materials.md).
 - **`Buildings.bin`** holds each model compressed by itself; it is unpacked when first shown.
 - **Names** are `culture/what@era`. Lookup: this culture from this era back to 1, then everybody (`common/`), then the plain name, then the Mediterranean.
 - **City plan:** landmark and avenue first, then public buildings and wonders, then houses along streets from the middle outwards, then small ones in the gaps. Everybody wants to live near the centre and near water, and nobody on a steep slope (`costOfLiving`). Walls, if the city has any, are the convex outline of all of it.

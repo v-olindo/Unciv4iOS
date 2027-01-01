@@ -1,0 +1,113 @@
+{
+ "id": "ne-sandstone-petra",
+ "name": "Nabataean sandstone ashlar, stuccoed",
+ "cultures": [
+  "NearEast"
+ ],
+ "eras": [
+  1,
+  1
+ ],
+ "baseColor": {
+  "linear": [
+   0.509,
+   0.332,
+   0.223
+  ],
+  "srgb": "#BD9C82"
+ },
+ "roughness": 0.88,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "ashlar",
+  "params": {
+   "course": 0.45,
+   "length": 0.95,
+   "joint": 0.004,
+   "jointDepth": 0.012,
+   "chamfer": 0.008,
+   "tooling": 0.25
+  },
+  "enlarge": 1.3,
+  "smallest": 0.45
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.323,
+     0.22,
+     0.125
+    ],
+    "srgb": "#9A8163"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "up",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.521,
+     0.397,
+     0.254
+    ],
+    "srgb": "#BFA98A"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "streaks",
+   "amount": 0.15,
+   "color": {
+    "linear": [
+     0.352,
+     0.254,
+     0.15
+    ],
+    "srgb": "#A08A6C"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "wall"
+ ],
+ "sources": [
+  "https://deepblue.lib.umich.edu/items/470b4295-8866-46e4-9e21-ec2bcf7b2646",
+  "https://www.bible.ca/archeology/bible-archeology-exodus-kadesh-barnea-petra-how-petra-was-built-shaher-m-rababeh-2005ad",
+  "https://commons.wikimedia.org/wiki/File:Qasr_al-Bint_East_Wall_Petra_Jordan1364.jpg"
+ ],
+ "buildUp": {
+  "unitsMm": "900 x 450 x 450",
+  "range": "ESTIMATED from Qasr al-Bint photograph: lengths 500-1200, heights 350-500",
+  "laying": "Coursed ashlar, running bond, with horizontal wooden string courses let into the wall; facade then covered in white/painted stucco with imitation blocks",
+  "joints": "3 mm wide, 2 mm deep, Thin mortar or dry",
+  "overlapMm": null,
+  "surface": "Parallel chisel strokes at 45 degrees, 2-4 mm deep, 10-20 mm apart (spacing ESTIMATED)",
+  "fixing": "Wooden levelling courses; mortar core",
+  "wear": "Stucco falls in sheets leaving diagonal tooling"
+ },
+ "measured": [
+  {
+   "srgb": "#C6AB95",
+   "file": "File:Qasr al-Bint East Wall Petra Jordan1364.jpg",
+   "light": "clear sun"
+  },
+  {
+   "srgb": "#BFA292",
+   "file": "File:Qasr al-Bint East Wall Petra Jordan1364.jpg",
+   "light": "clear sun"
+  }
+ ],
+ "confidence": "measured on 1 photographs, corrected for exposure",
+ "notes": "Full-sun Y 0.39-0.43 reduced to about 0.37 Granular sandstone Research: docs/ios-port/materials/classical/ne_ancient.md, `sandstone_nabataean`."
+}

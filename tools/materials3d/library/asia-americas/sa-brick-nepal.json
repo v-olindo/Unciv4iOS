@@ -1,0 +1,97 @@
+{
+ "id": "sa-brick-nepal",
+ "name": "Kathmandu Valley dachi face brick",
+ "cultures": [
+  "SouthAsia"
+ ],
+ "eras": [
+  2,
+  7
+ ],
+ "baseColor": {
+  "linear": [
+   0.27,
+   0.122,
+   0.058
+  ],
+  "srgb": "#8E6244"
+ },
+ "secondColor": {
+  "linear": [
+   0.462,
+   0.342,
+   0.254
+  ],
+  "srgb": "#B59E8A"
+ },
+ "roughness": 0.7,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "brick",
+  "params": {
+   "length": 0.37,
+   "height": 0.09,
+   "joint": 0.012,
+   "jointDepth": 0.006,
+   "bond": "running",
+   "chipping": 0.4
+  },
+  "enlarge": 3.0,
+  "smallest": 0.09
+ },
+ "weathering": [
+  {
+   "kind": "moss",
+   "where": "streaks",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.032,
+     0.018,
+     0.009
+    ],
+    "srgb": "#322418"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.258,
+     0.191,
+     0.12
+    ],
+    "srgb": "#8B7961"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.07
+ },
+ "uses": [
+  "wall",
+  "fortification"
+ ],
+ "sources": [
+  "https://nepjol.info/index.php/kjse/article/download/69269/52867/202428",
+  "https://kathmandupost.com/art-entertainment/2018/02/18/the-history-of-dachi-appa-and-ma-appa-bricks",
+  "https://en.wikipedia.org/wiki/Nyatapola_Temple",
+  "https://physicallybased.info/",
+  "https://commons.wikimedia.org/wiki/File:Pachpanna_Jhyale_Durbar_(55_window_palace),_Bhaktapur_Durbar_Square.jpg"
+ ],
+ "buildUp": {
+  "units": "0.21 x 0.05 x 0.105, trapezoid: front edge full, back thinner; smooth slipped face, arrises sharp",
+  "laying": "regular courses, half overlap; face skin over mud-bonded core 0.5-0.7 thick in all (estimated from photo)",
+  "joints": "almost none at the face, 0-0.003, tight; plain brick 0.01 mud",
+  "profile": "moulded cornice bricks: snake and lotus bands 0.05-0.1",
+  "wear": "lowest metre, corners; skin separates from the core in earthquakes",
+  "realGeometry": "cornices, stepped brick plinths, struts, deep windows with lugs running 0.3-0.6 into the wall"
+ },
+ "confidence": "high",
+ "notes": "Uses the bond of the large grey brick, as nobody can count courses at this size. Lightness: hue: shaded and p10 parts of the 55 Window Palace, because the sunlit median is overexposed; lightness near published brick 0.13 Only the outer skin is dachi; the core is plain brick in mud. Ordinary houses use plain brick (ma appa). Nyatapola used 1,135,350 bricks plus 102,304 for plinth paving."
+}

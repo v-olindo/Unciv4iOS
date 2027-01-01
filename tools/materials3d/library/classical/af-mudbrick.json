@@ -1,0 +1,105 @@
+{
+ "id": "af-mudbrick",
+ "name": "Toubabou-ferey / moulded rectangular mud brick, bare",
+ "cultures": [
+  "SubSaharan"
+ ],
+ "eras": [
+  0,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.371,
+   0.181,
+   0.078
+  ],
+  "srgb": "#A4764F"
+ },
+ "roughness": 0.95,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "mudbrick",
+  "params": {
+   "length": 0.44,
+   "height": 0.14,
+   "joint": 0.02,
+   "jointDepth": 0.012,
+   "coat": 0.6
+  },
+  "enlarge": 2.0,
+  "smallest": 0.14
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.4,
+   "color": {
+    "linear": [
+     0.147,
+     0.089,
+     0.047
+    ],
+    "srgb": "#6B543D"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "streaks",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.195,
+     0.117,
+     0.065
+    ],
+    "srgb": "#7A6048"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "wall",
+  "wall_ground"
+ ],
+ "sources": [
+  "https://digi.ub.uni-heidelberg.de/diglit/reisner1923bd1/0370",
+  "https://link.springer.com/10.1186/s43238-021-00040-y",
+  "https://commons.wikimedia.org/wiki/File:Elevation_walls_(adobe_blocks)_(5349496274).jpg"
+ ],
+ "buildUp": {
+  "unitsMm": "400 x 130 x 200",
+  "range": "Kerma KX tumulus 360x180x90 (sourced). Modern Sahel about 400x200x130 is an ESTIMATE from photo proportions (face about 3:1) ",
+  "laying": "Running bond, irregular half-lap, stretchers with occasional short pieces; one brick thick for yard walls, two for houses",
+  "joints": "45 mm wide, 8 mm deep, red-brown mud, darker than the brick, squeezed out and left rough (30-60 mm ESTIMATE)",
+  "overlapMm": null,
+  "surface": "mould-struck, corners broken 10-20 mm, straw and grit",
+  "fixing": "mud mortar",
+  "wear": "corners rounded by rain"
+ },
+ "measured": [
+  {
+   "srgb": "#A2734E",
+   "file": "File:Elevation walls (adobe blocks) (5349496274).jpg",
+   "light": "sun, grey-white sky, white cap present and not clipped"
+  },
+  {
+   "srgb": "#AA7D57",
+   "file": "File:Elevation walls (adobe blocks) (5349496274).jpg",
+   "light": "sun"
+  },
+  {
+   "srgb": "#B37E50",
+   "file": "File:Elevation walls (adobe blocks) (5349496274).jpg",
+   "light": "sun"
+  }
+ ],
+ "confidence": "measured on 1 photographs, corrected for exposure",
+ "notes": "Three patches agree under near-neutral sun; 0.21 linear dry clay Research: docs/ios-port/materials/classical/subsaharan.md, `mudbrick_bare`."
+}

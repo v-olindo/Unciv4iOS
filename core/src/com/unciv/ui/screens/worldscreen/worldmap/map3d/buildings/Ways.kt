@@ -24,7 +24,7 @@ internal enum class WayKind { None, Road, Rail, City }
  *
  *  Each tile has its own part, from the middle of one edge to that of another. There every way runs straight across the edge, so parts meet without a bend.
  */
-internal class Ways(private val grid: HexGrid3D, private val field: TerrainField, private val brokenAt: (tile: Int) -> Boolean = { false }, private val walledAt: (city: Int) -> Boolean = { false }, private val kindOf: (tile: Int) -> WayKind) {
+internal class Ways(private val grid: HexGrid3D, private val field: TerrainField, private val brokenAt: (tile: Int) -> Boolean = { false }, private val isEarlyAt: (tile: Int) -> Boolean = { false }, private val walledAt: (city: Int) -> Boolean = { false }, private val kindOf: (tile: Int) -> WayKind) {
     /**
      *  One curve on a tile. [points]: x and z relative to its middle, the direction there, the height, and [BRIDGED], [TUNNELLED] or 0, six numbers each.
      *  @param from,to Sides of the tile, or -1 where it ends on the tile
@@ -58,6 +58,20 @@ internal class Ways(private val grid: HexGrid3D, private val field: TerrainField
     /** As it was found since the last [refresh], which is much sooner than asking the game again */
     private val kinds = arrayOfNulls<WayKind>(grid.size)
     fun kind(tile: Int) = if (tile < 0) WayKind.None else kinds[tile] ?: kindOf(tile).also { kinds[tile] = it }
+    /** Whether those who keep the road on a tile do not know how to build bridges yet: 1, or 2 if they do */
+    private val early = ByteArray(grid.size)
+    private fun isEarly(tile: Int): Boolean {
+        if (early[tile] == 0.toByte()) early[tile] = if (isEarlyAt(tile)) 1 else 2
+        return early[tile] == 1.toByte()
+    }
+
+    /** Whether the road over this side goes through the river itself, the same from both tiles. Between hills the banks are too steep for that. */
+    fun isFord(tile: Int, side: Int): Boolean {
+        if (!field.hasRiverOn(tile, side)) return false
+        val there = beside(tile, side)
+        return there >= 0 && isEarly(tile) && isEarly(there) && isRoad(tile, side) && !isGraded(tile) && !isGraded(there)
+    }
+
     private fun beside(tile: Int, side: Int) = grid.neighbors[tile * 6 + side]
 
     /** By tile: a bit for each side a railway leads over, and 64 times that for roads */
@@ -67,6 +81,7 @@ internal class Ways(private val grid: HexGrid3D, private val field: TerrainField
     fun refresh() {
         linked.clear()
         kinds.fill(null)
+        early.fill(0)
         cities = null
     }
 
@@ -164,7 +179,7 @@ internal class Ways(private val grid: HexGrid3D, private val field: TerrainField
             val most = planned.filter { it !== strand && it.isRail == strand.isRail && (it.from == side || it.to == side) }.maxOfOrNull(::open) ?: -1
             if (open in 1 until most && most - open < 7) {
                 if (points === strand.points) points = points.copyOf()
-                for (i in open until most) (if (strand.from == side) i else strand.size - 1 - i).let { if (points[it * STRIDE + 5] == TUNNELLED) points[it * STRIDE + 5] = 0f }
+                for (i in open until min(most, strand.size)) (if (strand.from == side) i else strand.size - 1 - i).let { if (points[it * STRIDE + 5] == TUNNELLED) points[it * STRIDE + 5] = 0f }
                 continue
             }
             val there = if (side < 0 || field.hasRiverOn(tile, side)) -1 else beside(tile, side)
@@ -216,6 +231,7 @@ internal class Ways(private val grid: HexGrid3D, private val field: TerrainField
             key = key * 67 + (links(there) and 63)
             for (next in 0 until 6) if (isRail(there, next)) beside(there, next).let { key = key * 71 + (links(it) and 63) + if (kind(it) == WayKind.City) 64 else 0 }
         }
+        if (field.hasRiver(tile)) for (side in 0 until 6) key = key * 2 + if (isFord(tile, side)) 1 else 0
         if (links(tile) == 0) key = key * 31 + beginning(tile).toRawBits()
         groundOn(tile)?.let { key = ((((key * 31 + it.x.toRawBits()) * 31 + it.z.toRawBits()) * 31 + it.radius.toRawBits()) * 31 + it.doorX.toRawBits()) * 31 + it.doorZ.toRawBits() }
         return key
@@ -462,11 +478,13 @@ internal class Ways(private val grid: HexGrid3D, private val field: TerrainField
                 if (away < BRIDGE) {
                     // From this end of it
                     val along = (awayX * NEIGHBOR_X[side] + awayZ * NEIGHBOR_Z[side]) / HexGrid3D.SQRT3
-                    y = mix(bridge.near, bridge.far, (0.5f - along / BRIDGE / 2).coerceIn(0f, 1f))
+                    y = bridge.height(-along)
                     strand.points[i * STRIDE + 5] = BRIDGED
                     isBridged = true
                 } else if (away < BRIDGE + RAMP) y = max(y, mix(bridge.near, y, (away - BRIDGE) / RAMP))
             }
+            // Down into the water, and up again
+            for (side in 0 until 6) if (isFord(tile, side)) y = mix(land, y, smoothStep(BRIDGE - 0.06f, BRIDGE + 0.14f, hypot(NEIGHBOR_X[side] / 2 - x, NEIGHBOR_Z[side] / 2 - z)))
             strand.points[i * STRIDE + 4] = if (isBridged) y else max(y, land)
         }
     }
@@ -781,7 +799,7 @@ internal class Ways(private val grid: HexGrid3D, private val field: TerrainField
                 for (i in 0 until size) {
                     val along = ((NEIGHBOR_X[side] / 2 - strand.x(i)) * NEIGHBOR_X[side] + (NEIGHBOR_Z[side] / 2 - strand.z(i)) * NEIGHBOR_Z[side]) / HexGrid3D.SQRT3
                     if (hypot(NEIGHBOR_X[side] / 2 - strand.x(i), NEIGHBOR_Z[side] / 2 - strand.z(i)) >= BRIDGE) continue
-                    heights[i] = mix(bridge.near, bridge.far, (0.5f - along / BRIDGE / 2).coerceIn(0f, 1f))
+                    heights[i] = bridge.height(-along)
                     strand.points[i * STRIDE + 5] = BRIDGED
                     if (isStart) first = max(first, i + 1) else last = min(last, i - 1)
                 }
@@ -855,19 +873,40 @@ internal class Ways(private val grid: HexGrid3D, private val field: TerrainField
 
     //endregion
 
-    /** Heights of a deck: at its end on the tile asked for, and at the other */
-    class Bridge(val near: Float, val far: Float)
+    /**
+     *  Places on it are given by how far outwards from the middle of the edge they are: from -[BRIDGE], on the tile asked for, to [BRIDGE] on the other.
+     *  @param near,far Heights of its deck at both ends
+     *  @param hump By how much its middle is higher than that
+     *  @param waterFrom,waterTo Where the river begins and ends
+     *  @param landFrom,landTo Where the banks have come up to the deck
+     */
+    class Bridge(val near: Float, val far: Float, val hump: Float, val waterFrom: Float, val waterTo: Float, val landFrom: Float, val landTo: Float) {
+        fun height(at: Float): Float {
+            val t = (at / BRIDGE).coerceIn(-1f, 1f)
+            return mix(near, far, (t + 1) / 2) + hump * (1 - t * t)
+        }
+        fun turned() = Bridge(far, near, hump, -waterTo, -waterFrom, -landTo, -landFrom)
+    }
 
-    /** The bridge over one side of a tile, the same from both tiles; null if no water runs there. Each end lies on its bank, but where one is much lower it is raised, or the deck would be too steep. */
+    private class KnownBridge(val version: Int, val isRail: Boolean, val bridge: Bridge)
+    private val knownBridges = HashMap<Int, KnownBridge>()
+
+    /** The bridge over one side of a tile, the same from both tiles; null if no water runs there, or if people wade through it. Each end lies on its bank, but where one is much lower it is raised, or the deck would be too steep. */
     fun bridge(tile: Int, side: Int): Bridge? {
-        if (!field.hasRiverOn(tile, side)) return null
+        if (!field.hasRiverOn(tile, side) || isFord(tile, side)) return null
         val there = beside(tile, side)
-        if (there in 0 until tile) return bridge(there, (side + 3) % 6)?.let { Bridge(it.far, it.near) }
+        if (there in 0 until tile) return bridge(there, (side + 3) % 6)?.turned()
+        val isRail = isRail(tile, side)
+        knownBridges[tile * 6 + side]?.let { if (it.version == field.versionAt(tile) && it.isRail == isRail) return it.bridge }
+        return findBridge(tile, side, isRail).also { knownBridges[tile * 6 + side] = KnownBridge(field.versionAt(tile), isRail, it) }
+    }
+
+    private fun findBridge(tile: Int, side: Int, isRail: Boolean): Bridge {
         val x = NEIGHBOR_X[side] / 2
         val z = NEIGHBOR_Z[side] / 2
         // Not from a hilltop: the way comes along the foot of the hill, through a cut
-        val crest = if (isRail(tile, side)) RAIL_CREST else ROAD_CREST
-        val lowest = if (isRail(tile, side)) RAIL_FOOT else ROAD_FOOT
+        val crest = if (isRail) RAIL_CREST else ROAD_CREST
+        val lowest = if (isRail) RAIL_FOOT else ROAD_FOOT
         /** @param along -1 at the near end, 1 at the far one */
         fun bank(along: Float) = ground(tile, x * (1 + along * BRIDGE / HexGrid3D.HALF_ROW), z * (1 + along * BRIDGE / HexGrid3D.HALF_ROW))
         var near = max(bank(-1f), bank(-1.14f) - 0.03f).coerceIn(lowest, crest)
@@ -876,7 +915,30 @@ internal class Ways(private val grid: HexGrid3D, private val field: TerrainField
         far = max(far, near - STEEPEST * 2 * BRIDGE)
         // A shallow between them
         val lift = (evenGround(tile, x, z) - (near + far) / 2).coerceIn(0f, 0.06f) + DECK
-        return Bridge(near + lift, far + lift)
+        // The water, across the whole width of the way, as it does not run at right angles to it
+        var from = Float.MAX_VALUE
+        var to = -Float.MAX_VALUE
+        val lands = FloatArray(PROBES + 1)
+        for (i in 0..PROBES) for (aside in PROBE_ASIDE) {
+            val along = 2f * i / PROBES - 1
+            val reach = 1 + along * BRIDGE / HexGrid3D.HALF_ROW
+            val land = ground(tile, x * reach - z / HexGrid3D.HALF_ROW * aside, z * reach + x / HexGrid3D.HALF_ROW * aside)
+            lands[i] = if (aside == PROBE_ASIDE[0]) land else min(lands[i], land)
+            if (sample.river > WET && land > 0.03f) continue
+            from = min(from, along * BRIDGE)
+            to = max(to, along * BRIDGE)
+        }
+        // Where there is none left, at least a ditch
+        if (from > to) { from = 0f; to = 0f }
+        from = (from - SHORE).coerceIn(-BRIDGE + LANDING, BRIDGE - LANDING - LEAST_SPAN)
+        to = (to + SHORE).coerceIn(from + LEAST_SPAN, BRIDGE - LANDING)
+        val whole = Bridge(near + lift, far + lift, if (isRail) 0f else HUMP, from, to, -BRIDGE, BRIDGE)
+        fun place(i: Int) = (2f * i / PROBES - 1) * BRIDGE
+        var first = 0
+        while (first < PROBES / 2 && place(first + 1) < from && lands[first + 1] > whole.height(place(first + 1)) - COVERS) first++
+        var last = PROBES
+        while (last > PROBES / 2 && place(last - 1) > to && lands[last - 1] > whole.height(place(last - 1)) - COVERS) last--
+        return Bridge(whole.near, whole.far, whole.hump, from, to, place(first), place(last))
     }
 
     companion object {
@@ -933,6 +995,19 @@ internal class Ways(private val grid: HexGrid3D, private val field: TerrainField
         const val BRIDGE = 0.36f
         /** Of a deck above its banks, its steepest slope, and the length of the bank that leads up to it */
         private const val DECK = 0.012f
+        /** Of a road, as rain has to run off, and as everybody builds them */
+        private const val HUMP = 0.016f
+        /** Places looked at along a bridge, and beside its middle */
+        private const val PROBES = 24
+        private val PROBE_ASIDE = floatArrayOf(-0.09f, 0f, 0.09f)
+        /** Up to this share of the distance to its middle a river is drawn as water */
+        const val WET = 0.40f
+        /** From the water to an abutment, the least room between one and the end of the bridge, and the least between two */
+        private const val SHORE = 0.012f
+        private const val LANDING = 0.05f
+        private const val LEAST_SPAN = 0.13f
+        /** With the land so close under the deck nobody can fall off */
+        private const val COVERS = 0.022f
         private const val STEEPEST = 0.55f
         private const val RAMP = 0.42f
         /** Where a track ends that leads nowhere, as a share of the way from the middle to the edge */

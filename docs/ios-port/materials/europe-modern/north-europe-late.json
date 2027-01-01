@@ -1,0 +1,2404 @@
+[
+ {
+  "id": "tudor-brick-diaper",
+  "name": "Tudor and Renaissance red brick with dark diaper headers and pale stone dressings",
+  "cultures": [
+   "NorthEurope"
+  ],
+  "eras": [
+   3
+  ],
+  "uses": [
+   "wall",
+   "palace",
+   "chimney",
+   "gatehouse"
+  ],
+  "baseColor": [
+   0.21,
+   0.1,
+   0.065
+  ],
+  "light": [
+   0.33,
+   0.18,
+   0.12
+  ],
+  "dark": [
+   0.05,
+   0.045,
+   0.045
+  ],
+  "roughness": 0.92,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "english-bond with diagonal diaper of dark headers",
+   "metres": {
+    "unitWidth": 0.229,
+    "headerWidth": 0.108,
+    "unitHeight": 0.057,
+    "joint": 0.012,
+    "diaperDiamondWidth": 1.0
+   },
+   "irregularity": "brick to brick colour varies strongly, edges rounded, courses slightly wavy; diaper lines broken and patchy",
+   "relief": "0.003 to 0.006 (estimate)"
+  },
+  "joint": {
+   "what": "lime mortar, off-white to buff (estimate)",
+   "baseColor": [
+    0.5,
+    0.46,
+    0.38
+   ]
+  },
+  "weathering": "Dark headers lose their contrast: the diamonds are plain in a 1930s photograph of the Base Court at Hampton Court and hardly visible in the modern ones. Estimate: soot under string courses, algae on the lowest 0.5 m.",
+  "basis": "Hue from the overcast Normandy manor (fine brick with dark diaper, stone quoins); its median includes mortar, so red is raised a little and blue lowered, close to physicallybased Brick .262 .095 .061. The sunlit Hampton Court values are overexposed and only show that the real walls read paler and browner than pure brick, because of the wide mortar. Dark = vitrified headers (estimate from the picture).",
+  "measured": [
+   {
+    "file": "File:Berthouville manoir.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Berthouville_manoir.jpg",
+    "licence": "CC0",
+    "author": "Stanzilla",
+    "part": [
+     0.02,
+     0.25,
+     0.28,
+     0.6
+    ],
+    "linear": [
+     0.188,
+     0.093,
+     0.063
+    ],
+    "light": "overcast / open shade"
+   },
+   {
+    "file": "File:Base Court, Hampton Court 2.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:Base_Court,_Hampton_Court_2.JPG",
+    "licence": "CC0",
+    "author": "Poliphilo",
+    "part": [
+     0.28,
+     0.5,
+     0.44,
+     0.58
+    ],
+    "linear": [
+     0.68,
+     0.552,
+     0.366
+    ],
+    "light": "full sun, overexposed",
+    "note": "not used for brightness"
+   },
+   {
+    "file": "File:Base Court, Hampton Court 1.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:Base_Court,_Hampton_Court_1.JPG",
+    "licence": "CC0",
+    "author": "Poliphilo",
+    "part": [
+     0.02,
+     0.72,
+     0.24,
+     0.8
+    ],
+    "linear": [
+     0.571,
+     0.429,
+     0.287
+    ],
+    "light": "full sun, overexposed",
+    "note": "not used for brightness"
+   }
+  ],
+  "sources": [
+   "British Brick Society Information / Cambridge (arct.cam.ac.uk, e.g. bbs-42.pdf, bbs-76.pdf; the summary did not say which issue)  (search summary): 9 x 4 1/4 x 2 1/4 in; late 15th century about 9 1/2 x 4 1/2 x 2 in",
+   "https://en.wikipedia.org/wiki/Brickwork",
+   "https://commons.wikimedia.org/wiki/File:1930s_Hampton_Court.jpg"
+  ],
+  "confidence": "medium",
+  "buildUp": {
+   "units": "0.229 x 0.057 x 0.108 m (9 x 2 1/4 x 4 1/4 in; source, search summary), late 15th c. 0.241 x 0.051 x 0.114; tolerance about 5 mm, arrises rounded, face sandy and slightly creased (estimates)",
+   "laying": "English bond: courses of stretchers and of headers alternate, headers centred over stretchers, queen closer next to the corner (source: Wikipedia Brickwork). Diamonds made by dark headers stepping a quarter brick per course (estimate from pictures)",
+   "fixing": "lime mortar",
+   "joints": "10 to 15 mm, flush to slightly recessed (estimate)",
+   "wear": "arrises and soft bricks near the ground and on parapets",
+   "realGeometry": "stone quoins and window surrounds, string courses, battlements, moulded chimney shafts in groups of 2 to 4, half-octagonal turrets"
+  },
+  "notes": "English bond in Britain; Normandy uses the same diaper between white stone quoins, often over a flint and stone plinth (seen at Berthouville)."
+ },
+ {
+  "id": "london-stock-brick",
+  "name": "London stock brick, clean yellow",
+  "cultures": [
+   "NorthEurope"
+  ],
+  "eras": [
+   4,
+   5,
+   6,
+   7
+  ],
+  "uses": [
+   "wall",
+   "terrace house",
+   "warehouse"
+  ],
+  "baseColor": [
+   0.27,
+   0.2,
+   0.115
+  ],
+  "light": [
+   0.48,
+   0.37,
+   0.23
+  ],
+  "dark": [
+   0.06,
+   0.045,
+   0.035
+  ],
+  "roughness": 0.9,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "flemish-bond",
+   "metres": {
+    "unitWidth": 0.215,
+    "headerWidth": 0.1025,
+    "unitHeight": 0.065,
+    "joint": 0.01
+   },
+   "irregularity": "yellow, buff, brown, plum and nearly black patches within single bricks (cinders in the clay)",
+   "relief": ".004 (estimate)"
+  },
+  "joint": {
+   "what": "lime mortar, pale grey buff",
+   "baseColor": [
+    0.52,
+    0.47,
+    0.38
+   ]
+  },
+  "weathering": "Turned grey to black by coal smoke in the 19th and early 20th century; cleaned after the Clean Air Act 1956. Use the sooty variant for eras 4 and 5 and this one for new walls and for eras 6 and 7.",
+  "basis": "Two walls in direct light, medians .366 .275 .181 and .319 .238 .133 with mortar; mortar taken out by eye and darkened to the brick range.",
+  "measured": [
+   {
+    "file": "File:Brick wall Philip Lane Tottenham London England 01.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Brick_wall_Philip_Lane_Tottenham_London_England_01.jpg",
+    "licence": "CC BY-SA 4.0 / CC BY 4.0",
+    "author": "Acabashi",
+    "part": [
+     0.0,
+     0.0,
+     1.0,
+     1.0
+    ],
+    "linear": [
+     0.366,
+     0.275,
+     0.181
+    ],
+    "light": "even light"
+   },
+   {
+    "file": "File:City of Ronzo Brick Lane E1 (30159108234).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:City_of_Ronzo_Brick_Lane_E1_(30159108234).jpg",
+    "licence": "public domain",
+    "author": "Maggie Jones from London, England",
+    "part": [
+     0.7,
+     0.1,
+     0.98,
+     0.4
+    ],
+    "linear": [
+     0.319,
+     0.238,
+     0.133
+    ],
+    "light": "raking sun"
+   },
+   {
+    "file": "File:Chapel Keeper's House.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Chapel_Keeper's_House.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Jwslubbock",
+    "part": [
+     0.42,
+     0.25,
+     0.47,
+     0.55
+    ],
+    "linear": [
+     0.153,
+     0.13,
+     0.095
+    ],
+    "light": "overcast"
+   }
+  ],
+  "sources": [
+   "https://en.wikipedia.org/wiki/London_stock_brick",
+   "https://en.wikipedia.org/wiki/Brickwork"
+  ],
+  "confidence": "high",
+  "buildUp": {
+   "units": "0.215 x 0.065 x 0.1025 m (BS 3921, Wikipedia Brickwork, for modern walls); earlier 9 x 4 1/2 x 3 in by EB1911 (Wikipedia Brick). Arrises uneven, face pitted and cindery",
+   "laying": "Flemish bond: header and stretcher alternate in every course, each header centred over the stretcher below; queen closer at corners",
+   "fixing": "lime mortar; the outer skin often has snapped headers that do not bind (Wikipedia)",
+   "joints": "10 mm beds and perpends (source, modern), flush",
+   "wear": "skin bulges, pointing washes out below sills and copings (estimate apart from the bulging)",
+   "realGeometry": "parapet hiding the roof, white stucco or stone quoins, gauged red or yellow flat arches, chimney stacks with rows of red pots"
+  },
+  "notes": "Wikipedia's yellow comes from added chalk, the specks from ash and cinders."
+ },
+ {
+  "id": "london-stock-brick-sooty",
+  "name": "London stock brick blackened by coal smoke",
+  "cultures": [
+   "NorthEurope"
+  ],
+  "eras": [
+   4,
+   5
+  ],
+  "uses": [
+   "wall",
+   "terrace house",
+   "warehouse",
+   "railway viaduct"
+  ],
+  "baseColor": [
+   0.07,
+   0.062,
+   0.05
+  ],
+  "light": [
+   0.16,
+   0.135,
+   0.095
+  ],
+  "dark": [
+   0.018,
+   0.016,
+   0.013
+  ],
+  "roughness": 0.95,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "flemish-bond",
+   "metres": {
+    "unitWidth": 0.215,
+    "headerWidth": 0.1025,
+    "unitHeight": 0.065,
+    "joint": 0.01
+   },
+   "irregularity": "soot evens the colours out; yellow returns where rain runs or bricks were replaced",
+   "relief": ".004 (estimate)"
+  },
+  "joint": {
+   "what": "sooty mortar, lighter where repointed",
+   "baseColor": [
+    0.12,
+    0.11,
+    0.09
+   ]
+  },
+  "weathering": "Black crust stays on sheltered parts below cornices and sills; rain-washed edges are paler (estimate, consistent with the pictures). Still on many unwashed houses after 1956, so also right for some houses in eras 6 and 7.",
+  "basis": "Bedford Square .056 .051 .040 and Brick Lane .093 .080 .067, mean.",
+  "measured": [
+   {
+    "file": "File:Bedford Square2.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Bedford_Square2.jpg",
+    "licence": "CC BY-SA 2.5",
+    "author": "Russ London -- ( Russ London ) DavidCane at en.wikipedia",
+    "part": [
+     0.03,
+     0.43,
+     0.35,
+     0.47
+    ],
+    "linear": [
+     0.056,
+     0.051,
+     0.04
+    ],
+    "light": "open shade",
+    "note": "caption of the file says: discoloured yellow London stock"
+   },
+   {
+    "file": "File:Brick Lane - London.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Brick_Lane_-_London.jpg",
+    "licence": "CC BY-SA 4.0 / CC BY-SA 3.0 / CC BY-SA 2.5 / CC BY-SA 2.0 / CC BY-SA 1.0 / GFDL",
+    "author": "Ricardo (User: (WT-shared) Rmx at wts wikivoyage)",
+    "part": [
+     0.3,
+     0.62,
+     0.5,
+     0.85
+    ],
+    "linear": [
+     0.093,
+     0.08,
+     0.067
+    ],
+    "light": "shade"
+   }
+  ],
+  "sources": [
+   "https://en.wikipedia.org/wiki/London_stock_brick"
+  ],
+  "confidence": "high",
+  "buildUp": {
+   "units": "as london-stock-brick",
+   "laying": "Flemish bond",
+   "fixing": "lime mortar",
+   "joints": "10 mm, flush",
+   "wear": "soot crust flakes with the brick face",
+   "realGeometry": "as london-stock-brick; windows with white painted frames and white door surrounds give the contrast"
+  },
+  "notes": "Trim stays near white because it was repainted."
+ },
+ {
+  "id": "dutch-brick-stone-bands",
+  "name": "Dutch brown-red brick with pale stone bands and blocks",
+  "cultures": [
+   "NorthEurope"
+  ],
+  "eras": [
+   3,
+   4
+  ],
+  "uses": [
+   "wall",
+   "stepped gable",
+   "town hall",
+   "weigh house"
+  ],
+  "baseColor": [
+   0.13,
+   0.072,
+   0.052
+  ],
+  "light": [
+   0.25,
+   0.15,
+   0.11
+  ],
+  "dark": [
+   0.04,
+   0.022,
+   0.018
+  ],
+  "roughness": 0.9,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "cross or english bond with stone bands",
+   "metres": {
+    "unitWidth": 0.21,
+    "headerWidth": 0.1,
+    "unitHeight": 0.04,
+    "joint": 0.008,
+    "bandHeight": 0.15,
+    "bandSpacing": 0.75
+   },
+   "irregularity": "purple, brown and orange bricks mixed; bands at the height of window heads, sills and mullion joints",
+   "relief": ".003 joints, bands 0 to .02 proud (estimate)"
+  },
+  "joint": {
+   "what": "thin lime mortar",
+   "baseColor": [
+    0.42,
+    0.38,
+    0.31
+   ]
+  },
+  "parts": {
+   "bands": {
+    "what": "sandstone or limestone, often painted cream",
+    "baseColor": [
+     0.55,
+     0.5,
+     0.4
+    ],
+    "basis": "estimate by eye"
+   }
+  },
+  "weathering": "Brick darkens to brown-purple, moss on the steps of the gable (estimate).",
+  "basis": "Haarlem houses in overcast and mixed light: .138 .078 .056 and .068 .040 .038; the 19th century neo-Renaissance front is redder, .366 .198 .162 with its painted bands in the patch.",
+  "measured": [
+   {
+    "file": "File:A morning in Haarlem, Netherlands (last part) (36267145060).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:A_morning_in_Haarlem,_Netherlands_(last_part)_(36267145060).jpg",
+    "licence": "CC BY 2.0",
+    "author": "Paul van de Velde from Netherlands",
+    "part": [
+     0.53,
+     0.51,
+     0.69,
+     0.66
+    ],
+    "linear": [
+     0.138,
+     0.078,
+     0.056
+    ],
+    "light": "bright overcast"
+   },
+   {
+    "file": "File:Bakenessergracht 26, Haarlem.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Bakenessergracht_26,_Haarlem.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Dqfn13",
+    "part": [
+     0.31,
+     0.6,
+     0.45,
+     0.9
+    ],
+    "linear": [
+     0.068,
+     0.04,
+     0.038
+    ],
+    "light": "overcast"
+   },
+   {
+    "file": "File:Barteljorisstraat 23, Haarlem.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Barteljorisstraat_23,_Haarlem.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Dqfn13",
+    "part": [
+     0.33,
+     0.3,
+     0.42,
+     0.36
+    ],
+    "linear": [
+     0.366,
+     0.198,
+     0.162
+    ],
+    "light": "open shade",
+    "note": "bands inside the patch"
+   }
+  ],
+  "sources": [
+   "https://www.knb-keramiek.nl/media/35742/knb_infoblad_15_materiaalhoeveelheden_voor_baksteenmetselwerk.pdf or the sister sheet no. 14 (search summary): Vechtformaat 210 x 100 x 40, Waalformaat 210 x 100 x 50, IJsselformaat 160 x 78 x 41 mm",
+   "https://commons.wikimedia.org/wiki/Category:Stepped_gables_in_Haarlem"
+  ],
+  "confidence": "medium",
+  "buildUp": {
+   "units": "0.21 x 0.04 x 0.10 m (today's Vecht format, source is a modern table; no measured 17th century brick found). Small yellow IJssel brick 0.16 x 0.041 x 0.078",
+   "laying": "bond not verified; cross bond is an estimate",
+   "fixing": "lime mortar; wrought iron wall anchors 0.5 to 1 m long visible on the front",
+   "joints": "5 to 10 mm (estimate)",
+   "wear": "gable copings and the painted band faces flake",
+   "realGeometry": "stepped gable, steps about 0.35 to 0.5 m wide and high with stone caps (estimate from the pictures), finial on top, hoist beam, relieving arches over windows"
+  },
+  "notes": "Streets beside it are of the same clinker, laid on edge in herringbone (seen in Haarlem)."
+ },
+ {
+  "id": "machine-red-brick-19c",
+  "name": "Hard red pressed brick of Wilhelmine and Victorian buildings",
+  "cultures": [
+   "NorthEurope"
+  ],
+  "eras": [
+   4,
+   5
+  ],
+  "uses": [
+   "wall",
+   "warehouse",
+   "station",
+   "school",
+   "church",
+   "town hall"
+  ],
+  "baseColor": [
+   0.26,
+   0.088,
+   0.045
+  ],
+  "light": [
+   0.4,
+   0.16,
+   0.09
+  ],
+  "dark": [
+   0.11,
+   0.036,
+   0.02
+  ],
+  "roughness": 0.8,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "cross or flemish bond, sharp-edged",
+   "metres": {
+    "unitWidth": 0.25,
+    "headerWidth": 0.12,
+    "unitHeight": 0.065,
+    "joint": 0.01
+   },
+   "irregularity": "even; little change from brick to brick",
+   "relief": ".003 (estimate)"
+  },
+  "joint": {
+   "what": "grey or reddish mortar",
+   "baseColor": [
+    0.28,
+    0.24,
+    0.2
+   ]
+  },
+  "weathering": "Soot dulls it to brown-black until the mid 20th century; cleaned since (estimate for Hamburg; documented for London).",
+  "basis": "Speicherstadt in sun .413 .114 .030 and under haze .361 .122 .054. Saturation kept below the hazy picture and brightness set to physicallybased Brick .262 .095 .061.",
+  "measured": [
+   {
+    "file": "File:1036 Hamburg.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:1036_Hamburg.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Spyrosdrakopoulos",
+    "part": [
+     0.3,
+     0.25,
+     0.4,
+     0.35
+    ],
+    "linear": [
+     0.413,
+     0.114,
+     0.03
+    ],
+    "light": "full sun"
+   },
+   {
+    "file": "File:00 2890 Hamburg - Speicherstadt.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:00_2890_Hamburg_-_Speicherstadt.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "W. Bulach",
+    "part": [
+     0.4,
+     0.5,
+     0.75,
+     0.6
+    ],
+    "linear": [
+     0.361,
+     0.122,
+     0.054
+    ],
+    "light": "hazy",
+    "note": "windows in the patch"
+   },
+   {
+    "file": "File:Abstract view from Børsen v2.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Abstract_view_from_B%C3%B8rsen_v2.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Villy Fink Isaksen",
+    "part": [
+     0.01,
+     0.41,
+     0.15,
+     0.46
+    ],
+    "linear": [
+     0.25,
+     0.133,
+     0.122
+    ],
+    "light": "overcast",
+    "note": "Copenhagen, red brick with sandstone dressings"
+   }
+  ],
+  "sources": [
+   "https://en.wikipedia.org/wiki/Speicherstadt",
+   "https://www.baunetzwissen.de/glossar/r/reichsformat-726000 (search summary): Reichsformat 25 x 12 x 6.5 cm, 1872, law for state buildings",
+   "https://www.historische-bauelemente.com/en/catalogue/detail/reichsformat-red-3/26949 (search summary)"
+  ],
+  "confidence": "medium",
+  "buildUp": {
+   "units": "Germany 0.25 x 0.065 x 0.12 m (Reichsformat 1872, source), surviving bricks 0.24 to 0.255 long; England 9 x 4 1/2 x 3 in = 0.229 x 0.076 x 0.114 (EB1911 through Wikipedia Brick). Crisp arrises, smooth face",
+   "laying": "headers and stretchers; exact bond not verified",
+   "fixing": "lime-cement mortar (estimate)",
+   "joints": "8 to 10 mm, slightly recessed (estimate)",
+   "wear": "very little",
+   "realGeometry": "corbel tables, stepped gables, turrets with green copper roofs, hoist bays, bands of glazed green or yellow brick and terracotta ornament"
+  },
+  "notes": "The colour was measured on German and Danish buildings only. English terracotta (orange-red or buff blocks) was not measured; estimate: the light value without joints."
+ },
+ {
+  "id": "clinker-brick-expressionist",
+  "name": "Dark purple-brown clinker of the 1920s and 1930s",
+  "cultures": [
+   "NorthEurope"
+  ],
+  "eras": [
+   5,
+   6
+  ],
+  "uses": [
+   "wall",
+   "office block",
+   "housing",
+   "church"
+  ],
+  "baseColor": [
+   0.105,
+   0.068,
+   0.066
+  ],
+  "light": [
+   0.22,
+   0.18,
+   0.19
+  ],
+  "dark": [
+   0.035,
+   0.018,
+   0.018
+  ],
+  "roughness": 0.6,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "stretcher and ornamental bonds, bricks standing out",
+   "metres": {
+    "unitWidth": 0.22,
+    "headerWidth": 0.105,
+    "unitHeight": 0.052,
+    "joint": 0.012
+   },
+   "irregularity": "warped, half-molten bricks; purple, brown, blue-black and rust mixed; some with a metallic glaze",
+   "relief": ".005 joints, ornamental bricks .05 to .1 proud (estimate)"
+  },
+  "joint": {
+   "what": "grey cement mortar, recessed",
+   "baseColor": [
+    0.22,
+    0.21,
+    0.2
+   ]
+  },
+  "weathering": "hardly changes; white lime runs below joints (estimate)",
+  "basis": "Chilehaus: point of the building .156 .114 .112 with windows in the patch; entrance court .392 .386 .456 is sky reflected by the glossy bricks, so it shows the gloss, not the colour. Base set between median and dark value.",
+  "measured": [
+   {
+    "file": "File:20230317 Chilehaus 02.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:20230317_Chilehaus_02.jpg",
+    "licence": "CC BY 4.0",
+    "author": "Flocci Nivis",
+    "part": [
+     0.49,
+     0.3,
+     0.54,
+     0.8
+    ],
+    "linear": [
+     0.156,
+     0.114,
+     0.112
+    ],
+    "light": "bright overcast",
+    "note": "windows in the patch"
+   },
+   {
+    "file": "File:20230317 Chilehaus 03.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:20230317_Chilehaus_03.jpg",
+    "licence": "CC BY 4.0",
+    "author": "Flocci Nivis",
+    "part": [
+     0.05,
+     0.115,
+     0.8,
+     0.195
+    ],
+    "linear": [
+     0.392,
+     0.386,
+     0.456
+    ],
+    "light": "open shade, sky reflected",
+    "note": "not used for colour"
+   }
+  ],
+  "sources": [
+   "https://en.wikipedia.org/wiki/Chilehaus"
+  ],
+  "confidence": "medium",
+  "buildUp": {
+   "units": "0.22 x 0.052 x 0.105 m (Oldenburg format: an estimate from memory; no source found). Warped, sharp to drooping edges",
+   "laying": "stretchers with diagonal and standing bricks as ornament",
+   "fixing": "cement mortar, skin in front of a reinforced concrete frame (frame: source)",
+   "joints": "12 mm, recessed 5 mm (estimate)",
+   "wear": "almost none",
+   "realGeometry": "close vertical brick piers between white windows, pointed corners, stepped-back top floors with copper"
+  },
+  "notes": "Wikipedia: 4.8 million dark Oldenburg bricks, finished 1924. Also right for Amsterdam School and Danish buildings of the time in general (estimate)."
+ },
+ {
+  "id": "timber-frame-infill-north",
+  "name": "Timber frame with limewashed or brick infill",
+  "cultures": [
+   "NorthEurope"
+  ],
+  "eras": [
+   3,
+   4
+  ],
+  "uses": [
+   "wall upper",
+   "house",
+   "farm",
+   "inn",
+   "market hall"
+  ],
+  "baseColor": [
+   0.68,
+   0.64,
+   0.55
+  ],
+  "light": [
+   0.8,
+   0.77,
+   0.69
+  ],
+  "dark": [
+   0.42,
+   0.32,
+   0.18
+  ],
+  "roughness": 0.93,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "timber-frame: posts, rails, braces, St Andrew's crosses",
+   "metres": {
+    "postSpacing": 1.1,
+    "postWidth": 0.2,
+    "railSpacing": 1.0,
+    "braceWidth": 0.18
+   },
+   "irregularity": "hand-hewn, slightly bent timbers",
+   "relief": "infill .0 to .03 behind the timber (estimate)"
+  },
+  "joint": {
+   "what": "none"
+  },
+  "parts": {
+   "timberBlackBrown": {
+    "baseColor": [
+     0.058,
+     0.048,
+     0.045
+    ],
+    "roughness": 0.85
+   },
+   "timberRed": {
+    "baseColor": [
+     0.17,
+     0.035,
+     0.03
+    ],
+    "roughness": 0.8,
+    "basis": "estimate: painted carved front in Goettingen looked at; patch .376 .114 .105 mixed with ornament"
+   },
+   "timberBareOak": {
+    "baseColor": [
+     0.2,
+     0.18,
+     0.15
+    ],
+    "roughness": 0.95,
+    "basis": "estimate, silver-grey weathered oak"
+   },
+   "infillOchre": {
+    "baseColor": [
+     0.55,
+     0.4,
+     0.2
+    ],
+    "basis": "estimate"
+   },
+   "infillBrick": "use tudor-brick-diaper colours without diaper"
+  },
+  "weathering": "Timber greys and cracks, lowest sill rots; limewash streaks and flakes (estimate).",
+  "basis": "Base colour is the infill: limewash range .7 to .85 from the brief, aged a little. Timber measured .058 .048 .051 (black-brown paint) and .080 .056 .040.",
+  "measured": [
+   {
+    "file": "File:Andreaskreuz (Göttingen, Weender Straße 47, 2024).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Andreaskreuz_(G%C3%B6ttingen,_Weender_Stra%C3%9Fe_47,_2024).jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Rendor Thuces Al'Nachkar",
+    "part": [
+     0.12,
+     0.33,
+     0.16,
+     0.6
+    ],
+    "linear": [
+     0.058,
+     0.048,
+     0.051
+    ],
+    "light": "overcast",
+    "note": "timber"
+   },
+   {
+    "file": "File:Casa típica alemana con fachada de entramado de madera (Fachwerk).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Casa_t%C3%ADpica_alemana_con_fachada_de_entramado_de_madera_(Fachwerk).jpg",
+    "licence": "CC BY 4.0",
+    "author": "Juan Emilio Prades Bel",
+    "part": [
+     0.08,
+     0.385,
+     0.9,
+     0.4
+    ],
+    "linear": [
+     0.08,
+     0.056,
+     0.04
+    ],
+    "light": "sun",
+    "note": "red-brown timber with shadow in the patch"
+   },
+   {
+    "file": "File:Andreaskreuz (Göttingen, Barfüßer Straße 5, 2024).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Andreaskreuz_(G%C3%B6ttingen,_Barf%C3%BC%C3%9Fer_Stra%C3%9Fe_5,_2024).jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Rendor Thuces Al'Nachkar",
+    "part": [
+     0.05,
+     0.33,
+     0.4,
+     0.45
+    ],
+    "linear": [
+     0.376,
+     0.114,
+     0.105
+    ],
+    "light": "sun",
+    "note": "red and ochre painted carving"
+   }
+  ],
+  "sources": [
+   "https://htt.herefordshire.gov.uk/herefordshires-past/the-post-medieval-period/architecture/buildings-1500-1750/building-materials (search summary): not originally black and white; timbers earth red or ochre where painted, panels often yellow, ochre or pink",
+   "https://commons.wikimedia.org/wiki/Category:Timber_framing_in_Germany"
+  ],
+  "confidence": "medium",
+  "buildUp": {
+   "units": "timbers 0.15 to 0.25 m square in section, panels 0.7 to 1.2 m (estimates from the pictures)",
+   "laying": "storey-high frames, each storey jettied 0.2 to 0.5 m over the one below (estimate)",
+   "fixing": "mortise and tenon with oak pegs",
+   "joints": "infill edge flush or 1 to 3 cm back",
+   "wear": "sill beam, beam ends of the jetty, drips below windows",
+   "realGeometry": "jetties with carved brackets, beam ends, steep gable toward the street, stone ground floor"
+  },
+  "notes": "England in era 3: limewash or colourwash over timber and panels alike, or bare timber. Strong black and white belongs to the 19th century and later (search summary). Germany: red, grey or brown timber. Medieval forms belong to another cell."
+ },
+ {
+  "id": "portland-stone-ashlar",
+  "name": "Portland stone ashlar",
+  "cultures": [
+   "NorthEurope"
+  ],
+  "eras": [
+   3,
+   4,
+   5,
+   6,
+   7
+  ],
+  "uses": [
+   "wall",
+   "palace",
+   "church",
+   "bank",
+   "government",
+   "bridge",
+   "monument"
+  ],
+  "baseColor": [
+   0.45,
+   0.44,
+   0.395
+  ],
+  "light": [
+   0.6,
+   0.59,
+   0.54
+  ],
+  "dark": [
+   0.06,
+   0.055,
+   0.045
+  ],
+  "roughness": 0.85,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "ashlar, rusticated ground floor",
+   "metres": {
+    "unitWidth": 0.75,
+    "unitHeight": 0.35,
+    "joint": 0.004,
+    "rusticationJoint": 0.03
+   },
+   "irregularity": "nearly none; rain bleaches it in streaks",
+   "relief": ".001; rustication .02 to .03 (estimate)"
+  },
+  "joint": {
+   "what": "fine lime mortar of the same colour",
+   "baseColor": [
+    0.42,
+    0.4,
+    0.35
+   ]
+  },
+  "weathering": "Rain-washed faces nearly white, sheltered parts below cornices and on column backs black with soot: strongest in eras 4 and 5. Cleaning followed the Clean Air Act 1956; St Paul's in the mid 1960s (search summary). Eras 6 and 7: pale, grey only under ledges.",
+  "basis": "Three London fronts, medians .402 .397 .361, .305 .309 .279 and .342 .323 .309 (windows in some patches); raised slightly to clean stone inside the stone range .2 to .5.",
+  "measured": [
+   {
+    "file": "File:1 Berkeley Square London.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:1_Berkeley_Square_London.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Ricardalovesmonuments",
+    "part": [
+     0.43,
+     0.42,
+     0.5,
+     0.5
+    ],
+    "linear": [
+     0.402,
+     0.397,
+     0.361
+    ],
+    "light": "overcast"
+   },
+   {
+    "file": "File:1 Berkeley Square London.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:1_Berkeley_Square_London.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Ricardalovesmonuments",
+    "part": [
+     0.4,
+     0.68,
+     0.7,
+     0.72
+    ],
+    "linear": [
+     0.305,
+     0.309,
+     0.279
+    ],
+    "light": "overcast"
+   },
+   {
+    "file": "File:127 and 129 High Holborn, London, August 2025.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:127_and_129_High_Holborn,_London,_August_2025.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "No Swan So Fine",
+    "part": [
+     0.62,
+     0.34,
+     0.68,
+     0.38
+    ],
+    "linear": [
+     0.342,
+     0.323,
+     0.309
+    ],
+    "light": "sun and shade"
+   }
+  ],
+  "sources": [
+   "https://en.wikipedia.org/wiki/Portland_stone",
+   "https://en.wikipedia.org/wiki/London_stock_brick"
+  ],
+  "confidence": "high",
+  "buildUp": {
+   "units": "blocks about 0.6 to 1.0 x 0.3 to 0.4 m (estimate), sawn smooth",
+   "laying": "running courses, perpends centred (estimate)",
+   "fixing": "lime mortar, iron cramps (estimate)",
+   "joints": "3 to 5 mm flush; V or square rustication on the ground floor (estimate)",
+   "wear": "surface washes back, oyster shells stand out (estimate)",
+   "realGeometry": "cornice, pilasters, columns, balustrade, pediment, quoins"
+  },
+  "notes": "Banqueting House 1620; St Paul's and the city churches after 1666; Cenotaph 1920 (Wikipedia). Not before about 1620 as a city look in London."
+ },
+ {
+  "id": "cream-limestone-ashlar",
+  "name": "Cream limestone ashlar: Paris Lutetian stone and Bath stone",
+  "cultures": [
+   "NorthEurope"
+  ],
+  "eras": [
+   3,
+   4,
+   5,
+   6,
+   7
+  ],
+  "uses": [
+   "wall",
+   "apartment house",
+   "palace",
+   "church",
+   "terrace house",
+   "bridge"
+  ],
+  "baseColor": [
+   0.46,
+   0.385,
+   0.29
+  ],
+  "light": [
+   0.62,
+   0.54,
+   0.42
+  ],
+  "dark": [
+   0.13,
+   0.11,
+   0.09
+  ],
+  "roughness": 0.88,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "ashlar",
+   "metres": {
+    "unitWidth": 0.65,
+    "unitHeight": 0.33,
+    "joint": 0.005
+   },
+   "irregularity": "blocks differ in tone from cream to honey and grey",
+   "relief": ".001 (estimate)"
+  },
+  "joint": {
+   "what": "lime mortar, same colour",
+   "baseColor": [
+    0.44,
+    0.38,
+    0.29
+   ]
+  },
+  "parts": {
+   "parisLutetian": {
+    "baseColor": [
+     0.46,
+     0.385,
+     0.29
+    ]
+   },
+   "bath": {
+    "baseColor": [
+     0.42,
+     0.325,
+     0.2
+    ],
+    "note": "honey; greys to .35 .345 .325 where unwashed"
+   }
+  },
+  "weathering": "Black with smoke until the great cleaning: Paris from about 1959 to the 1960s, London area after 1956. Grey-black below cornices remains; Bath's base and columns are grey, its sheltered wall honey-coloured (seen).",
+  "basis": "Paris apartment house in shade .275 .216 .162, scaled by about 1.7; Saint-Nicolas in full sun is overexposed (.913 .687 .474) and agrees in hue only. Bath: .533 .392 .223 in sun, lowered; greyed base course .392 .386 .371.",
+  "measured": [
+   {
+    "file": "File:Calles y edificios parisinos 16.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Calles_y_edificios_parisinos_16.jpg",
+    "licence": "CC0",
+    "author": "Álvaro de la Paz Franco",
+    "part": [
+     0.36,
+     0.5,
+     0.63,
+     0.55
+    ],
+    "linear": [
+     0.275,
+     0.216,
+     0.162
+    ],
+    "light": "open shade"
+   },
+   {
+    "file": "File:Facade Saint-Nicolas-du-Chardonnet Paris.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Facade_Saint-Nicolas-du-Chardonnet_Paris.jpg",
+    "licence": "public domain",
+    "author": "Jastrow",
+    "part": [
+     0.34,
+     0.33,
+     0.42,
+     0.4
+    ],
+    "linear": [
+     0.913,
+     0.687,
+     0.474
+    ],
+    "light": "full warm sun, overexposed",
+    "note": "hue only"
+   },
+   {
+    "file": "File:2023-09-15 Bath Royal Crescent 02.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:2023-09-15_Bath_Royal_Crescent_02.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Bärbel Miemietz (1954–)",
+    "part": [
+     0.15,
+     0.5,
+     0.6,
+     0.95
+    ],
+    "linear": [
+     0.533,
+     0.392,
+     0.223
+    ],
+    "light": "sun"
+   },
+   {
+    "file": "File:1 to 30 Royal Crescent 20130408 312.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:1_to_30_Royal_Crescent_20130408_312.JPG",
+    "licence": "CC BY-SA 3.0",
+    "author": "Elisa.rolle",
+    "part": [
+     0.02,
+     0.6,
+     0.35,
+     0.66
+    ],
+    "linear": [
+     0.392,
+     0.386,
+     0.371
+    ],
+    "light": "overcast",
+    "note": "weathered base storey"
+   }
+  ],
+  "sources": [
+   "https://en.wikipedia.org/wiki/Lutetian_limestone",
+   "https://en.wikipedia.org/wiki/Bath_stone",
+   "https://www.culture.gouv.fr/nous-connaitre/Decouvrir-le-ministere/histoire-du-ministere/l-histoire-du-ministere/Les-ministres/andre-malraux-1959-1969 (search summary): cleaning campaign of the main buildings of Paris",
+   "https://archive.spectator.co.uk/article/27th-july-1962/6/paris-goes-clean (search summary)"
+  ],
+  "confidence": "high",
+  "buildUp": {
+   "units": "0.5 to 0.8 x 0.3 to 0.4 m (estimate from the Royal Crescent picture, where the blocks are of unequal length)",
+   "laying": "level courses, random block lengths",
+   "fixing": "lime mortar",
+   "joints": "3 to 6 mm, flush (estimate)",
+   "wear": "rounded arrises, scaling at the base, pitted holes",
+   "realGeometry": "long iron balconies on some floors (seen), cornice, chimney walls with rows of pots, rounded street corner"
+  },
+  "notes": "Wikipedia on Haussmann's Paris 1853-1870: bright white to butter-yellow to dull yellow-grey."
+ },
+ {
+  "id": "painted-render-north",
+  "name": "Painted render: Regency stucco, Paris plaster, German rendered fronts",
+  "cultures": [
+   "NorthEurope"
+  ],
+  "eras": [
+   3,
+   4,
+   5,
+   6,
+   7
+  ],
+  "uses": [
+   "wall",
+   "terrace house",
+   "apartment house",
+   "villa",
+   "palace"
+  ],
+  "baseColor": [
+   0.64,
+   0.6,
+   0.5
+  ],
+  "light": [
+   0.76,
+   0.74,
+   0.67
+  ],
+  "dark": [
+   0.33,
+   0.28,
+   0.2
+  ],
+  "roughness": 0.75,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "smooth render, lines cut in imitation of ashlar on the ground floor",
+   "metres": {
+    "lineSpacingX": 0.9,
+    "lineSpacingY": 0.4,
+    "lineWidth": 0.006
+   },
+   "irregularity": "flat; hairline cracks and patches",
+   "relief": ".003 to .005 (estimate)"
+  },
+  "joint": {
+   "what": "incised line, grey paint shadow",
+   "baseColor": [
+    0.3,
+    0.28,
+    0.24
+   ]
+  },
+  "parts": {
+   "londonStucco": {
+    "baseColor": [
+     0.64,
+     0.6,
+     0.5
+    ],
+    "roughness": 0.5,
+    "note": "oil paint; in the Regency darker stone colour .42 .36 .26 (estimate); cream only from the middle of the 19th century"
+   },
+   "parisPlaster": {
+    "baseColor": [
+     0.6,
+     0.58,
+     0.52
+    ]
+   },
+   "germanCream": {
+    "baseColor": [
+     0.6,
+     0.53,
+     0.48
+    ],
+    "basis": "Hemsbach, pinkish cream"
+   },
+   "germanPastels": {
+    "values": [
+     [
+      0.6,
+      0.47,
+      0.25
+     ],
+     [
+      0.58,
+      0.38,
+      0.3
+     ],
+     [
+      0.42,
+      0.5,
+      0.38
+     ],
+     [
+      0.4,
+      0.46,
+      0.52
+     ]
+    ],
+    "basis": "estimate: no photograph measured"
+   },
+   "berlinUnpainted": {
+    "baseColor": [
+     0.3,
+     0.25,
+     0.18
+    ],
+    "basis": "estimate; grey-beige bare render, seen in Berlin in low sun"
+   }
+  },
+  "weathering": "Dirt streaks below sills, damp and flaking at the foot, soot grey in eras 4 and 5 (estimate).",
+  "basis": "Paris wall in shade .462 .456 .429, in sun .730 .701 .617; Chester Terrace .188 .188 .181 (dark overcast exposure) and .497 .381 .235 (shade with warm light); Hemsbach cream wall and bare Berlin render below. Put at .5 to .65 for aged paint.",
+  "measured": [
+   {
+    "file": "File:Paris Façade&Toits rue des Vinaigriers 2013.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Paris_Fa%C3%A7ade%26Toits_rue_des_Vinaigriers_2013.jpg",
+    "licence": "CC BY-SA 3.0",
+    "author": "JLPC",
+    "part": [
+     0.28,
+     0.52,
+     0.38,
+     0.62
+    ],
+    "linear": [
+     0.462,
+     0.456,
+     0.429
+    ],
+    "light": "open shade"
+   },
+   {
+    "file": "File:Haussman paris immeuble.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:Haussman_paris_immeuble.JPG",
+    "licence": "CC BY-SA 2.5 / public domain",
+    "author": "Dorian Bianco",
+    "part": [
+     0.27,
+     0.6,
+     0.33,
+     0.8
+    ],
+    "linear": [
+     0.73,
+     0.701,
+     0.617
+    ],
+    "light": "soft sun"
+   },
+   {
+    "file": "File:Chester Terrace - geograph.org.uk - 7898559.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Chester_Terrace_-_geograph.org.uk_-_7898559.jpg",
+    "licence": "CC BY-SA 2.0",
+    "author": "DS Pugh",
+    "part": [
+     0.53,
+     0.55,
+     0.6,
+     0.72
+    ],
+    "linear": [
+     0.188,
+     0.188,
+     0.181
+    ],
+    "light": "dull overcast, underexposed"
+   },
+   {
+    "file": "File:Arch at the south end of Chester Terrace - geograph.org.uk - 3010990.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Arch_at_the_south_end_of_Chester_Terrace_-_geograph.org.uk_-_3010990.jpg",
+    "licence": "CC BY-SA 2.0",
+    "author": "Stephen Craven",
+    "part": [
+     0.2,
+     0.43,
+     0.3,
+     0.58
+    ],
+    "linear": [
+     0.497,
+     0.381,
+     0.235
+    ],
+    "light": "shade, warm"
+   },
+   {
+    "file": "File:Bachgasse 32 (Hemsbach).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Bachgasse_32_(Hemsbach).jpg",
+    "licence": "CC0",
+    "author": "Karl Döringer",
+    "part": [
+     0.02,
+     0.75,
+     0.3,
+     0.84
+    ],
+    "linear": [
+     0.509,
+     0.451,
+     0.434
+    ],
+    "light": "sun"
+   },
+   {
+    "file": "File:200806 Berlin 704.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:200806_Berlin_704.JPG",
+    "licence": "CC BY-SA 3.0",
+    "author": "Mark Ahsmann",
+    "part": [
+     0.36,
+     0.22,
+     0.86,
+     0.24
+    ],
+    "linear": [
+     0.716,
+     0.617,
+     0.485
+    ],
+    "light": "low sun"
+   }
+  ],
+  "sources": [
+   "https://buildingconservation.com/articles/stucco/stucco.htm (search summary), among several results: lined out as ashlar, darker in the Regency, cream from the mid 19th century",
+   "https://en.wikipedia.org/wiki/Stucco"
+  ],
+  "confidence": "medium",
+  "buildUp": {
+   "units": "render 15 to 25 mm on brick (estimate)",
+   "laying": "one skin; lines imitate blocks about 0.9 x 0.4 m (estimate)",
+   "fixing": "Roman cement (from the 1790s, pinkish brown itself; search summary) or lime",
+   "joints": "incised 5 mm",
+   "wear": "corners knock off, hollow patches fall and show brick",
+   "realGeometry": "columns or pilasters through two storeys, cornice, iron balcony, parapet; in Germany a stone plinth and moulded window frames"
+  },
+  "notes": "A whole English terrace carried one colour; German streets change colour from house to house."
+ },
+ {
+  "id": "ochre-limewash-danish",
+  "name": "Yellow ochre limewash of Denmark and southern Sweden",
+  "cultures": [
+   "NorthEurope"
+  ],
+  "eras": [
+   4,
+   5,
+   6,
+   7
+  ],
+  "uses": [
+   "wall",
+   "row house",
+   "farm",
+   "manor"
+  ],
+  "baseColor": [
+   0.44,
+   0.215,
+   0.07
+  ],
+  "light": [
+   0.58,
+   0.4,
+   0.18
+  ],
+  "dark": [
+   0.26,
+   0.125,
+   0.035
+  ],
+  "roughness": 0.95,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "limewash over brick or render",
+   "metres": {
+    "brushWidth": 0.15
+   },
+   "irregularity": "cloudy; brick courses show faintly through",
+   "relief": ".002"
+  },
+  "joint": {
+   "what": "none"
+  },
+  "parts": {
+   "shutters": {
+    "baseColor": [
+     0.1,
+     0.022,
+     0.018
+    ],
+    "note": "dark red shutters, seen"
+   },
+   "paleOchre": {
+    "baseColor": [
+     0.58,
+     0.43,
+     0.19
+    ],
+    "note": "Gotland vicarage"
+   }
+  },
+  "weathering": "Chalks and washes out below eaves; renewed in full every few years (estimate).",
+  "basis": "Nyboder: .262 .130 .034 shade, .361 .159 .060 bright overcast, .761 .235 .051 warm light (too orange, hue rejected), .776 .474 .153 sun. Mean hue of the two neutral ones, brightness .2 to .25 luminance.",
+  "measured": [
+   {
+    "file": "File:Bright Houses, Copenhagen (2168247701).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Bright_Houses,_Copenhagen_(2168247701).jpg",
+    "licence": "CC BY-SA 2.0",
+    "author": "Antony Stanley from Gloucester, UK",
+    "part": [
+     0.05,
+     0.44,
+     0.3,
+     0.48
+    ],
+    "linear": [
+     0.262,
+     0.13,
+     0.034
+    ],
+    "light": "shade"
+   },
+   {
+    "file": "File:2026-07-27-Nyboder-060762.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:2026-07-27-Nyboder-060762.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Superbass",
+    "part": [
+     0.79,
+     0.35,
+     0.88,
+     0.5
+    ],
+    "linear": [
+     0.361,
+     0.159,
+     0.06
+    ],
+    "light": "bright overcast"
+   },
+   {
+    "file": "File:A corner in Copenhagen.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:A_corner_in_Copenhagen.JPG",
+    "licence": "CC BY-SA 4.0",
+    "author": "Arxoland",
+    "part": [
+     0.4,
+     0.3,
+     0.6,
+     0.5
+    ],
+    "linear": [
+     0.776,
+     0.474,
+     0.153
+    ],
+    "light": "sun"
+   },
+   {
+    "file": "File:Dalhems prästgård.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:Dalhems_pr%C3%A4stg%C3%A5rd.JPG",
+    "licence": "CC BY-SA 3.0",
+    "author": "Bengt Oberger",
+    "part": [
+     0.34,
+     0.64,
+     0.4,
+     0.7
+    ],
+    "linear": [
+     0.644,
+     0.485,
+     0.216
+    ],
+    "light": "sun"
+   }
+  ],
+  "sources": [
+   "https://en.wikipedia.org/wiki/Nyboder"
+  ],
+  "confidence": "high",
+  "buildUp": {
+   "units": "several coats of limewash, under 2 mm",
+   "laying": "brushed",
+   "fixing": "on brick or lime render",
+   "joints": "brick joints faintly visible",
+   "wear": "flakes at the black tarred foot and at corners",
+   "realGeometry": "long rows, two storeys, red tile roof with regular chimneys, black or dark plinth 0.3 m"
+  },
+  "notes": "Nyboder was red and white when built from 1631; yellow came later (Wikipedia; 19th century by search summary). So yellow Nyboder in era 3 is an anachronism."
+ },
+ {
+  "id": "falu-red-timber",
+  "name": "Falu red boarded or log timber with white corners",
+  "cultures": [
+   "NorthEurope"
+  ],
+  "eras": [
+   3,
+   4,
+   5,
+   6,
+   7
+  ],
+  "uses": [
+   "wall",
+   "house",
+   "farm",
+   "barn",
+   "harbour shed"
+  ],
+  "baseColor": [
+   0.17,
+   0.032,
+   0.024
+  ],
+  "light": [
+   0.245,
+   0.05,
+   0.038
+  ],
+  "dark": [
+   0.075,
+   0.014,
+   0.011
+  ],
+  "roughness": 0.97,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "vertical board and batten (or horizontal logs)",
+   "metres": {
+    "boardWidth": 0.2,
+    "battenWidth": 0.05,
+    "battenDepth": 0.022
+   },
+   "irregularity": "boards of unequal width",
+   "relief": ".022 (estimate)"
+  },
+  "joint": {
+   "what": "batten shadow"
+  },
+  "parts": {
+   "trim": {
+    "what": "white corner boards and window frames",
+    "baseColor": [
+     0.72,
+     0.71,
+     0.66
+    ],
+    "basis": "estimate"
+   }
+  },
+  "weathering": "Matt paint chalks and turns darker and browner; sunny side paler. Renewed by brushing over.",
+  "basis": "Lektorsgarden in Vasteras .209 .037 .028 in soft light; #801818 given by Wikipedia is linear .216 .009 .009 and more saturated, so the photograph was followed. Houses in shade measure only .04.",
+  "measured": [
+   {
+    "file": "File:Lektorsgården bak detalj.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Lektorsg%C3%A5rden_bak_detalj.jpg",
+    "licence": "CC BY-SA 3.0",
+    "author": "Torgny Forslund",
+    "part": [
+     0.05,
+     0.5,
+     0.25,
+     0.9
+    ],
+    "linear": [
+     0.209,
+     0.037,
+     0.028
+    ],
+    "light": "soft daylight"
+   },
+   {
+    "file": "File:Linnés bröllopsstuga.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Linn%C3%A9s_br%C3%B6llopsstuga.jpg",
+    "licence": "CC BY-SA 3.0 / GFDL",
+    "author": "Calle Eklund/ V-wolf",
+    "part": [
+     0.25,
+     0.65,
+     0.3,
+     0.75
+    ],
+    "linear": [
+     0.037,
+     0.005,
+     0.004
+    ],
+    "light": "deep shade",
+    "note": "brightness not used"
+   },
+   {
+    "file": "File:Österå 02.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:%C3%96ster%C3%A5_02.jpg",
+    "licence": "CC BY-SA 3.0 / GFDL",
+    "author": "Calle Eklund/ V-wolf",
+    "part": [
+     0.03,
+     0.67,
+     0.22,
+     0.78
+    ],
+    "linear": [
+     0.042,
+     0.007,
+     0.007
+    ],
+    "light": "shade, gaps of the fence in the patch",
+    "note": "brightness not used"
+   }
+  ],
+  "sources": [
+   "https://en.wikipedia.org/wiki/Falun_red"
+  ],
+  "confidence": "high",
+  "buildUp": {
+   "units": "boards 0.15 to 0.25 m wide, battens 0.04 to 0.06 (estimate from the picture)",
+   "laying": "vertical boards, batten over every gap; older houses horizontal logs with crossed corners",
+   "fixing": "nails; logs notched",
+   "joints": "batten 2 cm proud",
+   "wear": "foot of boards and south side",
+   "realGeometry": "white corner boards, white window frames, granite foot, pantile or sheet roof, log ends at corners"
+  },
+  "notes": "Pigment from the Falun copper mine with rye flour and linseed oil; on wooden buildings from the 17th century to imitate brick; in towns until the early 19th century, country folk from the 19th (Wikipedia)."
+ },
+ {
+  "id": "slate-roof-welsh-angers",
+  "name": "Slate roof: Welsh slate and dark Angers slate",
+  "cultures": [
+   "NorthEurope"
+  ],
+  "eras": [
+   3,
+   4,
+   5,
+   6,
+   7
+  ],
+  "uses": [
+   "roof",
+   "mansard",
+   "spire",
+   "wall cladding"
+  ],
+  "baseColor": [
+   0.125,
+   0.122,
+   0.128
+  ],
+  "light": [
+   0.25,
+   0.25,
+   0.25
+  ],
+  "dark": [
+   0.04,
+   0.04,
+   0.042
+  ],
+  "roughness": 0.6,
+  "metallic": 0,
+  "ior": 1.55,
+  "pattern": {
+   "kind": "slate-courses, half lap",
+   "metres": {
+    "unitWidth": 0.254,
+    "unitLength": 0.508,
+    "exposed": 0.216,
+    "thickness": 0.006,
+    "joint": 0.003
+   },
+   "irregularity": "Welsh Victorian: even; older roofs: widths and courses diminish toward the ridge, edges ragged",
+   "relief": ".006 per course"
+  },
+  "joint": {
+   "what": "open, dark"
+  },
+  "parts": {
+   "welshPurple": {
+    "baseColor": [
+     0.12,
+     0.105,
+     0.125
+    ],
+    "basis": "estimate: Penrhyn heather blue to purple (search summary), seen faintly in the pictures"
+   },
+   "angers": {
+    "baseColor": [
+     0.052,
+     0.055,
+     0.064
+    ],
+    "unitWidth": 0.22,
+    "unitLength": 0.32,
+    "exposed": 0.11,
+    "basis": "Paris mansards .053 .063 .078 and .020 .019 .021; size .32 x .22 is an estimate, not found in a source"
+   },
+   "clayRidge": {
+    "baseColor": [
+     0.2,
+     0.1,
+     0.07
+    ],
+    "basis": "estimate"
+   }
+  },
+  "weathering": "Grey-white and yellow lichen spots, moss in north courses, slipped or replaced slates lighter. Wet slate shines: roughness .3.",
+  "basis": "Three roofs: .168 .165 .165, .141 .133 .107 with lichen, Paris mansard .053 .063 .078. Welsh value set between clean slate and the lichen-covered median.",
+  "measured": [
+   {
+    "file": "File:Eglwys S Baglan Llanfaglan St Baglan's Church - geograph.org.uk - 961274.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Eglwys_S_Baglan_Llanfaglan_St_Baglan's_Church_-_geograph.org.uk_-_961274.jpg",
+    "licence": "CC BY-SA 2.0",
+    "author": "Alan Fryer",
+    "part": [
+     0.1,
+     0.6,
+     0.9,
+     0.95
+    ],
+    "linear": [
+     0.168,
+     0.165,
+     0.165
+    ],
+    "light": "overcast, grazing view"
+   },
+   {
+    "file": "File:St Illtyd's Church, Oxwich (5152).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:St_Illtyd's_Church,_Oxwich_(5152).jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Nilfanion",
+    "part": [
+     0.3,
+     0.42,
+     0.65,
+     0.52
+    ],
+    "linear": [
+     0.141,
+     0.133,
+     0.107
+    ],
+    "light": "overcast"
+   },
+   {
+    "file": "File:Haussman paris immeuble.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:Haussman_paris_immeuble.JPG",
+    "licence": "CC BY-SA 2.5 / public domain",
+    "author": "Dorian Bianco",
+    "part": [
+     0.31,
+     0.36,
+     0.37,
+     0.45
+    ],
+    "linear": [
+     0.053,
+     0.063,
+     0.078
+    ],
+    "light": "shade",
+    "note": "Angers type, or zinc-dark slate, on a mansard"
+   },
+   {
+    "file": "File:Hôtel Gouthière 01.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:H%C3%B4tel_Gouthi%C3%A8re_01.jpg",
+    "licence": "CC BY-SA 3.0 / CC BY-SA 4.0",
+    "author": "Coyau",
+    "part": [
+     0.3,
+     0.57,
+     0.4,
+     0.64
+    ],
+    "linear": [
+     0.02,
+     0.019,
+     0.021
+    ],
+    "light": "dull, underexposed"
+   }
+  ],
+  "sources": [
+   "https://en.wikipedia.org/wiki/Slate_industry_in_Wales",
+   "https://en.wikipedia.org/wiki/Mansard_roof",
+   "https://dioramaplan.blogspot.com/2017/07/uk-slate-sizes.html (search summary): Duchess 24 x 12, Countess 20 x 10, Lady 16 x 8 in",
+   "https://museum.wales/collections/online/object/618dd0d2-e7d8-318f-b7c4-950fe9a33bdc (search summary): names from 1738",
+   "https://www.welshslate.com/roofing/architects-and-specifiers/battening-and-holing-gauges/ (search summary): gauge = (length - headlap) / 2",
+   "https://source.thenbs.com/product/welsh-slate-ffestiniog-blue-grey-natural-roofing-slate/5XB9f9Sc9L9TYybrekDLAR/84fkrb3W9JnTSkTRPvJABs (search summary): 5.5, 7 and 9 mm"
+  ],
+  "confidence": "high",
+  "buildUp": {
+   "units": "Countess 0.508 x 0.254, Duchess 0.610 x 0.305, Lady 0.406 x 0.203 m (source); thickness 5.5 to 9 mm (source, modern Ffestiniog grades); edges dressed, bevelled downward",
+   "laying": "each course shifted half a slate; headlap 75 mm, so 0.216 m of a Countess shows (computed from the source's formula)",
+   "fixing": "two nails to battens or boards",
+   "joints": "2 to 4 mm open perpends (estimate)",
+   "profile": "flat sheet, courses step 5 to 9 mm",
+   "wear": "nails rust and slates slip; lower edges flake",
+   "realGeometry": "red or blue clay ridge tiles, lead hips, parapet or cast iron gutter at the eaves, mansard: steep lower slope about 70 degrees with dormers, shallow zinc top (angles are estimates)"
+  },
+  "notes": "Era 3 in Wales, the north of England, Anjou and on French palaces; Welsh slate spreads across Britain by canal, coast and rail after the late 18th century."
+ },
+ {
+  "id": "zinc-batten-roof-paris",
+  "name": "Zinc roof of Paris with batten ribs",
+  "cultures": [
+   "NorthEurope"
+  ],
+  "eras": [
+   4,
+   5,
+   6,
+   7
+  ],
+  "uses": [
+   "roof",
+   "mansard",
+   "dormer"
+  ],
+  "baseColor": [
+   0.28,
+   0.3,
+   0.32
+  ],
+  "light": [
+   0.42,
+   0.45,
+   0.47
+  ],
+  "dark": [
+   0.13,
+   0.145,
+   0.16
+  ],
+  "roughness": 0.55,
+  "metallic": 0.2,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "sheets between wooden battens running down the slope",
+   "metres": {
+    "sheetWidth": 0.65,
+    "ribWidth": 0.04,
+    "ribHeight": 0.04,
+    "crossJointSpacing": 2.0
+   },
+   "irregularity": "sheets differ in grey, dented, patched",
+   "relief": ".04 ribs"
+  },
+  "joint": {
+   "what": "batten cap of zinc, its shadow"
+  },
+  "weathering": "Bright when new, matt blue-grey within a few years (estimate), white streaks below chimneys, lead-dark stains.",
+  "basis": "Three roofs: .162 .195 .227, .242 .258 .287, .223 .279 .309, all tinted by the sky, so half of the blue was removed. Patina is a dull carbonate layer, hence metallic .2 instead of 1 (estimate); bare zinc is .808 .844 .865 metal in physicallybased.",
+  "measured": [
+   {
+    "file": "File:Haussman paris immeuble.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:Haussman_paris_immeuble.JPG",
+    "licence": "CC BY-SA 2.5 / public domain",
+    "author": "Dorian Bianco",
+    "part": [
+     0.5,
+     0.22,
+     0.85,
+     0.28
+    ],
+    "linear": [
+     0.162,
+     0.195,
+     0.227
+    ],
+    "light": "soft, sky tint"
+   },
+   {
+    "file": "File:Hôtel Gouthière 01.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:H%C3%B4tel_Gouthi%C3%A8re_01.jpg",
+    "licence": "CC BY-SA 3.0 / CC BY-SA 4.0",
+    "author": "Coyau",
+    "part": [
+     0.45,
+     0.42,
+     0.8,
+     0.46
+    ],
+    "linear": [
+     0.242,
+     0.258,
+     0.287
+    ],
+    "light": "overcast"
+   },
+   {
+    "file": "File:Fameux toits en zinc de Paris.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Fameux_toits_en_zinc_de_Paris.jpg",
+    "licence": "CC BY 2.0",
+    "author": "besopha",
+    "part": [
+     0.3,
+     0.3,
+     0.4,
+     0.5
+    ],
+    "linear": [
+     0.223,
+     0.279,
+     0.309
+    ],
+    "light": "soft daylight"
+   }
+  ],
+  "sources": [
+   "https://www.culture.gouv.fr/Media/Thematiques/Patrimoine-culturel-immateriel/Files/Fiches-inventaire-du-PCI/Les-savoir-faire-du-couvreur-zingueur-parisien (search summary): batten roofs spread from the Second Empire",
+   "https://www.vmzinc.com/getmedia/53fd3606-92a5-440e-9110-1377f96be36e/couv-tasseau-14-03-2022.doc (search summary): battens 650 mm apart (modern), 0.65 to 0.80 mm sheet"
+  ],
+  "confidence": "high",
+  "buildUp": {
+   "units": "sheets 0.65 m between battens (source, modern specification), 0.65 to 0.8 mm thick (source); length about 2 m (estimate)",
+   "laying": "straight down the slope, cross joints stepped or folded",
+   "fixing": "on boards; clips and wooden battens 40 or 50 mm (source) with zinc caps",
+   "joints": "ribs 40 mm high, trapezoid",
+   "profile": "(0,0) (0.0,0.04) (0.04,0.04) (0.04,0) then flat to 0.65: simplified",
+   "wear": "dents, lifted caps, solder seams",
+   "realGeometry": "ribs every 0.65 m, dormers with curved zinc heads, brick chimney walls with rows of orange clay pots"
+  },
+  "notes": "Not before about 1837 (VMZINC founded; search summary)."
+ },
+ {
+  "id": "pantile-roof-north-sea",
+  "name": "Red clay pantiles; interlocking tiles from 1841 as variant",
+  "cultures": [
+   "NorthEurope"
+  ],
+  "eras": [
+   3,
+   4,
+   5,
+   6,
+   7
+  ],
+  "uses": [
+   "roof"
+  ],
+  "baseColor": [
+   0.27,
+   0.135,
+   0.095
+  ],
+  "light": [
+   0.42,
+   0.2,
+   0.13
+  ],
+  "dark": [
+   0.07,
+   0.045,
+   0.038
+  ],
+  "roughness": 0.85,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "pantile, S-shaped, single lap",
+   "metres": {
+    "unitWidth": 0.241,
+    "unitLength": 0.343,
+    "coverWidth": 0.205,
+    "exposed": 0.27,
+    "waveDepth": 0.05
+   },
+   "irregularity": "orange, red, brown and grey tiles mixed; rows slightly wavy",
+   "relief": ".05"
+  },
+  "joint": {
+   "what": "open, shadow"
+  },
+  "parts": {
+   "blackGlazedOrGrey": {
+    "baseColor": [
+     0.06,
+     0.055,
+     0.055
+    ],
+    "roughness": 0.45,
+    "note": "dark tiles seen in Sweden; colour estimated, glare in the picture"
+   },
+   "frenchInterlocking": {
+    "baseColor": [
+     0.19,
+     0.105,
+     0.082
+    ],
+    "eras": [
+     4,
+     5,
+     6,
+     7
+    ],
+    "note": "measured in Paris .181 .105 .084; flat with two ribs; modern Montchanin losangee .37 x .215 m, 12.5 to 14.5 per m2 (search summary)"
+   },
+   "plainTile": {
+    "baseColor": [
+     0.17,
+     0.085,
+     0.06
+    ],
+    "unitWidth": 0.165,
+    "unitLength": 0.265,
+    "exposed": 0.1,
+    "thickness": 0.013,
+    "basis": "colour and exposure estimated, size from modern catalogues, search summary"
+   }
+  },
+  "weathering": "Grey and white lichen covers a third of an old roof (Ha vicarage, Norway), moss in the troughs, single new orange tiles.",
+  "basis": "Dalhem .407 .231 .168 and Ljung .716 .296 .205 in sun, Ha .328 .250 .235 with lichen. Hue between the first and third, brightness like Brick in physicallybased.",
+  "measured": [
+   {
+    "file": "File:Dalhems prästgård.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:Dalhems_pr%C3%A4stg%C3%A5rd.JPG",
+    "licence": "CC BY-SA 3.0",
+    "author": "Bengt Oberger",
+    "part": [
+     0.35,
+     0.25,
+     0.72,
+     0.42
+    ],
+    "linear": [
+     0.407,
+     0.231,
+     0.168
+    ],
+    "light": "sun"
+   },
+   {
+    "file": "File:Haa gamle prestegard tak id 121293.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Haa_gamle_prestegard_tak_id_121293.jpg",
+    "licence": "CC BY-SA 3.0",
+    "author": "GAD",
+    "part": [
+     0.0,
+     0.0,
+     1.0,
+     1.0
+    ],
+    "linear": [
+     0.328,
+     0.25,
+     0.235
+    ],
+    "light": "even light, lichen"
+   },
+   {
+    "file": "File:Paris Façade&Toits rue des Vinaigriers 2013.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Paris_Fa%C3%A7ade%26Toits_rue_des_Vinaigriers_2013.jpg",
+    "licence": "CC BY-SA 3.0",
+    "author": "JLPC",
+    "part": [
+     0.65,
+     0.9,
+     0.95,
+     0.98
+    ],
+    "linear": [
+     0.181,
+     0.105,
+     0.084
+    ],
+    "light": "shade",
+    "note": "interlocking tiles"
+   }
+  ],
+  "sources": [
+   "https://en.wikipedia.org/wiki/Pantile",
+   "https://www.wienerberger.co.uk/content/dam/wienerberger/united-kingdom/marketing/documents-magazines/product-data-sheets/roof/UK_MKT_DOC_PDS_ROOF_Old_English_Pantile.pdf (search summary): 365 x 250 mm, headlap 75",
+   "https://www.techniques-ingenieur.fr/en/resources/article/ti264/clay-tiles-with-interlocking-interlocking-joints-with-raised-sliding-surfaces-or-with-a-flat-roof-tba1846/v2/manufacturing-history-1 (search summary): Gilardoni, Altkirch 1841"
+  ],
+  "confidence": "high",
+  "buildUp": {
+   "units": "0.342 to 0.365 x 0.247 to 0.25 m (source, modern), 12 to 15 mm thick (estimate)",
+   "laying": "straight columns, no shift from row to row; each tile hooks over its neighbour; headlap 75 mm (source), so 0.27 m shows",
+   "fixing": "nib hung on battens, some nailed; mortar at the edges",
+   "joints": "open waves, dark gaps at the eaves",
+   "profile": "(0,0) (0.05,-0.02) (0.10,-0.01) (0.15,0.02) (0.20,0.03) (0.24,0.01): estimated S",
+   "wear": "slips at the verge, breaks at nibs",
+   "realGeometry": "half-round ridge tiles, wavy eaves line, tumbled brick or boarded verge"
+  },
+  "notes": "Britain: only the east coast, imported from the Netherlands from the early 17th century, also Bristol and Bridgwater (Wikipedia). Lower pitch than plain tiles. Southern England and inland: plain tiles."
+ },
+ {
+  "id": "copper-green-roof",
+  "name": "Copper roof with green patina",
+  "cultures": [
+   "NorthEurope"
+  ],
+  "eras": [
+   3,
+   4,
+   5,
+   6,
+   7
+  ],
+  "uses": [
+   "roof",
+   "spire",
+   "dome",
+   "palace",
+   "church"
+  ],
+  "baseColor": [
+   0.25,
+   0.385,
+   0.345
+  ],
+  "light": [
+   0.42,
+   0.6,
+   0.54
+  ],
+  "dark": [
+   0.045,
+   0.035,
+   0.028
+  ],
+  "roughness": 0.8,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "sheets with standing seams and offset cross joints",
+   "metres": {
+    "sheetWidth": 0.6,
+    "sheetLength": 0.9,
+    "seamHeight": 0.025
+   },
+   "irregularity": "brown-black streaks where patina is thin",
+   "relief": ".025 seams (estimate)"
+  },
+  "joint": {
+   "what": "brown-black line along the seams",
+   "baseColor": [
+    0.08,
+    0.07,
+    0.05
+   ]
+  },
+  "weathering": "Brown in years, green in decades (estimate); brown remains below towers and on steep faces.",
+  "basis": "Copenhagen exchange .376 .578 .527 in overcast light, Aarhus water tower .418 .651 .604 in sun; ratio kept, lowered by a third to the brightness of weathered mineral surfaces.",
+  "measured": [
+   {
+    "file": "File:Abstract view from Børsen v2.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Abstract_view_from_B%C3%B8rsen_v2.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Villy Fink Isaksen",
+    "part": [
+     0.02,
+     0.52,
+     0.25,
+     0.6
+    ],
+    "linear": [
+     0.376,
+     0.591,
+     0.539
+    ],
+    "light": "overcast"
+   },
+   {
+    "file": "File:Aarhus Nord Watertower.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:Aarhus_Nord_Watertower.JPG",
+    "licence": "public domain",
+    "author": "Jan Pesula",
+    "part": [
+     0.43,
+     0.25,
+     0.5,
+     0.3
+    ],
+    "linear": [
+     0.418,
+     0.651,
+     0.604
+    ],
+    "light": "sun"
+   }
+  ],
+  "sources": [
+   "https://commons.wikimedia.org/wiki/Category:Copper_roofs_in_Denmark"
+  ],
+  "confidence": "medium",
+  "buildUp": {
+   "units": "sheets about 0.6 x 0.9 m (estimate from the picture, scaled by the windows)",
+   "laying": "cross joints shifted half a sheet from strip to strip (seen)",
+   "fixing": "clips on boards",
+   "joints": "standing seam 25 mm (estimate)",
+   "wear": "streaks, lifted seams",
+   "realGeometry": "spires, domes, seams on hips, dormers"
+  },
+  "notes": "Fresh copper is .932 .623 .522 metal in physicallybased; use dark brown for new roofs."
+ },
+ {
+  "id": "star-fort-sod-brick",
+  "name": "Star fort: turf rampart, wet ditch, brick facing",
+  "cultures": [
+   "NorthEurope"
+  ],
+  "eras": [
+   3,
+   4
+  ],
+  "uses": [
+   "fortification"
+  ],
+  "baseColor": [
+   0.085,
+   0.13,
+   0.03
+  ],
+  "light": [
+   0.2,
+   0.26,
+   0.08
+  ],
+  "dark": [
+   0.035,
+   0.055,
+   0.012
+  ],
+  "roughness": 1,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "mown turf on even slopes, sharp edges",
+   "metres": {},
+   "irregularity": "sheep paths, yellow dry crowns, darker foot",
+   "relief": "soft"
+  },
+  "joint": {
+   "what": "none"
+  },
+  "parts": {
+   "brickFacing": {
+    "baseColor": [
+     0.16,
+     0.085,
+     0.06
+    ],
+    "basis": "estimate after dutch-brick-stone-bands; no photograph of a faced bastion measured",
+    "note": "pale stone corners and cordon"
+   }
+  },
+  "weathering": "Turf slopes stay green, feet wet and dark; brick facing gets moss and lime streaks (estimate).",
+  "basis": "Bourtange from the air .109 .205 .015 in sun; the picture is strongly saturated, so green was reduced and blue raised.",
+  "measured": [
+   {
+    "file": "File:Luchtfoto bourtange.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Luchtfoto_bourtange.jpg",
+    "licence": "CC BY-SA 3.0 / GFDL",
+    "author": "nl:Gebruiker:Bourtange",
+    "part": [
+     0.3,
+     0.84,
+     0.44,
+     0.89
+    ],
+    "linear": [
+     0.109,
+     0.205,
+     0.015
+    ],
+    "light": "sun, saturated picture"
+   }
+  ],
+  "sources": [
+   "https://commons.wikimedia.org/wiki/Category:Aerial_photographs_of_Bourtange",
+   "https://en.wikipedia.org/wiki/Rampart_(fortification) (search summary): outer slope often faced with stone or brick",
+   "https://www.ensie.nl/index.php/monuments-in-noord-holland/defenses-in-naarden (search summary): Naarden double ring, six bastions, six ravelins; envelope of earth"
+  ],
+  "confidence": "medium",
+  "buildUp": {
+   "units": "turf sods; facing bricks as dutch-brick-stone-bands",
+   "laying": "brick facing leaning back a little (estimate)",
+   "fixing": "earth, lime mortar",
+   "joints": "as brick",
+   "wear": "edges slump, foot washed by the ditch",
+   "realGeometry": "whole shape: bastions, ravelins, two ramparts one behind the other, wet ditch, covered way. Heights and slopes not found; estimate 4 to 6 m high, outer slope 45 degrees"
+  },
+  "notes": "Flat Netherlands: earth and water. France and hilly land: facing of stone or brick (estimate)."
+ }
+]

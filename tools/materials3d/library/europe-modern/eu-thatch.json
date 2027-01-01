@@ -1,0 +1,87 @@
+{
+ "id": "eu-thatch",
+ "name": "Old thatch of straw and reed",
+ "cultures": [
+  "NorthEurope",
+  "EastEurope",
+  "America"
+ ],
+ "eras": [
+  0,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.25,
+   0.195,
+   0.13
+  ],
+  "srgb": "#897A65"
+ },
+ "roughness": 0.97,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "thatch",
+  "params": {
+   "course": 0.4,
+   "bundle": 0.15,
+   "thickness": 0.06
+  },
+  "enlarge": 1.8,
+  "smallest": 0.15
+ },
+ "weathering": [
+  {
+   "kind": "moss",
+   "where": "north",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.075,
+     0.082,
+     0.018
+    ],
+    "srgb": "#4D5124"
+   }
+  },
+  {
+   "kind": "moss",
+   "where": "patches",
+   "amount": 0.2,
+   "color": {
+    "linear": [
+     0.075,
+     0.082,
+     0.018
+    ],
+    "srgb": "#4D5124"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05
+ },
+ "uses": [
+  "roof",
+  "ridge"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Thatching",
+  "https://en.wikipedia.org/wiki/Roundhouse_(dwelling)",
+  "https://en.wikipedia.org/wiki/Cucuteni%E2%80%93Trypillia_culture",
+  "https://en.wikipedia.org/wiki/Mazanka",
+  "https://commons.wikimedia.org/wiki/File:Thatched_Roof_Moss.jpg",
+  "https://commons.wikimedia.org/wiki/File:Hedebyhouses010.jpg",
+  "https://commons.wikimedia.org/wiki/File:Glastonbury_M74_Iron_Age_Roundhouse.jpg",
+  "https://commons.wikimedia.org/wiki/File:Butser_Farm_Little_Woodbury.jpg",
+  "https://commons.wikimedia.org/wiki/File:Danish_thatched-roof_house_01.jpg",
+  "https://commons.wikimedia.org/wiki/File:Bignor_cottage.JPG",
+  "https://commons.wikimedia.org/wiki/File:Uzhhorod,_Zakarpats'ka_oblast,_Ukraine_-_panoramio_(76).jpg",
+  "https://commons.wikimedia.org/wiki/File:2026-07_Biskupin_(19).jpg"
+ ],
+ "notes": "Midway between the median and the brightest fifth of what was measured: the median contains the shade in joints, gaps and grain, which the modelled patch makes itself. Grey-brown; golden only in its first year or two. Base colour: Six roofs: red/green 1.16-1.59, blue/green 0.50-0.89; mean 1.35 and 0.70. Green channel measured .047-.153, set to .127. 'light' is NEW straw, an estimate."
+}
