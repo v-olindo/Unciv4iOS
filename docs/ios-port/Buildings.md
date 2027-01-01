@@ -104,30 +104,42 @@ Paved squares, carpets in the nation's colours, a white podium, roofs of tiles o
 
 ## Cost
 
-COSTTABLE
+| | Before | After |
+|---|---|---|
+| Triangles of all models, near by / far away | 424,860 / 172,599 | 862,583 / 202,415 |
+| `Buildings.bin` and `Works.bin`, in the app | 3.8 MB | 7.6 MB |
+| Textures | 1.65 MB in the app | **the same file**: not one byte of texture more |
+| Draw calls | | none more: everything is in the same meshes as before |
+| Scene `early`, triangles, Economy / Balanced / Full | 151,000 / 297,000 / 422,000 (detail pass 2) | 157,000 / 303,000 / 430,000 |
+
+Most of these models are drawn in the first era only. Two things reach further: the scaffold, and the houses of the Steppe, of Africa south of the Sahara, of Oceania and of the Haudenosaunee, who keep their tents and huts in later eras. Their later towns are heavier by that, and no scene of the benchmark was checked for having one. No pass over the screen was added. An improvement stays below the limit of 8,000 triangles that the tests demand (most: camp 7,530, pasture 7,045, farm 7,036); the first drafts of camp, fort, pasture and trading post did not and were made lighter.
+
+**Memory.** With the larger files the Java heap went over its warning line of 188 MB (189 in Balanced, 194 in Full, end of turn 282). All models used to be held in memory, packed. Now each stays in its file until it is needed (`Prefabs.kt`): 185 and 186 MB, and 61 instead of 68 in an early game. From a jar, where there is no file to go back to, they are held as before.
+
+What it costs on the phone in time is not known: nothing of this has run there.
 
 Triangles of each model, near by / far away:
 
 | | cottage | house | courtyard | villa | row | tenement | wall | tower | gate | palace |
 |---|---|---|---|---|---|---|---|---|---|---|
 | Mediterranean | 1,519 / 52 | 2,410 / 112 | 2,975 / 206 | 2,086 / 100 | 2,912 / 108 | 1,361 / 36 | 613 / 20 | 1,059 / 86 | 1,671 / 124 | 5,429 / 868 |
-| NorthEurope | 1,110 / 53 | 1,827 / 118 | 2,177 / 163 | 1,517 / 22 | 1,689 / 106 | 1,377 / 22 | 1,278 / 14 | 1,107 / 100 | 2,862 / 312 | 4,839 / 166 |
-| EastEurope | 1,614 / 24 | 1,913 / 84 | 2,937 / 172 | 2,038 / 136 | 2,336 / 50 | 1,491 / 40 | 1,847 / 32 | 2,309 / 100 | 4,984 / 216 | 6,717 / 260 |
+| NorthEurope | 1,110 / 53 | 1,827 / 118 | 2,177 / 163 | 1,517 / 22 | 1,689 / 106 | 1,377 / 22 | 1,278 / 36 | 1,107 / 100 | 2,862 / 336 | 4,839 / 166 |
+| EastEurope | 1,614 / 24 | 1,913 / 84 | 2,937 / 172 | 2,038 / 136 | 2,336 / 50 | 1,491 / 40 | 1,847 / 54 | 2,309 / 100 | 4,984 / 216 | 6,717 / 260 |
 | Egypt | 1,009 / 44 | 1,686 / 70 | 2,656 / 188 | 2,012 / 250 | 2,654 / 104 | 1,783 / 70 | 385 / 16 | 938 / 24 | 2,108 / 128 | 7,554 / 714 |
 | NearEast | 975 / 56 | 2,115 / 100 | 2,252 / 136 | 2,354 / 118 | 2,112 / 78 | 1,670 / 52 | 543 / 16 | 1,494 / 24 | 3,318 / 106 | 5,538 / 174 |
 | EastAsia | 1,047 / 60 | 1,741 / 144 | 2,500 / 238 | 1,023 / 84 | 1,800 / 124 | 893 / 84 | 1,441 / 16 | 625 / 94 | 986 / 160 | 4,594 / 480 |
-| SouthAsia | 945 / 85 | 1,676 / 163 | 2,223 / 228 | 974 / 78 | 1,576 / 156 | 991 / 78 | 1,522 / 10 | 1,304 / 148 | 3,201 / 424 | 5,521 / 799 |
-| Steppe | 1,092 / 64 | 1,718 / 128 | 2,500 / 192 | 1,374 / 64 | 1,604 / 128 | 1,444 / 64 | 1,293 / 10 | 1,107 / 100 | 2,862 / 312 | 6,676 / 462 |
+| SouthAsia | 945 / 85 | 1,676 / 163 | 2,223 / 228 | 974 / 78 | 1,576 / 156 | 991 / 78 | 1,522 / 32 | 1,304 / 148 | 3,201 / 424 | 5,521 / 799 |
+| Steppe | 1,092 / 64 | 1,718 / 128 | 2,500 / 192 | 1,374 / 64 | 1,604 / 128 | 1,444 / 64 | 1,293 / 32 | 1,107 / 100 | 2,862 / 336 | 6,676 / 462 |
 | SubSaharan | 1,365 / 113 | 2,270 / 136 | 3,636 / 306 | 1,512 / 229 | 2,136 / 169 | 1,382 / 52 | 472 / 16 | 382 / 24 | 1,136 / 72 | 7,107 / 763 |
-| America | 1,455 / 52 | 2,496 / 108 | 2,902 / 132 | 1,923 / 146 | 2,282 / 130 | 1,699 / 92 | 1,278 / 14 | 1,107 / 100 | 2,862 / 312 | 5,804 / 254 |
-| NorthAmerica | 802 / 16 | 1,186 / 16 | 1,925 / 107 | 1,202 / 16 | 1,696 / 32 | 1,157 / 16 | 2,891 / 18 | 1,107 / 100 | 2,862 / 312 | 4,791 / 84 |
-| Mesoamerica | 1,034 / 130 | 2,040 / 260 | 3,113 / 400 | 1,065 / 130 | 1,885 / 115 | 1,485 / 52 | 1,345 / 14 | 502 / 96 | 1,134 / 226 | 4,449 / 492 |
+| America | 1,455 / 52 | 2,496 / 108 | 2,902 / 132 | 1,923 / 146 | 2,282 / 130 | 1,699 / 92 | 1,278 / 36 | 1,107 / 100 | 2,862 / 336 | 5,804 / 254 |
+| NorthAmerica | 802 / 16 | 1,186 / 16 | 1,925 / 107 | 1,202 / 16 | 1,696 / 32 | 1,157 / 16 | 2,891 / 40 | 1,107 / 100 | 2,862 / 336 | 4,791 / 84 |
+| Mesoamerica | 1,034 / 130 | 2,040 / 260 | 3,113 / 400 | 1,065 / 130 | 1,885 / 115 | 1,485 / 52 | 1,345 / 36 | 502 / 96 | 1,134 / 226 | 4,449 / 492 |
 | Andes | 773 / 24 | 1,149 / 61 | 2,504 / 82 | 1,033 / 52 | 1,263 / 48 | 696 / 26 | 342 / 10 | 1,034 / 34 | 1,595 / 72 | 4,443 / 148 |
-| Oceania | 1,291 / 164 | 2,447 / 326 | 2,636 / 326 | 1,310 / 162 | 2,367 / 326 | 1,532 / 164 | 1,491 / 14 | 1,107 / 100 | 2,862 / 312 | 7,107 / 698 |
+| Oceania | 1,291 / 164 | 2,447 / 326 | 2,636 / 326 | 1,310 / 162 | 2,367 / 326 | 1,532 / 164 | 1,491 / 32 | 1,107 / 100 | 2,862 / 336 | 7,107 / 738 |
 
 <details><summary>Improvements of the land, squares, building sites</summary>
 
-America/barn@0 2,110 / 81; America/byre@0 1,839 / 101; America/fold@0 1,317 / 97; America/lodge@0 4,268 / 141; Andes/barn@0 2,439 / 103; Andes/byre@0 1,595 / 107; Andes/fold@0 1,122 / 109; EastAsia/barn@0 1,805 / 192; EastAsia/byre@0 1,545 / 107; EastAsia/fold@0 1,349 / 95; EastEurope/barn@0 2,518 / 165; EastEurope/byre@0 1,822 / 101; EastEurope/fold@0 1,348 / 97; Egypt/barn@0 2,109 / 95; Egypt/byre@0 1,524 / 107; Egypt/fold@0 1,069 / 109; Mediterranean/barn@0 2,303 / 158; Mediterranean/byre@0 1,562 / 107; Mediterranean/fold@0 1,122 / 109; Mesoamerica/barn@0 1,933 / 213; Mesoamerica/byre@0 1,449 / 101; Mesoamerica/fold@0 1,724 / 133; Mesoamerica/lodge@0 2,752 / 129; NearEast/barn@0 2,094 / 94; NearEast/byre@0 1,556 / 107; NearEast/fold@0 1,069 / 109; NorthAmerica/barn@0 1,234 / 73; NorthAmerica/byre@0 1,399 / 101; NorthAmerica/fold@0 1,348 / 97; NorthAmerica/lodge@0 3,287 / 105; NorthEurope/barn@0 2,062 / 242; NorthEurope/byre@0 1,409 / 101; NorthEurope/fold@0 1,331 / 95; Oceania/barn@0 2,022 / 233; Oceania/byre@0 1,438 / 101; Oceania/fold@0 1,721 / 133; Oceania/lodge@0 2,789 / 129; SouthAsia/barn@0 2,237 / 282; SouthAsia/byre@0 1,581 / 107; SouthAsia/fold@0 1,336 / 95; SouthAsia/lodge@0 2,795 / 129; Steppe/barn@0 1,328 / 97; Steppe/fold@0 1,403 / 97; Steppe/lodge@0 3,499 / 185; SubSaharan/barn@0 2,122 / 265; SubSaharan/byre@0 1,563 / 107; SubSaharan/fold@0 1,879 / 133; SubSaharan/lodge@0 2,761 / 129; barn@0 2,062 / 242; byre@0 1,425 / 101; catch@0 822 / 76; diggings@0 1,860 / 200; fisher@0 600 / 96; fold@0 1,332 / 95; fort@0 4,758 / 299; haystack@0 196 / 50; lodge@0 4,344 / 141; logs@0 467 / 112; material@0 814 / 243; mine@0 3,486 / 248; quarry@0 4,302 / 348; racks@0 405 / 2; shaft@0 773 / 36; stooks@0 657 / 100; threshing@0 1,017 / 20; trough@0 99 / 18; wagon@0 298 / 10; well@0 683 / 220.
+America/barn@0 2,110 / 81; America/byre@0 1,839 / 101; America/fold@0 1,317 / 97; America/lodge@0 4,268 / 141; Andes/barn@0 2,439 / 103; Andes/byre@0 1,595 / 107; Andes/fold@0 1,122 / 109; EastAsia/barn@0 1,805 / 192; EastAsia/byre@0 1,545 / 107; EastAsia/fold@0 1,349 / 95; EastEurope/barn@0 2,518 / 165; EastEurope/byre@0 1,822 / 101; EastEurope/fold@0 1,348 / 97; Egypt/barn@0 2,109 / 95; Egypt/byre@0 1,524 / 107; Egypt/fold@0 1,069 / 109; Mediterranean/barn@0 2,303 / 158; Mediterranean/byre@0 1,562 / 107; Mediterranean/fold@0 1,122 / 109; Mesoamerica/barn@0 1,933 / 213; Mesoamerica/byre@0 1,449 / 101; Mesoamerica/fold@0 1,724 / 133; Mesoamerica/lodge@0 2,752 / 129; NearEast/barn@0 2,094 / 94; NearEast/byre@0 1,556 / 107; NearEast/fold@0 1,069 / 109; NorthAmerica/barn@0 1,234 / 73; NorthAmerica/byre@0 1,399 / 101; NorthAmerica/fold@0 1,348 / 97; NorthAmerica/lodge@0 3,287 / 105; NorthEurope/barn@0 2,062 / 242; NorthEurope/byre@0 1,409 / 101; NorthEurope/fold@0 1,331 / 95; Oceania/barn@0 2,022 / 233; Oceania/byre@0 1,438 / 101; Oceania/fold@0 1,721 / 133; Oceania/lodge@0 2,789 / 129; SouthAsia/barn@0 2,237 / 282; SouthAsia/byre@0 1,581 / 107; SouthAsia/fold@0 1,336 / 95; SouthAsia/lodge@0 2,795 / 129; Steppe/barn@0 1,328 / 97; Steppe/fold@0 1,403 / 97; Steppe/lodge@0 3,499 / 185; SubSaharan/barn@0 2,122 / 265; SubSaharan/byre@0 1,563 / 107; SubSaharan/fold@0 1,879 / 133; SubSaharan/lodge@0 2,761 / 129; barn@0 2,062 / 242; byre@0 1,425 / 101; catch@0 822 / 76; diggings@0 1,860 / 200; fisher@0 600 / 96; fold@0 1,332 / 95; fort@0 4,758 / 365; haystack@0 196 / 50; lodge@0 4,344 / 141; logs@0 467 / 112; material@0 814 / 243; mine@0 3,486 / 248; quarry@0 4,302 / 348; racks@0 405 / 2; shaft@0 773 / 36; stooks@0 657 / 100; threshing@0 1,017 / 20; trough@0 99 / 18; wagon@0 298 / 10; well@0 683 / 220.
 
 America/monument@0 1,149 / 489; Andes/monument@0 779 / 65; EastAsia/monument@0 779 / 65; Egypt/monument@0 960 / 73; Mesoamerica/monument@0 779 / 65; NearEast/monument@0 779 / 65; NorthAmerica/monument@0 1,851 / 80; Oceania/monument@0 1,851 / 80; SouthAsia/monument@0 779 / 65; SubSaharan/monument@0 1,851 / 80; common/granary@0 3,240 / 244; common/monument@0 1,327 / 199; touch/bazaar@0 1,663 / 113; touch/fountain@0 1,198 / 225; touch/garden@0 1,812 / 261; touch/graveyard@0 957 / 177; touch/park@0 1,788 / 261; touch/shrine@0 957 / 177; touch/stage@0 1,327 / 199; touch/stalls@0 1,663 / 113; touch/watchtower@0 1,113 / 100; touch/well@0 1,198 / 225; life/scaffold 494 / 24; life/pile 739 / 167; life/pegs 291 / 84.
 
@@ -137,4 +149,9 @@ America/monument@0 1,149 / 489; Andes/monument@0 779 / 65; EastAsia/monument@0 7
 
 - `CityBuilder.kt`: what depends on `isFirst` (scale of houses, podium, precinct, paving), `touch()` for what stands in a town, walls in the tints of straw.
 - `CityDetails.buildingSite`, `CityCondition.of`: see above. `CityLifeTest` was changed with it: it had demanded that nothing is shown before work has begun.
+- `Prefabs.kt`: models are read from the file when they are first needed.
 - `Works.kt`: `firstMine`, camps, forts and hamlets of the first era; straw on whatever is named `@0`. `WorkModels.kt`: `what@0` for the first era alone. `Fields.kt`: yards of the first era larger by a quarter.
+
+## Checked
+
+`scripts/preflight.sh` on commit 29351c0, in a clean checkout, 1 January 2027: READY, exit code 0. 1,841 unit tests, none failed but `LocalModTransferServerTest`, which depends on the machine; RoboVM knows all that is used; benchmark in landscape and portrait without a warning; nothing left behind after four rounds; 67 of 67 shaders. Not checked: the native build, MetalANGLE, and speed, memory and heat of a phone.
