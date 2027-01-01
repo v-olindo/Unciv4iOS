@@ -88,6 +88,8 @@ codes = export.matter(near)                                                # the
 draft = principled.to_json(bronze, "med-bronze", ...)                      # an entry for the library
 ```
 
+What is packed with `tools/buildings3d/build.py` may say itself what it is made of: `a["role"]`, for each vertex a role such as `rail_steel`, `rail_sleeper` or `rail_ballast`, or None. The age is in the name: `switch@4`. Without an age it is era 1, where there are no rails, and the build stops. Strip and colour are then only for the look without materials.
+
 From a file: `venv/bin/python tools/blender3d/export.py model.blend out.npz --triangles 800`. `check.py` there makes a scene, exports it and compares; it is the example, too.
 
 | Principled BSDF | Material JSON | In the game |
