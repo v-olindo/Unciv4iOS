@@ -130,6 +130,8 @@ class GameSettings {
         Economy
     }
     var map3dQuality = Map3DQuality.Balanced
+    /** See [com.unciv.utils.MapQualityByDevice] */
+    var isMap3DQualityDecided = false
 
     //endregion
 

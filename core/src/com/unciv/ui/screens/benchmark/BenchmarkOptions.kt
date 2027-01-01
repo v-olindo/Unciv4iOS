@@ -21,7 +21,9 @@ class BenchmarkOptions(
     /** The whole list so many times without restarting the game, to see what stays in memory */
     val rounds: Int = 1,
     /** Skips what is left of a replay after so many frames, where drawing is slow */
-    val replayFrames: Int = Int.MAX_VALUE
+    val replayFrames: Int = Int.MAX_VALUE,
+    /** Of [EnduranceScene] */
+    val minutes: Int = EnduranceScene.USUAL_MINUTES
 ) {
     companion object {
         /** Five seconds at the 30 frames per second of the iOS build */
@@ -30,7 +32,7 @@ class BenchmarkOptions(
         val ALL = listOf(Map3DQuality.Economy, Map3DQuality.Balanced, Map3DQuality.Full)
 
         /**
-         *  Words separated by commas: `all`, `economy`, `balanced`, `full`, `portrait`, `landscape`, `exit`, `scenes=early+late`, `frames=60`, `step=50`, `rounds=2` or `repeat=2`.
+         *  Words separated by commas: `all`, `economy`, `balanced`, `full`, `portrait`, `landscape`, `exit`, `scenes=early+late`, `frames=60`, `step=50`, `rounds=2` or `repeat=2`, `minutes=5`.
          *  Unknown ones are ignored: whoever starts it on a phone cannot see an error message.
          */
         fun parse(text: String): BenchmarkOptions {
@@ -46,7 +48,8 @@ class BenchmarkOptions(
                 has("exit"),
                 value("shot"),
                 ((value("rounds") ?: value("repeat"))?.toIntOrNull() ?: 1).coerceIn(1, 30),
-                value("replay")?.toIntOrNull()?.coerceAtLeast(1) ?: Int.MAX_VALUE
+                value("replay")?.toIntOrNull()?.coerceAtLeast(1) ?: Int.MAX_VALUE,
+                (value("minutes")?.toIntOrNull() ?: EnduranceScene.USUAL_MINUTES).coerceIn(1, 60)
             )
         }
     }

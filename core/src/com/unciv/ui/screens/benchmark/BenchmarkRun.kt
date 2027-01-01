@@ -122,7 +122,7 @@ class BenchmarkRun private constructor(private val game: UncivGame, val options:
     var recorder: FrameTimes? = null
         set(value) {
             field = value
-            graphics.step = if (value != null || isCounting) options.stepMillis / 1000f else null
+            graphics.step = if ((value != null || isCounting) && !isNatural) options.stepMillis / 1000f else null
         }
     /** Every game there was, by scene. Weak, to see which of them are still in memory once they should be gone. */
     private val games = ArrayList<Pair<String, WeakReference<GameInfo>>>()
@@ -192,6 +192,8 @@ class BenchmarkRun private constructor(private val game: UncivGame, val options:
             freeStart = 0L
             if (!value) gpuClock?.drop()
         }
+    /** In real time and at the pace of the game, which rests when a player would */
+    var isNatural = false
     private var freeStart = 0L
     private var gpuClock: GpuClock? = null
 
@@ -356,7 +358,7 @@ class BenchmarkRun private constructor(private val game: UncivGame, val options:
 
     private fun Texture.bytes() = width * height * 4L * (if (minFilter.isMipMap) 4 else 3) / 3
 
-    private fun save() {
+    internal fun save() {
         report.seconds = (System.nanoTime() - started) / 1e9f
         try {
             file.parent().mkdirs()

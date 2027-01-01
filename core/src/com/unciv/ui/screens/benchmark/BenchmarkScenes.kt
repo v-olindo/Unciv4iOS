@@ -57,6 +57,7 @@ internal class BenchmarkScenes(private val run: BenchmarkRun, private val game: 
         for (round in 1..options.rounds) {
             run.round = round
             for (quality in run.qualities) {
+                if (EnduranceScene.ID in options.scenes) EnduranceScene(this@BenchmarkScenes, run, game).run { play(quality, options.minutes) }
                 shaders(quality)
                 early(quality)
                 late(quality)
@@ -298,13 +299,13 @@ internal class BenchmarkScenes(private val run: BenchmarkRun, private val game: 
     //endregion
     //region Map
 
-    private fun centerOf(world: WorldScreen): Tile {
+    internal fun centerOf(world: WorldScreen): Tile {
         val civ = world.gameInfo.getCurrentPlayerCivilization()
         return civ.getCapital()?.getCenterTile() ?: civ.units.getCivUnits().first().getTile()
     }
 
     /** Moves the middle of the view to [shift] tiles east of a tile, which may be a part of one. @param zoom `null`: as it is */
-    private fun look(world: WorldScreen, from: Tile, shift: Float, zoom: Float) {
+    internal fun look(world: WorldScreen, from: Tile, shift: Float, zoom: Float) {
         val map = world.mapHolder.map3d ?: return
         val holder = world.mapHolder
         holder.zoom(zoom)
@@ -333,7 +334,7 @@ internal class BenchmarkScenes(private val run: BenchmarkRun, private val game: 
     }
 
     /** What would cover the map, or keep a replay waiting */
-    private fun tidy(world: WorldScreen) {
+    internal fun tidy(world: WorldScreen) {
         if (game.worldScreen === world && game.screen !== world && game.screen !is com.unciv.ui.screens.LoadingScreen) game.popScreen()
         for (popup in world.popups.toList()) popup.close()
     }
@@ -554,7 +555,7 @@ internal class BenchmarkScenes(private val run: BenchmarkRun, private val game: 
     private fun countNukes(gameInfo: GameInfo) = gameInfo.civilizations.sumOf { civ -> civ.units.getCivUnits().count { it.isNuclearWeapon() } }
 
     /** The computers' turn, then what they did is played back. @return the screen of the new turn */
-    private suspend fun Steps.endTurn(result: SceneResult, old: WorldScreen, home: com.unciv.logic.map.HexCoord, hasStrike: Boolean): WorldScreen? {
+    internal suspend fun Steps.endTurn(result: SceneResult, old: WorldScreen, home: com.unciv.logic.map.HexCoord, hasStrike: Boolean): WorldScreen? {
         look(old, centerOf(old), 0f, 1f)
         yield(Unit)
         settle(result, old)

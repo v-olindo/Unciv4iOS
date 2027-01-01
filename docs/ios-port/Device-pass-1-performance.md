@@ -39,7 +39,7 @@ Idle: 805 frames in 10 seconds with waves and trees moving, 2 with them at rest.
 - The shaders of all three qualities compile under MetalANGLE. No guard has switched anything off, as far as the results show.
 - libGDX does not know this phone (`Machine ID: iPhone17,1 not found`) and guesses 492 pixels per inch instead of 460. Nothing of ours asks for the density (looked for `ppi`, `ppc` and `density` in all sources), so nothing has the wrong size.
 
-Not yet run on a phone: the GPU's own clock (`Timer`), which came later.
+The GPU's own clock (`Timer`) came later and works too, see the next figures.
 
 ### What the benchmark tells now
 
@@ -64,7 +64,75 @@ The recommended quality is now the best one that keeps 60 frames a second as in 
 
 `late-middle` was as quick as before the merge (8.8 against 9.0 ms, on a busier machine).
 
-### What the next figures decide
+## Second figures from the phone: 118 to 120 everywhere
+
+The same iPhone 16 Pro, build fa271b64, the new "Run benchmark". Frames a second as in a game, then processor / GPU, middle values in milliseconds:
+
+| | Economy | Balanced | Full |
+|---|---|---|---|
+| Close up | 118, 4.8 / 6.1 | 120, 3.4 / 6.3 | 120, 3.3 / 6.8 |
+| Default view | 120, 5.4 / 6.1 | 120, 3.5 / 6.3 | 120, 3.7 / 6.4 |
+| Zoomed out | 120, 4.0 / 6.2 | 118, 3.9 (slowest of 20: 10.6) / 5.3 | 120, 3.9 (10.6) / 5.4 |
+| Panning | 120, 5.3 / 6.0 | 120, 3.6 / 6.4 | 120, 3.6 / 6.4 |
+| Fight | 118, 5.3 / 6.1 | 120, 3.5 / 6.2 | 120, 3.9 / 7.2 |
+| Wonder close-up | 120, 2.8 / 6.4 | 119, 4.3 / 6.3 | 119, 4.6 / 5.9 |
+
+Slowest of 20 for the GPU: 7.0 to 7.7 ms everywhere. Idle: 779 frames in 10 seconds with waves and trees moving, 2 at rest. Recommended by the game: Full.
+
+What it costs, everything drawn four times so that the GPU cannot rest (frames a second, GPU ms):
+
+| | Balanced | Full |
+|---|---|---|
+| all of it, once | 120, 6.2 | 120, 6.3 |
+| all of it, four times | 48, 36.7 | 37, 48.1 |
+| **ground in one colour** | **120, 7.8** | **104, 12.3** |
+| without smoothing | 39.2 | 47.5 |
+| no roads and borders | 36.1 | 45.3 |
+| no trees and buildings | 39.5 | 46.2 |
+| no units | 39.0 | 46.3 |
+| a quarter of the pixels | 104, 12.3 | 88, 16.6 |
+| no interface | 42.8 | 50.7 |
+| all of it again | 41, 42.5 | 36, 50.2 |
+
+How to read that:
+
+- **The display's 120 is reached in every view and quality.** The small world of this benchmark is not a late game: that is what the endurance run below is for.
+- **The GPU's 6 ms in "as in a game" say little about how much room is left.** They are the same with Economy's plain shaders and 56% of the pixels as with Full. The likely explanation: the GPU lowers its clock until the work just fits between two pictures. Then a cheaper shader does not show as fewer milliseconds there, but as less power and heat. Not proven, as iOS does not tell the clock.
+- **So the figures drawn four times are the ones to compare.** There the ground's fragment shader is nearly all of it: (36.7 - 7.8) / 4 = 7.2 ms for each picture in Balanced, (48.1 - 12.3) / 4 = 9.0 ms in Full. It goes with the pixels, not with triangles.
+- Four times takes more than four times as long as once. "All of it again" is 4 to 16% slower than at the start, so the phone slows down under that load.
+- **The rule for the rate is what ran:** 120 for 3 seconds after the last movement and 60 for the other 7 make 780. Counted: 779. Then nothing at rest.
+
+### What was done with them
+
+**1. The ground's shader asks before it computes.** Most of its work was for things that are not there: snow, sand, bare rock, cliffs, a river's bank, land under deep water. Each is asked for first now, and left out where it would come to exactly nothing. No texture is read less, so the picture cannot change. Steps of arithmetic for each pixel, from a compiler for Apple's GPU (Mesa's, for the M1; the A18's will differ a little):
+
+| | Balanced before | now | Full before | now |
+|---|---|---|---|---|
+| level meadow | 534 | 294 | 600 | 359 |
+| meadow beside hills | 720 | 294 | 789 | 359 |
+| dry land at the shore | 777 | 294 | 845 | 359 |
+| open water | 413 | 367 | 464 | 418 |
+
+**The same picture:** in the game each view was drawn with the old shader and the new one in the same frame and compared bit by bit: 38 views of an early game, a late game and a map with every terrain beside every other in Balanced, 18 of these in Economy, and 31 in Full. The largest difference in any colour of any pixel is 1 of 255, on a handful of the 351,000 pixels. Economy has not a single one. (Two places have more, where labels or fog were fading in, and there the old shader differs from itself by as much.)
+
+What it brings on the phone can only be seen there: in "all of it" of `What it costs`, and in the endurance run.
+
+**2. Zoomed out, every fourth frame took much longer** (10.6 instead of 3.9 ms). There all people are small, and whoever stands about is posed again every 30 ms: all of them in the same frame. That dates from the days when such frames were rare. Now they take turns (`Rounds`): as often as before, a few in each frame. Processor, in the sim without drawing, zoomed out:
+
+| | slowest of 20 | slowest of 100 | slowest of all |
+|---|---|---|---|
+| Balanced, before | 0.47 ms | 1.46 | 2.43 |
+| Balanced, now | 0.58 | 0.63 | 0.84 |
+| Full, before | 0.47 | 1.44 | 1.57 |
+| Full, now | 0.57 | 0.61 | 0.69 |
+
+The sim draws some 500 frames a second there, so only one in 15 or more was a slow one, and the usual frame has a little more to do now. At 120 it was every fourth.
+
+**3. Full is where this phone starts.** iPhone 16 Pro, 16 Pro Max, 17 Pro and 17 Pro Max start with Full, once for each installation (`MapQualityByDevice`): only the first two are known to be fast enough by measuring, or by having the same chip, and the others have its successor. A chosen Economy stays, and whoever goes back to Balanced afterwards keeps that. All other devices keep Balanced: they were not measured, and Full takes some 24 MB more.
+
+**4. A run that lasts:** see "What to run on the phone".
+
+### How to read the next ones
 
 | If in `as in a game` | then |
 |---|---|
@@ -73,9 +141,7 @@ The recommended quality is now the best one that keeps 60 frames a second as in 
 | the GPU takes more than 8 ms | cut what `What it costs` shows as largest |
 | neither, but fewer than 120 | the wait for the screen, or iOS |
 
-**Nothing was cut from the shaders yet**, on purpose: any change there risks the picture, and nobody knows yet that it would help. One proposal is off the list: `mediump` instead of `highp`. The library's translator to Metal has no `half` type at all (looked for in its program text), so both would come out the same.
-
-**Full as the default on this phone?** Not decided. For it: the default view held 120, and real shadows. Against it: fights and pans are unknown. It takes 24 MB more, and that hardly grows with the map: meshes have the same limit in both. If fights and pans in Full keep 60 or more, yes.
+One proposal for the shaders is off the list: `mediump` instead of `highp`. The library's translator to Metal has no `half` type at all (looked for in its program text), so both would come out the same.
 
 ## What was wrong, most important first
 
@@ -227,7 +293,7 @@ If the note is still there at the next start, that one stays off for good: `GpuH
 ## Looked into, and not the problem
 
 - **Overdraw and leaves.** The whole 3D scene paints 1.2 screens of pixels in `early`, 1.5 in `late-middle`. Shaders that leave out pixels (`discard`: trees, houses) paint 0.1 and 0.3. The ground is one screen and most of the cost.
-- **The ground's shader** reads 8 to 14 textures a pixel, all in `highp`. By arithmetic an A18 Pro has room for it, so it was left to the session that works on it. If the phone shows a high GPU time, this is the place.
+- **The ground's shader** reads 8 to 14 textures a pixel, all in `highp`. The phone has shown that it is nearly all the GPU does. What it computes has been cut since, see above; what it reads has not.
 - **The smoothing pass** reads 9 times a pixel; now 5 where there is no edge, with the same result.
 - **The shadow map** is only drawn in Full, and only when something moved.
 - **Textures** have mipmaps. Compressed formats were not tried: less memory, not a likely cause here.
@@ -251,6 +317,8 @@ Unplugged, cool, not in Low Power Mode, and not started from Xcode.
 3. **Options > Advanced > "Full benchmark"**, once, and leave the phone lying there.
 4. **Send back** both files from the Files app: On My iPhone > Unciv4iOS > Benchmarks: the newest `frames-....txt` and `benchmark-....json`. In a second run try Full.
 
+5. **How it goes when it lasts:** Options > Advanced > "Full benchmark" > **"Endurance: 10 minutes of a late game"**. Unplugged, and leave it lying there: the screen stays on by itself. It plays turn 281 of a huge map with 48 civilizations and 739 units in the chosen quality: goes over the map, out and in, selects units, rests, ends turns. Your own game is saved first; afterwards you are in the main menu, where "Resume" brings it back. Then send the newest `benchmark-....json` from the same folder. For each minute it has frames a second, the time from frame to frame, processor, GPU, how warm iOS says the phone is (nominal, fair, serious, critical), battery and memory. If the last minutes are like the first and it stays at nominal or fair, there is nothing left to do. The frames a second are fewer than 120 there on purpose: in the pauses it goes to 60.
+
 How to read it:
 
 | In the file | Means |
@@ -271,13 +339,13 @@ How to read it:
 
 ## Never run on a phone or simulator
 
-The GPU's own clock (`hasTimer` in `IOSGpuHints`). It compiles and passes the static check, and the functions are exported by the library in the app. If the log says `timer false`, the benchmark writes `GPU not told` and measures the rest.
+The endurance run on iOS, the shorter ground shader, the turns of small figures and Full as the start. In the sim all four have run.
 
 ## Checks
 
-`scripts/preflight.sh`, all of it, on the code of the second round:
+`scripts/preflight.sh`, all of it, on the code after the phone's second figures (abcfe50):
 
-- Unit tests: 1,785, of which 23 skipped and one failed, `LocalModTransferServerTest`: it needs a Wi-Fi interface, and fails on the commit before this work, too.
+- Unit tests: 1,815, of which 24 skipped and one failed, `LocalModTransferServerTest`: it needs a Wi-Fi interface, and fails on the commit before this work, too.
 - `:ios:verifyRoboVmApiCompatibility` passes.
 - Benchmark in both orientations and all three qualities: all scenes within their budgets, no warnings. Memory: nothing grows with every round.
 - Shaders: 67 of 67 programs compile and link as GLSL ES 1.00, with glslang and with ANGLE.

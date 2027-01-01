@@ -150,6 +150,7 @@ open class UncivGame(val isConsoleMode: Boolean = false) : Game(), PlatformSpeci
          * - Font (hence Fonts.resetFont() inside setSkin())
          */
         settings = files.getGeneralSettings() // needed for the screen
+        if (MapQualityByDevice.decide(settings, deviceModel)) settings.save()
         GpuMemory.installIfRequested()
         FrameMeter.switch(settings.showFrameRate)
         if (NoveltyGuard.current?.lastFailure == NoveltyGuard.Novelty.GpuHints) Map3DView.excuseLastEnd()
@@ -496,6 +497,9 @@ open class UncivGame(val isConsoleMode: Boolean = false) : Game(), PlatformSpeci
             deepLinkedMultiplayerGame = null
         }
     }
+
+    /** As it calls itself, such as "iPhone17,1". `null` where nobody needs to know. */
+    open val deviceModel: String? get() = null
 
     // This is ALWAYS called after create() on Android - google "Android life cycle"
     /** Low Power Mode is switched outside of the game, so it is looked at again on each return to the foreground */

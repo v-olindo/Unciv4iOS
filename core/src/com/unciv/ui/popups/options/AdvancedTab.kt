@@ -45,6 +45,7 @@ import com.unciv.ui.popups.ConfirmPopup
 import com.unciv.ui.popups.Popup
 import com.unciv.ui.screens.benchmark.BenchmarkOptions
 import com.unciv.ui.screens.benchmark.BenchmarkRun
+import com.unciv.ui.screens.benchmark.EnduranceScene
 import com.unciv.utils.Concurrency
 import com.unciv.utils.Display
 import com.unciv.utils.isRunFromJar
@@ -113,6 +114,7 @@ internal class AdvancedTab(
                 addGoodSizedLabel("Takes some minutes for each quality of the 3D map. Your game is saved first. Do not turn the device or leave the game meanwhile.").row()
                 addButton("With the current quality") { BenchmarkRun.start(UncivGame.Current, BenchmarkOptions()) }.row()
                 addButton("With all three qualities") { BenchmarkRun.start(UncivGame.Current, BenchmarkOptions(qualities = BenchmarkOptions.ALL)) }.row()
+                addButton("Endurance: [${EnduranceScene.USUAL_MINUTES}] minutes of a late game") { BenchmarkRun.start(UncivGame.Current, BenchmarkOptions(scenes = setOf(EnduranceScene.ID))) }.row()
                 addCloseButton()
             }.open(true)
         }

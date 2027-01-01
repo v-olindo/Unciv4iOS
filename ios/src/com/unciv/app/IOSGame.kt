@@ -1,6 +1,7 @@
 package com.unciv.app
 
 import com.badlogic.gdx.Gdx
+import com.badlogic.gdx.backends.iosrobovm.custom.HWMachine
 import com.unciv.UncivGame
 import com.unciv.logic.files.cloud.CloudSaveSync
 import com.unciv.logic.files.cloud.CloudSyncTrigger
@@ -116,6 +117,8 @@ class IOSGame @JvmOverloads constructor(
         val parts = languageTag.substringBefore("-u-").split('-')
         return Locale(parts[0], parts.getOrElse(1) { "" })
     }
+
+    override val deviceModel: String? get() = try { HWMachine.getMachineString() } catch (ex: Throwable) { null }
 
     override fun getGcCount(): Int = org.robovm.rt.GC.getCount().toInt()
 }
