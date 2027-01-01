@@ -326,11 +326,11 @@ Steps of arithmetic and textures read for each pixel, counted by `scripts/shader
 
 | Balanced | before | now | now, from high above |
 |---|---|---|---|
-| Buildings | 230 steps, 1 texture | 384, 2 | 194, 1 |
-| Streets, roads, rails, fields | 393, 6 | 595, 7 | 402, 6 |
+| Buildings | 230 steps, 1 texture | 397, 2 | 201, 1 |
+| Streets, roads, rails, fields | 393, 6 | 603, 7 | 406, 6 |
 | For comparison, the ground (land) | 769, 12 | the same | the same |
 
-So a pixel of a building costs two thirds more than before, and half as much as one of the meadow beside it. With Rome in the middle of the view, 9% of the pixels differ from before at the closest zoom and 1.6% at the usual one. By arithmetic alone that is some 2% and 0.3% more than what the ground costs in such a view; a large late city covers more. **What that is in milliseconds on the phone is not known.**
+So a pixel of a building costs 73% more than before, and half as much as one of the meadow beside it. With Rome in the middle of the view, 9% of the pixels differ from before at the closest zoom and 1.6% at the usual one. By arithmetic alone that is some 2% and 0.3% more than what the ground costs in such a view; a large late city covers more. **What that is in milliseconds on the phone is not known.**
 
 **To find out:** Options > Display > "Run benchmark". Under `What it costs` there is a new line, "buildings without physical materials": the same picture without relief, roughness and reflections. Its difference to "all of it", divided by four, is the cost of one picture. For the old look as a whole, switch off "PBR materials" and run it again.
 
@@ -338,12 +338,14 @@ Economy keeps the old shading and the old atlas.
 
 ## Checks
 
-`scripts/preflight.sh`, all of it, on a2b938cde: **READY**.
+`scripts/preflight.sh`, all of it, on 20ceca87a (after it only this document changed): **READY**.
 
-- 1,844 unit tests, 24 skipped; only `LocalModTransferServerTest` fails, which depends on the machine. RoboVM knows all that is used.
-- Benchmark in both orientations and all three qualities within the limits. Textures at most 26.1 / 32.7 / 56.7 MB (Economy / Balanced / Full; warning at 27 / 35 / 61). Three warnings, all in `stress`: 32 to 35 texture bindings, as the relief is bound twice for each picture. Not yet saved.
-- 115 of 115 shaders compile and link as GLSL ES 1.00. ANGLE is asked for derivatives now, or it would have checked the flat version only.
-- In Full, with the shadow map: buildings 450 steps (296 before), streets 664 (460), land 966.
+- 1,848 unit tests, 25 skipped; only `LocalModTransferServerTest` fails, which depends on the machine. RoboVM knows all that is used.
+- Benchmark in both orientations and all three qualities within the limits. Textures at most 26.1 / 32.2 / 56.2 MB (Economy / Balanced / Full; warning at 27 / 35 / 61), half a megabyte less than after the first stage.
+- Six warnings. `stress`, Balanced and Full: 32 to 37 texture bindings (warning above 31 and 34, limit 37 and 41), as the relief is bound twice for each picture. `turn-282` upright, Balanced and Full: 188.8 and 188.5 MB of Java heap (warning at 188, limit 213).
+- Nothing grows over four rounds. 115 of 115 shaders compile and link as GLSL ES 1.00.
+- `validate.py`: 456 materials, no error. `tools/blender3d/check.py`: passes.
+- In Full, with the shadow map: buildings 463 steps (296 before), streets 672 (460), units 649 (575).
 
 ## Sites that the network refused
 
