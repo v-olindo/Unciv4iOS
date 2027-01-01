@@ -18,6 +18,7 @@ internal object Materials {
     private class Material(val strip: Prefabs.Strip, val eras: IntRange) {
         /** Factors on its colour, of which each house takes one */
         var palette = emptyList<Paint>()
+        fun shaded(factor: Float) = Material(Prefabs.Strip(strip.top, strip.bottom, strip.tint?.shade(factor), strip.matter), eras).also { it.palette = palette }
     }
 
     private var height = 1f
@@ -50,7 +51,9 @@ internal object Materials {
     }
     fun isChanging() = isWanted() != isOn
 
-    private fun isSupported() = Gdx.graphics?.supportsExtension("GL_KHR_texture_compression_astc_ldr") == true
+    private fun isSupported() = Gdx.graphics?.supportsExtension("GL_KHR_texture_compression_astc_ldr") == true && largestTexture() >= LARGEST_SIDE
+
+    private fun largestTexture() = com.badlogic.gdx.utils.BufferUtils.newIntBuffer(16).also { Gdx.gl.glGetIntegerv(com.badlogic.gdx.graphics.GL20.GL_MAX_TEXTURE_SIZE, it) }.get(0)
 
     /** Base colours and relief. Render thread only. @return `null` if this device does not take them after all */
     fun loadTextures(): List<Texture>? {
@@ -112,14 +115,23 @@ internal object Materials {
                 "material" -> materials[words[1]] =
                     Material(strip(words[2].toFloat(), words[3].toFloat(), Paint(words[4].toFloat(), words[5].toFloat(), words[6].toFloat()), words[7].toInt()), words[8].toInt()..words[9].toInt())
                 "palette" -> materials[words[1]]?.palette = words.drop(2).chunked(3) { (r, g, b) -> Paint(r.toFloat(), g.toFloat(), b.toFloat()) }
-                "use" -> materials[words[4]]?.let { uses.getOrPut("${words[1]} ${words[3]}") { ArrayList() }.add(words[2].toInt() to it) }
+                "use" -> materials[words[4]]?.let {
+                    val list = uses.getOrPut("${words[1]} ${words[3]}") { ArrayList() }
+                    val era = words[2].toInt()
+                    val factor = words.getOrNull(5)?.toFloat()
+                    // Streets come twice, the second time as bright as legibility.py wants them in that age
+                    if (factor != null) list.removeAll { (from, _) -> from == era }
+                    list.add(era to if (factor == null) it else it.shaded(factor))
+                }
             }
         }
         for (list in uses.values) list.sortBy { it.first }
     }
 
-    /** 4 by 4 pixels in 16 bytes, two textures with all their smaller copies */
-    fun bytes(textures: List<Texture>) = textures.sumOf { it.width * it.height * 4L / 3 }
+    /** As they are in their files, so they are on the GPU */
+    val bytes by lazy { listOf(MaterialShader.COLORS, MaterialShader.RELIEF).sumOf { Gdx.files.internal(it).length() } }
 
+    /** Any iPhone since the A9 takes 16384 */
+    private const val LARGEST_SIDE = 8192
     private const val TABLE = "${UnitModels.FOLDER}/Materials.txt"
 }

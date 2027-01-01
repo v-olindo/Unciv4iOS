@@ -82,7 +82,8 @@
   },
   "2": {
    "street": "ee-street-logs",
-   "plaza": "eu-cobbles"
+   "plaza": "eu-cobbles",
+   "fortification_brick": "ee-kremlin-brick"
   },
   "4": {
    "wall": "common-front-render-upper",

@@ -89,7 +89,8 @@ PATTERNS = {
 }
 WEATHERING = {"dirt", "moss", "lichen", "soot", "patina", "rust", "limewashWear", "wetness", "bleaching", "salt"}
 RULES = {"foot", "top", "up", "down", "north", "cavity", "edge", "streaks", "patches", "everywhere"}
-MIN_COARSEST_TEXELS = 2.5
+# The smallest unit that is meant to be seen, a course of bricks or a tile, is drawn at least this large: 2.5 pixels at the closest zoom, where a pixel is 1.7 texels
+LEAST_TEXELS = 4.3
 TEXELS_PER_METRE = 32 / 3.0
 
 
@@ -119,8 +120,41 @@ def load():
         m.setdefault("ior", 1.5)
         m["pattern"] = {**m["pattern"], "params": {**PATTERNS[m["pattern"]["generator"]][1], **m["pattern"].get("params", {})}}
         m["pattern"].setdefault("enlarge", 1.0)
+        enlarge_to_be_seen(m["pattern"])
+        if not m["metallic"]:
+            m["measured"] = m["baseColor"]["linear"]
+            first = m["uses"][0] if m["uses"] else ""       # what it is for before all
+            knee = 0.42 if first in ("street", "paving", "road", "floor") else 1.0 if first in ("roof", "ridge") else None
+            # Grey thatch is what most photographs show, and last year's straw what everybody takes for thatch: half way between
+            purer = 1.45 if m["pattern"]["generator"].startswith("thatch") else PURER
+            if purer != PURER: m["measured"] = [v * 1.25 for v in m["measured"]]
+            m["baseColor"] = {"linear": readable(m["measured"], knee, purer)}
+            m["baseColor"]["srgb"] = linear_to_hex(m["baseColor"]["linear"])
+            # Other colours of it go the same way
+            for c in m.get("variation", {}).get("palette", []): c["linear"] = readable(c["linear"], knee)
         out[m["id"]] = m
     return out
+
+
+DARKEST = 0.060         # brightness that the darkest roofs, streets and timber come near to
+PURER = 1.15
+
+
+def readable(c, knee=None, purer=PURER):
+    """For a small picture outdoors: what is nearly black is lifted so that its relief can be seen, and colours are a little purer than measured. 
+    knee: for streets and roofs, on which the sun shines two or three times as strongly as on the walls one sees: bright ones are taken back, or they all end up as
+    the same pale grey and houses do not stand out from the ground. Dust, damp and dirt do that in reality."""
+    light = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+    lifted = (light ** 3 + DARKEST ** 3) ** (1 / 3)
+    if knee: lifted = lifted / (1 + lifted / knee)
+    return [min(0.92, max(0.004, (light + (v - light) * purer) * lifted / light)) for v in c]
+
+
+def enlarge_to_be_seen(p):
+    """Materials say how large they are. How large they are drawn is decided here, for all of them by the same rule"""
+    if p.get("smallest") and not p["generator"].startswith("front_") and PATTERNS[p["generator"]][0] == "modelled" and p["generator"] not in ("rail_track", "dirt_road", "asphalt_road"):
+        p["enlarge"] = round(min(8.0, max(p["enlarge"], LEAST_TEXELS / (p["smallest"] * TEXELS_PER_METRE))), 2)
+    if "larger" in p["params"]: p["params"]["larger"] = max(p["params"]["larger"], round(LEAST_TEXELS / ((p["params"]["height"] + p["params"]["joint"]) * TEXELS_PER_METRE), 2))
 
 
 def check(path):
@@ -165,9 +199,6 @@ def check(path):
             if need(k in known, "%s has no parameter %s" % (p["generator"], k)):
                 need(type(v) is type(known[k]) or isinstance(v, (int, float)) and isinstance(known[k], (int, float)), "%s: wrong kind of value" % k)
     need(1 <= p.get("enlarge", 1) <= 8, "pattern.enlarge: 1 to 8")
-    size = p.get("smallest")
-    if size is not None and size * p.get("enlarge", 1) * TEXELS_PER_METRE < MIN_COARSEST_TEXELS:
-        warnings.append("smallest: %.2f m x %.1f is %.1f texels, which nobody will see: enlarge more" % (size, p.get("enlarge", 1), size * p.get("enlarge", 1) * TEXELS_PER_METRE))
     for w in m.get("weathering", []):
         need(w.get("kind") in WEATHERING, "weathering: unknown kind %s" % w.get("kind"))
         need(w.get("where") in RULES, "weathering: unknown place %s" % w.get("where"))

@@ -2,7 +2,7 @@
 
     venv/bin/python tools/materials3d/atlas.py
 
-Writes android/assets/Models3D/MaterialsA.ktx and MaterialsB.ktx (ASTC 4 x 4, all mipmaps made here) and Materials.txt, which
+Writes android/assets/Models3D/MaterialsA.ktx and MaterialsB.ktx (ASTC, all mipmaps made here) and Materials.txt, which
 the game and tools/buildings3d/materials.py read. Strips of textures.py that no material replaces are in there too: their colours as they are, relief from their heights.
 """
 import json
@@ -21,8 +21,11 @@ import maps  # noqa: E402
 import patterns  # noqa: E402
 
 ASSETS = os.path.join(HERE, "..", "..", "android", "assets", "Models3D")
-WIDTH, HEIGHT = 512, 4096
-LEVELS = 13         # down to a single pixel, or GL takes the texture for incomplete and shows black
+# Texels for each of those of the old atlas, which has 10.7 to the metre. 2 was tried and cannot be told from 1, see PBR-materials.md
+DENSITY = int(os.environ.get("ATLAS_DENSITY", 1))
+BLOCK = int(os.environ.get("ATLAS_BLOCK", 6))       # ASTC of so many pixels each way in 16 bytes
+WIDTH, HEIGHT = 512 * DENSITY, int(os.environ.get("ATLAS_ROWS", 8192)) * DENSITY
+LEVELS = HEIGHT.bit_length()        # down to a single pixel, or GL takes the texture for incomplete and shows black
 
 
 def used():
@@ -49,16 +52,16 @@ def legacy(i):
     textures.Strip.finish = watched
     image = textures.STRIPS[i][1]()
     textures.Strip.finish = finish
-    h, w = image.shape[:2]
+    h, w = image.shape[0] * DENSITY, image.shape[1] * DENSITY
     k = taken["z"].shape[1] // w
     z = ndimage.gaussian_filter(taken["z"], 0.4 * k, mode=("nearest", "wrap"))
     # Rows run downwards here, heights are in texels
     gy, gx = np.gradient(z)
-    gx, gy = np.clip(gx * k * 0.10, -0.3, 0.3), np.clip(gy * k * 0.10, -0.3, 0.3)
+    gx, gy = np.clip(gx * k * 0.10 / DENSITY, -0.3, 0.3), np.clip(gy * k * 0.10 / DENSITY, -0.3, 0.3)
     n = np.stack([-gx, gy, np.ones_like(gx)], 2)
     n /= np.linalg.norm(n, axis=2)[..., None]
     gloss = taken["gloss"]
-    c = dict(color=np.repeat(np.repeat(image[..., :3].astype(float) ** 2, k, 0), k, 1), mask=np.ones(z.shape), normal=n, rough=0.90 - 0.75 * np.sqrt(np.clip(gloss, 0, 1)), ao=np.ones(z.shape))
+    c = dict(color=np.repeat(np.repeat(image[..., :3].astype(float) ** 2, k * DENSITY, 0), k * DENSITY, 1), mask=np.ones(z.shape), normal=n, rough=0.90 - 0.75 * np.sqrt(np.clip(gloss, 0, 1)), ao=np.ones(z.shape))
     return levels(c, h, w, np.ones(3), 1.0, 0.0)
 
 
@@ -78,28 +81,28 @@ def patch(name):
     b = patterns.BUILDERS[m["pattern"]["generator"]]
     c = maps.compose(m, bake.load(m), b.tiles_up, bake.OVERSAMPLE)
     c = {k: v[::-1] for k, v in c.items()}
-    n = WIDTH // b.columns
-    out = levels(c, b.rows, b.columns, maps.tint_of(m["baseColor"]["linear"]), 1.0)
+    n = WIDTH // (b.columns * DENSITY)
+    out = levels(c, b.rows * DENSITY, b.columns * DENSITY, maps.tint_of(m["baseColor"]["linear"]), 1.0)
     return [(np.tile(a, (1, n, 1)), np.tile(q, (1, n, 1))) for a, q in out]
 
 
 def encode(image):
-    """ASTC 4 x 4. image: 0 to 1, RGBA"""
+    """ASTC. image: 0 to 1, RGBA"""
     from astc_encoder import ASTCConfig, ASTCContext, ASTCImage, ASTCProfile, ASTCSwizzle, ASTCType
     h, w = image.shape[:2]
-    config = ASTCConfig(ASTCProfile.LDR, 4, 4, quality=60)
+    config = ASTCConfig(ASTCProfile.LDR, BLOCK, BLOCK, quality=60)
     data = (np.clip(image, 0, 1) * 255 + 0.5).astype(np.uint8)
     return ASTCContext(config).compress(ASTCImage(ASTCType.U8, w, h, 1, data.tobytes()), ASTCSwizzle.from_str("RGBA"))
 
 
 def ktx(path, images):
     """KTX 1, as libGDX's KTXTextureData reads it"""
-    COMPRESSED_RGBA_ASTC_4X4, RGBA = 0x93B0, 0x1908
+    COMPRESSED_RGBA_ASTC, RGBA = {4: 0x93B0, 5: 0x93B2, 6: 0x93B4, 8: 0x93B7}[BLOCK], 0x1908
     h, w = images[0].shape[:2]
-    out = [b"\xabKTX 11\xbb\r\n\x1a\n", struct.pack("<13I", 0x04030201, 0, 1, 0, COMPRESSED_RGBA_ASTC_4X4, RGBA, w, h, 0, 0, 1, len(images), 0)]
+    out = [b"\xabKTX 11\xbb\r\n\x1a\n", struct.pack("<13I", 0x04030201, 0, 1, 0, COMPRESSED_RGBA_ASTC, RGBA, w, h, 0, 0, 1, len(images), 0)]
     for image in images:
         data = encode(image)
-        assert len(data) == ((image.shape[1] + 3) // 4) * ((image.shape[0] + 3) // 4) * 16
+        assert len(data) == ((image.shape[1] + BLOCK - 1) // BLOCK) * ((image.shape[0] + BLOCK - 1) // BLOCK) * 16
         out += [struct.pack("<I", len(data)), data]
     with open(path, "wb") as f: f.write(b"".join(out))
 
@@ -122,13 +125,14 @@ def write_table(every, names, owners, places):
     for n, p in places.items():
         if n.startswith("old/"): lines.append("strip %s %d %d" % (n[4:], p["top"], p["rows"]))
     for n in names:
-        m, owner = every[n], every[owners[bake.patch_id(every[n])]]
-        p = places[bake.patch_id(m)]
+        m, owner = every[n], every[owners[bake.share_id(every[n])]]
+        p = places[bake.share_id(m)]
         t = maps.tint_of(m["baseColor"]["linear"])
         lines.append("material %s %d %d %.4f %.4f %.4f %d %d %d" % (n, p["top"], p["rows"], *t, matter(m["metallic"], m["roughness"] / owner["roughness"]), *m["eras"]))
         # Other colours of it, of which each house takes one: factors on its own
         others = m.get("variation", {}).get("palette", [])
         if others: lines.append("palette %s %s" % (n, " ".join("%.3f" % v for c in others for v in (np.array(c["linear"]) / m["baseColor"]["linear"]) ** 0.5)))
+    places_of = set(names)
     import glob
     for path in sorted(glob.glob(os.path.join(fmt.ASSIGN, "*.json"))):
         for culture, eras in json.load(open(path, encoding="utf-8")).items():
@@ -136,6 +140,10 @@ def write_table(every, names, owners, places):
             for era, roles in eras.items():
                 for role, wanted in roles.items():
                     for w in wanted if isinstance(wanted, list) else [wanted]: lines.append("use %s %s %s %s" % (culture, era, role, w["id"] if isinstance(w, dict) else w))
+    # Streets once more, for each age, as bright as they have to be for roofs to stand out from them
+    import legibility
+    for culture, era, names in legibility.rows(every):
+        if names["street"] in places_of: lines.append("use %s %d street %s %.3f" % (culture, era, names["street"], legibility.street_factor(every, names)))
     with open(os.path.join(ASSETS, "Materials.txt"), "w", encoding="utf-8") as f: f.write("\n".join(lines) + "\n")
 
 
@@ -145,7 +153,10 @@ def main():
     every = fmt.load()
     names = used()
     owners = {}         # patch -> the material whose colours and weathering it was baked with
-    for n in sorted(names, key=lambda n: (ownership(every[n]), n)): owners.setdefault(bake.patch_id(every[n]), n)
+    for n in sorted(names, key=lambda n: (ownership(every[n]), n)): owners.setdefault(bake.share_id(every[n]), n)
+    # What is missing, by processes of its own, as Blender needs much memory
+    import subprocess
+    subprocess.run([sys.executable, os.path.join(HERE, "bake.py"), *owners.values()], check=True, stdout=subprocess.DEVNULL)
     with ProcessPoolExecutor(4) as pool:
         old = list(pool.map(legacy, range(len(textures.STRIPS))))
         new = list(pool.map(patch, owners.values()))

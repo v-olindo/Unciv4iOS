@@ -27,6 +27,7 @@ CACHE = os.path.join(HERE, "..", "..", "build", "materials3d")
 METRES_PER_TEXEL = 3.0 / 32
 OVERSAMPLE = 4
 SAMPLES = 16
+VERSION = b"1"      # to be raised when this file bakes differently
 
 
 def patch_id(m):
@@ -36,8 +37,14 @@ def patch_id(m):
     return json.dumps([p["generator"], sorted(p["params"].items()), p["enlarge"], b.rows, b.columns], sort_keys=True)
 
 
+def share_id(m):
+    """Those with the same one share a place in the atlas. Glossy ones keep to themselves: how rough the relief within a texel makes a surface cannot be scaled along with
+    the material, and a glaze that was made from a matt tile would have a highlight so narrow that it falls between the pixels"""
+    return patch_id(m) + (" glossy" if m["roughness"] < 0.45 else "")
+
+
 def key_of(m):
-    source = b"".join(open(f, "rb").read() for f in sorted(glob.glob(os.path.join(HERE, "patterns", "*.py"))) + [os.path.join(HERE, "patch.py"), __file__])
+    source = b"".join(open(f, "rb").read() for f in sorted(glob.glob(os.path.join(HERE, "patterns", "*.py"))) + [os.path.join(HERE, "patch.py")]) + VERSION
     return m["pattern"]["generator"] + "-" + hashlib.sha1((patch_id(m) + str(second_of(m))).encode() + source).hexdigest()[:12]
 
 

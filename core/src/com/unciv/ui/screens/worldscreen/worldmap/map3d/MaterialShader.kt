@@ -41,8 +41,8 @@ vec3 bumped(vec3 normal, vec3 world, vec2 at, vec2 bump) {
 vec3 bumped(vec3 normal, vec3 world, vec2 at, vec2 bump) { return normal; }
 #endif
 
-// albedo: linear. ao: how much of the sky the place sees, hollow: how much its own relief leaves of that. bounce: sunlit ground before a wall lights it
-vec3 physical(vec3 albedo, vec3 normal, float rough, float metal, float sunlit, float ao, float hollow, float bounce) {
+// albedo: linear. ao: how much of the sky the place sees, hollow: how much its own relief leaves of that. bounce: light from the sunny ground before a wall
+vec3 physical(vec3 albedo, vec3 normal, float rough, float metal, float sunlit, float ao, float hollow, vec3 bounce) {
     vec3 toEye = u_toEye;
     vec3 half_ = normalize(SUN + toEye);
     float lh = max(0.1, dot(SUN, half_));
@@ -59,14 +59,14 @@ vec3 physical(vec3 albedo, vec3 normal, float rough, float metal, float sunlit, 
     float a = rough * rough;
     float a2 = a * a;
     float q = nh * nh * (a2 - 1.0) + 1.0;
-    float shine = min(a2 / (4.0 * max(0.1, lh * lh) * (rough + 0.5) * q * q), 12.0);
+    float shine = min(a2 / (4.0 * max(0.1, lh * lh) * (rough + 0.5) * q * q), 40.0);
 
     // The same sky as in lit()
     const vec3 GROUND_LIGHT = vec3(0.30, 0.27, 0.24);
     const vec3 SKY_LIGHT = vec3(0.50, 0.66, 0.94);
     float seen = ao * hollow;
     float fill = max(dot(normal, vec3(0.20, 0.30, 0.93)), 0.0);
-    vec3 around = (mix(GROUND_LIGHT, SKY_LIGHT, normal.y * 0.5 + 0.5) + vec3(0.24, 0.22, 0.20) * fill) * seen + albedo * vec3(0.52, 0.45, 0.33) * (bounce * ao);
+    vec3 around = (mix(GROUND_LIGHT, SKY_LIGHT, normal.y * 0.5 + 0.5) + vec3(0.24, 0.22, 0.20) * fill) * seen + bounce * ao;
 
     // What is mirrored: the sky, brightest at the horizon, and the ground, as blurred as the surface is rough
     float y = 2.0 * dot(normal, toEye) * normal.y - toEye.y;
@@ -78,6 +78,9 @@ vec3 physical(vec3 albedo, vec3 normal, float rough, float metal, float sunlit, 
     vec4 r = rough * vec4(-1.0, -0.0275, -0.572, 0.022) + vec4(1.0, 0.0425, 1.04, -0.04);
     float a004 = min(r.x * r.x, exp2(-9.28 * nv)) * r.x + r.y;
     vec3 share = mirror * (-1.04 * a004 + r.z) + (1.04 * a004 + r.w);
+
+    // Smooth things mirror three times the sun they should: at the size of a town, a true glint is lost within its pixel
+    shine *= 3.0 - 2.0 * smoothstep(0.45, 0.75, rough);
 
     return dull * (1.0 - share) * (sun + around) + mirror * shine * sun + mirrored * share * seen;
 }
@@ -125,17 +128,20 @@ void main() {
 #ifdef GROUND
     float sunlit = groundSunlitAt(v_world, normalize(v_normal));
     float ao = openSkyAt(v_world);
-    const float bounce = 0.0;
+    const vec3 bounce = vec3(0.0);
 #else
     float sunlit = sunlitAt(v_world, normalize(v_normal));
     float ao = v_color.a * (0.35 + 0.65 * v_color.a);
-    float bounce = max(normal.z, 0.0) * (1.0 - abs(normal.y));
+    // The sun stands behind the houses. What lights their fronts is the ground before them, which lies in the sun. The old light had that only for bright walls.
+    vec3 bounce = mix(vec3(0.62, 0.54, 0.41), color * vec3(0.52, 0.45, 0.33), v_matter.z) * (max(normal.z, 0.0) * (1.0 - abs(normal.y)));
 #endif
 #ifdef PLAIN
-    vec3 light = lit(sqrt(color), normal, sunlit, ao * 0.93, 0.0, u_toEye) + color * vec3(0.52, 0.45, 0.33) * (color * bounce * ao);
+    vec3 light = lit(sqrt(color), normal, sunlit, ao * 0.93, 0.0, u_toEye) + color * bounce * ao;
 #else
     vec3 light = physical(color, normal, clamp(relief.z * v_matter.x, 0.05, 1.0), v_matter.y * surface.a, sunlit, ao, relief.w, bounce);
 #endif
+    // Measured colours are darker than those the rest of the world was painted with by eye: with this, limestone in the sun is as bright as on photographs
+    light *= mix(1.30, 1.0, v_matter.z);
 #ifdef GROUND
     // Where it runs out, the grass comes through its dark places first
     float cover = clamp(v_color.a + (dot(surface.rgb, vec3(0.33)) - 0.5) * 5.0 * v_color.a * (1.0 - v_color.a), 0.0, 1.0);

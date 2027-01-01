@@ -1,12 +1,22 @@
 # PBR materials for buildings, streets and rails
 
-**State:** the whole way works, from a JSON file to a building in the game: format, patches, baker, atlas, preview, shader, switch. Proven on one culture (Mediterranean, eras 0 to 3), earth roads and railways. What is weak is in "What is strong, what is weak".
+**State:** 11 of the 14 cultures build with materials: all but Egypt, the Near East and the south of the Sahara, which wait for the classical session and keep their old look. 268 materials in the library, 135 in use, built with the remodelled first era. What is weak is in "What is strong, what is weak".
 
-![Rome at the closest zoom, drawn three times as large. Above before, below with materials](screenshots/pbr/rome.jpg)
+**For the material sessions, new since stage 1:** how bright and how large a material is *drawn* is now decided by rules for all ("How large things are", "Towns that can be read"). Go on giving measured colours and real sizes. Run `legibility.py` after changing who uses what.
 
-Also: [the early town](screenshots/pbr/early-town.jpg), [earth road](screenshots/pbr/road.jpg), [rails](screenshots/pbr/rails.jpg), the closest [zoom](screenshots/pbr/rome-close.jpg) and the [usual one](screenshots/pbr/rome-default.jpg) as they are, [going around Rome](screenshots/pbr/rome-turning.gif), [all materials at three times of day](screenshots/pbr/materials.jpg).
+Before and after, at the closest zoom, drawn 2.6 times as large: Rome, England, Russia, China, India, the Maya.
 
-What baking loses, modelled on the left, in the game's atlas on the right:
+| | before | after |
+|---|---|---|
+| First era | [before](screenshots/pbr/six-era0-before.jpg) | [after](screenshots/pbr/six-era0-after.jpg) |
+| Medieval | [before](screenshots/pbr/six-era2-before.jpg) | [after](screenshots/pbr/six-era2-after.jpg) |
+| Modern | [before](screenshots/pbr/six-era5-before.jpg) | [after](screenshots/pbr/six-era5-after.jpg) |
+
+At the usual zoom, all six, above before, below after: [first](screenshots/pbr/default-era0.jpg), [medieval](screenshots/pbr/default-era2.jpg), [modern](screenshots/pbr/default-era5.jpg). Going around: [glazed tiles in China](screenshots/pbr/around-china.gif), [gilding in Russia](screenshots/pbr/around-russia.gif). Also: [all materials of the first stage at three times of day](screenshots/pbr/materials.jpg).
+
+![Medieval towns with materials](screenshots/pbr/six-era2-after.jpg)
+
+What baking loses, modelled on the left, in the atlas on the right, **both drawn far larger than the game ever does**:
 
 ![Modelled and baked](screenshots/pbr/patches.jpg)
 
@@ -100,17 +110,24 @@ Write to `tools/materials3d/library/<group>/<id>.json` as planned. Then `python3
 ## How large things are
 
 - A map unit is about 60 m, a storey (3 m) is 0.05 units and 32 texels of the atlas, so **1 m is 10.7 texels**.
-- At the closest zoom of the game (3.5, iPhone 16 Pro) 1 m of a house is about **6 pixels** (computed: 281 pixels per map unit at the middle of the view, and houses are drawn 1.34 times as large). At the usual zoom it is 2.
-- So a real course of bricks (7.5 cm) is half a pixel. What is smaller than some 30 cm can only be seen if it is drawn larger than it is. Today's textures do that already: their bricks are 30 cm high.
+- At the closest zoom of the game (3.5, iPhone 16 Pro, 3 pixels to the point) 1 m of a house is **6.3 pixels** and 10.7 texels, a storey 19 pixels and 32 texels. So **the atlas is finer than the screen already: 1.7 texels for each pixel**. At the usual zoom it is 6.
+- A real course of bricks (7.5 cm) is half a pixel. No texture can show that, however large.
 
-**The patch is modelled at real size. `enlarge` says how much larger it is laid onto the building.** `smallest` is the real size of what should be seen, in metres (height of a course, width of a tile), and the validator warns if it ends up below 2.5 texels. Keep it as low as that allows:
+**Would a finer atlas help?** Tried: the same view of two towns with an atlas of twice the texels each way. [Left as it is, right twice as fine](screenshots/pbr/density-1-and-2.jpg). The pictures are 0.6 and 1.4% sharper (mean step between neighbouring pixels), and I cannot tell them apart. So no.
 
-| | real | `enlarge` |
-|---|---|---|
-| ashlar, flagstones, large slabs | 0.4 to 1 m | 1 to 1.5 |
-| tegula, sheet metal bays, logs, planks | 0.2 to 0.6 m | 1 to 2 |
-| mudbrick, tube-and-pan tiles, pantiles, thatch layers, cobbles | 0.12 to 0.3 m | 1.5 to 2.5 |
-| brick, plain tiles, shingles, setts | 0.07 to 0.15 m | 3 to 4 |
+**What helps is to draw the units larger**, and that is a rule now, `LEAST_TEXELS` in `format.py`: the unit named in `smallest` is drawn at least 4.3 texels large, which is **2.5 pixels** at the closest zoom. Materials keep their real measures; `enlarge` is raised where it is too little. A course of bricks comes out 40 cm high, seven to a storey instead of forty. Larger units (ashlar, logs, slabs) stay as they are.
+
+## Towns that can be read
+
+The first version was physically right and looked dull. What was found:
+
+- **The chain of colours was consistent.** Worked back through the tone curve, the meadow has the colour of real grass.
+- **Exposure was too low for measured colours.** A wall of limestone in the sun came out at 195 of 255, on photographs it is 215 to 235. Materials get 1.3 times the light now (207).
+- **Fronts got nothing from the ground.** The sun stands behind the houses, so all walls that one sees are in the shade, and what lights them in reality is the sunny ground before them. That light was there only in proportion to the wall's own brightness: a dark wall got next to none.
+- **Shade was counted twice.** A colour measured from a photograph has the shade of joints and grain in it, and the relief made it again: 8 to 20 points of L* darker than meant. Each patch is now made as much brighter as its relief darkens it (`own_shade` in `maps.py`), by shading it both ways.
+- **Streets and roofs lie in the sun**, two or three times as bright as walls, so pale ones all became the same grey. They are taken back a little, and what is nearly black is lifted a little (`readable` in `format.py`).
+
+**The rule**, checked by `tools/materials3d/legibility.py` for each culture and age, from the baked patches under the game's light: a roof has at least L* 38, a street 42, a wall 38; roof and wall, and roof and street, differ by 10 in L* or by 15 in colour and brightness together (CIE76). Streets, and only they, are made darker or brighter until that is so; the factor is in `Materials.txt`. **One case fails: thatch on daub in the first era of northern Europe**, which really are of nearly one colour.
 
 ## Patterns
 
@@ -145,6 +162,8 @@ Two textures with one layout, RGBA each:
 - **A**: base colour (stored as its square root), and a **mask**: 1 where the surface is the material itself, 0 where it is something else with a colour of its own (mortar, glass, ballast, rust). Only where it is 1 does the house's colour apply, and only there is a metal a metal.
 - **B**: normal x and y, roughness, occlusion of the small hollows.
 
+Materials with the same pattern and measures share a place, except glossy ones (roughness under 0.45): their highlights need a roughness of their own, or they fall between the pixels.
+
 The mask is why there is no separate channel for metal: one number does for both.
 
 Each corner of a mesh says how rough and whether metallic its material is, in the byte of the normal that was free. So many materials share a pattern and cost nothing. The vertex stays at 24 bytes, and the packs of models have both looks: 2,386 KB -> 2,538 (`Buildings.bin`), 1,424 -> 1,531 (`Works.bin`).
@@ -171,16 +190,22 @@ Karis's fit was compared with his article. The formulas for the highlight and th
 
 ## Memory
 
-| Textures of the 3D map, MB | before | now |
-|---|---|---|
-| Economy | the old atlas, 5.6 | the same |
-| Balanced, Full | the old atlas, 5.6 | **A and B, 512 x 4096, ASTC 4 x 4: 5.6 together; the old one is not loaded** |
+One atlas for colour and one for relief, with all smaller copies:
 
-Uncompressed they would take 22.4, beyond the limits of Balanced (39) and Full (69). Against the uncompressed maps the compression is off by 2 to 4 of 255 (root mean square). The app grows by 5.5 MB on disk.
+| Size | ASTC | MB for both | |
+|---|---|---|---|
+| 512 x 4096 | 4 x 4 | 5.6 | the first stage; full with the patches of two groups |
+| **512 x 8192** | **6 x 6** | **4.9** | **this is it: half of it is still free** |
+| 512 x 8192 | 4 x 4 | 11.2 | |
+| 1024 x 8192, twice as fine | 6 x 6 | 9.8 | full; no visible gain, see above |
+| 1024 x 16384, twice as fine, room as now | 6 x 6 | 19.6 | over the limit of Balanced |
+| For comparison: the old atlas, uncompressed | | 5.6 | not loaded while materials are on |
 
-MetalANGLE in the app contains `GL_KHR_texture_compression_astc_ldr` (found in its strings; **not yet seen working on a phone**), and the sim's Mesa has it. Where it is missing, or the textures are refused, the game keeps the old shading and the old atlas.
+`ATLAS_DENSITY`, `ATLAS_BLOCK` and `ATLAS_ROWS` make the others.
 
-**Room for patches:** 4,096 rows. The 56 strips of the old atlas take 2,048 as long as some culture is not converted, the 16 patches of now 608, so **1,440 are free: 30 patches of 48 rows**. When all cultures are converted some 900 of the old rows can go: then about 48. That is for all three groups together: **plan with 10 new patches each**, and with 15 at most. Bake size: 4 times the atlas's, so 1,024 x 192 for most. On the phone a patch of 48 rows takes 64 KB in both maps.
+MetalANGLE in the app contains `GL_KHR_texture_compression_astc_ldr` (found in its strings; **not yet seen working on a phone**), and the sim's Mesa has it. Where it is missing, or textures of 8192 are, or they are refused, the game keeps the old shading and the old atlas.
+
+**Room for patches:** @@ROWS@@ For the classical group that is more than enough.
 
 ## Cost
 

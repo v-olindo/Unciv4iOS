@@ -21,11 +21,12 @@ STOREYS = {"roman_upper", "roman_ground", "mud_upper", "mud_ground", "timbered_u
 
 class Paint:
     """A strip of the atlas in a colour"""
-    def __init__(self, strip, color=(1, 1, 1), slot=PLAIN, scale=1.0, light=1.0):
-        """light: what [shade] made of it, as materials of their own colour need to know that apart"""
+    def __init__(self, strip, color=(1, 1, 1), slot=PLAIN, scale=1.0, light=(1.0, 1.0, 1.0)):
+        """light: what [shade] and [tinted] made of it, as materials of their own colour need to know that apart"""
         self.strip, self.color, self.slot, self.scale, self.light = strip, tuple(color), slot, scale, light
 
-    def shade(self, f): return Paint(self.strip, tuple(c * f for c in self.color), self.slot, self.scale, self.light * f)
+    def shade(self, f): return Paint(self.strip, tuple(c * f for c in self.color), self.slot, self.scale, tuple(c * f for c in self.light))
+    def tinted(self, r, g, b): return Paint(self.strip, (self.color[0] * r, self.color[1] * g, self.color[2] * b), self.slot, self.scale, (self.light[0] * r, self.light[1] * g, self.light[2] * b))
     def on(self, strip): return Paint(strip, self.color, self.slot, self.scale, self.light)
     def sized(self, scale): return Paint(self.strip, self.color, self.slot, scale, self.light)
 

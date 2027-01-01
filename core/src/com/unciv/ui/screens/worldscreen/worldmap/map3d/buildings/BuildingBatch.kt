@@ -36,12 +36,15 @@ internal class Tints(wall: Paint, roof: Paint, nation1: Paint, nation2: Paint, r
     fun colored(wall: Paint?, roof: Paint?): Tints {
         if (wall == null && roof == null) return this
         val result = Tints(paints[1], paints[2], paints[3], paints[4], paints[5], usualWall, usualRoof)
-        wall?.let { result.paints[6] = it.shade(varied(paints[1], null, 0f).g) }
-        roof?.let { result.paints[7] = it.shade(varied(paints[2], null, 0f).g) }
+        wall?.let { result.paints[6] = it.shade(ownShade(paints[1])) }
+        roof?.let { result.paints[7] = it.shade(ownShade(paints[2])) }
         return result
     }
 
     companion object {
+        /** A little brighter or darker from house to house. Not as dark as the old colours are: its material has a brightness of its own. */
+        private fun ownShade(paint: Paint) = 0.95f + 0.10f * ((paint.r + paint.g + paint.b) * 7f).mod(1f)
+
         private fun varied(paint: Paint, usual: Paint?, share: Float): Paint {
             if (usual == null) return (0.5f + 0.5f * (paint.r * 0.30f + paint.g * 0.59f + paint.b * 0.11f) / 0.85f).coerceIn(0.85f, 1.08f).let { Paint(it, it, it) }
             fun of(own: Float, other: Float) = (1f + share * (own / max(other, 0.1f) - 1f)).coerceIn(0.6f, 1.12f)

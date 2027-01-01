@@ -11,7 +11,7 @@ import numpy as np
 import mesh
 
 TABLE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "android", "assets", "Models3D", "Materials.txt")
-HEIGHT = 4096
+with open(TABLE, encoding="utf-8") as _f: HEIGHT = next(int(line.split()[1]) for line in _f if line.startswith("height "))
 # Of houses in one street: the game multiplies with how this one differs from the usual one. After those of mesh.py, in the order of Tints in BuildingBatch.kt
 WALL_VARIED, ROOF_VARIED = 6, 7
 
@@ -32,6 +32,12 @@ def table():
             elif w[0] == "material": found[w[1]] = ((int(w[2]), int(w[3])), np.array([float(x) for x in w[4:7]]), int(w[7]))
             elif w[0] == "use": uses.setdefault((w[1], w[3]), {}).setdefault(int(w[2]), w[4])
     return strips, found, uses
+
+
+@functools.lru_cache(None)
+def first_era():
+    import country, first, square, strong
+    return {n.partition("/")[2] for d in (first, strong, square, country) for n in d.MODELS}
 
 
 @functools.lru_cache(None)
@@ -92,20 +98,30 @@ def assign(name, a):
     for i in range(n):
         strip, s = a["strip"][i], int(a["slot"][i])
         place[i] = strips[strip]
+        # Metal is metal wherever it is, in the colour it was painted with: gilding, bronze, iron
+        if strip == "metal" and s == mesh.PLAIN: matter[i] = 128 + 80
         roles = [r for r in roles_of(strip, s, what, era) if r]
         if not roles or s in (mesh.NATION1, mesh.NATION2): continue
         c = a["col"][i]
+        if c.max() < 0.22: continue         # the dark of a door or a shaft is not made of anything
+        # In the finely modelled first era plaster stands for bones, ashes, hides and heaps of earth as well, but what has the colour of walls is a wall
+        if what + "@" + since in first_era() and strip == "rock" and s != mesh.WALL: continue
+        # but what is pale, as walls are, gets their relief under its own colour
+        painted = what + "@" + since in first_era() and strip == "plaster" and s != mesh.WALL
+        if painted and (c.max() < 0.85 or not what.startswith(FORTS + HALLS)): continue
         # Painted in a colour on purpose, or another metal than the culture's ornaments
         if s == mesh.PLAIN and strip in ("plaster", "marble", "ashlar") and c.max() - c.min() > 0.45 * c.max(): continue
         if strip == "metal" and c[0] - c[2] < 0.3: continue
         keeps = strip in mesh.STOREYS and (what.startswith("palace") or culture == "common") and strip.partition("_")[0] in FRONTS
         if keeps: material = wanted(culture, era, "hall_front") or front_of(strip)
         else: material = next((w for w in (wanted(culture, era, r) for r in roles) if w), None)
+        # Roofs that are modelled as thatch stay thatch, also where later houses are shingled
+        if strip == "thatch" and material and not library()[material]["pattern"]["generator"].startswith("thatch"): material = "eu-thatch"
         if material is None: continue
         m = library()[material]
         if (strip in mesh.STOREYS) != m["pattern"]["generator"].startswith("front_"): continue
         where, tint, kind = found[material]
-        light = a["light"][i]
+        light = a["light"][i].copy()
         if strip == "planks": light *= np.clip(c @ np.array((0.3, 0.6, 0.1)) / 0.55, 0.6, 1.6) ** 0.6        # fresh boards and old beams
         if strip == "flutes":       # keeps its relief, takes the stone's colour
             tint, kind = tint * np.sqrt(0.60) / 0.90, max(1, min(127, round(64 * m["roughness"] / 0.90)))
@@ -113,6 +129,9 @@ def assign(name, a):
         matter[i] = kind
         slot[i] = {mesh.WALL: WALL_VARIED, mesh.ROOF: ROOF_VARIED, mesh.ROYAL: mesh.ROYAL}.get(s, mesh.PLAIN)
         color[i] = (1.0 if s == mesh.ROYAL else tint) * light
+        # Timber is new, old, painted or of another tree from one beam to the next: half of that is what the model was painted with
+        if strip == "planks" and s == mesh.PLAIN: color[i] = 0.45 * color[i] + 0.55 * c
+        if painted: color[i] = c
         if upright[i]:
             for w in m.get("weathering", []):
                 dirt = np.array(w["color"]["linear"]) / 0.60 if "color" in w else DIRT
