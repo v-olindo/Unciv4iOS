@@ -164,7 +164,7 @@ internal class Map3DScene private constructor(
     private val atmosphere = own(Atmosphere(grid, field))
     private val fumes = own(Fumes())
     private val landmarks = own(Landmarks(grid, field))
-    private val ways = Ways(grid, field, { field.held.isRoadPillaged(grid.tileMap.tileList[it]) }) { if (fog.isExplored(it)) TileDecorator.kindOf(tileViews[it]) else WayKind.None }
+    private val ways = Ways(grid, field, { field.held.isRoadPillaged(grid.tileMap.tileList[it]) }, { TileDecorator.roadEra(tileViews[it], grid) == 0 }) { if (fog.isExplored(it)) TileDecorator.kindOf(tileViews[it]) else WayKind.None }
     private val earthworks = Earthworks(grid)
     private val traffic = Traffic(grid)
     val hasShadowMap get() = shadowMap != null

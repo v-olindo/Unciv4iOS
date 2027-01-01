@@ -149,6 +149,7 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
         val (material, paint) = surface(strand.isRail, isTrack, strand.tile)
         val strip = Prefabs.strip(material)
         val isDirt = isTrack && era >= 4
+        val isWading = strand.from >= 0 && ways.isFord(strand.tile, strand.from) || strand.to >= 0 && ways.isFord(strand.tile, strand.to)
         val repeats = GroundBatch.repeatsPerUnit(if (strand.isRail) 0.15f else RoadPaths.HALF_WIDTH * 2)
         var length = 0f
         for (i in 1 until strand.size) length += hypot(strand.x(i) - strand.x(i - 1), strand.z(i) - strand.z(i - 1))
@@ -175,7 +176,7 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
                 val isVerge = c == 0 || c == columns - 1
                 val land = ground.height(strand.tile, x, z)
                 val lift = if (isVerge) max(0f, strand.y(i) - land - 0.03f) else max(strand.y(i), land) - land
-                val id = ground.vertex(strand.tile, x, z, strip, u, across[c], paint, if (isVerge || isFaded) 0f else whole, lift + if (strand.isRail) 0.008f else 0.004f)
+                val id = ground.vertex(strand.tile, x, z, strip, u, across[c], paint, if (isVerge || isFaded) 0f else whole * if (isWading) ground.dryness(strand.tile, x, z) else 1f, lift + if (strand.isRail) 0.008f else 0.004f)
                 if (i == 0 && c == 0) first = id
             }
         }
@@ -503,7 +504,7 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
                 if (i == 0 && !isToe) first = id
             }
             for (i in 0 until strand.size - 1) {
-                if (max(heights[i], heights[i + 1]) < HEAP || strand.isOnBridge(i) && strand.isOnBridge(i + 1)) continue
+                if (max(heights[i], heights[i + 1]) < HEAP || strand.isOnBridge(i) || strand.isOnBridge(i + 1)) continue
                 val a = first + i * 2
                 ground.nearTriangle(a, a + 1, a + 2)
                 ground.nearTriangle(a + 1, a + 3, a + 2)
@@ -624,8 +625,24 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
     private fun bridge(tile: Int, side: Int) {
         val beside = grid.neighbors[tile * 6 + side]
         if (beside < tile && ways.kind(beside) != WayKind.None) return
+        if (ways.isFord(tile, side)) put(tile, "ford", NEIGHBOR_X[side] / 2, NEIGHBOR_Z[side] / 2, Bridges.WATERLINE, atan2(-NEIGHBOR_Z[side], NEIGHBOR_X[side]), 1f)
         val bridge = ways.bridge(tile, side) ?: return
-        put(tile, if (ways.isRail(tile, side)) "railbridge" else "bridge", NEIGHBOR_X[side] / 2, NEIGHBOR_Z[side] / 2, (bridge.near + bridge.far) / 2, atan2(-NEIGHBOR_Z[side], NEIGHBOR_X[side]), 1f, Ways.BRIDGE * 2 / 0.7f, (bridge.far - bridge.near) / (2 * Ways.BRIDGE))
+        val isRail = ways.isRail(tile, side)
+        // Whoever knows more about it has built it
+        val era = max(era, eraOf(beside) ?: era)
+        val dx = NEIGHBOR_X[side] / HexGrid3D.SQRT3
+        val dz = NEIGHBOR_Z[side] / HexGrid3D.SQRT3
+        val turn = atan2(-dz, dx)
+        for (it in Bridges.pieces(bridge, Bridges.typeOf(isRail, era, culture), era)) {
+            val prefab = Prefabs["works/${it.name}"] ?: Prefabs[Works.MODELS.find(it.name, culture, era) ?: continue] ?: continue
+            buildings.add(prefab, grid.x[tile] + NEIGHBOR_X[side] / 2 + dx * it.at, it.y, grid.z[tile] + NEIGHBOR_Z[side] / 2 + dz * it.at,
+                if (it.turned) turn + PI.toFloat() else turn, Tints.PLAIN, it.stretch, it.stretchY, it.stretchZ, isCasting = false, slope = it.slope)
+        }
+        val posts = max(1, ((bridge.waterTo - bridge.waterFrom) / 0.09f).toInt())
+        for (i in 0..posts) {
+            val at = bridge.waterFrom + (bridge.waterTo - bridge.waterFrom) * i / posts
+            buildings.cast(grid.x[tile] + NEIGHBOR_X[side] / 2 + dx * at, grid.z[tile] + NEIGHBOR_Z[side] / 2 + dz * at, if (isRail) 0.055f else 0.075f, bridge.height(at))
+        }
     }
 
     /** Boards between the rails where a road leads over them */
