@@ -6,7 +6,7 @@
  ],
  "eras": [
   2,
-  4
+  8
  ],
  "baseColor": {
   "linear": [
@@ -80,7 +80,8 @@
   "value": 0.08
  },
  "uses": [
-  "wall"
+  "wall",
+  "fortification"
  ],
  "sources": [
   "https://commons.wikimedia.org/wiki/File:Isfahan_1220068_nevit.jpg",

@@ -59,14 +59,13 @@
    "column": "it-istrian",
    "palace_wall": "it-pietraforte",
    "plinth": "it-pietraforte",
-   "street": "it-brick-herringbone",
-   "plaza": "it-flagstone",
+   "street": "it-flagstone",
+   "plaza": "it-brick-herringbone",
    "beam": "it-door-oak",
    "door": "it-door-oak",
    "road_paved": "it-cobbles"
   },
   "3": {
-   "palace_wall": "it-pietraforte-rustic",
    "temple_wall": "ro-travertine",
    "trim": "ro-travertine",
    "column": "ro-travertine",
@@ -107,8 +106,8 @@
   "0": {
    "wall": "ne-front-early-upper",
    "wall_ground": "ne-front-early-ground",
-   "wall_rich": "ne-mud-early",
-   "earth_wall": "ne-mud-early",
+   "wall_rich": "ne-mudbrick",
+   "earth_wall": "ne-mudbrick",
    "roof": "ne-roof-early",
    "roof_rich": "ne-roof-early",
    "terrace": "ne-roof-early",
@@ -119,7 +118,7 @@
    "column": "ne-limestone-persepolis",
    "plinth": "ne-limestone-persepolis",
    "tile_blue": "ne-glaze-ishtar",
-   "tile_turquoise": "ne-glaze-ishtar",
+   "tile_turquoise": "ne-plaster-early",
    "street": "ne-earth-early",
    "plaza": "ne-brick-babylon",
    "beam": "ne-cedar",
@@ -146,6 +145,7 @@
    "trim": "ne-lime-plaster",
    "column": "ne-jerusalem",
    "plinth": "ne-brick",
+   "gate_tile": "ne-bannai",
    "tile_blue": "ne-tile-cobalt",
    "tile_turquoise": "ne-tile-turquoise",
    "street": "ne-earth",
@@ -155,6 +155,9 @@
    "road_paved": "ne-cobbles"
   },
   "4": {
+   "roof": "ne-roof-mud-worn",
+   "roof_rich": "ne-roof-mud-worn",
+   "terrace": "ne-roof-mud-worn",
    "wall": "ne-front-tehran-upper",
    "wall_ground": "ne-front-tehran-ground",
    "wall_rich": "ne-render",
@@ -190,7 +193,8 @@
    "fortification": "eg-limestone",
    "temple_wall": "eg-relief",
    "palace_wall": "eg-limestone-tura",
-   "trim": "eg-granite",
+   "trim": "eg-limestone-tura",
+   "obelisk": "eg-granite",
    "column": "eg-sandstone",
    "plinth": "eg-limestone",
    "street": "eg-earth",
@@ -202,6 +206,9 @@
    "road_paved": "eg-limestone"
   },
   "2": {
+   "roof": "eg-roof-mud-worn",
+   "roof_rich": "eg-roof-mud-worn",
+   "terrace": "eg-roof-mud-worn",
    "wall": "eg-front-cairo-upper",
    "wall_ground": "eg-front-cairo-ground",
    "wall_rich": "eg-lime-plaster",
@@ -270,8 +277,7 @@
    "wall_rich": "af-render",
    "roof": "common-corrugated",
    "roof_rich": "common-corrugated",
-   "ridge": "common-corrugated",
-   "street": "af-earth-laterite"
+   "ridge": "common-corrugated"
   },
   "7": {
    "street": "af-paver",

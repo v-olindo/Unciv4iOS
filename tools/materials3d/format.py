@@ -20,7 +20,7 @@ USES = {"wall", "wall_ground", "plinth", "roof", "ridge", "trim", "column", "bea
 ROLES = {"wall", "wall_ground", "wall_rich", "plinth", "roof", "roof_rich", "ridge", "trim", "column", "beam", "door", "shutter", "street", "plaza", "fortification",
          "fortification_trim", "palace_wall", "palace_roof", "temple_wall", "temple_roof", "market_wall", "market_roof", "harbour", "farm_wall", "farm_roof",
          "field_wall", "hall_front", "wall_mat", "fortification_brick", "road", "road_paved", "road_asphalt", "road_edge", "bridge", "road_plain", "rail", "rail_ballast", "rail_sleeper", "rail_steel", "sleeper", "ballast", "chimney", "ornament",
-         "dome", "terrace", "earth_wall", "tile_blue", "tile_turquoise", "mosque_front"}      # only where a culture has them: what they fall back to is in buildings3d/materials.py
+         "dome", "terrace", "earth_wall", "tile_blue", "tile_turquoise", "gate_tile", "obelisk", "mosque_front"}      # only where a culture has them: what they fall back to is in buildings3d/materials.py
 
 # name: (params with their defaults, lengths in metres; what it is). "modelled" are patches of real geometry in Blender, "code" are noise only.
 PATTERNS = {
