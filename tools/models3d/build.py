@@ -20,7 +20,7 @@ import share
 from figure import OUTFITS, together
 from units import UNITS
 
-# Modelled in Blender, see studio/README.md. Northern Europe has no file of its own any more and takes the general one.
+# Modelled in Blender, see studio/README.md
 STUDIO = {'Warrior', 'Warrior-NorthEurope'}
 for made in STUDIO: UNITS.pop(made, None)
 

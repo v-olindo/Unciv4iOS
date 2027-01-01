@@ -165,9 +165,8 @@ class UnitModel internal constructor(private val file: FileHandle, private val c
 
     private var reading: FutureTask<ModelMesh>? = null
 
-    /** Colours and relief of models that were modelled and baked in Blender. They come and go with the detailed mesh. */
+    /** Colours and relief of models that were modelled and baked in Blender. They come and go with the detailed mesh. Peoples who wear the same share the files. */
     private var pictures: kotlin.Array<Texture>? = null
-    private val pictureFiles = listOf(".jpg", "-relief.jpg").map { file.sibling(file.nameWithoutExtension() + it) }.takeIf { files -> files.all { it.exists() } }
     private var drawing: FutureTask<List<Pixmap>>? = null
 
     /** Unpacking takes ten times as long as handing it to the GPU, so another thread does that. To be called again until it no longer [wantsDetail]. */
@@ -177,7 +176,10 @@ class UnitModel internal constructor(private val file: FileHandle, private val c
             reading = it
             Concurrency.run("Unit model") { it.run() }
         }
-        if (pictureFiles != null && drawing == null) drawing = FutureTask { pictureFiles.map { Pixmap(it) } }.also { Concurrency.run("Unit pictures") { it.run() } }
+        if (task.isDone && task.get().id == PackedModel.PICTURED && drawing == null) drawing = FutureTask {
+            val name = PackedModel.baseOf(file)
+            listOf("$name.jpg", "$name-relief.jpg").map { Pixmap(file.sibling(it)) }
+        }.also { Concurrency.run("Unit pictures") { it.run() } }
         if (task.isDone && drawing?.isDone != false) {
             reading = null
             pictures = drawing?.get()?.map { picture ->

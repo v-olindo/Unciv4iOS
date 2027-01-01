@@ -56,6 +56,8 @@ object PackedModel {
     private const val ELSEWHERE = 16
     private const val BONES_AT = 5
     private const val TEXTURE_SHIFT = 32f
+    /** Id of a mesh whose vertices say where on a picture they are */
+    const val PICTURED = "pictured"
     /** Of places on a picture: its width is 32256 (UV_STEPS in studio/export.py), which the GPU reads as a fraction of 32767 */
     const val UV_SCALE = 1.015842f
 
@@ -75,6 +77,9 @@ object PackedModel {
         val name = readBase(it, file)
         HEADER_BYTES + name.length + it.readInt() < file.length()
     }
+
+    /** The name of the model it is stored as a difference from, or its own */
+    fun baseOf(file: FileHandle) = open(file).use { readBase(it, file) }.ifEmpty { file.nameWithoutExtension() }
 
     fun loadDetail(file: FileHandle): ModelMesh = readMesh(DataInputStream(ByteArrayInputStream(block(file, isDetail = true))), "detail")
 
@@ -338,7 +343,7 @@ object PackedModel {
         }
 
         return ModelMesh().apply {
-            id = name
+            id = if (isPictured) PICTURED else name
             attributes = attributes()
             this.vertices = vertices
             parts = arrayOf(ModelMeshPart().apply {

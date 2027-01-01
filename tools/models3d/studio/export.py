@@ -97,6 +97,14 @@ def skeleton(rest, slots, clips, broadside=False):
 def packed(unit, rows, order, pictured): return pack.packed(rows, order, unit, -1.0 if pictured else 1.0)
 
 
+def same(name, others):
+    """Files for those who wear exactly the same: all they hold is where to find it"""
+    blocks = share.read(os.path.join(OUTPUT, name + '.u3d'))
+    for other in others:
+        parts = [share.difference(b, b, share._index(b)) for b in blocks]
+        with open(os.path.join(OUTPUT, other + '.u3d'), 'wb') as file: file.write(share.container(name, parts))
+
+
 def write(name, head, far, near):
     path = os.path.join(OUTPUT, name + '.u3d')
     share.stand_alone(OUTPUT, [name])  # others may be stored as what sets them apart from the one that is replaced

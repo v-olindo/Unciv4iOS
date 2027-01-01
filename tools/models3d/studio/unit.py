@@ -274,6 +274,7 @@ def join(name, edited=False):
     clips = {n: rigging.sampled(armature, a) for n, a in sorted(actions.items())}
     head = export.skeleton({b: common[i] for i, b in enumerate(bones)}, unit.SLOTS, clips)
     path = export.write(unit.MODEL, head, meshes['far'], meshes['near'])
+    export.same(unit.MODEL, unit.ALSO)
     colour = np.concatenate([d['colour'] for d in people], 1)[::-1]
     relief = np.concatenate([np.concatenate((d['normal'][:, :, :2], d['hollow'][:, :, :1]), 2) for d in people], 1)[::-1]
     for picture, suffix, quality, shrink in ((colour, '', 90, 1), (relief, '-relief', 90, 2)):

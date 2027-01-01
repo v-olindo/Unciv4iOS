@@ -346,6 +346,7 @@ def shield(put, rig, k, leather):
 # --- For the game, see unit.py
 
 COUNT, MODEL = 3, 'Warrior'
+ALSO = ['Warrior-NorthEurope']  # peoples who wear the same
 SLOTS = [(0.0, 0, 0.30), (-0.44, 0, -0.14), (0.44, 0, -0.12)]
 LARGER = {'stone': 1.2}
 
