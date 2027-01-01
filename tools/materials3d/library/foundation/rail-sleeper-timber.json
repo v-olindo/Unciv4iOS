@@ -1,0 +1,50 @@
+{
+ "id": "rail-sleeper-timber",
+ "name": "Sawn sleeper, tarred",
+ "cultures": [
+  "common"
+ ],
+ "eras": [
+  4,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.07,
+   0.05,
+   0.036
+  ],
+  "srgb": "#4B3F35"
+ },
+ "roughness": 0.85,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "planks",
+  "params": {
+   "width": 0.25,
+   "gap": 0.01,
+   "thickness": 0.13,
+   "direction": "horizontal",
+   "grain": 0.9,
+   "nails": false
+  },
+  "enlarge": 1.0,
+  "smallest": 0.25
+ },
+ "weathering": [],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.05,
+  "value": 0.08
+ },
+ "uses": [
+  "beam"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Track_ballast",
+  "https://en.wikipedia.org/wiki/Railroad_tie",
+  "https://physicallybased.info/"
+ ],
+ "notes": "For track modelled piece by piece, seen from near. The colour of the sleepers in the pattern rail_track, so that near and far track are one; an estimate."
+}

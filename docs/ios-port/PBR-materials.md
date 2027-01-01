@@ -223,7 +223,7 @@ Materials with the same pattern and measures share a place, except glossy ones (
 
 The mask is why there is no separate channel for metal: one number does for both.
 
-Each corner of a mesh says how rough and whether metallic its material is, in the byte of the normal that was free. So many materials share a pattern and cost nothing. The vertex stays at 24 bytes, and the packs of models have both looks: 7,187 KB (`Buildings.bin`), 2,717 (`Works.bin`) and 70 (`Tracks.bin`) with all 14 cultures; the second look is some 9% of that.
+Each corner of a mesh says how rough and whether metallic its material is, in the byte of the normal that was free. So many materials share a pattern and cost nothing. The vertex stays at 24 bytes, and the packs of models have both looks: 7,187 KB (`Buildings.bin`), 2,718 (`Works.bin`) and 70 (`Tracks.bin`) with all 14 cultures; the second look is some 9% of that.
 
 **What is drawn larger than it is**, as most of it would be lost between two texels: joints at least 0.55 texels wide and deep, rail heads 1.5, slopes of the relief 1.5 times as steep (`legible` in `bake.py`, `RELIEF` in `maps.py`).
 
@@ -304,7 +304,7 @@ One atlas for colour and one for relief, with all smaller copies:
 
 MetalANGLE in the app contains `GL_KHR_texture_compression_astc_ldr` (found in its strings; **not yet seen working on a phone**), and the sim's Mesa has it. Where it is missing, or textures of 8192 are, or they are refused, the game keeps the old shading and the old atlas.
 
-**Room for patches:** 90 patches for 255 materials, and the 56 strips of the old atlas, take 5,632 of 8,192 rows. The other 2,560 hold some 50 patches more. For the classical group that is more than enough.
+**Room for patches:** 93 patches for 258 materials, and the 56 strips of the old atlas, take 5,712 of 8,192 rows. The other 2,480 hold some 50 patches more. For the classical group that is more than enough.
 
 ## Closer than today's closest zoom
 
