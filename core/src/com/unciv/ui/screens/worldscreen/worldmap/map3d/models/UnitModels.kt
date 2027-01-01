@@ -443,10 +443,10 @@ class UnitModels : Disposable {
         }
         if (!shader.hasUniform("u_surface")) return // Economy quality does without
         surface.bind(SURFACE_UNIT)
-        surface2.bind(SURFACE_UNIT + 1)
+        surface2.bind(SURFACE2_UNIT)
         Gdx.gl.glActiveTexture(GL20.GL_TEXTURE0)
         shader.setUniformi("u_surface", SURFACE_UNIT)
-        shader.setUniformi("u_surface2", SURFACE_UNIT + 1)
+        shader.setUniformi("u_surface2", SURFACE2_UNIT)
         shader.setUniform4fv("u_matter[0]", Matter.TABLE, 0, Matter.TABLE.size)
     }
 
@@ -483,6 +483,8 @@ class UnitModels : Disposable {
 
         /** Out of the way of the textures the map uses */
         private const val SURFACE_UNIT = 5
+        /** 0 to 7 are all in use: 6 is the shadow map, 7 the flags. MetalANGLE and desktops have at least 16. */
+        private const val SURFACE2_UNIT = 9
 
         fun setNationColors(shader: ShaderProgram, outer: Color, inner: Color) {
             shader.setUniformf("u_nation1", outer.r, outer.g, outer.b)

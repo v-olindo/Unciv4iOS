@@ -434,16 +434,17 @@ At rest that is ten times a second, so about as much per second as 1.1 ms at 60 
 as the other at zoom 0.9; nobody disappears while changing. The crowd reaches 0.7 instead of 1.5 tiles beyond the view, and whoever has left it is no longer drawn once the map rests. Playtest 11, everything visible, zoom 0.67, Balanced, the same
 seven views: at most 466,000 before, 316,000 now ([side by side](screenshots/3d/life/crowd-farther-before-after.jpg)). Milliseconds stayed as in the table above.
 
-**Surfaces.** Built into the vertex colours: shade in folds and under edges, wear on ridges, dust up to the knees (`bake.py`). The fragment shader starts from the light shared by
-all scenery and adds, by material: weave and stains on cloth, sheen on leather, a mirrored sky on metal, soft reddish light in skin, bright fibres along the edge of cloth and fur.
-Two reads of one 256 x 256 texture (`Surface.png`, texture unit 5, about 0.35 MB on the GPU). Nation colours are toned down to dye and paint. Economy does without all this.
+**Surfaces.** Built into the vertex colours: shade in folds and under edges, wear on ridges, dust up to the knees (`bake.py`). On top of that units are of physical materials, as buildings are ([PBR-materials.md](PBR-materials.md)):
+each vertex says in the spare byte of its normal what it is made of (`models/Matter`, 16 kinds), which gives its roughness, whether it is metal, and one of eight patterns modelled in Blender and baked with Cycles (`tools/models3d/surfaces.py`).
+`UnitShader` has the light: the formulas of the materials of buildings, with relief from heights by looking a little way towards the sun, and light that goes a little way into skin.
+Five reads of two 256 x 256 textures (`Surface.png`, unit 5; `Surface2.png`, unit 9, as 0 to 7 are all taken; 0.35 MB each on the GPU). Where no pattern is laid on (`lod.py`: things seen from afar) there is colour, roughness and metal only. Nation colours are toned down to dye and paint. Economy does without all this.
 
 **People.** `Individual` derives from the unit's id how each figure differs: skin, hair, depth and fading of the dye, height, build, place, direction, stance, pace.
 Neighbours never share a stance, and with the stance goes an outfit (`outfits.py`): as described; bareheaded with the shield in swapped colours; or with the shield slung over the back,
 no cloak and a hand free. One mesh holds all three. A triangle that belongs to some outfits only carries a mask (material byte, times 8), and the vertex shaders, also the one for
 shadows, move it out of sight unless `u_outfit` has its bit. Riders wear outfits too; single figures and machines have one.
 
-**Clips.** `idle`, `walk`, `attack`, `hit`, `die`; most also have `idle2`, `idle3` (`life.py`: other stances, each a loop of 11 to 14 s with small habits), and people on foot `guard`
+**Clips.** `idle`, `walk`, `attack`, `hit`, `die`; most also have `idle2`, `idle3` (`life.py`: other stances, each a loop of 11 to 14 s with small habits), and people on foot `walk2`, `walk3` (how the second and third of a group carry their things on the way), `guard`
 (kneeling, when fortified or guarding) and `rest` (sitting, when asleep; one in three keeps watch). Each figure starts at another point and runs up to 10% faster or slower.
 Missing clips fall back to `idle`.
 
