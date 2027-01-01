@@ -5,13 +5,17 @@ import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.UnitModels
 import java.io.BufferedInputStream
 import java.io.ByteArrayInputStream
 import java.io.DataInputStream
+import java.io.File
+import java.io.FilterInputStream
+import java.io.InputStream
+import java.io.RandomAccessFile
 import java.util.zip.InflaterInputStream
 import kotlin.math.hypot
 import kotlin.math.max
 
 /** A building, ready to be copied into a mesh. Front towards +z, standing on y = 0. */
-internal class Prefab(val name: String, val minX: Float, val maxX: Float, val minZ: Float, val maxZ: Float, val height: Float, private val packed: ByteArray) {
-    private val shapes by lazy { Prefabs.unpack(packed) }
+internal class Prefab(val name: String, val minX: Float, val maxX: Float, val minZ: Float, val maxZ: Float, val height: Float, private val packed: Packed) {
+    private val shapes by lazy { Prefabs.unpack(packed.bytes()) }
     val near get() = shapes.first
     val far get() = shapes.second
     /** From high above, where it is a few pixels wide: only the largest faces of [far] */
@@ -70,6 +74,30 @@ internal class Prefab(val name: String, val minX: Float, val maxX: Float, val mi
     }
 }
 
+/** A packed model: left where it is in its [file] until it is needed, as all of them together would take 7 MB. [held]: where there is no file to go back to, as in a jar. */
+internal class Packed(private val file: File?, private val from: Long, private val size: Int, private val held: ByteArray?) {
+    fun bytes(): ByteArray {
+        if (held != null) return held
+        val access = RandomAccessFile(file!!, "r")
+        try {
+            access.seek(from)
+            return ByteArray(size).also { access.readFully(it) }
+        } finally {
+            access.close()
+        }
+    }
+}
+
+/** Knows how far it has been read */
+private class Counting(stream: InputStream) : FilterInputStream(stream) {
+    var position = 0L
+        private set
+
+    override fun read() = super.read().also { if (it >= 0) position++ }
+    override fun read(bytes: ByteArray, offset: Int, length: Int) = super.read(bytes, offset, length).also { if (it > 0) position += it }
+    override fun skip(count: Long) = super.skip(count).also { position += it }
+}
+
 /** Everything built that has a model, by name: "culture/plan". Written by tools/buildings3d. */
 internal object Prefabs {
     private const val MAGIC = 0x424C4432 // "BLD2"
@@ -105,19 +133,31 @@ internal object Prefabs {
     }
 
     private fun read(pack: String) {
-        DataInputStream(BufferedInputStream(Gdx.files.internal("${UnitModels.FOLDER}/$pack").read(), 16384)).use { file ->
+        val handle = Gdx.files.internal("${UnitModels.FOLDER}/$pack")
+        val onDisk = handle.file().takeIf { it.isFile }
+        val counting = Counting(BufferedInputStream(handle.read(), 16384))
+        DataInputStream(counting).use { file ->
             require(file.readInt() == MAGIC) { "Not a pack of buildings" }
             val stripCount = file.readUnsignedShort()
             val modelCount = file.readUnsignedShort()
             for (i in 0 until stripCount) strips[file.readUTF()] = Strip(file.readFloat(), file.readFloat())
             for (i in 0 until modelCount) {
                 val name = file.readUTF()
-                models[name] = Prefab(name, file.readFloat(), file.readFloat(), file.readFloat(), file.readFloat(), file.readFloat(), ByteArray(file.readInt()).also { file.readFully(it) })
+                val minX = file.readFloat()
+                val maxX = file.readFloat()
+                val minZ = file.readFloat()
+                val maxZ = file.readFloat()
+                val height = file.readFloat()
+                val size = file.readInt()
+                val from = counting.position
+                val packed = if (onDisk == null) Packed(null, 0, size, ByteArray(size).also { file.readFully(it) })
+                    else Packed(onDisk, from, size, null).also { var left = size; while (left > 0) left -= file.skipBytes(left).also { done -> check(done > 0) { "$pack ends too soon" } } }
+                models[name] = Prefab(name, minX, maxX, minZ, maxZ, height, packed)
             }
         }
     }
 
-    /** Models stay packed until one is needed: all of them would take 8 MB
+    /** Models stay packed until one is needed: unpacked all of them would take some 30 MB
      *  @return near and far */
     fun unpack(packed: ByteArray): Pair<Prefab.Shape, Prefab.Shape> =
         DataInputStream(BufferedInputStream(InflaterInputStream(ByteArrayInputStream(packed)), 16384)).use { it.readShape() to it.readShape() }

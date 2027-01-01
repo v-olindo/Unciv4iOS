@@ -21,7 +21,7 @@ import kotlin.math.sin
  *  How a city fares, as far as the player may know. Everything here changes how it looks.
  *  @param damage 0 to 3. The steps are those of its smoke, see [damageOf].
  *  @param work What is being built, for those who can look into the city
- *  @param progress How far that is, 0 to [STAGES]
+ *  @param progress How far that is: 0 when it has only been decided on, then 1 to [STAGES]
  */
 data class CityCondition(
     val damage: Int = 0, val work: String? = null, val progress: Int = 0,
@@ -51,7 +51,7 @@ data class CityCondition(
                 progress = if (done <= 0 || cost <= 0) 0 else (done * STAGES / cost).coerceIn(0, STAGES - 1) + 1
             }
             return CityCondition(
-                damageOf(1f - health.toFloat() / city.getMaxHealth()), building?.name?.takeIf { progress > 0 }, progress,
+                damageOf(1f - health.toFloat() / city.getMaxHealth()), building?.name, progress,
                 city.isInResistance(), city.isPuppet(), city.isBeingRazed(), city.isWeLoveTheKingDayActive()
             )
         }
