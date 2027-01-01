@@ -1,0 +1,74 @@
+{
+ "id": "eu-pantile",
+ "name": "Pantiles of the North Sea",
+ "cultures": [
+  "NorthEurope"
+ ],
+ "eras": [
+  3,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.27,
+   0.135,
+   0.095
+  ],
+  "srgb": "#8E6757"
+ },
+ "roughness": 0.85,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "tile_pantile",
+  "params": {},
+  "enlarge": 1.5,
+  "smallest": 0.21
+ },
+ "weathering": [
+  {
+   "kind": "moss",
+   "where": "north",
+   "amount": 0.2,
+   "color": {
+    "linear": [
+     0.075,
+     0.082,
+     0.018
+    ],
+    "srgb": "#4D5124"
+   }
+  },
+  {
+   "kind": "soot",
+   "where": "everywhere",
+   "amount": 0.08,
+   "color": {
+    "linear": [
+     0.03,
+     0.029,
+     0.028
+    ],
+    "srgb": "#30302F"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05
+ },
+ "uses": [
+  "roof"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Pantile",
+  "https://www.wienerberger.co.uk/content/dam/wienerberger/united-kingdom/marketing/documents-magazines/product-data-sheets/roof/UK_MKT_DOC_PDS_ROOF_Old_English_Pantile.pdf (search summary): 365 x 250 mm, headlap 75",
+  "https://www.techniques-ingenieur.fr/en/resources/article/ti264/clay-tiles-with-interlocking-interlocking-joints-with-raised-sliding-surfaces-or-with-a-flat-roof-tba1846/v2/manufacturing-history-1 (search summary): Gilardoni, Altkirch 1841",
+  "https://commons.wikimedia.org/wiki/File:Dalhems_pr%C3%A4stg%C3%A5rd.JPG",
+  "https://commons.wikimedia.org/wiki/File:Haa_gamle_prestegard_tak_id_121293.jpg",
+  "https://commons.wikimedia.org/wiki/File:Paris_Fa%C3%A7ade%26Toits_rue_des_Vinaigriers_2013.jpg"
+ ],
+ "notes": "Base colour: Dalhem .407 .231 .168 and Ljung .716 .296 .205 in sun, Ha .328 .250 .235 with lichen. Hue between the first and third, brightness like Brick in physicallybased."
+}

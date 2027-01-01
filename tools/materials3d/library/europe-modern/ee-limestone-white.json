@@ -5,7 +5,7 @@
   "EastEurope"
  ],
  "eras": [
-  2,
+  0,
   8
  ],
  "baseColor": {
@@ -37,7 +37,7 @@
    "chamfer": 0.008,
    "tooling": 0.25
   },
-  "enlarge": 1.2,
+  "enlarge": 1.3,
   "smallest": 0.45
  },
  "weathering": [
@@ -86,5 +86,5 @@
   "https://commons.wikimedia.org/wiki/File:2026_2_%D0%94%D0%BC%D0%B8%D1%82%D1%80%D0%B8%D0%B5%D0%B2%D1%81%D0%BA%D0%B8%D0%B9_%D1%81%D0%BE%D0%B1%D0%BE%D1%80,_%D0%92%D0%BB%D0%B0%D0%B4%D0%B8%D0%BC%D0%B8%D1%80.jpg",
   "https://commons.wikimedia.org/wiki/File:2026_4_%D0%94%D0%BC%D0%B8%D1%82%D1%80%D0%B8%D0%B5%D0%B2%D1%81%D0%BA%D0%B8%D0%B9_%D1%81%D0%BE%D0%B1%D0%BE%D1%80,_%D0%92%D0%BB%D0%B0%D0%B4%D0%B8%D0%BC%D0%B8%D1%80.jpg"
  ],
- "notes": "Base colour: St Demetrius in cloudy light: .591/.597/.546, .658/.658/.591 and .266/.258/.195 (shaded side). Scaled to weathered pale limestone."
+ "notes": "In use from era 2; allowed from 0, because the game's model of that age stands until the next one. Base colour: St Demetrius in cloudy light: .591/.597/.546, .658/.658/.591 and .266/.258/.195 (shaded side). Scaled to weathered pale limestone."
 }

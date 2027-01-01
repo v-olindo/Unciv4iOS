@@ -6,7 +6,7 @@
   "EastEurope"
  ],
  "eras": [
-  2,
+  1,
   4
  ],
  "baseColor": {
@@ -91,5 +91,5 @@
   "https://commons.wikimedia.org/wiki/File:2016-08_Malbork_(4).jpg",
   "https://commons.wikimedia.org/wiki/File:2016-08_Malbork_(34).jpg"
  ],
- "notes": "Bricks 28 x 14 x 9 cm. Black glazed headers, and recesses plastered white. Base colour: Malbork single bricks .266 .127 .072, unglazed side of a moulded brick .376 .125 .061 (flash), physicallybased Brick .262 .095 .061."
+ "notes": "In use from era 2; allowed from 1, because the game's model of that age stands until the next one. Bricks 28 x 14 x 9 cm. Black glazed headers, and recesses plastered white. Base colour: Malbork single bricks .266 .127 .072, unglazed side of a moulded brick .376 .125 .061 (flash), physicallybased Brick .262 .095 .061."
 }

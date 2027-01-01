@@ -30,10 +30,10 @@
  "metallic": 0,
  "ior": 1.5,
  "pattern": {
-  "generator": "rubble",
+  "generator": "coursed_rubble",
   "params": {},
-  "enlarge": 1.4,
-  "smallest": 0.28
+  "enlarge": 1.6,
+  "smallest": 0.2
  },
  "weathering": [
   {

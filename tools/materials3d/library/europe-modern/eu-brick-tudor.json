@@ -1,0 +1,83 @@
+{
+ "id": "eu-brick-tudor",
+ "name": "Tudor brick in English bond, diapered with dark headers",
+ "cultures": [
+  "NorthEurope"
+ ],
+ "eras": [
+  2,
+  4
+ ],
+ "baseColor": {
+  "linear": [
+   0.21,
+   0.1,
+   0.065
+  ],
+  "srgb": "#7E5948"
+ },
+ "secondColor": {
+  "linear": [
+   0.5,
+   0.46,
+   0.38
+  ],
+  "srgb": "#BCB5A6"
+ },
+ "roughness": 0.92,
+ "metallic": 0,
+ "ior": 1.5,
+ "reference": "Brick",
+ "pattern": {
+  "generator": "brick",
+  "params": {},
+  "enlarge": 4.0,
+  "smallest": 0.075
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.25,
+   "color": {
+    "linear": [
+     0.1,
+     0.075,
+     0.05
+    ],
+    "srgb": "#594D3F"
+   }
+  },
+  {
+   "kind": "lichen",
+   "where": "up",
+   "amount": 0.15,
+   "color": {
+    "linear": [
+     0.34,
+     0.33,
+     0.24
+    ],
+    "srgb": "#9E9B86"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05
+ },
+ "uses": [
+  "wall",
+  "trim"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Brickwork",
+  "https://commons.wikimedia.org/wiki/File:1930s_Hampton_Court.jpg",
+  "https://commons.wikimedia.org/wiki/File:Berthouville_manoir.jpg",
+  "https://commons.wikimedia.org/wiki/File:Base_Court,_Hampton_Court_2.JPG",
+  "https://commons.wikimedia.org/wiki/File:Base_Court,_Hampton_Court_1.JPG"
+ ],
+ "notes": "Base colour: Hue from the overcast Normandy manor (fine brick with dark diaper, stone quoins); its median includes mortar, so red is raised a little and blue lowered, close to physicallybased Brick .262 .095 .061. The sunlit Hampton Court values are overexposed and only show that the real walls read paler and browner than pure brick, because of the wide mortar. Dark = vitrified headers (estimate from the picture)."
+}

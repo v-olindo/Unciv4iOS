@@ -5,7 +5,7 @@
   "America"
  ],
  "eras": [
-  3,
+  0,
   8
  ],
  "baseColor": {
@@ -37,7 +37,7 @@
    "chamfer": 0.008,
    "tooling": 0.25
   },
-  "enlarge": 1.2,
+  "enlarge": 1.3,
   "smallest": 0.45
  },
  "weathering": [
@@ -72,5 +72,5 @@
   "https://commons.wikimedia.org/wiki/File:1122-WAS-The_White_House.JPG",
   "https://commons.wikimedia.org/wiki/File:Poplar_Forest_front.jpg"
  ],
- "notes": "Base colour: White House .70 .71 .64 measured in even light, no reference in the picture; set a little higher for paint (reasoned 0.7-0.8). Marble: physicallybased .83 .791 .753, for the Capitol weather it to about [.68,.66,.62]."
+ "notes": "In use from era 3; allowed from 0, because the game's model of that age stands until the next one. Base colour: White House .70 .71 .64 measured in even light, no reference in the picture; set a little higher for paint (reasoned 0.7-0.8). Marble: physicallybased .83 .791 .753, for the Capitol weather it to about [.68,.66,.62]."
 }

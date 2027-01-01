@@ -5,7 +5,7 @@
   "common"
  ],
  "eras": [
-  1,
+  0,
   8
  ],
  "baseColor": {
@@ -66,5 +66,5 @@
   "https://commons.wikimedia.org/wiki/File:2025-08-21_Imedo_Pkhakadze_Street.jpg",
   "https://commons.wikimedia.org/wiki/File:2017_Droga_szutrowa_w_Starej_Morawie_2.jpg"
  ],
- "notes": "Base colour: Hue: mean of the measured medians, each scaled to equal luminance. Luminance set to 0.270: estimate, between dry earth (0.22) and weathered light stone; pictures range 0.11 to 0.61 uncalibrated, pale limestone or granite chips to dark basaltic gravel. The light/dark spread is an estimate guided by the 20% lightest and darkest pixels, which also contain shadow, gaps and noise."
+ "notes": "In use from era 1; allowed from 0, because the game's model of that age stands until the next one. Base colour: Hue: mean of the measured medians, each scaled to equal luminance. Luminance set to 0.270: estimate, between dry earth (0.22) and weathered light stone; pictures range 0.11 to 0.61 uncalibrated, pale limestone or granite chips to dark basaltic gravel. The light/dark spread is an estimate guided by the 20% lightest and darkest pixels, which also contain shadow, gaps and noise."
 }

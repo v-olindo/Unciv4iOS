@@ -48,9 +48,6 @@
  "common": {
   "0": {
    "road": "dirt-road"
-  },
-  "4": {
-   "rail": "rail-steel-timber"
   }
  }
 }

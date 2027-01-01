@@ -1,0 +1,75 @@
+{
+ "id": "eu-falu-red",
+ "name": "Boards in Falu red",
+ "cultures": [
+  "NorthEurope"
+ ],
+ "eras": [
+  3,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.17,
+   0.032,
+   0.024
+  ],
+  "srgb": "#73322B"
+ },
+ "roughness": 0.97,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "planks",
+  "params": {
+   "width": 0.18,
+   "direction": "vertical"
+  },
+  "enlarge": 1.6,
+  "smallest": 0.18
+ },
+ "weathering": [
+  {
+   "kind": "bleaching",
+   "where": "streaks",
+   "amount": 0.2,
+   "color": {
+    "linear": [
+     0.4,
+     0.38,
+     0.35
+    ],
+    "srgb": "#AAA6A0"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.25,
+   "color": {
+    "linear": [
+     0.1,
+     0.075,
+     0.05
+    ],
+    "srgb": "#594D3F"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05
+ },
+ "uses": [
+  "wall"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Falun_red",
+  "https://commons.wikimedia.org/wiki/File:Lektorsg%C3%A5rden_bak_detalj.jpg",
+  "https://commons.wikimedia.org/wiki/File:Linn%C3%A9s_br%C3%B6llopsstuga.jpg",
+  "https://commons.wikimedia.org/wiki/File:%C3%96ster%C3%A5_02.jpg"
+ ],
+ "notes": "White corner boards and window frames go with it. Base colour: Lektorsgarden in Vasteras .209 .037 .028 in soft light; #801818 given by Wikipedia is linear .216 .009 .009 and more saturated, so the photograph was followed. Houses in shade measure only .04."
+}

@@ -5,7 +5,7 @@
   "common"
  ],
  "eras": [
-  2,
+  1,
   8
  ],
  "baseColor": {
@@ -74,5 +74,5 @@
   "https://commons.wikimedia.org/wiki/File:K%C3%B6ln_Dom_Dach.JPG",
   "https://commons.wikimedia.org/wiki/File:K%C3%B6lner_Dom_von_Osten.jpg"
  ],
- "notes": "Not metallic: what one sees is carbonate. New sheet would be. Base colour: lead: Dalkeith Palace (stamped 1740s) .202 .212 .220; Amsterdam bare patches .089 .087 .078, white patina .78 in an overexposed picture, taken down to .45."
+ "notes": "In use from era 2; allowed from 1, because the game's model of that age stands until the next one. Not metallic: what one sees is carbonate. New sheet would be. Base colour: lead: Dalkeith Palace (stamped 1740s) .202 .212 .220; Amsterdam bare patches .089 .087 .078, white patina .78 in an overexposed picture, taken down to .45."
 }

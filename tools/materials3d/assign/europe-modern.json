@@ -1,0 +1,224 @@
+{
+ "_about": "Who builds with what. Each row holds from that era on until a later row names the role again. Common railways of era 4 and 6, and asphalt of era 5, serve every culture.",
+ "NorthEurope": {
+  "0": {
+   "wall": "eu-front-daub",
+   "wall_ground": "eu-front-daub",
+   "wall_rich": "eu-limewash",
+   "roof": "eu-thatch",
+   "roof_rich": "eu-thatch",
+   "ridge": "eu-thatch",
+   "beam": "eu-oak-silver",
+   "door": "eu-oak-silver",
+   "trim": "eu-rubble-grey",
+   "plinth": "eu-rubble-grey",
+   "temple_wall": "eu-rubble-grey",
+   "palace_wall": "eu-rubble-grey",
+   "fortification": "eu-rubble-grey",
+   "street": "common-street-earth",
+   "plaza": "common-earth-yard",
+   "road": "common-street-earth",
+   "road_paved": "eu-cobbles"
+  },
+  "1": {
+   "wall": "eu-front-timbered-upper",
+   "wall_ground": "eu-front-timbered-ground",
+   "roof": "eu-tile-plain",
+   "roof_rich": "common-lead-zinc",
+   "ridge": "eu-tile-plain",
+   "palace_roof": "eu-tile-plain",
+   "trim": "eu-limestone-pale",
+   "column": "eu-limestone-pale",
+   "temple_wall": "eu-limestone-pale",
+   "palace_wall": "eu-limestone-pale"
+  },
+  "2": {
+   "street": "eu-cobbles",
+   "plaza": "eu-cobbles"
+  },
+  "4": {
+   "wall": "common-front-brick-upper",
+   "wall_ground": "common-front-brick-ground",
+   "roof": "eu-slate",
+   "ridge": "eu-slate",
+   "palace_roof": "eu-slate",
+   "street": "common-setts-granite",
+   "plaza": "common-setts-granite",
+   "road": "common-macadam",
+   "road_paved": "common-setts-granite",
+   "temple_wall": "eu-portland",
+   "palace_wall": "eu-portland",
+   "trim": "eu-portland"
+  },
+  "5": {
+   "street": "common-asphalt",
+   "plaza": "common-setts-granite"
+  }
+ },
+ "EastEurope": {
+  "0": {
+   "wall": "eu-front-logs",
+   "wall_ground": "eu-front-logs",
+   "wall_rich": "eu-limewash",
+   "roof": "eu-oak-shingles",
+   "roof_rich": "eu-oak-shingles",
+   "ridge": "eu-oak-shingles",
+   "palace_roof": "eu-oak-shingles",
+   "beam": "common-planks-grey",
+   "door": "common-planks-grey",
+   "trim": "ee-limestone-white",
+   "column": "ee-limestone-white",
+   "plinth": "eu-rubble-grey",
+   "temple_wall": "ee-limestone-white",
+   "palace_wall": "ee-limestone-white",
+   "fortification": "common-planks-grey",
+   "street": "common-street-earth",
+   "plaza": "common-earth-yard",
+   "road": "common-street-earth",
+   "road_paved": "ee-street-logs",
+   "ornament": "ee-gilded-dome"
+  },
+  "1": {
+   "fortification": "eu-brick-gothic"
+  },
+  "2": {
+   "street": "ee-street-logs",
+   "plaza": "eu-cobbles"
+  },
+  "4": {
+   "wall": "common-front-render-upper",
+   "wall_ground": "common-front-render-ground",
+   "roof": "ee-iron-roof",
+   "ridge": "ee-iron-roof",
+   "palace_roof": "ee-iron-roof",
+   "street": "common-setts-granite",
+   "plaza": "common-setts-granite",
+   "road": "common-macadam",
+   "road_paved": "common-setts-granite"
+  },
+  "5": {
+   "street": "common-asphalt",
+   "plaza": "common-setts-granite"
+  }
+ },
+ "Steppe": {
+  "0": {
+   "wall": "eu-front-logs",
+   "wall_ground": "eu-front-logs",
+   "wall_rich": "steppe-rammed-earth",
+   "roof": "steppe-felt",
+   "roof_rich": "steppe-felt",
+   "beam": "steppe-larch",
+   "door": "steppe-larch",
+   "plinth": "steppe-granite",
+   "temple_wall": "steppe-lime",
+   "palace_wall": "steppe-red-wash",
+   "trim": "steppe-granite",
+   "fortification": "steppe-rammed-earth",
+   "street": "common-street-earth",
+   "plaza": "common-earth-yard",
+   "road": "common-street-earth",
+   "road_paved": "common-street-earth"
+  },
+  "4": {
+   "wall": "common-front-brick-upper",
+   "wall_ground": "common-front-brick-ground",
+   "roof": "ee-iron-roof",
+   "street": "common-setts-granite",
+   "road": "common-macadam",
+   "road_paved": "common-macadam"
+  },
+  "5": {
+   "street": "common-asphalt",
+   "plaza": "common-setts-granite"
+  }
+ },
+ "America": {
+  "0": {
+   "wall": "am-front-logs",
+   "wall_ground": "am-front-logs",
+   "wall_rich": "eu-limewash",
+   "roof": "am-shingles",
+   "roof_rich": "am-shingles",
+   "ridge": "am-shingles",
+   "palace_roof": "am-shingles",
+   "beam": "common-planks-grey",
+   "door": "common-planks-grey",
+   "plinth": "am-fieldstone",
+   "temple_wall": "am-fieldstone",
+   "palace_wall": "am-fieldstone",
+   "trim": "am-white-stone",
+   "column": "am-white-stone",
+   "fortification": "am-palisade",
+   "street": "common-street-earth",
+   "plaza": "common-earth-yard",
+   "road": "common-street-earth",
+   "road_paved": "common-macadam"
+  },
+  "2": {
+   "wall": "common-front-brick-upper",
+   "wall_ground": "common-front-brick-ground",
+   "street": "eu-cobbles"
+  },
+  "4": {
+   "roof": "eu-slate",
+   "ridge": "eu-slate",
+   "palace_roof": "eu-slate",
+   "temple_wall": "am-white-stone",
+   "palace_wall": "am-white-stone",
+   "fortification": "am-fieldstone",
+   "street": "common-setts-granite",
+   "plaza": "common-setts-granite",
+   "road": "common-macadam",
+   "road_paved": "common-setts-granite"
+  },
+  "5": {
+   "street": "common-asphalt",
+   "plaza": "common-setts-granite"
+  }
+ },
+ "NorthAmerica": {
+  "0": {
+   "wall": "am-front-logs",
+   "wall_ground": "am-front-logs",
+   "roof": "na-elm-bark",
+   "roof_rich": "na-elm-bark",
+   "ridge": "na-elm-bark",
+   "palace_roof": "na-elm-bark",
+   "beam": "na-palisade",
+   "door": "na-palisade",
+   "plinth": "na-stone-grey",
+   "fortification": "na-palisade",
+   "street": "na-packed-earth",
+   "plaza": "na-packed-earth",
+   "road": "common-street-earth",
+   "road_paved": "common-street-earth"
+  },
+  "4": {
+   "wall": "common-front-brick-upper",
+   "wall_ground": "common-front-brick-ground",
+   "roof": "am-shingles",
+   "ridge": "am-shingles",
+   "beam": "na-boards",
+   "door": "na-boards",
+   "street": "common-macadam",
+   "road": "common-macadam",
+   "road_paved": "common-macadam"
+  },
+  "5": {
+   "street": "common-asphalt",
+   "plaza": "common-setts-granite"
+  }
+ },
+ "common": {
+  "4": {
+   "rail": "common-rails-timber"
+  },
+  "5": {
+   "road_asphalt": "common-asphalt-road"
+  },
+  "6": {
+   "rail": "common-rails-concrete"
+  }
+ }
+}

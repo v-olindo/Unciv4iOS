@@ -309,3 +309,79 @@ def render_upper(p, q): rendered(p, False)
 
 @pattern("front_render_ground", rows=32, columns=512, tiles_up=False)
 def render_ground(p, q): rendered(p, True)
+
+
+# --- field stone as masons lay it: rough courses, long stones and small ones to fill up ---
+
+@pattern("coursed_rubble", columns=256)
+def coursed_rubble(p, q):
+    p.bed(-q["jointDepth"], bumps=0.01, step=0.03)
+    rows = max(2, round(p.h / q["height"]))
+    edges = np.linspace(0, p.h, rows + 1)
+    edges[1:-1] += p.rng.uniform(-0.28, 0.28, rows - 1) * p.h / rows
+    g = q["joint"] / 2
+    def lay(x0, x1, y0, y1):
+        w, h = x1 - x0, y1 - y0
+        k = p.rng.uniform(0, 0.20, 8) * min(w, h)
+        outline = [(x0 + g + k[0], y0 + g + k[1] * 0.4), (x1 - g - k[2], y0 + g + k[3] * 0.4), (x1 - g - k[4] * 0.4, (y0 + y1) / 2), (x1 - g - k[5], y1 - g - k[6] * 0.4), (x0 + g + k[7], y1 - g - k[0] * 0.4), (x0 + g + k[1] * 0.3, (y0 + y1) / 2)]
+        p.stone(outline, p.rng.normal(0, 0.012), q["jointDepth"] + 0.08, chamfer=0.03, bulge=0.025, rough_face=0.012, cell=0.12, tilt=p.rng.normal(0, 0.05, 2), tone=p.tone(0.20, 0.05), step=0.04, chips=0.4)
+    for r in range(rows):
+        x = start = p.rng.uniform(0, 1)
+        y0, y1 = edges[r], edges[r + 1]
+        while x < start + p.w - 0.01:
+            e = x + q["length"] * np.exp(p.rng.normal(0, 0.42))
+            if start + p.w - e < 0.5 * q["length"]: e = start + p.w
+            if p.rng.random() < 0.18 and y1 - y0 > 0.16:       # two thin ones instead of a high one
+                m = y0 + (y1 - y0) * p.rng.uniform(0.4, 0.6)
+                lay(x, e, y0, m); lay(x, e, m, y1)
+            else: lay(x, e, y0, y1)
+            x = e
+
+
+# --- covers of bark and felt ---
+
+@pattern("bark_sheets", rows=48, columns=256)
+def bark_sheets(p, q):
+    """Elm bark in sheets as large as a tree gives, lapped like tiles and pressed down by poles that are tied to the frame inside"""
+    p.bed(-0.08, bumps=0, color=(0.03, 0.025, 0.02))
+    rows, cols = max(1, round(p.h / q["height"])), max(1, round(p.w / q["width"]))
+    h, w = p.h / rows, p.w / cols
+    for r in range(rows):
+        for c in range(cols):
+            x = (c + 0.5 * (r % 2)) * w + p.rng.normal(0, 0.05)
+            y, wide = r * h + p.rng.normal(0, 0.05), w + q["overlap"]
+            seed, tone = int(p.rng.integers(1 << 16)), p.tone(0.15, 0.03) * 1.15
+            n, m = 56, 26
+            X, Y = (a.ravel() for a in np.meshgrid(np.linspace(0, wide, n), np.linspace(0, h + q["overlap"], m)))
+            # Furrows run along the trunk, which lies level here; the edges curl and are torn
+            furrow = p.noise(X + x, Y + y, 0.9, seed % 7 + 70, 3, cell_y=0.09)
+            edge = np.minimum(np.minimum(X, wide - X), np.minimum(Y, h + q["overlap"] - Y))
+            torn = 0.05 * p.noise(X + x, Y + y, 0.25, seed % 5 + 80, 3)
+            z = 0.030 * (1 - Y / h) + 0.014 * furrow + 0.030 * np.exp(-edge / 0.07) + 0.02 * p.noise(X + x, Y + y, 1.1, 90, 2) + 0.012 * (c % 2)
+            z = np.where(edge < 1e-9, z - 0.05, z)
+            k = (np.arange(m - 1)[:, None] * n + np.arange(n - 1)[None]).ravel()
+            light = (1 + 0.30 * furrow) * (1 + 0.14 * p.noise(X + x, Y + y, 0.7, seed % 11 + 50, 3))
+            p.add(np.column_stack([X + x + torn * (X < 0.1), Y + y + torn * (Y < 0.1), z]), np.stack([k, k + 1, k + n + 1, k + n], 1), light[:, None] * tone)
+    pole = np.array((0.27, 0.215, 0.165))
+    for k in range(rows):
+        y = (k + 0.42) * h
+        p.strand((-1, y + p.rng.normal(0, 0.05), 0.085), (p.w + 1, y, 0.085), q["pole"] / 2, q["pole"] / 2, pole * p.tone(0.12, 0.03), 0.0, 0.85, 8)
+    for c in range(cols):
+        x = (c + 0.25 + p.rng.uniform(-0.18, 0.18)) * w
+        p.strand((x, -0.2, 0.125), (x + p.rng.normal(0, 0.12), p.h + 0.2, 0.125), q["pole"] / 2, q["pole"] / 2, pole * p.tone(0.16, 0.03), 0.0, 0.85, 8)
+
+
+@pattern("felt_cover", rows=32, columns=256, tiles_up=False)
+def felt_cover(p, q):
+    """Felt over a lattice, which shows through as a soft quilt; its edges lap, and ropes of horsehair and wool hold it"""
+    c = q["lattice"]
+    def height(x, y):
+        a, b = (x + y) / c, (x - y) / c
+        quilt = np.minimum(np.abs(a - np.round(a)), np.abs(b - np.round(b)))
+        return 0.05 * p.noise(x, y, 1.3, 3, 3, cell_y=3.0) - 0.014 * np.clip(quilt * 4, 0, 1) + 0.02 * ((x % (p.w / 4)) < 0.9)
+    p.bed(0, step=0.04, bumps=0, height=height, mask=1.0, rough=1.0, color=lambda x, y: (1 + 0.10 * p.noise(x, y, 0.8, 5, 4) - 0.18 * np.clip(0.5 - y, 0, 0.5) * 2 * (1 + p.noise(x, y, 0.5, 6, 2)))[:, None] * np.ones(3))
+    rope = np.array((0.060, 0.045, 0.032)) if q["dark"] else np.array((0.30, 0.25, 0.19))
+    for k in range(q["belts"]):
+        y = p.h * (k + 0.6) / q["belts"]
+        for d in (-0.035, 0.035): p.strand((-1, y + d, 0.07), (p.w + 1, y + d, 0.07), q["rope"], q["rope"], rope * p.tone(0.1), 0.0, 0.95, 8)
+    for x in np.arange(p.w / 8, p.w, p.w / 4): p.strand((x, 0, 0.08), (x + 0.1, p.h, 0.08), q["rope"], q["rope"], rope * 1.2, 0.0, 0.95, 8)

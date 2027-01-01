@@ -1,0 +1,118 @@
+{
+ "id": "na-elm-bark",
+ "name": "Elm bark of longhouses, pressed down by poles",
+ "cultures": [
+  "NorthAmerica"
+ ],
+ "eras": [
+  0,
+  4
+ ],
+ "baseColor": {
+  "linear": [
+   0.235,
+   0.205,
+   0.175
+  ],
+  "srgb": "#857D74"
+ },
+ "roughness": 0.95,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "bark_sheets",
+  "params": {},
+  "enlarge": 1.0,
+  "smallest": 1.4
+ },
+ "weathering": [
+  {
+   "kind": "lichen",
+   "where": "patches",
+   "amount": 0.25,
+   "color": {
+    "linear": [
+     0.34,
+     0.33,
+     0.24
+    ],
+    "srgb": "#9E9B86"
+   }
+  },
+  {
+   "kind": "moss",
+   "where": "north",
+   "amount": 0.15,
+   "color": {
+    "linear": [
+     0.075,
+     0.082,
+     0.018
+    ],
+    "srgb": "#4D5124"
+   }
+  },
+  {
+   "kind": "bleaching",
+   "where": "streaks",
+   "amount": 0.2,
+   "color": {
+    "linear": [
+     0.4,
+     0.38,
+     0.35
+    ],
+    "srgb": "#AAA6A0"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05,
+  "palette": [
+   {
+    "linear": [
+     0.235,
+     0.205,
+     0.175
+    ],
+    "srgb": "#857D74"
+   },
+   {
+    "linear": [
+     0.25,
+     0.235,
+     0.215
+    ],
+    "srgb": "#898580"
+   },
+   {
+    "linear": [
+     0.16,
+     0.12,
+     0.085
+    ],
+    "srgb": "#6F6152"
+   }
+  ]
+ },
+ "uses": [
+  "roof",
+  "wall",
+  "door"
+ ],
+ "sources": [
+  "https://exhibitions.nysm.nysed.gov/iroquoisvillage/buildingmodel.html (search summary)",
+  "https://thecanadianencyclopedia.ca/en/article/longhouse (search summary)",
+  "https://search.library.wisc.edu/digital/ALNXBUTCEAWT4L8U/text/AQZX2K6IMOOBLU9A (search summary)",
+  "https://commons.wikimedia.org/wiki/File:Ganondagan-house.jpg",
+  "https://commons.wikimedia.org/wiki/File:Iroquoian_Village,_Ontario,_Canada28.JPG",
+  "https://commons.wikimedia.org/wiki/File:Iroquoian_Village,_Ontario,_Canada30.JPG",
+  "https://commons.wikimedia.org/wiki/File:Gibbs_Museum_of_Pioneer_and_Dakotah_life-Bark_Lodge-01.jpg",
+  "https://commons.wikimedia.org/wiki/File:Lenape_dwelling.jpg",
+  "https://commons.wikimedia.org/wiki/File:Iroquois_longhouse.jpg"
+ ],
+ "notes": "Between the brown of younger sheets and the grey of old ones. Base colour: Median of hue from Ganondagan wall .168 .138 .107 and roof .28-.36; old bark neutral grey in three other pictures. Value set between wall and roof measured in overcast light; brown kept slightly below the wall's saturation."
+}

@@ -1,0 +1,67 @@
+{
+ "id": "eu-brick-stock-sooty",
+ "name": "London stock brick under soot",
+ "cultures": [
+  "NorthEurope"
+ ],
+ "eras": [
+  4,
+  5
+ ],
+ "baseColor": {
+  "linear": [
+   0.07,
+   0.062,
+   0.05
+  ],
+  "srgb": "#4B463F"
+ },
+ "secondColor": {
+  "linear": [
+   0.12,
+   0.11,
+   0.09
+  ],
+  "srgb": "#615D55"
+ },
+ "roughness": 0.95,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "brick",
+  "params": {},
+  "enlarge": 4.0,
+  "smallest": 0.075
+ },
+ "weathering": [
+  {
+   "kind": "soot",
+   "where": "everywhere",
+   "amount": 0.2,
+   "color": {
+    "linear": [
+     0.03,
+     0.029,
+     0.028
+    ],
+    "srgb": "#30302F"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05
+ },
+ "uses": [
+  "wall",
+  "trim"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/London_stock_brick",
+  "https://commons.wikimedia.org/wiki/File:Bedford_Square2.jpg",
+  "https://commons.wikimedia.org/wiki/File:Brick_Lane_-_London.jpg"
+ ],
+ "notes": "The same brick cleaned is .27 .20 .115: palette of common-brick. Base colour: Bedford Square .056 .051 .040 and Brick Lane .093 .080 .067, mean."
+}

@@ -1,0 +1,91 @@
+{
+ "id": "steppe-larch",
+ "name": "Larch boards and posts, fences (khashaa)",
+ "cultures": [
+  "Steppe"
+ ],
+ "eras": [
+  0,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.19,
+   0.155,
+   0.12
+  ],
+  "srgb": "#796E61"
+ },
+ "secondColor": {
+  "linear": [
+   0.05,
+   0.04,
+   0.03
+  ],
+  "srgb": "#3F3830"
+ },
+ "roughness": 0.9,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "planks",
+  "params": {
+   "width": 0.18,
+   "direction": "vertical"
+  },
+  "enlarge": 1.6,
+  "smallest": 0.18
+ },
+ "weathering": [
+  {
+   "kind": "bleaching",
+   "where": "streaks",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.4,
+     0.38,
+     0.35
+    ],
+    "srgb": "#AAA6A0"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.1,
+     0.075,
+     0.05
+    ],
+    "srgb": "#594D3F"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05
+ },
+ "uses": [
+  "wall",
+  "fortification",
+  "door",
+  "beam",
+  "field_wall"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Ger_district",
+  "https://www.wikipedia.org/wiki/Ulanbator (search summary)",
+  "https://www.nomadic-kalmsu.ru/jour/article/download/111/122 (search summary)",
+  "https://sourcebooks.web.fordham.edu/source/attila1.asp (search summary)",
+  "https://commons.wikimedia.org/wiki/File:Khatgal_(2893541544).jpg",
+  "https://commons.wikimedia.org/wiki/File:Ger_district_of_Nalaikh.jpg",
+  "https://commons.wikimedia.org/wiki/File:A_k%C3%BClv%C3%A1ros_(The_suburb)_-_panoramio_(1).jpg",
+  "https://commons.wikimedia.org/wiki/File:MaimaichengUB1.jpg"
+ ],
+ "notes": "Base colour: Overcast fence and post: [.23,.20,.17] and [.175,.14,.11]; mean taken."
+}

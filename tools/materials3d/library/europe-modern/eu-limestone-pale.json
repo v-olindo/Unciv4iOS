@@ -5,7 +5,7 @@
   "NorthEurope"
  ],
  "eras": [
-  2,
+  1,
   8
  ],
  "baseColor": {
@@ -37,7 +37,7 @@
    "chamfer": 0.008,
    "tooling": 0.25
   },
-  "enlarge": 1.2,
+  "enlarge": 1.3,
   "smallest": 0.45
  },
  "weathering": [
@@ -135,5 +135,5 @@
   "https://commons.wikimedia.org/wiki/File:2016-09-25_Kathedrale_von_Canterbury_03.jpg",
   "https://commons.wikimedia.org/wiki/File:1015_Abbaye_aux_Hommes_in_Caen_Photo_by_Giles_Laurent.jpg"
  ],
- "notes": "Palette: York, Caen, Cotswold (estimate), Drachenfels trachyte (estimate). Base colour: York .607 .571 .462 and Canterbury .644 .604 .491, hue 1.07 : 1 : 0.81 in both; Caen in sun 1.24 : 1 : 0.80. Exposure is bright, so taken down to .48 green."
+ "notes": "In use from era 2; allowed from 1, because the game's model of that age stands until the next one. Palette: York, Caen, Cotswold (estimate), Drachenfels trachyte (estimate). Base colour: York .607 .571 .462 and Canterbury .644 .604 .491, hue 1.07 : 1 : 0.81 in both; Caen in sun 1.24 : 1 : 0.80. Exposure is bright, so taken down to .48 green."
 }

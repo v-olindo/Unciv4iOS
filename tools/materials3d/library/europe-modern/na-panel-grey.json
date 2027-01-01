@@ -1,0 +1,56 @@
+{
+ "id": "na-panel-grey",
+ "name": "Grey panels (Seneca Art & Culture Center)",
+ "cultures": [
+  "NorthAmerica"
+ ],
+ "eras": [
+  7,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.3,
+   0.305,
+   0.32
+  ],
+  "srgb": "#959699"
+ },
+ "secondColor": {
+  "linear": [
+   0.03,
+   0.03,
+   0.03
+  ],
+  "srgb": "#303030"
+ },
+ "roughness": 0.45,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "concrete",
+  "params": {
+   "panel": 3.0
+  },
+  "enlarge": 1.0,
+  "smallest": 3.0
+ },
+ "weathering": [],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05
+ },
+ "uses": [
+  "wall",
+  "cladding"
+ ],
+ "sources": [
+  "https://commons.wikimedia.org/wiki/File:GanondaganVisitorsCenter.jpg",
+  "https://www.wallpaper.com/architecture/seneca-centre (search summary)",
+  "https://architizer.com/blog/?p=46613 (search summary)",
+  "https://commons.wikimedia.org/wiki/File:Audain_Art_Museum_exterior_2026.jpg"
+ ],
+ "notes": "Base colour: Seneca Art & Culture Center .153 .165 .195 and .227 .235 .266 in bluish open shade; tint halved, value raised to a light grey coating (estimate). Treated as paint, so metallic 0. Pale soffit .55 .51 .44 (from .235 .212 .178 in shade, estimate)."
+}

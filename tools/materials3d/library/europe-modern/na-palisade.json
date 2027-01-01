@@ -1,0 +1,65 @@
+{
+ "id": "na-palisade",
+ "name": "Poles of a village palisade",
+ "cultures": [
+  "NorthAmerica"
+ ],
+ "eras": [
+  0,
+  4
+ ],
+ "baseColor": {
+  "linear": [
+   0.2,
+   0.18,
+   0.16
+  ],
+  "srgb": "#7C766F"
+ },
+ "roughness": 0.92,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "planks",
+  "params": {
+   "width": 0.18,
+   "direction": "vertical"
+  },
+  "enlarge": 1.6,
+  "smallest": 0.18
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.4,
+   "color": {
+    "linear": [
+     0.1,
+     0.075,
+     0.05
+    ],
+    "srgb": "#594D3F"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05
+ },
+ "uses": [
+  "fortification",
+  "beam"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Ganondagan_State_Historic_Site",
+  "https://rom.on.ca/en/node/7115 (search summary)",
+  "https://exhibitions.nysm.nysed.gov/iroquoisvillage/villagetwo.html (search summary)",
+  "https://muse.jhu.edu/books/9780817382018/9780817382018-14.pdf (search summary)",
+  "https://commons.wikimedia.org/wiki/File:Aboriginal_Experiences_Victoria_Island_Ottawa_(27033710148).jpg",
+  "https://commons.wikimedia.org/wiki/File:Aboriginal_Experiences_Victoria_Island_Ottawa_(27033709138).jpg"
+ ],
+ "notes": "12 to 13 feet high, tied together at the top (Ganondagan, 1669). Round trunks are geometry. Base colour: Hue and spread from two pictures of a modern grey palisade at Ottawa, pulled to the middle; picture processing is strong, so saturation was reduced."
+}

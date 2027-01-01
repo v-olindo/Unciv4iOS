@@ -1,0 +1,66 @@
+{
+ "id": "na-grass-thatch",
+ "name": "Prairie grass thatch",
+ "cultures": [
+  "NorthAmerica"
+ ],
+ "eras": [
+  0,
+  4
+ ],
+ "baseColor": {
+  "linear": [
+   0.24,
+   0.215,
+   0.185
+  ],
+  "srgb": "#868077"
+ },
+ "roughness": 0.97,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "thatch",
+  "params": {
+   "course": 0.4,
+   "bundle": 0.15,
+   "thickness": 0.06
+  },
+  "enlarge": 1.8,
+  "smallest": 0.15
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "patches",
+   "amount": 0.2,
+   "color": {
+    "linear": [
+     0.1,
+     0.075,
+     0.05
+    ],
+    "srgb": "#594D3F"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05
+ },
+ "uses": [
+  "roof",
+  "wall"
+ ],
+ "sources": [
+  "https://www.museum.state.il.us/RiverWeb/landings/Ambot/prehistory/mississippian/technology/fac-residence.html (search summary)",
+  "https://en.wikipedia.org/wiki/Cahokia",
+  "https://en.wikipedia.org/wiki/Wigwam",
+  "https://commons.wikimedia.org/wiki/File:Replica_Shoshone_village_at_California_Trail_Interpretive_Center_grand_opening_(7339456764)_(3).jpg",
+  "https://commons.wikimedia.org/wiki/File:Monacan_village_hut-Natural_Bridge_State_Park-palisade_(30681885352).jpg",
+  "https://commons.wikimedia.org/wiki/File:Spiro_wattleanddaub_HRoe_2005.jpg"
+ ],
+ "notes": "Cahokia; darker for Shoshone brush houses. Base colour: Three reconstructions: .258 .238 .223 (even light), .451 .392 .361 (sun), .144 .127 .120 (Shoshone brush house, sun with deep shadows); mean with low saturation."
+}

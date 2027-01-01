@@ -1,0 +1,69 @@
+{
+ "id": "na-stone-grey",
+ "name": "Grey limestone of Kahnawake",
+ "cultures": [
+  "NorthAmerica"
+ ],
+ "eras": [
+  0,
+  6
+ ],
+ "baseColor": {
+  "linear": [
+   0.25,
+   0.24,
+   0.22
+  ],
+  "srgb": "#898681"
+ },
+ "secondColor": {
+  "linear": [
+   0.45,
+   0.42,
+   0.36
+  ],
+  "srgb": "#B3ADA2"
+ },
+ "roughness": 0.9,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "coursed_rubble",
+  "params": {},
+  "enlarge": 1.6,
+  "smallest": 0.2
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.1,
+     0.075,
+     0.05
+    ],
+    "srgb": "#594D3F"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05
+ },
+ "uses": [
+  "wall",
+  "plinth",
+  "fortification"
+ ],
+ "sources": [
+  "https://www.historicplaces.ca/en/rep-reg/place-lieu.aspx?id=15069 (search summary)",
+  "https://uelac.org/education/QuebecResource/Chapters/Mohawks_of_Quebec.html (search summary)",
+  "https://commons.wikimedia.org/wiki/File:Caughnawaga_Que_(BAnQ_2630003).jpg",
+  "https://commons.wikimedia.org/wiki/File:Maison_Saint-Gabriel_-_37.jpg"
+ ],
+ "notes": "In use from era 3; allowed from 0, because the game's model of that age stands until the next one. Base colour: Estimate from the grey limestone range (.2-.45): Kahnawake photographs are black and white (contrast of stones used for the spread). The comparison house at Montreal was too shaded to give a colour."
+}

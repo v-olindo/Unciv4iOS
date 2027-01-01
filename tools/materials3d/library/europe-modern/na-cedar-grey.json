@@ -1,0 +1,64 @@
+{
+ "id": "na-cedar-grey",
+ "name": "Weathered red cedar of the north-west coast",
+ "cultures": [
+  "NorthAmerica"
+ ],
+ "eras": [
+  0,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.2,
+   0.18,
+   0.165
+  ],
+  "srgb": "#7C7671"
+ },
+ "roughness": 0.9,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "planks",
+  "params": {
+   "width": 0.18,
+   "direction": "vertical"
+  },
+  "enlarge": 1.6,
+  "smallest": 0.18
+ },
+ "weathering": [
+  {
+   "kind": "moss",
+   "where": "north",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.075,
+     0.082,
+     0.018
+    ],
+    "srgb": "#4D5124"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05
+ },
+ "uses": [
+  "wall",
+  "roof"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Plank_house",
+  "https://www.thecanadianencyclopedia.ca/en/article/plank-house (search summary)",
+  "https://commons.wikimedia.org/wiki/File:Haida_House_exhibit_(UBC).jpg",
+  "https://commons.wikimedia.org/wiki/File:Kwakiutl_pole_UBC_museum_of_anthropology.jpg",
+  "https://commons.wikimedia.org/wiki/File:Haida_House_UBC_01.jpg"
+ ],
+ "notes": "For Vancouver, never for the Haudenosaunee. Base colour: Three pictures in even light: .279 .254 .227, .242 .202 .181, .143 .127 .138; mean .22, slightly darker."
+}
