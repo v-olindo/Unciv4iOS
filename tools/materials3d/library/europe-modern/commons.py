@@ -1,6 +1,6 @@
 """Finds reference photographs on Wikimedia Commons and measures colours in them. Photographs stay in a cache outside the repository.
 
-  commons.py search "granite setts street" [count]     lists files with licence and author, and makes a numbered contact sheet to look at
+  commons.py search "granite setts street" [count]     lists files, and makes a numbered contact sheet to look at
   commons.py category "Sett paving" [count] [skip]     the same for a category, and names its subcategories. Prefer this: Commons' search is often
                                                        too busy to answer, categories always work
   commons.py get "File:Name.jpg"                       one picture, 960 wide, with licence and author
@@ -8,8 +8,8 @@
         colour of a part (fractions 0..1 of width and height, from the top left): median, 10% and 90% in linear light, and sRGB hex. The second part,
         if given, is something in the same light that is known to be neutral grey or white: removes the light's tint, not its brightness.
 
-Any number of these may run at once: locks keep all of them together at about one request a second to the pages, and the API, which allows only a few
-calls a minute, is asked once for each list, and waited for as long as it says.
+Any number of these may run at once: locks keep all of them together at about one request a second, and everybody waits as long as the site asks for.
+Categories and files are read from the site's pages. Only `search` needs the API, which allows a few calls a minute.
 """
 import fcntl, html, io, json, os, re, sys, time, urllib.error, urllib.parse, urllib.request
 import numpy as np
@@ -24,15 +24,16 @@ os.makedirs(CACHE, exist_ok=True)
 def fetch(url):
     kind = "api" if "api.php" in url else "images" if "upload." in url or "thumb." in url else "pages"
     for attempt in range(14):
-        with open(os.path.join(CACHE, "lock-" + kind), "a+") as lock:      # one at a time, over all processes
+        with open(os.path.join(CACHE, "gate-" + kind), "a+") as lock:      # one at a time, over all processes; whoever is told to wait does so outside
             fcntl.flock(lock, fcntl.LOCK_EX)
-            time.sleep(2.0 if kind == "api" else 0.8)
+            time.sleep(2.0 if kind == "api" else 0.7)
             try:
-                with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": AGENT}), timeout=30) as r: return r.read()
+                with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": AGENT}), timeout=20) as r: return r.read()
             except urllib.error.HTTPError as e:
                 if e.code not in (429, 500, 502, 503, 504): raise
-                time.sleep(min(60, int(e.headers.get("Retry-After") or 0) or 2 + attempt) + 0.5)
-            except (urllib.error.URLError, TimeoutError): time.sleep(3)
+                wait = int(e.headers.get("Retry-After") or 0) or 2 + attempt
+            except (urllib.error.URLError, TimeoutError): wait = 3
+        time.sleep(min(60, wait) + 0.5)
     raise SystemExit("Commons keeps refusing: " + url)
 
 
@@ -52,7 +53,31 @@ def links(text, space):
     return list(dict.fromkeys(html.unescape(urllib.parse.unquote(m)).replace("_", " ") for m in re.findall('href="/wiki/' + space + ':([^"#?]+)"', text)))
 
 
-def info(**query):
+def file_info(title):
+    """What the page of a file says about it"""
+    text = html.unescape(page(title))
+    if 'class="fullImageLink"' not in text: return
+    def words(part): return " ".join(re.sub("<style.*?</style>|<[^>]+>", " ", part, flags=re.S).split())
+    def cell(name):
+        at = text.find('id="fileinfotpl_' + name)
+        return words(re.split("</td>", text[at:at + 6000])[1]) if at > 0 else ""
+    link = text[text.index('class="fullImageLink"'):][:6000]
+    images = [u.split("?")[0] for u in re.findall(r'(?:src|href)="(https://[^"]+)"', link)]
+    full = next(u for u in images if "upload." in u)
+    thumb = next((u for u in images if "/960px-" in u), None) or next((u.split("?")[0] for u in re.findall(r'href="(https://[^"]+)"', text) if "/960px-" in u), full)
+    licence = re.search(r'<link rel="license" href="([^"]+)"', text)
+    licence = licence.group(1) if licence else "public domain" if "licensetpl" in text and "ublic domain" in text else "see page"
+    short = re.search("licenses/([a-z-]+)/([0-9.]+)", licence)
+    if short: licence = "CC " + short.group(1).upper() + " " + short.group(2)
+    elif "zero" in licence: licence = "CC0"
+    elif "publicdomain" in licence: licence = "public domain"
+    author = cell("aut")
+    return dict(title=title, page="https://commons.wikimedia.org/wiki/" + urllib.parse.quote(title.replace(" ", "_"), safe=":/(),'"), thumb=thumb,
+                mime="image/png" if full.lower().endswith("png") else "image/jpeg", licence=licence, author=author[:80], about=cell("desc")[:160])
+
+
+def info(titles=None, **query):
+    if titles: return [i for i in map(file_info, titles.split("|")) if i]
     url = API + urllib.parse.urlencode(dict(action="query", format="json", prop="imageinfo", iiprop="url|extmetadata|mime", iiurlwidth=960, **query))
     name = os.path.join(CACHE, "q" + str(abs(hash_(url))) + ".json")
     if not os.path.exists(name):
@@ -121,17 +146,21 @@ def main():
             print("is in:", "; ".join(links(text[text.index('id="catlinks"'):], "Category")[:12]) if 'id="catlinks"' in text else "")
             files = [f for f in links(text[text.index('id="mw-category-media"'):], "File") if f.lower().endswith((".jpg", ".jpeg", ".png"))] if 'id="mw-category-media"' in text else []
             skip = int(rest[2]) if len(rest) > 2 else 0
+            small = {}      # the small pictures on the category's page are enough to choose from; licence and author come with `get`
+            for box in re.findall(r'<li class="gallerybox".*?</li>', text, flags=re.S):
+                name, source = re.search('href="/wiki/File:([^"#?]+)"', box), re.search(r'https://[^" ]+/250px-[^" ?]+', box) or re.search(r'src="(https://[^"?]+)', box)
+                if name and source: small[html.unescape(urllib.parse.unquote(name.group(1))).replace("_", " ")] = html.unescape(source.group(source.lastindex or 0))
             print(len(files), "pictures in it (first page)")
             files = files[skip:skip + count]
-            found = info(titles="|".join("File:" + f for f in files)) if files else []
+            found = [dict(title="File:" + f, thumb=small[f], mime="image/jpeg") for f in files if f in small]
         else: found = info(generator="search", gsrsearch=rest[0] + " filetype:bitmap", gsrnamespace=6, gsrlimit=count)
         found = [i for i in found if i["mime"] in ("image/jpeg", "image/png")]
         columns, size = 4, 380
         sheet = Image.new("RGB", (columns * size, max(1, -(-len(found) // columns)) * size), "white")
         for n, i in enumerate(found):
-            print(n + 1, line(i))
+            print(n + 1, line(i) if "page" in i else i["title"])
             im = Image.open(picture(i))
-            im.thumbnail((size - 6, size - 6))
+            im = im.resize([max(1, round(k * (size - 6) / max(im.size))) for k in im.size])
             at = (n % columns * size, n // columns * size)
             sheet.paste(im, at)
             ImageDraw.Draw(sheet).text((at[0] + 5, at[1] + 5), str(n + 1), fill="yellow", stroke_fill="black", stroke_width=2)
