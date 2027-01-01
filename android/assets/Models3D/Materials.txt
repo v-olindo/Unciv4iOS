@@ -1,0 +1,115 @@
+# Written by tools/materials3d/atlas.py: where strips and materials are in MaterialsA.ktx and B (top, rows), and who uses what from which era on
+height 4096
+strip roman_upper 0 32
+strip roman_ground 32 32
+strip mud_upper 64 32
+strip mud_ground 96 32
+strip timbered_upper 128 32
+strip timbered_ground 160 32
+strip logs 192 32
+strip asian_upper 224 32
+strip asian_ground 256 32
+strip brick_upper 288 32
+strip brick_ground 320 32
+strip stucco_upper 352 32
+strip stucco_ground 384 32
+strip ribbon 416 32
+strip curtain 448 64
+strip arcade 512 48
+strip gothic 560 48
+strip plaster 608 32
+strip marble 640 32
+strip flutes 672 16
+strip ashlar 688 48
+strip rubble 736 48
+strip rock 784 48
+strip mudbrick 832 32
+strip brick 864 32
+strip planks 896 32
+strip wattle 928 32
+strip concrete 960 32
+strip corrugated 992 32
+strip steel 1024 16
+strip metal 1040 16
+strip tiles 1056 48
+strip glazed 1104 48
+strip slates 1152 48
+strip shingles 1200 48
+strip thatch 1248 48
+strip flat 1296 48
+strip sheet 1344 32
+strip felt 1376 32
+strip cloth 1408 16
+strip awning 1424 16
+strip foliage 1440 32
+strip pool 1472 16
+strip cobbles 1488 48
+strip paving 1536 48
+strip dirt 1584 48
+strip road 1632 48
+strip rails 1680 48
+strip soil 1728 48
+strip crops 1776 48
+strip wheat 1824 48
+strip garden 1872 48
+strip paddy 1920 32
+strip spoil 1952 32
+strip stoneroad 1984 32
+strip asphalt 2016 32
+material dirt-road 2048 48 0.6831 0.6083 0.5083 64 0 8
+material med-basalt-polygonal 2096 48 0.4378 0.4282 0.4183 64 1 3
+material med-front-ground 2144 32 1.0646 1.0247 0.9399 64 1 3
+material med-front-mud-ground 2176 32 0.7416 0.5986 0.4564 64 0 0
+material med-front-mud-upper 2208 32 0.7416 0.5986 0.4564 64 0 0
+material med-front-upper 2240 32 1.0646 1.0247 0.9399 64 1 3
+material med-gilded-bronze 2272 16 1.2583 1.0724 0.6831 192 1 8
+material med-limestone-ashlar 2288 48 0.9309 0.8756 0.7746 64 1 8
+material med-limewash 2336 32 1.0646 1.0247 0.9399 64 0 8
+material med-marble 2368 32 1.1106 1.0801 1.0328 64 1 8
+material med-mudbrick-plastered 2400 32 0.7416 0.5986 0.4564 64 0 3
+material med-oak-weathered 2432 32 0.5083 0.4183 0.3317 64 0 8
+material med-terracotta-tegula 2464 48 0.7746 0.5164 0.3830 64 1 3
+material med-thatch-reed 2512 48 0.8367 0.7071 0.5083 64 0 2
+material med-tuff-ashlar 2560 48 0.8165 0.7303 0.5986 64 0 3
+material rail-steel-timber 2608 48 0.9399 0.9247 0.9074 192 4 8
+use Mediterranean 0 wall med-front-mud-upper
+use Mediterranean 0 wall_ground med-front-mud-ground
+use Mediterranean 0 wall_rich med-mudbrick-plastered
+use Mediterranean 0 roof med-thatch-reed
+use Mediterranean 0 roof_rich med-terracotta-tegula
+use Mediterranean 0 ridge med-thatch-reed
+use Mediterranean 0 fortification med-tuff-ashlar
+use Mediterranean 0 fortification_trim med-limestone-ashlar
+use Mediterranean 0 temple_wall med-limestone-ashlar
+use Mediterranean 0 trim med-limestone-ashlar
+use Mediterranean 0 column med-limestone-ashlar
+use Mediterranean 0 plinth med-tuff-ashlar
+use Mediterranean 0 street dirt-road
+use Mediterranean 0 plaza med-limestone-ashlar
+use Mediterranean 0 door med-oak-weathered
+use Mediterranean 0 beam med-oak-weathered
+use Mediterranean 0 ornament med-gilded-bronze
+use Mediterranean 0 road dirt-road
+use Mediterranean 1 wall med-front-upper
+use Mediterranean 1 wall_ground med-front-ground
+use Mediterranean 1 wall_rich med-limewash
+use Mediterranean 1 roof med-terracotta-tegula
+use Mediterranean 1 roof_rich med-terracotta-tegula
+use Mediterranean 1 ridge med-terracotta-tegula
+use Mediterranean 1 palace_roof med-terracotta-tegula
+use Mediterranean 1 fortification med-tuff-ashlar
+use Mediterranean 1 fortification_trim med-limestone-ashlar
+use Mediterranean 1 temple_wall med-marble
+use Mediterranean 1 trim med-marble
+use Mediterranean 1 palace_wall med-limestone-ashlar
+use Mediterranean 1 column med-marble
+use Mediterranean 1 plinth med-tuff-ashlar
+use Mediterranean 1 street med-basalt-polygonal
+use Mediterranean 1 plaza med-limestone-ashlar
+use Mediterranean 1 door med-oak-weathered
+use Mediterranean 1 beam med-oak-weathered
+use Mediterranean 1 ornament med-gilded-bronze
+use Mediterranean 1 road dirt-road
+use Mediterranean 1 road_paved med-basalt-polygonal
+use common 0 road dirt-road
+use common 4 rail rail-steel-timber

@@ -14,7 +14,7 @@ import com.unciv.utils.DebugUtils
  *  @param isEconomical Leave out what costs many texture reads per pixel
  *  @param hasShadowMap Take shadows from a [ShadowMap] instead of the baked [ShadowMask]
  */
-class Map3DShaders(val isEconomical: Boolean, val hasShadowMap: Boolean) : Disposable {
+class Map3DShaders(val isEconomical: Boolean, val hasShadowMap: Boolean, val hasMaterials: Boolean = false) : Disposable {
     private val compiled = ArrayList<ShaderProgram>()
     private val terrains = arrayOfNulls<ShaderProgram>(TerrainField.Ground.entries.size * 2)
 
@@ -51,13 +51,18 @@ class Map3DShaders(val isEconomical: Boolean, val hasShadowMap: Boolean) : Dispo
     val model = compile("model", MODEL_VERTEX, MODEL_FRAGMENT)
     /** Many of them in one mesh, see models.Crowd */
     val crowd = compile("crowd", CROWD_VERTEX, "#define CROWD\n$MODEL_FRAGMENT")
-    val building = compile("building", BuildingShader.VERTEX, BuildingShader.FRAGMENT)
+    private val buildingVertex = if (hasMaterials) MaterialShader.VERTEX else BuildingShader.VERTEX
+    private val buildingFragment = if (hasMaterials) MaterialShader.FRAGMENT else BuildingShader.FRAGMENT
+    val building = compile("building", buildingVertex, buildingFragment)
     /** While one kind of buildings takes the place of the other. By itself, as a shader that leaves out pixels is slower for all of them on a phone. Economy shows only one kind. */
-    val buildingFading = if (isEconomical) null else compile("fading building", BuildingShader.VERTEX, "#define FADING\n" + BuildingShader.FRAGMENT)
+    val buildingFading = if (isEconomical) null else compile("fading building", buildingVertex, "#define FADING\n$buildingFragment")
     /** Natural wonders, see [Landmarks] */
     val landmark by lazy { compile("landmark", LandmarkShader.VERTEX, LandmarkShader.FRAGMENT) }
     val smoothing = compile("smoothing", SMOOTHING_VERTEX, SMOOTHING_FRAGMENT)
-    val pavement = compile("pavement", "#define GROUND\n" + BuildingShader.VERTEX, "#define GROUND\n" + BuildingShader.FRAGMENT)
+    val pavement = compile("pavement", "#define GROUND\n$buildingVertex", "#define GROUND\n$buildingFragment")
+    /** From high above, and for [DrawStages.Stage.Materials]: the same colours without relief and reflections */
+    val plainBuilding = if (hasMaterials) compile("plain building", buildingVertex, "#define PLAIN\n$buildingFragment") else building
+    val plainPavement = if (hasMaterials) compile("plain pavement", "#define GROUND\n$buildingVertex", "#define PLAIN\n#define GROUND\n$buildingFragment") else pavement
     // Seen from the sun, for the shadow map
     val groundDepth = if (hasShadowMap) compile("ground depth", GROUND_DEPTH_VERTEX, DEPTH_FRAGMENT) else null
     val propDepth = if (hasShadowMap) compile("prop depth", PROP_DEPTH_VERTEX, PROP_DEPTH_FRAGMENT) else null
@@ -81,7 +86,7 @@ class Map3DShaders(val isEconomical: Boolean, val hasShadowMap: Boolean) : Dispo
     /** They can use everything in [SCENE], and in fragment shaders [LIGHT] and [VIGNETTE] */
     private fun compile(name: String, vertex: String, fragment: String): ShaderProgram {
         val defines = (if (isEconomical) "#define ECONOMY\n" else "") + (if (hasShadowMap) "#define SHADOW_MAP\n" else "")
-        val shader = ShaderProgram(defines + PRECISION_VERTEX + SCENE + vertex, defines + PRECISION_FRAGMENT + SCENE + LIGHT + VIGNETTE + fragment + (if (DebugUtils.BREAK_3D_MAP) "#error broken on purpose" else ""))
+        val shader = ShaderProgram(defines + PRECISION_VERTEX + SCENE + vertex, (if (hasMaterials) MaterialShader.EXTENSION else "") + defines + PRECISION_FRAGMENT + SCENE + LIGHT + VIGNETTE + fragment + (if (DebugUtils.BREAK_3D_MAP) "#error broken on purpose" else ""))
         compiled.add(shader)
         if (shader.isCompiled) return shader
         val log = shader.log

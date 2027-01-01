@@ -24,6 +24,16 @@ Their quality bar for every 3D model is the remodelled Mount Fuji (docs/ios-port
 - Keep the 2D renderer and mods working. Prefer new files. No pull requests. Push only to your branch (you start from claude/nifty-feynman-tzh6tc).
 - Checks when you touch code or generators: scripts/preflight.sh --quick (apt-get install -y glslang-tools first; ./gradlew clean if an incremental build fails with a 'Projection' type error; delete tests/build/test-results before trusting a PASS; LocalModTransferServerTest is a known machine-dependent failure; the test run rewrites docs/Modders/Creating-a-UI-skin.md - restore it). Report real output. Do not call the result "AAA"; say what is strong and what is still weak.
 
+## Added on 1 January 2027: patterns are modelled, not painted
+
+The owner asked why textures are generated instead of physically modelled in Blender. So: each pattern is a tileable
+patch built as real geometry in Blender at real size (bricks in their bond with mortar joints, roof tiles overlapping
+as laid, thatch in layers, cobbles bedded in sand), and the maps (colour, normal, height, roughness, metal, occlusion)
+are baked from it. The foundation session builds those patch scripts. For the material sessions this means: describe
+the **physical build-up** of each material in `NEEDED-PATTERNS.md` and in the JSON parameters: unit sizes, laying
+pattern or bond, joint width and depth, tile profile and overlap, how it is fixed, how it wears. Say also which parts
+are large enough that the building needs them as real geometry (eaves and ridge tiles, quoins, lintels, beams, kerbs).
+
 ## The groups
 
 | Branch | Group folder | Culture styles (ids in `tools/buildings3d/cultures.py`) | Also owns |

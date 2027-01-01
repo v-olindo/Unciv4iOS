@@ -1,0 +1,107 @@
+package com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings
+
+import com.badlogic.gdx.Gdx
+import com.badlogic.gdx.graphics.Texture
+import com.badlogic.gdx.graphics.glutils.KTXTextureData
+import com.unciv.UncivGame
+import com.unciv.models.metadata.GameSettings
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.MaterialShader
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.Paint
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.UnitModels
+import com.unciv.utils.Log
+
+/**
+ *  The physical materials of buildings, streets and rails: where they are in the two textures, and who builds with what from which era on.
+ *  Written by tools/materials3d. While they are not [isOn], everything looks as it did before there were any.
+ */
+internal object Materials {
+    private class Material(val strip: Prefabs.Strip, val eras: IntRange)
+
+    private var height = 1f
+    /** Strips of the old atlas, which these textures have as well */
+    private val strips = HashMap<String, Prefabs.Strip>()
+    private val materials = HashMap<String, Material>()
+    /** By "culture role": from which era on which one */
+    private val uses = HashMap<String, ArrayList<Pair<Int, Material>>>()
+    private val isThere by lazy { listOf(TABLE, MaterialShader.COLORS, MaterialShader.RELIEF).all { Gdx.files.internal(it).exists() } }
+    /** Whether the textures could be loaded, once that has been tried */
+    private var isRefused = false
+
+    /** Whether the meshes of buildings are made for them now. Changes only by [update]. */
+    var isOn = false
+        private set
+
+    private fun isWanted(): Boolean {
+        val settings = UncivGame.Current.settings
+        return settings.map3dMaterials && settings.map3dQuality != GameSettings.Map3DQuality.Economy && !isRefused && isThere && isSupported()
+    }
+
+    /** @return whether it has changed, so that all buildings have to be made anew */
+    fun update(): Boolean {
+        val isWanted = isWanted()
+        if (isWanted == isOn) return false
+        if (isWanted) load()
+        isOn = isWanted
+        Prefabs.forget()
+        return true
+    }
+    fun isChanging() = isWanted() != isOn
+
+    private fun isSupported() = Gdx.graphics?.supportsExtension("GL_KHR_texture_compression_astc_ldr") == true
+
+    /** Base colours and relief. Render thread only. @return `null` if this device does not take them after all */
+    fun loadTextures(): List<Texture>? {
+        val textures = ArrayList<Texture>()
+        try {
+            while (Gdx.gl.glGetError() != 0) { /* not ours */ }
+            for (name in listOf(MaterialShader.COLORS, MaterialShader.RELIEF)) textures.add(Texture(KTXTextureData(Gdx.files.internal(name), false)).apply {
+                setFilter(Texture.TextureFilter.MipMapLinearLinear, Texture.TextureFilter.Linear)
+                setWrap(Texture.TextureWrap.Repeat, Texture.TextureWrap.ClampToEdge)
+                // Roofs and streets are seen at a slant
+                setAnisotropicFilter(4f)
+            })
+            val error = Gdx.gl.glGetError()
+            if (error == 0) return textures
+            Log.error("This device refuses the materials of buildings: %s", error)
+        } catch (ex: Throwable) {
+            Log.error("Cannot load the materials of buildings", ex)
+        }
+        for (texture in textures) texture.dispose()
+        isRefused = true
+        return null
+    }
+
+    fun strip(name: String) = strips[name]
+
+    /** What people of a [culture] make something of, or `null` to leave it as it is */
+    fun of(culture: String, era: Int, role: String): Prefabs.Strip? {
+        if (!isOn) return null
+        for (who in arrayOf(culture, "common")) {
+            val found = uses["$who $role"]?.lastOrNull { it.first <= era }?.second ?: continue
+            return if (era in found.eras) found.strip else null
+        }
+        return null
+    }
+
+    @Synchronized
+    fun load() {
+        if (materials.isNotEmpty() || !isThere) return
+        fun strip(top: Float, rows: Float, tint: Paint?, matter: Int) = Prefabs.Strip((top + 0.75f) / height, (top + rows - 0.75f) / height, tint, matter)
+        for (line in Gdx.files.internal(TABLE).readString("UTF-8").lineSequence()) {
+            val words = line.split(' ')
+            when (words[0]) {
+                "height" -> height = words[1].toFloat()
+                "strip" -> strips[words[1]] = strip(words[2].toFloat(), words[3].toFloat(), null, 0)
+                "material" -> materials[words[1]] =
+                    Material(strip(words[2].toFloat(), words[3].toFloat(), Paint(words[4].toFloat(), words[5].toFloat(), words[6].toFloat()), words[7].toInt()), words[8].toInt()..words[9].toInt())
+                "use" -> materials[words[4]]?.let { uses.getOrPut("${words[1]} ${words[3]}") { ArrayList() }.add(words[2].toInt() to it) }
+            }
+        }
+        for (list in uses.values) list.sortBy { it.first }
+    }
+
+    /** 4 by 4 pixels in 16 bytes, two textures with all their smaller copies */
+    fun bytes(textures: List<Texture>) = textures.sumOf { it.width * it.height * 4L / 3 }
+
+    private const val TABLE = "${UnitModels.FOLDER}/Materials.txt"
+}

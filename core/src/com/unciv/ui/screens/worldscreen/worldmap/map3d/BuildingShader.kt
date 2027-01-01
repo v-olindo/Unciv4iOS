@@ -17,8 +17,17 @@ varying vec3 v_normal;
 varying vec3 v_world;
 varying vec2 v_texCoord;
 varying vec2 v_fog;
+#ifdef MATERIAL
+varying vec3 v_matter;
+#endif
 void main() {
     v_fog = texture2D(u_fog, fogCoord(a_position)).rg;
+#ifdef MATERIAL
+    // See matter() in tools/materials3d/atlas.py
+    float matter = floor(a_normal.w * 255.0 + 0.5);
+    float metal = step(127.5, matter);
+    v_matter = matter < 0.5 ? vec3(1.0, 0.0, 1.0) : vec3((matter - 128.0 * metal) / 64.0, metal, 0.0);
+#endif
     // See BuildingBatch for the ranges
     v_color = vec4(a_color.rgb * 1.25, a_color.a);
     v_normal = a_normal.xyz * 2.0 - 1.0;
@@ -39,7 +48,8 @@ void main() {
 }
 """
 
-    const val FRAGMENT = "#ifdef GROUND\n" + Map3DShaders.PAINT + """
+    /** For what lies on the ground: the marks painted on the tile below */
+    const val PAINTED_AT = Map3DShaders.PAINT + """
 uniform vec2 u_tilesSize;
 uniform vec3 u_tilesOrigin;
 // The strip with asphalt: its middle and half its width between the verges; and how much of its lines is seen
@@ -68,6 +78,9 @@ vec3 paintedAt(vec3 color, vec2 at) {
     vec4 mark;
     return painted(color, (best + 0.5) / u_tilesSize, local, edge, mark);
 }
+"""
+
+    const val FRAGMENT = "#ifdef GROUND\n" + PAINTED_AT + """
 #endif
 uniform sampler2D u_atlas;
 varying vec4 v_color;

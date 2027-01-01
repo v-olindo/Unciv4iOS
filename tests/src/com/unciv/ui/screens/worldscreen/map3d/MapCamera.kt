@@ -23,6 +23,7 @@ import kotlin.system.exitProcess
  *  Reads its orders from a file, one per line, places as in [ShowcaseMaker]:
  *
  *      quality Full
+ *      materials off                 (buildings as before there were PBR materials, or on)
  *      bare                          (from now on without the panels around the map)
  *      scenery                       (bare, and without names, flags and borders either: a picture of the land)
  *      reveal                        (the whole map, without fog: for saved games)
@@ -98,6 +99,7 @@ object MapCamera {
                     world().shouldUpdate = true
                     isBare = true
                 }
+                "materials" -> onGlThread { UncivGame.Current.settings.map3dMaterials = words[1] == "on" }
                 "quality" -> onGlThread { UncivGame.Current.settings.map3dQuality = Map3DQuality.valueOf(words[1]) }
                 "shot" -> {
                     goTo(words[2].toInt(), words[3].toInt(), words[4].toFloat(), "marked" in words)

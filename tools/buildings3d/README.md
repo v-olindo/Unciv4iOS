@@ -12,6 +12,7 @@ venv/bin/python tools/buildings3d/preview.py android/assets/Models3D/Buildings.p
 Output is the same every time. Everything is original: textures are computed, models are written by hand after the real buildings.
 
 - `textures.py`: the materials. Horizontal strips that repeat sideways; alpha is gloss. Walls and roofs are pale, because each house tints them.
+- `materials.py`: which physical material each face gets, see `docs/ios-port/PBR-materials.md`. After `tools/materials3d/atlas.py` both `build.py --models` and `build_works.py` have to run.
 - `mesh.py`: solids with texture coordinates, and ambient occlusion by ray casting.
 - `houses.py`: plans of dwellings (cottage, house, row, tenement, courtyard, villa), built in any `Style`.
 - `roman.py`: public buildings and walls of the Mediterranean; harbour. `cultures.py`: styles, landmarks, temples and walls of the 13 others.

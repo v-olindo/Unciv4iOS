@@ -1,0 +1,56 @@
+{
+ "_about": "The vertical slice of the foundation session. Each row holds from that era on, until the next row.",
+ "Mediterranean": {
+  "0": {
+   "wall": "med-front-mud-upper",
+   "wall_ground": "med-front-mud-ground",
+   "wall_rich": "med-mudbrick-plastered",
+   "roof": "med-thatch-reed",
+   "roof_rich": "med-terracotta-tegula",
+   "ridge": "med-thatch-reed",
+   "fortification": "med-tuff-ashlar",
+   "fortification_trim": "med-limestone-ashlar",
+   "temple_wall": "med-limestone-ashlar",
+   "trim": "med-limestone-ashlar",
+   "column": "med-limestone-ashlar",
+   "plinth": "med-tuff-ashlar",
+   "street": "dirt-road",
+   "plaza": "med-limestone-ashlar",
+   "door": "med-oak-weathered",
+   "beam": "med-oak-weathered",
+   "ornament": "med-gilded-bronze",
+   "road": "dirt-road"
+  },
+  "1": {
+   "wall": "med-front-upper",
+   "wall_ground": "med-front-ground",
+   "wall_rich": "med-limewash",
+   "roof": "med-terracotta-tegula",
+   "roof_rich": "med-terracotta-tegula",
+   "ridge": "med-terracotta-tegula",
+   "palace_roof": "med-terracotta-tegula",
+   "fortification": "med-tuff-ashlar",
+   "fortification_trim": "med-limestone-ashlar",
+   "temple_wall": "med-marble",
+   "trim": "med-marble",
+   "palace_wall": "med-limestone-ashlar",
+   "column": "med-marble",
+   "plinth": "med-tuff-ashlar",
+   "street": "med-basalt-polygonal",
+   "plaza": "med-limestone-ashlar",
+   "door": "med-oak-weathered",
+   "beam": "med-oak-weathered",
+   "ornament": "med-gilded-bronze",
+   "road": "dirt-road",
+   "road_paved": "med-basalt-polygonal"
+  }
+ },
+ "common": {
+  "0": {
+   "road": "dirt-road"
+  },
+  "4": {
+   "rail": "rail-steel-timber"
+  }
+ }
+}
