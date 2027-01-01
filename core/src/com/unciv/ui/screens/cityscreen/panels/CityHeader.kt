@@ -86,48 +86,54 @@ private fun openRenamePopup(cityScreen: CityScreen) {
     }
 }
 
-/** Everything done once in a city's life rather than every turn. The drastic ones ask first. */
-class CityActionsPopup(private val cityScreen: CityScreen, private val style: PanelStyle) : Popup(cityScreen) {
-    init {
-        val cityView = cityScreen.cityView
-        add(style.text(cityView.name, 28, hideIcons = true)).padBottom(8f).row()
+internal class CityAction(val text: String, val styleName: String? = null, val run: () -> Unit)
 
-        addAction("Stats") { DetailedStatsPopup(cityScreen).open(true) }
-        if (cityScreen.canChangeState) {
-            addAction("Rename") { openRenamePopup(cityScreen) }
-            val canAnnex = !cityView.viewingCiv().hasUnique(UniqueType.MayNotAnnexCities)
-            if (cityView.isPuppet() && canAnnex) addAction("Annex city") {
-                val happiness = cityView.getCity().civ.getHappiness()
-                val afterwards = OccupationForecast.getHappiness(cityView.getCity().civ, cityView.getCity(), isPuppet = false)
-                val question = "Annexed cities become part of your regular empire.".tr() + "\n" +
-                    "Your happiness will change from [$happiness] to [$afterwards].".tr() +
-                    (if (afterwards < 0 && happiness >= 0) "\n" + "Your people will be unhappy.".tr() else "")
-                ConfirmPopup(cityScreen, question, "Annex city", true) {
-                    cityView.tryAnnexCity()
-                    cityScreen.updateAsync()
-                }.open(true)
+/** Everything done once in a city's life rather than every turn. The drastic ones ask first. */
+internal fun getCityActions(cityScreen: CityScreen): List<CityAction> {
+    val cityView = cityScreen.cityView
+    val actions = ArrayList<CityAction>()
+    actions += CityAction("Stats") { DetailedStatsPopup(cityScreen).open(true) }
+    if (!cityScreen.canChangeState) return actions
+    actions += CityAction("Rename") { openRenamePopup(cityScreen) }
+    val canAnnex = !cityView.viewingCiv().hasUnique(UniqueType.MayNotAnnexCities)
+    if (cityView.isPuppet() && canAnnex) actions += CityAction("Annex city") {
+        val happiness = cityView.getCity().civ.getHappiness()
+        val afterwards = OccupationForecast.getHappiness(cityView.getCity().civ, cityView.getCity(), isPuppet = false)
+        val question = "Annexed cities become part of your regular empire.".tr() + "\n" +
+            "Your happiness will change from [$happiness] to [$afterwards].".tr() +
+            (if (afterwards < 0 && happiness >= 0) "\n" + "Your people will be unhappy.".tr() else "")
+        ConfirmPopup(cityScreen, question, "Annex city", true) {
+            cityView.tryAnnexCity()
+            cityScreen.updateAsync()
+        }.open(true)
+    }
+    if (cityView.isBeingRazed()) actions += CityAction("Stop razing city") {
+        cityView.trySetRazing(false)
+        cityScreen.updateAsync()
+    }
+    if (cityScreen.canStartRazing()) actions += CityAction("Raze city", "negative") { cityScreen.askToRaze() }
+    return actions
+}
+
+class CityActionsPopup(cityScreen: CityScreen, private val style: PanelStyle) : Popup(cityScreen) {
+    init {
+        add(style.text(cityScreen.cityView.name, 28, hideIcons = true)).padBottom(8f).row()
+        for (action in getCityActions(cityScreen)) {
+            val button = style.textButton(action.text, styleName = action.styleName)
+            button.onClick {
+                close()
+                action.run()
             }
-            if (cityView.isBeingRazed()) addAction("Stop razing city") {
-                cityView.trySetRazing(false)
-                cityScreen.updateAsync()
-            }
-            if (cityScreen.canStartRazing()) addAction("Raze city", "negative") { cityScreen.askToRaze() }
+            add(button).width(style.touch * 4.5f).height(style.touch - 4f).pad(2f).row()
         }
         addCloseButton().minSize(style.touch * 2, style.touch).padTop(12f)
-    }
-
-    private fun addAction(text: String, styleName: String? = null, action: () -> Unit) {
-        val button = style.textButton(text, styleName = styleName)
-        button.onClick {
-            close()
-            action()
-        }
-        add(button).width(style.touch * 4.5f).height(style.touch - 4f).pad(2f).row()
     }
 }
 
 /** What is special about this city right now, in short. Details are in the panel. */
-class StatusChips(private val cityScreen: CityScreen, private val style: PanelStyle) : Table() {
+class StatusChips(private val cityScreen: CityScreen, private val style: PanelStyle,
+    /** Leaves out what can wait until the player looks for it */
+    private val isBrief: Boolean = false) : Table() {
 
     fun update(maxWidth: Float) {
         clear()
@@ -151,7 +157,7 @@ class StatusChips(private val cityScreen: CityScreen, private val style: PanelSt
         val openKingDayHelp = { cityScreen.openCivilopedia("Tutorial/We Love The King Day") }
         if (cityView.isWeLoveTheKingDayActive())
             chips += chip(icon("OtherIcons/WLTKD"), cityView.getFlag(CityFlags.WeLoveTheKing).tr() + Fonts.turn, openKingDayHelp)
-        else if (cityView.demandedResource.isNotEmpty())
+        else if (cityView.demandedResource.isNotEmpty() && !isBrief)
             chips += chip(ImageGetter.getResourcePortrait(cityView.demandedResource, style.inline), "Demanding [${cityView.demandedResource}]", openKingDayHelp)
 
         var line = Table()

@@ -33,8 +33,8 @@ import com.unciv.ui.theme.ThemeStyles
  *
  *  Sizes only depend on the screen, never on the content. The [card] is the exception, it lies on top of the map.
  */
-class CityPanels(private val cityScreen: CityScreen) {
-    internal companion object {
+internal class CityPanels(private val cityScreen: CityScreen) : CityLayout {
+    companion object {
         /** Portrait: which side of the sheet was open. Remembered for the duration of one app run. */
         var isShowingCity = false
         /** Panels the player has put away, also for the duration of one app run */
@@ -65,7 +65,8 @@ class CityPanels(private val cityScreen: CityScreen) {
     /** Holds the [corner] buttons while the city panel is away */
     private val cornerPlate = Table().blocksMap().apply { background = style.panel() }
     private val card = CityCard(cityScreen, style)
-    val production = ProductionPanel(cityScreen, style)
+    private val productionPanel = ProductionPanel(cityScreen, style)
+    override val production get() = productionPanel.actions
     private val info = CityInfoPanel(cityScreen, style, yields.takeUnless { style.isPortrait })
 
     /** The city as it looks in the 3D world, in place of the map while no tiles are to be chosen */
@@ -80,10 +81,14 @@ class CityPanels(private val cityScreen: CityScreen) {
     private val hasProduction = !cityScreen.isSpying
 
     /** The part of the stage that no panel covers */
-    val mapArea = Rectangle()
+    override val mapArea = Rectangle()
     private var headerWidth = 0f
 
-    fun addToStage() {
+    override fun createMarkers() = CityTileMarkers(cityScreen.cityView, cityScreen.nextTileToOwn, showPrices = !cityScreen.isSpying, ::isManagingCitizens)
+
+    override fun onExit() { isShowingTiles = false }
+
+    override fun addToStage() {
         val stage = cityScreen.stage
         layout()
         if (picture != null) {
@@ -107,7 +112,7 @@ class CityPanels(private val cityScreen: CityScreen) {
             stage.addActor(pictureSwitch)
         }
         stage.addActor(headerPlate)
-        if (hasProduction) stage.addActor(production)
+        if (hasProduction) stage.addActor(productionPanel)
         stage.addActor(info)
         if (style.isPortrait && hasProduction) stage.addActor(sheetTabs)
         if (!style.isPortrait) {
@@ -133,12 +138,12 @@ class CityPanels(private val cityScreen: CityScreen) {
         val infoWidth = (safe.width * 0.29f).coerceIn(if (style.isPhone) 290f else 250f, 345f)
 
         val showProduction = hasProduction && !isProductionCollapsed
-        production.isVisible = showProduction
+        productionPanel.isVisible = showProduction
         info.isVisible = !isInfoCollapsed
         cornerPlate.isVisible = isInfoCollapsed
         if (hasProduction) {
-            production.layoutFor(productionWidth, height)
-            production.setPosition(safe.x + gap, top, Align.topLeft)
+            productionPanel.layoutFor(productionWidth, height)
+            productionPanel.setPosition(safe.x + gap, top, Align.topLeft)
         }
         info.layoutFor(infoWidth, height, corner.takeUnless { isInfoCollapsed })
         info.setPosition(safe.x + safe.width - gap, top, Align.topRight)
@@ -202,8 +207,8 @@ class CityPanels(private val cityScreen: CityScreen) {
 
         val tabsHeight = if (hasProduction) style.touch else 0f
         val sheetHeight = (safe.height * (if (style.isPhone) 0.52f else 0.46f) - tabsHeight).coerceIn(300f, 760f)
-        production.layoutFor(safe.width, sheetHeight)
-        production.setPosition(safe.x, safe.y)
+        productionPanel.layoutFor(safe.width, sheetHeight)
+        productionPanel.setPosition(safe.x, safe.y)
         info.layoutFor(safe.width, sheetHeight, null)
         info.setPosition(safe.x, safe.y)
         sheetTabs.setSize(safe.width, tabsHeight)
@@ -218,7 +223,7 @@ class CityPanels(private val cityScreen: CityScreen) {
         if (!style.isPortrait) return
         if (!hasProduction) isShowingCity = true
         val isCollapsed = isSheetCollapsed && hasProduction
-        production.isVisible = !isShowingCity && !isCollapsed
+        productionPanel.isVisible = !isShowingCity && !isCollapsed
         info.isVisible = isShowingCity && !isCollapsed
         sheetTabs.clear()
         for (city in listOf(false, true)) {
@@ -250,8 +255,8 @@ class CityPanels(private val cityScreen: CityScreen) {
     }
 
     /** Whether a building of the city is one of those on the [picture]. Not known until that is there. */
-    fun isOnPicture(building: String) = picture?.shows(building) == true
-    val hasPicture get() = picture != null && !picture.hasFailed
+    override fun isOnPicture(building: String) = picture?.shows(building) == true
+    override val hasPicture get() = picture != null && !picture.hasFailed
 
     /** The name of a building, over it on the [picture] */
     private val tagHolder = TagHolder()
@@ -414,18 +419,18 @@ class CityPanels(private val cityScreen: CityScreen) {
     }
 
     /** Call when the state of tiles has changed */
-    fun updateLand(tileGroups: List<CityTileGroup>) { land?.update(tileGroups) }
+    override fun updateLand(tileGroups: List<CityTileGroup>) { land?.update(tileGroups) }
 
     /** The place in memory of the pictures is only borrowed */
-    fun onResume() {
+    override fun onResume() {
         picture?.invalidate()
         landPicture?.invalidate()
     }
 
-    fun update() {
+    override fun update() {
         header.update(headerWidth)
         if (style.isPortrait) yields.update(headerPlate.width - headerPlate.padLeft - headerPlate.padRight, 7)
-        if (hasProduction) production.update()
+        if (hasProduction) productionPanel.update()
         info.update()
         updateSheetTabs()
         updateCard()
@@ -433,14 +438,14 @@ class CityPanels(private val cityScreen: CityScreen) {
     }
 
     /** For changes of what is selected, when the city itself is as before */
-    fun updateSelection() {
-        if (hasProduction) production.updateMarks()
+    override fun updateSelection() {
+        if (hasProduction) productionPanel.updateMarks()
         info.update()
         updateCard()
     }
 
     /** @see CityCard.onPurchase */
-    fun onPurchase() = card.onPurchase()
+    override fun onPurchase() = card.onPurchase()
 
     private fun updateCard() {
         chips.update(mapArea.width)
@@ -457,7 +462,7 @@ class CityPanels(private val cityScreen: CityScreen) {
             style.isPortrait -> {
                 card.update(mapArea.width, card.compactHeight)
                 val isSheetAway = isSheetCollapsed && hasProduction
-                val foot = if (isSheetAway) sheetTabs.y + sheetTabs.height else production.y
+                val foot = if (isSheetAway) sheetTabs.y + sheetTabs.height else productionPanel.y
                 card.setPosition(mapArea.x, foot + style.gap / 2, Align.bottomLeft)
             }
             else -> {
@@ -468,7 +473,7 @@ class CityPanels(private val cityScreen: CityScreen) {
         updatePicture()
     }
 
-    fun showConstruction(construction: IConstruction) {
+    override fun showConstruction(construction: IConstruction) {
         val constructions = cityScreen.cityView.constructions
         // There is only ever one of these in the queue, so it is that one
         production.selectedQueueEntry =
@@ -487,7 +492,7 @@ class CityPanels(private val cityScreen: CityScreen) {
     }
 
     /** @return `false` if there was none */
-    fun closeCard(): Boolean {
+    override fun closeCard(): Boolean {
         if (cityScreen.selectedConstruction == null && cityScreen.selectedTile == null) return false
         production.selectedQueueEntry = -1
         cityScreen.clearSelection()
@@ -496,9 +501,9 @@ class CityPanels(private val cityScreen: CityScreen) {
     }
 
     /** While citizens are being managed, the whole tile is the button */
-    fun isManagingCitizens() = info.tab == CityInfoTab.Citizens && info.isVisible && cityScreen.canCityBeChanged()
+    override fun isManagingCitizens() = info.tab == CityInfoTab.Citizens && info.isVisible && cityScreen.canCityBeChanged()
 
-    fun onInfoTabChanged() {
+    override fun onInfoTabChanged() {
         // The card would cover the tiles that are now to be tapped
         if (isManagingCitizens()) closeCard()
         updatePicture()

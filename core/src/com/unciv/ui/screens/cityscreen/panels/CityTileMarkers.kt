@@ -14,7 +14,6 @@ import com.unciv.ui.components.tilegroups.CityTileGroup
 import com.unciv.ui.components.tilegroups.CityTileState
 import com.unciv.ui.images.ImageGetter
 import com.unciv.ui.screens.basescreen.BaseScreen
-import com.unciv.ui.screens.cityscreen.phone.TileMode
 import com.unciv.view.CityView
 import com.unciv.view.TileView
 
@@ -25,9 +24,8 @@ import com.unciv.view.TileView
  *  A large city would drown in symbols, so yields are only shown where someone works. Free tiles get theirs, and a
  *  clear "+", while the Citizens tab is open.
  */
-class CityTileMarkers(private val cityView: CityView, private val nextTile: TileView?, private val showPrices: Boolean,
-                      private val isManagingCitizens: () -> Boolean,
-                      private val getMode: () -> TileMode? = { null }) {
+open class CityTileMarkers(protected val cityView: CityView, protected val nextTile: TileView?, private val showPrices: Boolean,
+                      private val isManagingCitizens: () -> Boolean) {
     private companion object {
         const val freeSize = 14f
         const val circleSize = 28f
@@ -35,18 +33,16 @@ class CityTileMarkers(private val cityView: CityView, private val nextTile: Tile
         const val chipIconSize = 15f
     }
 
-    private val skinStrings = BaseScreen.skinStrings
-    private val ink = skinStrings.getNamedColor("ink-950", ImageGetter.CHARCOAL)
+    protected val skinStrings = BaseScreen.skinStrings
+    protected val ink = skinStrings.getNamedColor("ink-950", ImageGetter.CHARCOAL)
     private val working = skinStrings.getNamedColor("good", Color(0.5f, 0.9f, 0.55f, 1f))
     private val locked = skinStrings.getNamedColor("brass-400", Color(0.95f, 0.75f, 0.3f, 1f))
-    private val ring = skinStrings.getNamedColor("brass-200", Color.WHITE)
-    private val muted = skinStrings.getNamedColor("text-muted", Color.LIGHT_GRAY)
+    protected val ring = skinStrings.getNamedColor("brass-200", Color.WHITE)
+    protected val muted = skinStrings.getNamedColor("text-muted", Color.LIGHT_GRAY)
 
     /** Called after [CityTileGroup.tileState] was set */
-    fun getMarker(tileGroup: CityTileGroup): Actor? {
+    open fun getMarker(tileGroup: CityTileGroup): Actor? {
         val tile = tileGroup.tileView
-        val mode = getMode()
-        if (mode == TileMode.Buy) return if (cityView.isOwnedTile(tile)) null else getChips(tile)
         return when {
             tile.isCityCenter() && tile.owningCity() == cityView ->
                 citizen("OtherIcons/Star", locked, ink)
@@ -55,19 +51,17 @@ class CityTileMarkers(private val cityView: CityView, private val nextTile: Tile
             tileGroup.tileState == CityTileState.WORKABLE -> when {
                 tile.isLocked() -> citizen("OtherIcons/LockSmall", locked, ink)
                 tile.isWorked() -> citizen("StatIcons/Specialist", working, ink)
-                isManagingCitizens() || mode == TileMode.Citizens -> free()
+                isManagingCitizens() -> free()
                 else -> ImageGetter.getCircle(ink, freeSize).surroundWithCircle(freeSize + 3f, false, muted).apply { color.a = 0.6f }
             }
-            else -> if (mode == null) getChips(tile) else null
+            else -> getChips(tile)
         }
     }
 
-    fun showsYields(tileGroup: CityTileGroup): Boolean {
+    open fun showsYields(tileGroup: CityTileGroup): Boolean {
         val tile = tileGroup.tileView
-        val mode = getMode()
-        if (mode == TileMode.Buy) return showPrices && cityView.canBuyTile(tile)
         return when (tileGroup.tileState) {
-            CityTileState.WORKABLE -> tile.isWorked() || isManagingCitizens() || mode == TileMode.Citizens
+            CityTileState.WORKABLE -> tile.isWorked() || isManagingCitizens()
             CityTileState.BLOCKADED -> isManagingCitizens()
             else -> tile.isCityCenter() && tile.owningCity() == cityView
         }
@@ -101,7 +95,7 @@ class CityTileMarkers(private val cityView: CityView, private val nextTile: Tile
         return table
     }
 
-    private fun chip(stat: String, text: String, isActive: Boolean): Table {
+    protected fun chip(stat: String, text: String, isActive: Boolean): Table {
         val chip = Table()
         chip.background = skinStrings.getUiBackground("General/Panels/TileChip",
             skinStrings.roundedEdgeRectangleSmallShape, if (isActive) ink else ink.cpy().apply { a = 0.7f })

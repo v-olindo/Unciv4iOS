@@ -1,12 +1,13 @@
 package com.unciv.ui.screens.cityscreen.phone
 
+import com.badlogic.gdx.graphics.Color
+import com.badlogic.gdx.scenes.scene2d.ui.Label
 import com.unciv.logic.battle.CityCombatant
 import com.unciv.models.ruleset.IConstruction
 import com.unciv.models.ruleset.INonPerpetualConstruction
 import com.unciv.models.stats.Stat
-import com.unciv.models.translations.tr
+import com.unciv.ui.theme.PanelStyle
 import com.unciv.view.CityView
-import com.unciv.ui.screens.cityscreen.panels.getTurnsToNextTile
 import kotlin.math.max
 import kotlin.math.min
 
@@ -40,11 +41,11 @@ internal fun CityView.getPopulationTurns(): Int? = when {
     else -> null
 }
 
-/** The tile that costs least, and what it costs */
-internal fun CityView.getCheapestTilePrice(): Int? =
-    getCity().tilesInRange.filter { getCity().expansion.canBuyTile(it) }.minOfOrNull { getCity().expansion.getGoldCostOfTile(it) }
-
-/** Translated. In words, because a number beside an hourglass was not understood */
-internal fun turnsLeft(turns: Int) = (if (turns <= 1) "Ready next turn" else "[$turns] turns left").tr()
-
 internal fun CityView.canAfford(price: Int) = viewingCiv().hasStatToBuy(Stat.Gold, price)
+
+/** Small print in a narrow place: gets as small as it must, and is never cut off */
+internal fun PanelStyle.shrunk(text: String, size: Int, width: Float, color: Color = Color.WHITE): Label {
+    val label = text(text, size, color, hideIcons = true)
+    if (label.prefWidth > width) label.setFontScale(label.fontScaleX * width / label.prefWidth * 0.99f)
+    return label
+}

@@ -110,7 +110,7 @@ class BuyButtonFactory(val cityScreen: CityScreen) {
         }
     }
 
-    private fun buyButtonOnClick(construction: INonPerpetualConstruction, stat: Stat = preferredBuyStat) {
+    internal fun buyButtonOnClick(construction: INonPerpetualConstruction, stat: Stat = preferredBuyStat) {
         if (construction !is Building || !construction.hasCreateOneImprovementUnique())
             return askToBuyConstruction(construction, stat)
         if (cityScreen.selectedQueueEntry < 0)

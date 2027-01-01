@@ -39,7 +39,9 @@ enum class CityInfoTab(val label: String, val icon: String, val binding: Keyboar
 }
 
 /** Yields, growth and borders, citizens and specialists, what is built, and religion */
-class CityInfoPanel(private val cityScreen: CityScreen, private val style: PanelStyle, private val yields: YieldsBar?) : Table() {
+internal class CityInfoPanel(private val cityScreen: CityScreen, private val style: PanelStyle, private val yields: YieldsBar?,
+    /** Whether the rare actions are part of it, for layouts without a menu for them */
+    private val hasActions: Boolean = false) : Table() {
     private companion object {
         /** Remembered for the duration of one app run */
         var lastTab = CityInfoTab.Growth
@@ -77,6 +79,17 @@ class CityInfoPanel(private val cityScreen: CityScreen, private val style: Panel
         add(pane).width(contentWidth).padTop(4f).grow()
         validate()
     }
+
+    /** As high as its content, if that is less than [maxHeight] */
+    fun fitInto(width: Float, maxHeight: Float) {
+        layoutFor(width, maxHeight, null)
+        update()
+        val needed = maxHeight - pane.height + content.prefHeight + 4f
+        if (needed < maxHeight) setSize(width, needed)
+        validate()
+    }
+
+    fun open(entry: CityInfoTab) = select(entry)
 
     private fun hasReligion() = cityView.isReligionEnabled() &&
         (cityView.getNumberOfFollowers().isNotEmpty() || cityView.getReligionThisIsTheHolyCityOf() != null)
@@ -159,6 +172,8 @@ class CityInfoPanel(private val cityScreen: CityScreen, private val style: Panel
                 cityScreen.openCivilopedia(resource.makeLink())
             }
 
+        addActions()
+
         val units = if (cityScreen.isSpying) emptyList() else cityView.centerTile().getVisibleUnits()
         if (units.isNotEmpty()) {
             content.add(style.sectionHeader("Units")).padTop(style.gap).row()
@@ -168,6 +183,20 @@ class CityInfoPanel(private val cityScreen: CityScreen, private val style: Panel
                 row.add(style.ellipsis(unit.getBaseUnit().name)).minWidth(0f).growX().left()
                 content.add(row).row()
             }
+        }
+    }
+
+    private fun addActions() {
+        if (!hasActions) return
+        for (row in getCityActions(cityScreen).chunked(3)) {
+            val table = Table()
+            for (action in row) {
+                val button = style.textButton(action.text, styleName = action.styleName)
+                if (button.prefWidth > contentWidth / row.size - 8f) button.label.setFontScale(button.label.fontScaleX * (contentWidth / row.size - 8f) / button.prefWidth)
+                button.onClick { action.run() }
+                table.add(button).width(contentWidth / row.size - 6f).height(style.touch - 6f).pad(3f)
+            }
+            content.add(table).padTop(4f).row()
         }
     }
 

@@ -164,7 +164,7 @@ class CityLand(private val cityScreen: CityScreen, private val view: StillView, 
     /** Whether the citizens of this city could work there. All else is dimmed. */
     private fun isOfUse(group: CityTileGroup): Boolean {
         val tile = group.tileView
-        if (cityScreen.tileMode == TileMode.Buy) return cityScreen.cityView.canBuyTile(tile) || cityScreen.cityView.isOwnedTile(tile)
+        if (cityScreen.panels?.tileMode == TileMode.Buy) return cityScreen.cityView.canBuyTile(tile) || cityScreen.cityView.isOwnedTile(tile)
         if (!cityScreen.cityView.isInRange(tile) || tile.owningCity()?.isSameCivAs(cityScreen.cityView) != true) return false
         return tile.isCityCenter() && cityScreen.cityView.isOwnedTile(tile) ||
             !tile.isCityCenter() && (!tile.isWorked() || tile.getWorkingCity() == cityScreen.cityView)
