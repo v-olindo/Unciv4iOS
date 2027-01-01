@@ -18,7 +18,10 @@ internal class WayPieces(private val originX: Float, private val originZ: Float,
     /** Colour of the ground that all pieces added from now on belong to */
     var paint = Paint(1f, 1f, 1f)
 
-    private fun shapeOf(name: String) = Prefabs[name]?.let { if (isSimple) it.far else it.near }
+    /** Where so much lies on top of each other that nobody can tell bolts and single stones apart */
+    var isCrowded = false
+
+    private fun shapeOf(name: String) = Prefabs[name]?.let { if (isSimple || isCrowded) it.far else it.near }
 
     /** What a piece is called that changes with the age, such as rail and rail@6 */
     fun nameOf(name: String, era: Int): String {

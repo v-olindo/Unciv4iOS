@@ -53,15 +53,25 @@ internal class CloseWays(private val keyOf: (tile: Int) -> Int, private val buil
     }
 
     private val wanted = ArrayList<Near>()
-    /** Nearest first. @param offset Of the copy of the map that is seen. @param isSimple Not near enough for bevels and bolts */
-    fun want(tile: Int, offset: Float, isSimple: Boolean, left: Int): Int {
+    /**
+     *  Nearest first.
+     *  @param offset Of the copy of the map that is seen
+     *  @param isFarther Not near enough for bevels and bolts
+     *  @param left Triangles that may still be drawn. Before they run out the tiles become simpler, as one without any of this beside one that has it would be seen.
+     *  @return how many it takes
+     */
+    fun want(tile: Int, offset: Float, isFarther: Boolean, left: Int): Int {
         val key = keys.getOrPut(tile) { keyOf(tile) }
         if (key == 0) return 0
         val near = known.getOrPut(tile) { Near(tile) }
         near.lastWanted = frame
         near.offset = offset
-        if (near.key != key || near.isSimple != isSimple && !(near.isSimple.not() && near.meshes.isNotEmpty())) wanted.add(near.also { wishes[tile] = isSimple })
-        if (near.meshes.isEmpty() || near.triangles > left) return 0
+        val isThere = near.meshes.isNotEmpty()
+        // With some room to spare, or it would change to and fro
+        val isShort = left < if (isThere && near.isSimple) PLENTY else SCARCE
+        val isSimple = isShort || isFarther && !(isThere && !near.isSimple)
+        if (near.key != key || near.isSimple != isSimple) wanted.add(near.also { wishes[tile] = isSimple })
+        if (!isThere || left <= 0) return 0
         visible.add(near)
         return near.triangles
     }
@@ -111,6 +121,8 @@ internal class CloseWays(private val keyOf: (tile: Int) -> Int, private val buil
 
     companion object {
         private const val FADE_SECONDS = 0.25f
+        private const val SCARCE = 60_000
+        private const val PLENTY = 90_000
         private const val MOST_BYTES = 8L * 1024 * 1024
         private const val MOST_TILES = 40
     }

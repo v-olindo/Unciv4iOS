@@ -21,6 +21,7 @@ internal class TrackModel(private val out: WayPieces, private val era: Int) {
         val work = TrackWork(strands)
         val isAlone = strands.size == 1
         val leans = work.routes.map { if (isAlone) leanOf(it, mayLean(it.strand, false), mayLean(it.strand, true)) else LEVEL }
+        out.isCrowded = strands.size > MANY
         for ((i, route) in work.routes.withIndex()) bed(work, i, route, leans[i])
         yield(Unit)
         val chair = out.nameOf("track/chair", era)
@@ -48,6 +49,7 @@ internal class TrackModel(private val out: WayPieces, private val era: Int) {
             if (n % 8 == 7) yield(Unit)
         }
         for (frog in work.frogs) if (frog.sine < 0.62f) frog(work, frog)
+        out.isCrowded = false
     }
 
     /** How much higher the right side of a track is, for each unit across: as real ones it lies aslant in curves, the more the sharper they are, and comes up to that little by little */
@@ -83,7 +85,7 @@ internal class TrackModel(private val out: WayPieces, private val era: Int) {
             fun isTaken(at: Float): Boolean {
                 route.goTo(at)
                 val x = route.x; val z = route.z
-                return route.isHidden || (0 until i).any { k -> work.distance(k, x, z) < 0.012f }
+                return route.isHidden || (0 until i).any { k -> work.distance(k, x, z) < if (out.isCrowded) 0.034f else 0.012f }
             }
             if (isTaken((n + 0.1f) * length) && isTaken((n + 0.9f) * length)) continue
             val isTurned = n % 3 == 1
@@ -303,6 +305,8 @@ internal class TrackModel(private val out: WayPieces, private val era: Int) {
     //endregion
 
     companion object {
+        /** Routes through one junction, beyond which it is a tangle */
+        private const val MANY = 3
         private val LEVEL: (Float) -> Float = { 0f }
         /** Lengths of the pieces */
         private const val PIECE = 0.1f

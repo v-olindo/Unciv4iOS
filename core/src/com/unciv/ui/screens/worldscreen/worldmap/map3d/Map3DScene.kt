@@ -677,7 +677,7 @@ internal class Map3DScene private constructor(
         closeTiles.sortBy { it[3] }
         val isFull = quality == GameSettings.Map3DQuality.Full
         var left = if (isFull) CLOSE_WAYS_TRIANGLES_FULL else CLOSE_WAYS_TRIANGLES
-        for (it in closeTiles) left -= closeWays.want(it[0].toInt(), it[1], isSimple = !isFull || it[2] < CLOSEST_WAYS_FROM_ZOOM, left)
+        for (it in closeTiles) left -= closeWays.want(it[0].toInt(), it[1], isFarther = !isFull || it[2] < CLOSEST_WAYS_FROM_ZOOM, left)
         // Whatever is missing altogether comes first
         return closeWays.update(System.nanoTime() + if (works.isBusy) 0L else if (isStill) BuildBudget.FILLING / 2 else BuildBudget.USUAL, Gdx.graphics.deltaTime)
     }
