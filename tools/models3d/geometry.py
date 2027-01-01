@@ -7,6 +7,7 @@ from math import cos, pi, sin, sqrt
 class Paint(tuple):
     """A colour that knows its material, so that light can play on it"""
     material = 0  # cloth and paint
+    matter = 0    # how rough, and whether metal: see matter.py. 0: as is usual for its material
 
 
 class Skin(Paint): material = 1
@@ -48,7 +49,10 @@ def add(a, b): return (a[0] + b[0], a[1] + b[1], a[2] + b[2])
 def sub(a, b): return (a[0] - b[0], a[1] - b[1], a[2] - b[2])
 def scale(a, k):
     out = (a[0] * k, a[1] * k, a[2] * k)
-    return type(a)(out) if isinstance(a, Paint) else out
+    if not isinstance(a, Paint): return out
+    out = type(a)(out)
+    if a.matter: out.matter = a.matter
+    return out
 def dot(a, b): return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 def cross(a, b): return (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
 def lerp(a, b, t): return add(a, scale(sub(b, a), t))

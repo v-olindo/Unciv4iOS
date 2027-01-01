@@ -19,7 +19,7 @@ internal object MaterialShader {
 #endif
 """
 
-    private const val LIGHT = """
+    private const val PATCH = """
 uniform sampler2D u_relief;
 varying vec3 v_matter;       // factor on the roughness, 1 for metal, 1 for what has no material yet
 
@@ -40,7 +40,10 @@ vec3 bumped(vec3 normal, vec3 world, vec2 at, vec2 bump) {
 #else
 vec3 bumped(vec3 normal, vec3 world, vec2 at, vec2 bump) { return normal; }
 #endif
+"""
 
+    /** Also for units, see [UnitMaterials] */
+    const val LIGHT = """
 // albedo: linear. ao: how much of the sky the place sees, hollow: how much its own relief leaves of that. bounce: light from the sunny ground before a wall
 vec3 physical(vec3 albedo, vec3 normal, float rough, float metal, float sunlit, float ao, float hollow, vec3 bounce) {
     vec3 toEye = u_toEye;
@@ -89,7 +92,7 @@ vec3 physical(vec3 albedo, vec3 normal, float rough, float metal, float sunlit, 
     const val VERTEX = "#define MATERIAL\n" + BuildingShader.VERTEX
 
     /** With GROUND: streets, roads and rails. With PLAIN: without relief and reflections, as from high above, and for the benchmark to tell what those cost. */
-    const val FRAGMENT = "#ifdef GROUND\n" + BuildingShader.PAINTED_AT + "#endif\n" + LIGHT + """
+    const val FRAGMENT = "#ifdef GROUND\n" + BuildingShader.PAINTED_AT + "#endif\n" + PATCH + LIGHT + """
 uniform sampler2D u_atlas;
 varying vec4 v_color;
 varying vec3 v_normal;

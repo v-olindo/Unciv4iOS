@@ -51,6 +51,8 @@ if __name__ == "__main__":
         source = open(path, encoding="utf-8", errors="replace").read()
         if "gl_FragColor" not in source: continue
         kind = ("materials " if "u_relief;" in source else "old " if "u_atlas" in source else "") + ("pavement" if "#define GROUND" in source else "building" if "u_atlas" in source else "ground" if "u_grounds" in source or "HAS_LAND" in source or "HAS_WATER" in source else "")
+        # A shader may have a part for materials that is not switched on
+        if "u_flags" in source and "u_flag;" not in source and "v_surface" in source: kind = ("materials " if "#define MATERIAL\n" in source else "old ") + ("crowd" if "#define CROWD\n" in source else "unit")
         if not kind: continue
         kind += "".join(" " + k.lower() for k in ("PLAIN", "FADING", "ECONOMY", "SHADOW_MAP", "HAS_LAND", "HAS_WATER") if "#define %s\n" % k in source)
         rows[kind] = cost(source)

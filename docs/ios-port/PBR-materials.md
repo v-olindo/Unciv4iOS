@@ -190,6 +190,35 @@ Karis's fit was compared with his article. The formulas for the highlight and th
 
 **Times of day:** the game has one, and the sun never moves (shadows are baked on that). Morning and evening exist in the previews only.
 
+## Units
+
+**For the unit session** (`claude/unit-models`): what follows is the interface. Files written before go on working, and look as their kinds usually do.
+
+**Why no atlas of baked maps for units.** At the closest zoom a soldier is some 108 pixels tall and has 7,000 to 12,000 triangles. Folds, rings, straps and shade are in the vertices already, finer than the screen, and a map baked from a finer model would hold nothing that can be seen. Counted for 127 units in up to 14 versions, it would be the largest thing in memory as well. Model in Blender as finely as you like and bake **into the vertices**, as `tools/models3d/bake.py` does. What units lacked is the answer to light, and that is two numbers for each vertex.
+
+| In each vertex | Where | Who sets it |
+|---|---|---|
+| Kind: cloth, skin, leather and wood, metal, fur, paint | `a_boneWeight0.w`, as before | the class of the colour: `Skin`, `Leather`, `Metal`, `Fur` |
+| **What exactly it is made of**: roughness and metal or not | `a_normal.w`, a byte that was free | `made_of(color, 'bronze')` in `tools/models3d/matter.py`, or `matter=code('bronze')` for `sculpt` with a function of colours |
+| Base colour with baked shade, nation's colour | as before | as before |
+
+```python
+from matter import made_of, rgb
+BRONZE = made_of(Metal(rgb('bronze')), 'bronze')
+```
+
+- In `matter.py`: iron, steel, mail, bronze, brass, copper, silver, gold, blued, silk, wool, linen, leather, boots, wood, varnish, paint, enamel, wet, stone, horn. Add others there. The code has 5 bits: 1 to 15 for roughness in 16ths, 16 to 31 the same for metal. In the file it shares a byte with the axis of the pattern; **the format and the size of a vertex (28 bytes) have not changed**.
+- **Colours of metals** are those of the clean metal, brighter than armour was painted until now: take `rgb(...)`. Patina and dirt are not metal: give those faces a colour of `Leather` or `Paint`.
+- **Skin** is no metal and no plastic: rough (0.52), 4% mirrored, and light that goes a little way in comes out red where the skin turns away from the sun.
+- **Cloth and fur** are rough and catch light along the edge.
+- **Glints do not sparkle:** where the surface turns within a pixel, its highlight is made wider by as much (Tokuyoshi and Kaplanyan, 2019, from memory). Otherwise every triangle of a marching army would flash.
+- **From farther than zoom 0.9**, in the crowd, things have only their kind: iron and bronze answer alike there, each in its own colour. A soldier is some 20 pixels tall then.
+- **Economy** keeps the old, cheap look. The switch "PBR materials" turns buildings and units together.
+
+**Memory, a budget of its own for units: 0.7 MB.** In use: `Surface.png`, 256 x 256 with four patterns in its channels, 0.35 MB. There is room for **one** more sheet like it, should patterns such as scales, rings or feathers be wanted that vertices cannot show; the shader has a kind (7) left for that. Nothing was added now.
+
+**What a unit costs** @@UNITCOST@@
+
 ## Memory
 
 One atlas for colour and one for relief, with all smaller copies:
