@@ -633,7 +633,7 @@ class TerrainField(private val grid: HexGrid3D) {
         Relief.Flat -> 0.13f + (if (isLevel[tile]) 0.012f else 0.055f) * smoothStep(0.2f, 0.8f, swellNoise(x, z, 21))
         Relief.Hill -> 0.17f + 0.55f * smoothStep(0.2f, 0.9f, hillNoise(x, z, 22)) * smoothStep(1.25f, 0.45f, distance) + 0.12f * fineNoise(x, z, 23)
         Relief.Mountain, Relief.Reef -> 0.2f // have their own
-        Relief.Island -> mix(0.10f, -0.16f, smoothStep(0.55f, 0.82f, distance + 0.2f * (fineNoise(x, z, 31) - 0.5f)))
+        Relief.Island -> mix(0.10f, -0.16f, smoothStep(0.74f, 0.98f, distance + 0.12f * (fineNoise(x, z, 31) - 0.5f))) // what stands on it is a landmark
         Relief.Plinth -> 0.14f
         Relief.Crater -> mix(0.02f, 0.14f, smoothStep(0.26f, 0.60f, distance)) // the hollow; its rim and walls are a landmark
         // A bowl with a rim of what was thrown out of it. Not below the sea, or it would be a pond.

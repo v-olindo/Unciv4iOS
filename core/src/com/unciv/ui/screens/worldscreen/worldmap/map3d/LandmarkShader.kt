@@ -35,6 +35,7 @@ uniform sampler2D u_detail;  // r: grass, g: sand, b: rock
 uniform sampler2D u_ground;  // r: grass, g: soil, b: sand, a: rock
 #define PATTERN(at) texture2D(u_ground, at)
 #endif
+uniform float u_time;
 uniform vec2 u_wall;         // how often the pattern repeats along a wall and up it: beds that lie, or that stand on end
 varying vec4 v_color;
 varying vec3 v_normal;
@@ -50,7 +51,8 @@ void main() {
     vec3 normal = normalize(v_normal);
     float rock = smoothstep(0.42, 0.08, v_matter.w);
     float green = smoothstep(0.58, 0.92, v_matter.w);
-    float gloss = min(v_matter.z, 0.5) * 2.0;
+    // Water and ice shine, lava does not, nor the edge between it and the rock
+    float gloss = min(v_matter.z, 0.5) * 2.0 * smoothstep(1.5, 1.1, v_color.r / max(v_color.b, 0.01));
     float stone = mix(mix(south.a, east.a, smoothstep(-0.15, 0.15, abs(normal.x) - abs(normal.z))), above.a, smoothstep(0.45, 0.75, normal.y));
     float grain = rock * (stone - 0.45) * 0.42 + green * (above.r - 0.55) * 0.70 + (1.0 - rock - green) * (above.b - 0.5) * 0.30;
     vec3 color = v_color.rgb * (1.0 + grain * (1.0 - gloss));
@@ -62,7 +64,7 @@ void main() {
     float ao = v_color.a;
 #endif
     vec3 light = lit(color, normal, min(sunlitAt(v_world, normal), v_matter.x), ao, gloss, u_toEye);
-    light += v_color.rgb * v_color.rgb * max(v_matter.z - 0.5, 0.0) * 7.0;
+    light += v_color.rgb * v_color.rgb * max(v_matter.z - 0.5, 0.0) * (3.6 + 1.3 * sin(u_time * 1.3 + v_world.y * 16.0 + above.a * 5.0));
     // It ends in tongues and patches, like all kinds of land where they meet
     float edge = v_matter.y + (above.g - 0.45) * 0.55 + (above.r - 0.55) * 0.35;
     gl_FragColor = vec4(finished(light, v_fog), v_matter.y > 0.99 ? 1.0 : smoothstep(0.38, 0.62, edge) * smoothstep(0.0, 0.08, v_matter.y));
