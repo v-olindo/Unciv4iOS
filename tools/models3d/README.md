@@ -12,6 +12,7 @@
 - `guns.py`: firearms, uniforms, helmets, field guns, muzzle flashes
 - `vehicles.py`, `planes.py`: tanks and other tracked vehicles; aircraft and missiles
 - `cultures.py`: everyday dress, tools and arms of each culture
+- `early.py`: what tells the ten most-seen early units apart, drawn large enough to be seen on a phone; who carries what in a group
 - `classical.py` and so on: units of the later eras
 - `later_life.py`: workers and settlers from the Industrial era on, staff officers from the Modern era on
 - `commanders.py`: Great Generals of each era before that, by part of the world

@@ -163,7 +163,7 @@ def tool_belt(f):
 
 # --- Scouts: hooded, in the colours of the land, with what one needs to live off it
 
-def scout_cape(f, color=Leather((0.60, 0.45, 0.27))):
+def scout_cape(f, color=Leather((0.76, 0.56, 0.33))):
     """A deer's hide round the shoulders, longer behind, with its pale spots"""
     def rings(rows, n=30):
         out = []

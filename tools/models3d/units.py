@@ -237,9 +237,10 @@ def spearman(culture):
         kit.tall_shield(f)
         _spear(f, kit.BRONZE, 1.0, tassel=NATION2)
     elif culture == '-Mediterranean':
-        # Early Italic and Punic: bronze helmet with a tall crest, breastplate and greaves over a dyed tunic, round shield
-        kit.body(f, (0.80, 0.60, 0.45), kit.WHITE, NATION1, shoes=kit.LEATHER)
-        kit.tunic(f, kit.WHITE, 0.40, NATION1, trim=kit.WHITE, trim_team=NATION2)
+        # Early Italic and Punic: bronze helmet with a tall crest, breastplate of three discs and greaves over pale linen, cloak, round shield
+        kit.body(f, (0.80, 0.60, 0.45), (0.92, 0.84, 0.68), shoes=kit.LEATHER)
+        kit.tunic(f, (0.92, 0.84, 0.68), 0.40, trim=kit.WHITE, trim_team=NATION1)
+        kit.cloak(f, kit.WHITE, NATION1, 0.62)
         kit.belt(f, kit.BRONZE)
         early.breastplate(f)
         kit.short_hair(f, (0.20, 0.13, 0.09))

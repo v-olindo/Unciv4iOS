@@ -9,7 +9,7 @@ from geometry import scale
 
 
 # Undyed cloth is another one for each role, so that they differ at a glance where the cut is the same. The nation's own colour stays as it is.
-ROLES = {'settler': (0.98, 0.94, 0.86), 'worker': (0.84, 0.74, 0.54), 'scout': (0.55, 0.54, 0.37), 'warrior': (0.66, 0.50, 0.35), 'archer': (0.78, 0.74, 0.58), 'spearman': (0.86, 0.74, 0.60)}
+ROLES = {'settler': (0.98, 0.94, 0.86), 'worker': (0.84, 0.74, 0.54), 'scout': (0.72, 0.74, 0.50), 'warrior': (0.66, 0.50, 0.35), 'archer': (0.98, 0.88, 0.66), 'spearman': (0.86, 0.74, 0.60)}
 _role = None
 
 
