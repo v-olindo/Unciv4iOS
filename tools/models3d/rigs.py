@@ -95,8 +95,6 @@ _HUMANOID = {
     'shinR': ('legR', (-0.11, 0.50, 0)),
     'legL': ('hips', (0.10, 0.92, 0)),
     'shinL': ('legL', (0.11, 0.50, 0)),
-    'handR': ('foreR', (-0.2475, 0.912, 0.010)),
-    'handL': ('foreL', (0.2475, 0.912, 0.010)),
 }
 
 # About four and a half heads tall, with big hands and thick limbs: readable at the size of a fingernail
@@ -112,10 +110,8 @@ _SHAPE = {
 
 # The realistic style: true proportions, but for a slightly larger head and hands. Chosen before anything is built, see build.py.
 REALISTIC = os.environ.get('MODELS_STYLE') == 'realistic'
-# Heads are an eighth and hands a sixth larger than life: at the closest zoom a face is some 14 pixels high.
-if REALISTIC: _SHAPE = {'head': ((0, 1.50, 0), (1.14, 1.14, 1.14))}
-HAND = 1.18  # see real.body
-_GRIP = 1.16 if REALISTIC else 1.35
+if REALISTIC: _SHAPE = {'head': ((0, 1.50, 0), (1.07, 1.07, 1.07))}
+_GRIP = 1.08 if REALISTIC else 1.35
 
 STAND = {
     'torso': (3, 8, 0), 'head': (0, -8, 0),
@@ -141,7 +137,6 @@ def _walk():
     return keys
 
 
-WALKING = _walk()
 HUMANOID = Rig(_HUMANOID, {
     'idle': [
         (0.0, STAND, 0),
@@ -172,9 +167,6 @@ HUMANOID = Rig(_HUMANOID, {
         (1.2, _FALLEN, -0.56),
     ],
 }, _SHAPE, _GRIP)
-
-
-DYING = HUMANOID.clips['die']
 
 
 # Bow in the left hand: lift it, draw to the cheek, loose
@@ -322,7 +314,7 @@ def _reduce(clips):
     return out
 
 
-UPPER = ('torso', 'head', 'armR', 'foreR', 'armL', 'foreL', 'handR', 'handL')
+UPPER = ('torso', 'head', 'armR', 'foreR', 'armL', 'foreL')
 
 
 def person_bones(parent, at, size, live=UPPER, prefix='', on=None):

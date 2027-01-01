@@ -4,7 +4,7 @@ import armour
 import kit
 from armour import GOLD
 from figure import NATION1, NATION2, PLAIN
-from geometry import Metal, add, ball, box, flat, moved, multiply, plate, ring_points, rotation, scale, translation, tube
+from geometry import add, ball, box, flat, moved, multiply, plate, ring_points, rotation, scale, translation, tube
 from kit import BRONZE, DARK_WOOD, HAND_L, HAND_R, LEATHER, WHITE, WOOD, _in_right_hand
 
 PAPER = (0.95, 0.90, 0.76)
@@ -141,7 +141,7 @@ def white_beard(f, color=(0.92, 0.91, 0.88)):
     f.put('head', ball((0, 1.675, -0.026), 0.108, 0.108, 0.112, 7, 4), color)
 
 
-def straight_sword(f, blade=Metal((0.80, 0.78, 0.76)), lean=(24, -30, 14), length=0.56):
+def straight_sword(f, blade=(0.80, 0.81, 0.84), lean=(24, -30, 14), length=0.56):
     at = _in_right_hand(lean)
     f.hold('foreR', tube((0, -0.085, 0), (0, 0.055, 0), 0.017, 0.017, 5), DARK_WOOD, at=at)
     f.hold('foreR', box((0, 0.06, 0), 0.15, 0.026, 0.034), GOLD, at=at)
@@ -149,7 +149,7 @@ def straight_sword(f, blade=Metal((0.80, 0.78, 0.76)), lean=(24, -30, 14), lengt
     f.hold('foreR', plate([(-0.030, 0.07), (0.030, 0.07), (0.026, length), (0.0, length + 0.09), (-0.026, length)], 0.014), blade, at=at)
 
 
-def curved_sabre(f, blade=Metal((0.80, 0.78, 0.76))):
+def curved_sabre(f, blade=(0.80, 0.81, 0.84)):
     at = _in_right_hand((24, -60, 14))
     f.hold('foreR', tube((0, -0.08, 0), (0, 0.055, 0), 0.017, 0.017, 5), DARK_WOOD, at=at)
     f.hold('foreR', box((0, 0.06, 0), 0.12, 0.024, 0.034), GOLD, at=at)

@@ -8,7 +8,7 @@ from kit import BRONZE, DARK_WOOD, LEATHER, WHITE, WOOD
 from rigs import (ARM_PIVOT, CAMEL_RIDER_AT, TREBUCHET_PIVOT, THROWER_AXLES, ARCHER_AT, BATTERING_RAM, CHARIOT_AXLE, CHARIOT_FLOOR, CREW_SIZE, HOWDAH_AT, HOWDAH_SIZE, PUSHERS_AT, PUSHERS_SIZE, RAM_AXLES, RAM_LOG,
                   RIDER_AT, RIDER_SIZE, STAND, TEAM_AT, UPPER, _PUSH)
 
-BAY, DUN, GREY, CHESTNUT = Fur((0.60, 0.36, 0.20)), Fur((0.80, 0.63, 0.40)), Fur((0.80, 0.78, 0.75)), Fur((0.74, 0.40, 0.20))
+BAY, DUN, GREY, CHESTNUT = Fur((0.42, 0.26, 0.16)), Fur((0.74, 0.58, 0.36)), Fur((0.74, 0.72, 0.69)), Fur((0.60, 0.33, 0.17))
 
 SEATED = dict(STAND, hips=(0, 0, 0), legR=(-52, 0, -34), shinR=(58, 0, 20), legL=(-52, 0, 34), shinL=(58, 0, -20))
 
@@ -118,7 +118,7 @@ def team(f, coats=(BAY, CHESTNUT), at_x=0.27, **harness):
 def chariot_archer(f): return Person(f, 'car', ARCHER_AT, CREW_SIZE, UPPER)
 
 
-DRIVING = dict(STAND, torso=(10, 4, 0), armR=(-22, 0, -8), foreR=(-64, 0, 0), armL=(-28, 0, 8), foreL=(-56, 0, 0), legR=(-6, 0, -6), shinR=(10, 0, 2), legL=(-2, 0, 6), shinL=(6, 0, 0))
+DRIVING = dict(STAND, torso=(10, 4, 0), armR=(-46, 0, -6), foreR=(-34, 0, 0), armL=(-46, 0, 6), foreL=(-34, 0, 0), legR=(-6, 0, -6), shinR=(10, 0, 2), legL=(-2, 0, 6), shinL=(6, 0, 0))
 
 
 def chariot_driver(f, at=(-0.21, CHARIOT_FLOOR, -0.50)): return Person(f, 'car', at, CREW_SIZE, pose=DRIVING)
@@ -237,7 +237,7 @@ def ram_shed(f, hide=(0.60, 0.45, 0.30)):
 
 def pushers(f):
     """Two men side by side on one set of bones"""
-    pose = dict(STAND, armR=(-34, 0, -10), foreR=(-66, 0, 0), armL=(-40, 0, 10), foreL=(-58, 0, 0))  # elbows bent, their weight behind them
+    pose = dict(STAND, armR=(-74, 0, -4), foreR=(-20, 0, 0), armL=(-74, 0, 4), foreL=(-20, 0, 0))
     x, y, z = PUSHERS_AT
     return [Person(f, 'shed', (x + dx, y, z), PUSHERS_SIZE, _PUSH, pose) for dx in (-0.30, 0.30)]
 
@@ -302,7 +302,7 @@ def crew(f, bone='frame', apart=0.26):
         people = [Person(f, bone, at, drill.MEN, tuple(names), names=names) for at, names in drill.men(f.rig)]
         people[1].head_shape = 2
         return people
-    pose = dict(STAND, armR=(-34, 0, -10), foreR=(-66, 0, 0), armL=(-40, 0, 10), foreL=(-58, 0, 0))  # elbows bent, their weight behind them
+    pose = dict(STAND, armR=(-74, 0, -4), foreR=(-20, 0, 0), armL=(-74, 0, 4), foreL=(-20, 0, 0))
     x, y, z = PUSHERS_AT
     return [Person(f, bone, (x + dx, y, z + 0.10), PUSHERS_SIZE, _PUSH, pose) for dx in (-apart, apart)]
 

@@ -1,0 +1,87 @@
+{
+ "id": "ea-thatch-miscanthus",
+ "name": "Miscanthus/reed thatch, weathered (susuki, kariyasu)",
+ "cultures": [
+  "EastAsia"
+ ],
+ "eras": [
+  0,
+  3
+ ],
+ "baseColor": {
+  "linear": [
+   0.262,
+   0.212,
+   0.147
+  ],
+  "srgb": "#8C7F6B"
+ },
+ "roughness": 0.97,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "thatch_coat",
+  "params": {
+   "course": 0.5,
+   "step": 0.03,
+   "stem": 0.008,
+   "raggedness": 0.5
+  },
+  "enlarge": 1.5,
+  "smallest": 0.2
+ },
+ "weathering": [
+  {
+   "kind": "moss",
+   "where": "north",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.07,
+     0.084,
+     0.03
+    ],
+    "srgb": "#4B5230"
+   }
+  },
+  {
+   "kind": "moss",
+   "where": "patches",
+   "amount": 0.25,
+   "color": {
+    "linear": [
+     0.07,
+     0.084,
+     0.03
+    ],
+    "srgb": "#4B5230"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.07
+ },
+ "uses": [
+  "roof"
+ ],
+ "sources": [
+  "https://projects.mcah.columbia.edu/jaanus/record/kayabuki",
+  "https://japanese-wiki-corpus.github.io/building/Thatch.html",
+  "https://www.mlit.go.jp/tagengo-db/en/R5-00133.html",
+  "https://commons.wikimedia.org/wiki/File:Yoshinogari1.jpg",
+  "https://commons.wikimedia.org/wiki/File:Naiku_04.jpg",
+  "https://commons.wikimedia.org/wiki/File:YoshinogariDwellings.jpg"
+ ],
+ "buildUp": {
+  "units": "stems over 2 m long (Ise), ends about 5 mm (estimated)",
+  "laying": "bundles tied to poles from the eave up, butts down, then clipped to one plane",
+  "joints": "none",
+  "profile": "about 35 cm thick, built up to 90 cm or more at the eave (JAANUS)",
+  "wear": "ridge fails first, then shaded slope; eave edge frays",
+  "realGeometry": "eave as a solid thick cut edge; ridge cap 0.4-0.8 m with crossed or laid poles; pit house roofs come down almost to the ground"
+ },
+ "confidence": "high",
+ "notes": "Measured #7a6f6a, lighter and warmer here, as the photographs were taken under a blue sky and have the shadows between the stems in them. Lightness: Hue from two sunlit roofs (R/G 1.22-1.23, B/G 0.91-0.96). Lightness is an estimate between new straw and wet black; no published value found 'Golden for two years' is my estimate. Ise is renewed every 20 years"
+}

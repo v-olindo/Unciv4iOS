@@ -10,7 +10,6 @@ import geometry
 import kit
 import mounts
 import props
-import rigs
 from figure import NATION1, NATION2, PLAIN
 from geometry import Fur, Leather, Metal, Skin, add, ball, box, flat, moved, multiply, plate, ring_points, rotation, scale, skin, smooth, translation, tube
 from sculpt import both, carve, chain, cut, ell, grow, melt, mesh, stack, waves
@@ -34,15 +33,12 @@ def _between(upper, lower, height, reach):
 def _arm(side):
     s = -1 if side == 'R' else 1
     def bones(p):
-        low, wrist = p[:, 1] < 1.24, p[:, 1] < 0.985
-        first = ['fore' + side if w else 'arm' + side for w in wrist]
-        second = ['hand' + side if w else 'fore' + side if l else 'torso' for l, w in zip(low, wrist)]
+        low = p[:, 1] < 1.24
+        first = ['arm' + side] * len(p)
+        second = ['fore' + side if l else 'torso' for l in low]
         inwards = _ease((s * p[:, 0] - 0.150) / 0.060) * 0.75 + 0.25
-        return first, second, np.where(wrist, _ease((p[:, 1] - 0.915) / 0.060 + 0.5), np.where(low, _ease((p[:, 1] - 1.14) / 0.09 + 0.5), inwards))
+        return first, second, np.where(low, _ease((p[:, 1] - 1.14) / 0.09 + 0.5), inwards)
     return bones
-
-
-def _fist(side): return lambda p: (['hand' + side] * len(p), ['fore' + side] * len(p), _ease((0.930 - p[:, 1]) / 0.040 + 0.5))
 
 
 def _leg(side):
@@ -78,10 +74,10 @@ _TORSO = melt(0.045,
 
 def _arm_volume(s):
     return melt(0.028,
-        ell((s * 0.202, 1.396, -0.002), 0.060, 0.074, 0.062),
+        ell((s * 0.200, 1.398, -0.002), 0.056, 0.070, 0.058),
         chain([(s * 0.208, 1.40, 0, 0.044), (s * 0.224, 1.28, 0, 0.042), (s * 0.240, 1.14, 0, 0.036), (s * 0.245, 1.06, 0.002, 0.040), (s * 0.249, 0.97, 0.006, 0.030), (s * 0.250, 0.905, 0.008, 0.023, 0.028)]),
-        ell((s * 0.222, 1.280, 0.024), 0.040, 0.070, 0.036), ell((s * 0.234, 1.295, -0.026), 0.037, 0.078, 0.033),
-        ell((s * 0.252, 1.085, 0.010), 0.043, 0.066, 0.045), ell((s * 0.240, 1.140, -0.020), 0.026, 0.030, 0.026))
+        ell((s * 0.222, 1.285, 0.020), 0.036, 0.074, 0.032), ell((s * 0.232, 1.290, -0.022), 0.034, 0.080, 0.030),
+        ell((s * 0.247, 1.085, 0.004), 0.041, 0.066, 0.042), ell((s * 0.240, 1.140, -0.020), 0.026, 0.030, 0.026))
 
 
 def _hand_volume(s):
@@ -100,7 +96,7 @@ def _leg_volume(s):
         chain([(s * 0.092, 0.95, -0.006, 0.078, 0.088), (s * 0.100, 0.82, 0.004, 0.078, 0.084), (s * 0.107, 0.65, 0.006, 0.061, 0.066), (s * 0.110, 0.50, 0.004, 0.047, 0.050),
                (s * 0.111, 0.38, -0.010, 0.047, 0.052), (s * 0.110, 0.22, -0.010, 0.035, 0.038), (s * 0.110, 0.085, -0.014, 0.029, 0.034)]),
         ell((s * 0.104, 0.74, 0.030), 0.056, 0.150, 0.050), ell((s * 0.110, 0.500, 0.026), 0.034, 0.040, 0.030),
-        ell((s * 0.092, 0.372, -0.036), 0.037, 0.086, 0.042), ell((s * 0.128, 0.388, -0.033), 0.034, 0.080, 0.040), ell((s * 0.128, 0.62, -0.020), 0.030, 0.140, 0.036))
+        ell((s * 0.094, 0.375, -0.030), 0.034, 0.090, 0.038), ell((s * 0.126, 0.385, -0.028), 0.030, 0.085, 0.036), ell((s * 0.128, 0.62, -0.020), 0.030, 0.140, 0.036))
 
 
 def _foot_volume(s):
@@ -126,15 +122,7 @@ def _flesh(tone):
         y, z = p[:, 1], p[:, 2]
         warm = np.zeros(len(p))
         for center, r in ((1.10, 0.05), (0.86, 0.06), (0.50, 0.06), (0.03, 0.06)): warm += np.exp(-((y - center) / r) ** 2)
-        # Shade where muscles part: under the shoulder, along the upper arm, below the breast, down the belly, behind the knee and beside the calf
-        x = np.abs(p[:, 0])
-        def line(d, wide): return np.exp(-(d / wide) ** 2)
-        arm, leg, trunk = (x > 0.185) & (y < 1.42) & (y > 0.9), (y < 0.84) & (x < 0.20), (x < 0.185) & (y > 0.96)
-        parts = arm * (line(z - 0.002, 0.007) * (y > 1.20) * (y < 1.34) * 0.9 + line(y - 1.345 + 0.5 * (x - 0.21), 0.010) * 0.6 + line(z - 0.012, 0.006) * (y > 1.0) * (y < 1.09) * 0.5)
-        parts = parts + leg * (line(z + 0.012, 0.008) * (y > 0.30) * (y < 0.46) * 0.8 + line(y - 0.470, 0.008) * (z > 0.01) * 0.6 + line(y - 0.545, 0.010) * (z > 0.02) * 0.4 + line(z + 0.010, 0.010) * (y > 0.58) * 0.4)
-        parts = parts + trunk * (z > 0) * (line(y - 1.287 - 0.35 * np.clip(x - 0.07, 0, 1), 0.009) * (x > 0.015) * 0.9 + line(x, 0.007) * (y < 1.38) * 0.7 + line(y - 1.155, 0.007) * (x < 0.07) * 0.5 + line(y - 1.215, 0.007) * (x < 0.07) * 0.5 + line(y - 1.432 + 0.10 * x, 0.007) * (x > 0.03) * 0.7)
-        parts = parts + trunk * (z < 0) * line(x, 0.010) * 0.8
-        shade = (1 + 0.05 * waves(p)) * (1 - 0.34 * np.clip(parts, 0, 1)) * (1 + 0.05 * np.clip(n[:, 1], -1, 1))
+        shade = 1 + 0.05 * waves(p)
         return tone * shade[:, None] * (1 - warm[:, None] * np.array((0.02, 0.10, 0.12)))
     return color
 
@@ -146,27 +134,11 @@ def _complexion(tone, stubble=0.0):
         def blob(cx, cy, cz, r): return np.exp(-((x - cx) ** 2 + (y - cy) ** 2 + (z - cz) ** 2) / (r * r))
         red = blob(0.045, 1.612, 0.075, 0.024) * 0.7 + blob(0, 1.616, 0.112, 0.016) * 0.7 + blob(0.085, 1.632, 0, 0.03) * 0.5
         lips = np.where((np.abs(y - 1.5782) < 0.0095) & (x < 0.021) & (z > 0.085), 1.0, 0.0)
-        eyes = np.clip(blob(0.0315, 1.6490, 0.085, 0.0205) * 1.15, 0, 1)
-        # Shade under the brow, the nose, the cheekbones and the jaw, as painters of miniatures put it
-        under = np.clip(blob(0.0, 1.604, 0.100, 0.013) * 0.5 + np.exp(-((y - 1.600) / 0.016) ** 2) * np.clip((x - 0.034) / 0.02, 0, 1) * (z > 0.01) * 0.42 + np.clip((1.566 - y) / 0.02, 0, 1) * 0.55, 0, 0.6)
-        high = blob(0.0, 1.640, 0.110, 0.014) * 0.16 + blob(0.042, 1.628, 0.085, 0.017) * 0.12 + blob(0.0, 1.700, 0.085, 0.035) * 0.08
+        eyes = blob(0.0315, 1.6475, 0.085, 0.017)
         out = tone * (1 - red[:, None] * np.array((0.0, 0.16, 0.18)))
-        out = out * (1 - lips[:, None] * np.array((0.20, 0.36, 0.34))) * (1 - eyes[:, None] * np.array((0.42, 0.48, 0.47))) * (1 - under + high)[:, None]
+        out = out * (1 - lips[:, None] * np.array((0.14, 0.27, 0.26))) * (1 - eyes[:, None] * np.array((0.30, 0.36, 0.36)))
         chin = np.clip((1.605 - y) / 0.03, 0, 1) * np.clip((z + 0.01) / 0.05, 0, 1) * (1 - lips)
         return out * (1 - stubble * chin[:, None])
-    return color
-
-
-def _larger(m, at, k): return type(m)((m.points - np.array(at)) * k + np.array(at), m.normals, m.triangles)
-
-
-def _knuckles(tone):
-    """Skin of a hand: dark between the fingers, so that it is not a ball"""
-    flesh = _flesh(tone)
-    def color(p, n):
-        gaps = 0.5 - 0.5 * np.cos((p[:, 2] + 0.012) / (0.0185 * rigs.HAND) * 2 * pi)
-        fingers = _ease((0.885 - p[:, 1]) / 0.02) * (p[:, 2] < 0.075)
-        return flesh(p, n) * (1 - 0.28 * (1 - gaps) * fingers)[:, None] * (0.94 + 0.10 * np.clip(n[:, 1], -1, 1))[:, None]
     return color
 
 
@@ -185,7 +157,7 @@ def body(f, tone, chest=None, chest_team=PLAIN, shoes=None, covered=False):
         # Under sleeves the shoulder makes room for them; long ones hide the arm
         arm = _arm_volume(s) if chest is None else grow(_arm_volume(s), lambda p: -0.013 * _ease((p[:, 1] - 1.24) / 0.06))
         if not covered: f.sculpt(mesh(arm, (min(s * 0.13, s * 0.31), 0.88, -0.09), (max(s * 0.13, s * 0.31), 1.49, 0.09), 320, 0.007, ('arm', side, chest is None)), flesh, bones=_arm(side), material=1)
-        f.sculpt(_larger(mesh(_hand_volume(s), (min(s * 0.21, s * 0.30), 0.79, -0.05), (max(s * 0.21, s * 0.30), 0.95, 0.09), 240, 0.0035, 'hand' + side), (s * 0.25, 0.895, 0.015), rigs.HAND), chest if iron else _knuckles(tone), bones=_fist(side), material=3 if iron else 1)
+        f.sculpt(mesh(_hand_volume(s), (min(s * 0.21, s * 0.30), 0.79, -0.05), (max(s * 0.21, s * 0.30), 0.95, 0.09), 240, 0.0035, 'hand' + side), chest if iron else flesh, bones='fore' + side, material=3 if iron else 1)
         # Thighs a little thinner, or they come through skirts when the legs part
         if not covered: f.sculpt(mesh(grow(_leg_volume(s), lambda p: -0.014 * _ease((p[:, 1] - 0.60) / 0.10)) if chest is not None else _leg_volume(s), (min(0, s * 0.21), 0.05, -0.13), (max(0, s * 0.21), 1.06, 0.13), 380, 0.009, ('leg', side, chest is None)), flesh, bones=_leg(side), material=1)
         bones = lambda p, side=side: (['shin' + side] * len(p), ['shin' + side] * len(p), np.ones(len(p)))
@@ -195,8 +167,8 @@ def body(f, tone, chest=None, chest_team=PLAIN, shoes=None, covered=False):
 
 def face(f, tone, stubble=0.0):
     head, skin, k = _HEAD, _complexion(tone, stubble), 0
-    # Comrades who are no twins
-    if True:
+    if 'gun' in f.rig.bones or hasattr(f, 'head_shape'):
+        # Comrades who are no twins
         import outfits
         from real_cloth import bent
         k = getattr(f, 'head_shape', outfits.CURRENT)
@@ -204,10 +176,10 @@ def face(f, tone, stubble=0.0):
         head, skin = lambda p: _HEAD(warp(p)), lambda p, n: smooth(warp(p), n)
     f.sculpt(mesh(head, (-0.11, 1.50, -0.13), (0.11, 1.78, 0.15), 860, 0.0042, ('head', k)), skin, bones='head', material=1)
     for s in (-1, 1):
-        f.put('head', ball((s * 0.0320, 1.6462, 0.0780), 0.0150, 0.0088, 0.0132, 8, 5), Skin((0.88, 0.85, 0.80)))
-        f.put('head', ball((s * 0.0315, 1.6458, 0.0885), 0.0074, 0.0080, 0.0042, 7, 4), Skin((0.11, 0.07, 0.05)))
+        f.put('head', ball((s * 0.0315, 1.6462, 0.0775), 0.0130, 0.0072, 0.0122, 8, 5), Skin((0.80, 0.76, 0.71)))
+        f.put('head', ball((s * 0.0310, 1.6462, 0.0868), 0.0056, 0.0062, 0.0038, 6, 3), Skin((0.16, 0.10, 0.07)))
         brow = [(s * 0.012, 1.6690, 0.0995), (s * 0.030, 1.6745, 0.0975), (s * 0.050, 1.6690, 0.0835)]
-        for a, b in zip(brow, brow[1:]): f.put('head', tube(a, b, 0.0068, 0.0056, 5), Fur(tuple(c * 0.24 for c in tone)))
+        for a, b in zip(brow, brow[1:]): f.put('head', tube(a, b, 0.0042, 0.0034, 4), Fur(tuple(c * 0.30 for c in tone)))
 
 
 def shoe(f, side, s, color):
@@ -221,19 +193,16 @@ def shoe(f, side, s, color):
 
 # --- Cloth. Volumes grown from the body, with folds: they gather at the belt and open towards the hem.
 
-def _dyed(color, hem=0.0, relief=None, fold=None):
+def _dyed(color, hem=0.0, relief=None):
     """Worn cloth: uneven dye, dusty towards the hem"""
-    made_of, color = getattr(color, 'matter', None), np.array(color)
+    color = np.array(color)
     def paint(p, n):
         out = color * (0.90 + 0.07 * waves(p * 0.6, 3.0) + 0.05 * waves(p * 2.2, 1.0))[:, None]
-        # Hollows of folds are dark and their backs pale, more than the light alone would make them: that is what says cloth from afar
-        if relief: out = out * np.clip(1 + relief(p) * 30, 0.50, 1.16)[:, None]
-        if fold: out = out * np.clip(1 + fold(p), 0.48, 1.18)[:, None]
+        if relief: out = out * np.clip(1 + relief(p) * 16, 0.62, 1.14)[:, None]
         if hem:
             dust = np.clip((hem + 0.16 - p[:, 1]) / 0.16, 0, 1)[:, None] * 0.30
             out = out * (1 - dust) + color * np.array((0.62, 0.55, 0.45)) * dust
         return out
-    paint.matter = made_of
     return paint
 
 
@@ -278,11 +247,6 @@ def _sleeve(s, low, wide, seed=0.0):
     return cut(grow(volume, lambda p: 0.0045 * np.sin(p[:, 1] * (50 + 20 * geometry.wear(4)) + 9 * np.sin(p[:, 2] * 24 + seed + 6 * geometry.wear(5)) + p[:, 0] * 30) + 0.003 * waves(p * 1.5, seed)), low=low)
 
 
-def _creases_of(s):
-    """Across a short sleeve, slanting from the armpit"""
-    return lambda p: 0.24 * np.sin(p[:, 1] * 78 + s * p[:, 0] * 46 + 2.2 * np.sin(p[:, 2] * 22 + s)) - 0.22 * np.clip((s * p[:, 0] - 0.0) / -0.2, 0, 1) - 0.16 * np.exp(-((p[:, 1] - 1.40) / 0.03) ** 2)
-
-
 def _skirt_mesh(f, color, team, top, length, waist, hem, folds, depth, triangles, squash=0.80, border=None):
     """[border]: (height, colour, team) of a band along the hem"""
     low = top - length
@@ -292,11 +256,7 @@ def _skirt_mesh(f, color, team, top, length, waist, hem, folds, depth, triangles
         wide, trim, trim_team = border
         band, m = split(m, lambda p: p[:, 1] - low - wide)
         f.sculpt(band, trim, trim_team, _skirt, getattr(trim, 'material', 0))
-    def fold(p):
-        """The same wave as in [_hanging]"""
-        a, t = np.arctan2(p[:, 0], p[:, 2] / squash), np.clip((top - p[:, 1]) / (top - low), 0, 1)
-        return 0.34 * (0.35 + 0.65 * t) * (np.cos(a * folds + 1.1 * np.sin(2 * a + 0.7) + 0.8 * np.sin(5 * a)) - 0.25) - 0.20 * np.exp(-((top - p[:, 1]) / 0.05) ** 2)
-    f.sculpt(m, _dyed(color, hem=low, fold=fold), team, _skirt, getattr(color, 'material', 0))
+    f.sculpt(m, _dyed(color, hem=low), team, _skirt, getattr(color, 'material', 0))
 
 
 def outside(f):
@@ -318,7 +278,7 @@ def tunic(f, color, length=0.42, team=PLAIN, trim=None, trim_team=PLAIN):
     upper(f, color, team)
     _skirt_mesh(f, color, team, 1.045, length, 0.176, 0.236, 11, 0.085, 620, border=(0.045, trim, trim_team) if trim else None)
     for side, s in (('R', -1), ('L', 1)):
-        f.sculpt(mesh(_sleeve(s, 1.225, 0.063, s), (min(s * 0.12, s * 0.32), 1.20, -0.10), (max(s * 0.12, s * 0.32), 1.50, 0.10), 300, 0.007, 'sleeve' + side), _dyed(color, fold=_creases_of(s)), team, _arm(side), getattr(color, 'material', 0))
+        f.sculpt(mesh(_sleeve(s, 1.225, 0.063, s), (min(s * 0.12, s * 0.32), 1.20, -0.10), (max(s * 0.12, s * 0.32), 1.50, 0.10), 300, 0.007, 'sleeve' + side), _dyed(color), team, _arm(side), getattr(color, 'material', 0))
 
 
 def kilt(f, color, length=0.40, flare=0.20, team=PLAIN):
@@ -334,7 +294,7 @@ def trousers(f, color, low=0.105):
             sag = 0.0030 * np.sin(y * 15 + 26 * z + 20 * p[:, 0] + turn) + 0.0050 * np.exp(-((y - 0.50) / 0.055) ** 2) * np.clip(0.5 - 8 * z, 0.1, 1) * np.sin(y * 85 - 20 * z + turn) + 0.0050 * np.exp(-((y - 0.17) / 0.05) ** 2) * np.sin(y * 95 + 16 * z + turn)
             return 0.013 + sag + 0.014 * np.exp(-((p[:, 1] - 0.17) / 0.07) ** 2)
         m = mesh(cut(grow(_leg_volume(s), loose), low=low), (min(-s * 0.02, s * 0.23), 0.08, -0.16), (max(-s * 0.02, s * 0.23), 1.05, 0.16), 420, 0.009, ('trouser', side, low))
-        f.sculpt(m, _dyed(color, hem=0.10, fold=lambda p: 0.20 * np.sin(p[:, 1] * 15 + 26 * p[:, 2] + 20 * p[:, 0] + 2) + 0.26 * np.exp(-((p[:, 1] - 0.49) / 0.06) ** 2) * np.sin(p[:, 1] * 80 - 20 * p[:, 2]) + 0.24 * np.exp(-((p[:, 1] - 0.17) / 0.06) ** 2) * np.sin(p[:, 1] * 95 + 16 * p[:, 2])), PLAIN, _leg(side), getattr(color, 'material', 0))
+        f.sculpt(m, _dyed(color, hem=0.10), PLAIN, _leg(side), getattr(color, 'material', 0))
 
 
 def belt(f, color, team=PLAIN, out=0.0):
@@ -359,12 +319,6 @@ def _facing(solid, center):
     return out
 
 
-def _as_mesh(solid):
-    """Triangles of geometry.py for [Figure.sculpt], which can paint them point by point"""
-    from sculpt import Mesh
-    return Mesh(np.array([p for t in solid for p, _ in t], float), np.array([n for t in solid for _, n in t], float), np.arange(len(solid) * 3).reshape(-1, 3))
-
-
 def cloak(f, color, team=PLAIN, length=0.80):
     """Nobody wears two: the last one counts"""
     f.cloaks = mine = getattr(f, 'cloaks', 0) + 1
@@ -383,10 +337,7 @@ def _cloak(f, color, team, length, out):
             r = (0.194 + out + 0.075 * d) * (1 + (0.022 + 0.085 * d) * fold)
             row.append((r * sin(b) * (1.10 - 0.12 * (1 - d)), 1.435 - (1.435 - low) * d + 0.012 * d * fold - 0.030 * (1 - d) * abs(b), -0.012 - 0.050 * d - 0.80 * r * cos(b)))
         rows.append(row)
-    def fold(p):
-        b, d = np.arctan2(p[:, 0], -(p[:, 2] + 0.03)), np.clip((1.435 - p[:, 1]) / (1.435 - low), 0, 1)
-        return (0.16 + 0.24 * d) * (np.cos(b * 8 + 1.3 * np.sin(3 * b)) * (0.75 + 0.25 * np.cos(3 * b + 1)) - 0.2)
-    f.sculpt(_as_mesh(smooth(_facing(skin(rows, None, False), (0, 1.1, 0.0)))), _dyed(color, hem=low, fold=fold), team, 'torso', getattr(color, 'material', 0))
+    f.put('torso', smooth(_facing(skin(rows, None, False), (0, 1.1, 0.0))), color, team)
     collar = cut(grow(melt(0.06, _TORSO, *both(lambda s: ell((s * 0.19, 1.395, 0), 0.062, 0.066, 0.066))), lambda p: 0.030 + out + 0.008 * np.sin(p[:, 1] * 95 + p[:, 0] * 16 * np.sign(p[:, 2]) + 3 * np.sin(p[:, 0] * 14))),
                  low=lambda p: 1.372 + 0.05 * (p[:, 2] > 0) * np.clip(p[:, 2] / 0.08, 0, 1) - 0.30 * np.abs(p[:, 0] + 0.03) * (p[:, 2] < 0.05), high=lambda p: 1.515 + (0.9 * max(out - 0.030, 0)) - 0.25 * np.clip(p[:, 2], 0, 1))
     f.sculpt(mesh(collar, (-0.33, 1.28, -0.23), (0.33, 1.58, 0.22), 480, 0.0085, ('cloak collar', out)), _dyed(color), team, 'torso', getattr(color, 'material', 0))
@@ -646,7 +597,7 @@ def scutum(f):
         for y in (-0.08, 0.08): f.hold('foreL', ball((x, y, bend(x, y) + 0.013), 0.007, 0.007, 0.005, 6, 3), BRASS, at=at)
 
 
-def straight_sword(f, blade=Metal((0.80, 0.78, 0.76)), lean=(24, -30, 14), length=0.56):
+def straight_sword(f, blade=(0.80, 0.81, 0.84), lean=(24, -30, 14), length=0.56):
     """Blade with a ridge and a tapering point, turned wooden guard and pommel, ribbed bone grip"""
     at = kit._in_right_hand(lean)
     if length < 0.5: length += 0.06
@@ -808,23 +759,8 @@ def horse(f, coat=mounts.BAY, mane=(0.12, 0.08, 0.06), at=(0, 0, 0), mirrored=Fa
     local = lambda paint: lambda p, n: paint(p - np.array(at), n)
     dark = lambda p: _ease((0.62 - p[:, 1]) / 0.22)
     points = (0.30, 0.26, 0.26) if socks is None else tuple(a / b for a, b in zip(socks, coat))
-    def groove(line, wide):
-        """Shade between two muscles along a line of (height, z)"""
-        def amount(p):
-            best = np.zeros(len(p))
-            for (y0, z0), (y1, z1) in zip(line, line[1:]):
-                d = np.array((y1 - y0, z1 - z0))
-                t = np.clip(((p[:, 1] - y0) * d[0] + (p[:, 2] - z0) * d[1]) / (d @ d), 0, 1)
-                best = np.maximum(best, np.exp(-((p[:, 1] - y0 - t * d[0]) ** 2 + (p[:, 2] - z0 - t * d[1]) ** 2) / wide ** 2))
-            return best * np.clip(np.abs(p[:, 0]) / 0.06, 0, 1)
-        return amount
-    def glow(y, z, r): return lambda p: np.exp(-(((p[:, 1] - y) / (0.8 * r)) ** 2 + ((p[:, 2] - z) / r) ** 2)) * np.clip(np.abs(p[:, 0]) / 0.06, 0, 1)
-    dark_, pale = (0.72, 0.68, 0.67), (1.20, 1.18, 1.15)
-    # Shoulder blade and elbow, the flank before the thigh, the line over the belly; light on shoulder, ribs and haunch
-    body_paint = _tint(coat, (lambda p: _ease((0.80 - p[:, 1]) / 0.12), (0.70, 0.70, 0.72)), (groove([(1.10, 0.10), (0.96, 0.16), (0.82, 0.20)], 0.040), dark_), (groove([(1.08, -0.20), (0.95, -0.24), (0.84, -0.19)], 0.040), dark_),
-                       (groove([(1.02, 0.42), (0.90, 0.48)], 0.030), dark_), (groove([(1.06, -0.50), (0.90, -0.58)], 0.035), (0.74, 0.70, 0.70)), (glow(1.02, 0.30, 0.10), pale), (glow(1.04, -0.38, 0.13), pale), (glow(1.06, -0.04, 0.14), (1.20, 1.18, 1.15)))
-    front_paint = _tint(coat, (groove([(1.08, 0.36), (1.22, 0.52), (1.38, 0.68)], 0.030), (0.74, 0.70, 0.70)), (groove([(1.46, 0.80), (1.34, 0.86)], 0.026), dark_), (glow(1.24, 0.44, 0.10), (1.25, 1.22, 1.18)), (lambda p: np.exp(-(np.abs(p[:, 0]) / 0.020) ** 2) * _ease((p[:, 2] - 0.86) / 0.06) * (p[:, 1] > 1.24) * _ease((p[:, 1] - 1.22) / 0.05), (1.45, 1.45, 1.42)),
-                         (lambda p: _ease((p[:, 2] - 1.03) / 0.09), (0.36, 0.32, 0.34)), (lambda p: np.exp(-((np.abs(p[:, 0]) - 0.066) ** 2 + (p[:, 1] - 1.4725) ** 2 + (p[:, 2] - 0.87) ** 2) / 0.022 ** 2), (0.35, 0.32, 0.32)))
+    body_paint = _tint(coat, (lambda p: _ease((0.80 - p[:, 1]) / 0.12), (0.80, 0.80, 0.82)), (lambda p: _ease((p[:, 1] - 1.10) / 0.10) * 0.5, (0.72, 0.70, 0.70)))
+    front_paint = _tint(coat, (lambda p: _ease((p[:, 2] - 1.03) / 0.09), (0.36, 0.32, 0.34)), (lambda p: np.exp(-((np.abs(p[:, 0]) - 0.066) ** 2 + (p[:, 1] - 1.4725) ** 2 + (p[:, 2] - 0.87) ** 2) / 0.022 ** 2), (0.35, 0.32, 0.32)))
     f.sculpt(_placed(mesh(_BARREL, (-0.24, 0.62, -0.75), (0.24, 1.24, 0.72), 900, 0.014, 'barrel'), at), local(body_paint), bones='body', material=4)
     f.sculpt(_placed(mesh(_HORSE_FRONT, (-0.16, 0.78, 0.12), (0.16, 1.69, 1.19), 1300, 0.0095, 'horse front'), at), local(front_paint), material=4,
              bones=lambda p: (['neck'] * len(p), ['body'] * len(p), _ease(((p[:, 1] - up - 1.02) * 0.6 + (p[:, 2] - at[2] - 0.36) * 0.8) / 0.20 + 0.25)))
@@ -832,7 +768,7 @@ def horse(f, coat=mounts.BAY, mane=(0.12, 0.08, 0.06), at=(0, 0, 0), mirrored=Fa
     for side, s in (('R', -1), ('L', 1)):
         bone = {'R': 'L', 'L': 'R'}[side] if mirrored else side
         for name, volume, height, z0, z1 in (('fore', _foreleg(s), 0.43, 0.22, 0.52), ('hind', _hindleg(s), 0.48, -0.60, -0.22)):
-            m = mesh(cut(grow(volume, 0.0065), low=0.048), (min(s * 0.03, s * 0.22), 0.03, z0), (max(s * 0.03, s * 0.22), 1.15, z1), 380, 0.0085, (name, side))
+            m = mesh(cut(volume, low=0.048), (min(s * 0.03, s * 0.22), 0.03, z0), (max(s * 0.03, s * 0.22), 1.15, z1), 380, 0.0085, (name, side))
             f.sculpt(_placed(m, at), local(_tint(coat, (dark, points))), bones=_lower(name + 'Leg' + bone, name + 'Shin' + bone, height + up, 0.045), material=4)
             x, z = (s * 0.118, 0.430) if name == 'fore' else (s * 0.122, -0.452)
             hoof = [[(x + r * sin(a), y, z + dz + r * 1.12 * cos(a)) for a in (2 * pi * i / 12 for i in range(12))] for y, r, dz in ((0.0, 0.048, 0.012), (0.030, 0.042, 0.006), (0.060, 0.033, 0.0))]
@@ -841,12 +777,12 @@ def horse(f, coat=mounts.BAY, mane=(0.12, 0.08, 0.06), at=(0, 0, 0), mirrored=Fa
     hair = np.array(mane)
     def strands(p): return 0.0036 * np.sin(p[:, 2] * 105 - p[:, 1] * 40 + 1.5 * np.sin(p[:, 1] * 24))
     crest = [(1.560, 0.700), (1.505, 0.610), (1.425, 0.520), (1.330, 0.430), (1.245, 0.335), (1.185, 0.250)]
-    fall = melt(0.02, *[chain([(-0.002, y + 0.014, z - 0.004, 0.024, 0.050), (-0.050, y - 0.016, z + 0.012, 0.018, 0.050), (-0.078 - 0.010 * i, y - 0.125, z + 0.030, 0.016, 0.047), (-0.090 - 0.012 * i, y - 0.235, z + 0.034, 0.006, 0.026)]) for i, (y, z) in enumerate(crest)],
+    fall = melt(0.02, *[chain([(-0.004, y, z, 0.018, 0.045), (-0.045, y - 0.020, z + 0.012, 0.014, 0.046), (-0.070 - 0.010 * i, y - 0.115, z + 0.030, 0.012, 0.042), (-0.080 - 0.012 * i, y - 0.19, z + 0.032, 0.005, 0.022)]) for i, (y, z) in enumerate(crest)],
                 chain([(0, 1.565, 0.735, 0.022), (0, 1.535, 0.815, 0.024), (0.004, 1.455, 0.885, 0.014), (0.006, 1.40, 0.93, 0.005)]))
-    f.sculpt(_placed(mesh(grow(fall, strands), (-0.21, 0.88, 0.14), (0.07, 1.64, 0.97), 700, 0.0085, 'mane'), at), lambda p, n: np.clip(hair * 1.25 * (1 + 95 * strands(p - np.array(at)))[:, None], 0, 1), bones='neck', material=4)
-    tail = grow(chain([(0, 1.105, -0.600, 0.026), (0, 1.075, -0.690, 0.036), (0, 0.93, -0.765, 0.060), (0, 0.72, -0.790, 0.068, 0.060), (0, 0.50, -0.780, 0.056, 0.046), (0, 0.32, -0.765, 0.012)]),
+    f.sculpt(_placed(mesh(grow(fall, strands), (-0.19, 0.93, 0.14), (0.07, 1.63, 0.97), 700, 0.0085, 'mane'), at), lambda p, n: hair * (1 + 40 * strands(p - np.array(at)))[:, None], bones='neck', material=4)
+    tail = grow(chain([(0, 1.105, -0.600, 0.026), (0, 1.075, -0.690, 0.036), (0, 0.93, -0.755, 0.050), (0, 0.72, -0.775, 0.056, 0.050), (0, 0.50, -0.765, 0.044, 0.036), (0, 0.34, -0.755, 0.010)]),
                 lambda p: 0.005 * np.sin(np.arctan2(p[:, 0], p[:, 2] + 0.76) * 7 + p[:, 1] * 12) + 0.003 * np.sin(np.arctan2(p[:, 0], p[:, 2] + 0.76) * 15))
-    f.sculpt(_placed(mesh(tail, (-0.10, 0.28, -0.88), (0.10, 1.16, -0.54), 420, 0.0085, 'tail'), at), lambda p, n: hair * (1.05 + 0.50 * np.sin(np.arctan2(p[:, 0] - at[0], p[:, 2] - at[2] + 0.76) * 7 + (p[:, 1] - up) * 12))[:, None], bones='tail', material=4)
+    f.sculpt(_placed(mesh(tail, (-0.09, 0.30, -0.86), (0.09, 1.16, -0.54), 420, 0.0085, 'tail'), at), lambda p, n: hair * (0.9 + 0.25 * np.sin(np.arctan2(p[:, 0] - at[0], p[:, 2] - at[2] + 0.76) * 7 + (p[:, 1] - up) * 12))[:, None], bones='tail', material=4)
 
 
 def saddle_cloth(f, color=kit.WHITE, team=NATION1, trim=None, trim_team=PLAIN, at=(0, 0, 0), front=0.20, back=-0.36, low=0.80):
@@ -1180,10 +1116,7 @@ def sandals(f):
 def legion():
     from figure import SQUAD, Figure
     from rigs import HUMANOID
-    import ancient
-    import early
     f = Figure(HUMANOID)
-    f.gear = 1.12
     body(f, (0.76, 0.55, 0.41), kit.WHITE, NATION1)
     _skirt_mesh(f, scale(kit.WHITE, 0.92), NATION1, 1.05, 0.43, 0.172, 0.222, 12, 0.085, 620)
     for side, s in (('R', -1), ('L', 1)):
@@ -1193,12 +1126,9 @@ def legion():
     belt(f, kit.LEATHER, out=0.016)
     apron(f)
     gallic_helmet(f, armour.STEEL)
-    _crest(f, scale(kit.WHITE, 0.95), NATION2, height=0.085)
-    ancient.baldric(f, kit.LEATHER, out=0.050, side=-1, studs=kit.BRONZE)
-    early.scabbard(f)
-    armour.scutum(f)
-    if early.who() == 0: early.war_sword(f, 0.50)
-    else: ancient.pilum(f)
+    _crest(f, scale(kit.WHITE, 0.95), NATION2, height=0.062)
+    scutum(f)
+    straight_sword(f, armour.STEEL, length=0.46)
     return f, SQUAD
 
 

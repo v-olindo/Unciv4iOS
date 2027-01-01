@@ -1,0 +1,93 @@
+{
+ "id": "ib-slate",
+ "name": "Spanish black slate on royal roofs",
+ "cultures": [
+  "Mediterranean"
+ ],
+ "eras": [
+  3,
+  6
+ ],
+ "baseColor": {
+  "linear": [
+   0.07,
+   0.078,
+   0.084
+  ],
+  "srgb": "#4B4F52"
+ },
+ "roughness": 0.55,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "slates",
+  "params": {},
+  "enlarge": 1.5,
+  "smallest": 0.22
+ },
+ "weathering": [
+  {
+   "kind": "lichen",
+   "where": "patches",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.262,
+     0.238,
+     0.168
+    ],
+    "srgb": "#8C8672"
+   }
+  },
+  {
+   "kind": "soot",
+   "where": "cavity",
+   "amount": 0.4,
+   "color": {
+    "linear": [
+     0.05,
+     0.04,
+     0.036
+    ],
+    "srgb": "#3F3835"
+   }
+  },
+  {
+   "kind": "bleaching",
+   "where": "up",
+   "amount": 0.2
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "roof"
+ ],
+ "sources": [
+  "https://commons.wikimedia.org/wiki/File:Fachada_Oeste_del_Monasterio_de_El_Escorial_43.JPG",
+  "https://ihtc.orex.es/6246.pdf",
+  "https://uvadoc.uva.es/bitstream/handle/10324/71737/transformacion-fisonomia-alcazar-segovia.pdf?sequence=4"
+ ],
+ "buildUp": {
+  "unitsMm": "300 x 200 x 6",
+  "range": "ESTIMATE 250-400 x 150-250 x 4-8; small courses at top",
+  "laying": "Steep roofs 40-55 degrees (est.) and pyramid spires; half-lapped rows, each slate nailed, rows shrinking toward the ridge; lead at hips, ridges, dormers and the tall spires",
+  "joints": "2 mm wide, 0 mm deep, none",
+  "overlapMm": 100,
+  "surface": "split face, steps 1-2 mm",
+  "fixing": "iron/copper nails on boards",
+  "wear": "slipped slates, lead stains"
+ },
+ "measured": [
+  {
+   "srgb": "#545C5E",
+   "file": "File:Fachada Oeste del Monasterio de El Escorial 43.JPG",
+   "light": "evening sun and sky sheen"
+  }
+ ],
+ "confidence": "measured on 1 photographs, corrected for exposure",
+ "notes": "Measured Y 0.10 with sheen; slate taken at 0.08 split mica-rich face, sky sheen at low angles Research: docs/ios-port/materials/classical/med_later.md, `slate_spanish`."
+}

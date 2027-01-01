@@ -18,6 +18,8 @@ from rig import BONES
 METRE = 0.64 * 1.015  # as figure.py
 OUTPUT = os.environ.get('MODELS_OUT') or os.path.join(HERE, *'../../../android/assets/Models3D/Units'.split('/'))
 UV_STEPS = 32256  # of 32767: larger ones could make a float that is not a number
+# What the shader takes a kind for as it is, without saying more. The others are codes of matter.py
+USUAL = ('skin', 'fur')
 # material number of the shader: 0 cloth, 1 skin, 2 leather and wood, 3 metal, 4 fur
 SORTS = {'wool': 0, 'linen': 0, 'skin': 1, 'leather': 2, 'wood': 2, 'bronze': 3, 'iron': 3, 'steel': 3, 'gold': 3, 'fur': 4, 'stone': 5}
 
@@ -49,7 +51,7 @@ def rows_of(mesh, places, made_of, teams, weights, outfit, colors=None, uv=None)
             r, g, bl = (min(63, round(c * 63)) for c in (colors[loop] if colors is not None else (1, 1, 1)))
             p = axes(places[v])
             n = axes(normals[loop])
-            row = (*(round(c * METRE / unit) for c in p), *pack.folded(n), g, r - g, bl - g, round(teams[face] * 2), names.index(a), names.index(b), round(share_ * 15), SORTS[kind] + 8 * outfit, 3 + 4 * matter.NAMES.index(kind))
+            row = (*(round(c * METRE / unit) for c in p), *pack.folded(n), g, r - g, bl - g, round(teams[face] * 2), names.index(a), names.index(b), round(share_ * 15), SORTS[kind] + 8 * outfit, 3 + 4 * (0 if kind in USUAL else matter.code(kind)))
             if uv is not None: row += (round(uv[loop][0] * UV_STEPS), round((1 - uv[loop][1]) * UV_STEPS))  # from the top, as pictures are read
             if row not in index:
                 index[row] = len(rows)
@@ -97,6 +99,21 @@ def skeleton(rest, slots, clips, broadside=False):
 def packed(unit, rows, order, pictured): return pack.packed(rows, order, unit, -1.0 if pictured else 1.0)
 
 
+def ktx(path, picture):
+    """ASTC 6 x 6 in KTX 1 with all its smaller sizes, as libGDX reads it. [picture]: PIL, the first row on top"""
+    from PIL import Image
+    from astc_encoder import ASTCConfig, ASTCContext, ASTCImage, ASTCProfile, ASTCSwizzle, ASTCType
+    levels, (w, h) = [], picture.size
+    while True:
+        raw = np.asarray(picture.resize((w, h), Image.BOX).convert('RGBA')).tobytes()
+        levels.append(ASTCContext(ASTCConfig(ASTCProfile.LDR, 6, 6, quality=98)).compress(ASTCImage(ASTCType.U8, w, h, 1, raw), ASTCSwizzle.from_str('RGBA')))
+        if w == h == 1: break
+        w, h = max(1, w // 2), max(1, h // 2)
+    out = [b'\xabKTX 11\xbb\r\n\x1a\n', struct.pack('<13I', 0x04030201, 0, 1, 0, 0x93B4, 0x1908, *picture.size, 0, 0, 1, len(levels), 0)]
+    for level in levels: out += [struct.pack('<I', len(level)), level]
+    with open(path, 'wb') as file: file.write(b''.join(out))
+
+
 def same(name, others):
     """Files for those who wear exactly the same: all they hold is where to find it"""
     blocks = share.read(os.path.join(OUTPUT, name + '.u3d'))
@@ -105,8 +122,8 @@ def same(name, others):
         with open(os.path.join(OUTPUT, other + '.u3d'), 'wb') as file: file.write(share.container(name, parts))
 
 
-def write(name, head, far, near):
+def write(name, head, far, near, pictured=True):
     path = os.path.join(OUTPUT, name + '.u3d')
     share.stand_alone(OUTPUT, [name])  # others may be stored as what sets them apart from the one that is replaced
-    with open(path, 'wb') as file: file.write(share.container('', [head + packed(UNIT, *far, False), packed(UNIT, *near, True)]))
+    with open(path, 'wb') as file: file.write(share.container('', [head + packed(UNIT, *far, False), packed(UNIT, *near, pictured)]))
     return path

@@ -1,0 +1,114 @@
+{
+ "id": "common-corrugated",
+ "name": "Corrugated iron, dull zinc turning to rust",
+ "cultures": [
+  "common"
+ ],
+ "eras": [
+  4,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.25,
+   0.25,
+   0.25
+  ],
+  "srgb": "#898989"
+ },
+ "roughness": 0.65,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "corrugated",
+  "params": {},
+  "enlarge": 3.2,
+  "smallest": 0.076
+ },
+ "weathering": [
+  {
+   "kind": "rust",
+   "where": "patches",
+   "amount": 0.45,
+   "color": {
+    "linear": [
+     0.17,
+     0.1,
+     0.077
+    ],
+    "srgb": "#73594E"
+   }
+  },
+  {
+   "kind": "rust",
+   "where": "top",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.17,
+     0.1,
+     0.077
+    ],
+    "srgb": "#73594E"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05,
+  "palette": [
+   {
+    "linear": [
+     0.25,
+     0.25,
+     0.25
+    ],
+    "srgb": "#898989"
+   },
+   {
+    "linear": [
+     0.045,
+     0.085,
+     0.066
+    ],
+    "srgb": "#3C5249"
+   },
+   {
+    "linear": [
+     0.17,
+     0.1,
+     0.077
+    ],
+    "srgb": "#73594E"
+   },
+   {
+    "linear": [
+     0.13,
+     0.056,
+     0.048
+    ],
+    "srgb": "#65433E"
+   }
+  ]
+ },
+ "uses": [
+  "roof",
+  "wall",
+  "cladding"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Corrugated_galvanised_iron",
+  "https://www.buildingconservation.com/articles/corrugated-iron-architecture/corrugated-iron-architecture.htm (search summary)",
+  "https://www.researchgate.net/publication/282176199_Techniques_in_Historic_Preservation_Recording_Corrugated_Iron (search summary)",
+  "https://api.physicallybased.info/materials",
+  "https://commons.wikimedia.org/wiki/File:Church_of_St_Andrew,_Nuthurst,_West_Sussex_-_chancel_restoration.jpg",
+  "https://commons.wikimedia.org/wiki/File:Galp%C3%B3n_de_madera_y_zinc_en_Quinched.jpg",
+  "https://commons.wikimedia.org/wiki/File:Corrugated_iron_02_diff_16k_(Jandre_van_Heerden_via_Poly_Haven).png",
+  "https://commons.wikimedia.org/wiki/File:2005.11.14_26_Humberstone_Chile.jpg",
+  "https://commons.wikimedia.org/wiki/File:Bali,_cultivos_1998_01.jpg",
+  "https://commons.wikimedia.org/wiki/File:Alph%C3%BCtte_in_Rotels,_Simplonpass_(Schweiz).jpg"
+ ],
+ "notes": "Not metallic once dull. New sheet: zinc .808 .844 .865, metallic. Base colour: neutral grey: Nuthurst .227 .223 .223 (r/g 1.02), clean barn roof in Chile .246 .287 .319 (mirrors the blue sky), Poly Haven scan albedo .098 .098 .084 (a dark, old sheet: the dark end). Base .25, near the overcast photograph."
+}

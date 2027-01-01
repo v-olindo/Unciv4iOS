@@ -1,0 +1,50 @@
+{
+ "id": "rail-sleeper-timber",
+ "name": "Sawn sleeper, tarred and bleached again",
+ "cultures": [
+  "common"
+ ],
+ "eras": [
+  4,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.105,
+   0.088,
+   0.072
+  ],
+  "srgb": "#5B544C"
+ },
+ "roughness": 0.85,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "planks",
+  "params": {
+   "width": 0.25,
+   "gap": 0.01,
+   "thickness": 0.13,
+   "direction": "horizontal",
+   "grain": 0.9,
+   "nails": false
+  },
+  "enlarge": 1.0,
+  "smallest": 0.25
+ },
+ "weathering": [],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.05,
+  "value": 0.08
+ },
+ "uses": [
+  "beam"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Track_ballast",
+  "https://en.wikipedia.org/wiki/Railroad_tie",
+  "https://physicallybased.info/"
+ ],
+ "notes": "For junctions, where track is built of separate parts. Brightness is an estimate, between the tarred wood of rail-steel-timber and weathered oak."
+}

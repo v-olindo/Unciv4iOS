@@ -256,7 +256,6 @@ def placed(at):
 
 # --- Two men at a gun
 
-_BODY = tuple(b for b in rigs._HUMANOID if not b.startswith('hand'))  # they hold on to the gun, so their wrists need no bones of their own
 _LOWER = ('hips', 'legR', 'shinR', 'legL', 'shinL')
 _ARMS = ('armR', 'foreR', 'armL', 'foreL')
 MEN = 0.92  # their size
@@ -268,7 +267,7 @@ CRADLE = {'R': (-0.075, 1.115, 0.235), 'L': (0.125, 1.165, 0.225)}  # hands unde
 def men(rig):
     """The places of the gunner and the loader, and which bones each of them has. They share hips and legs, which turn around x only."""
     x, z = rig.men
-    return [((-x, 0, z), {b: b for b in _BODY}), ((x, 0, z), {b: b if b in _LOWER else 'b_' + b for b in _BODY})]
+    return [((-x, 0, z), {b: b for b in rigs._HUMANOID}), ((x, 0, z), {b: b if b in _LOWER else 'b_' + b for b in rigs._HUMANOID})]
 
 
 def served(muzzle, recoil, moments, jump, hands, at=(0.32, -0.34), kneel=False, feed=None, axle=(0.38, 0.44)):
@@ -283,7 +282,6 @@ def served(muzzle, recoil, moments, jump, hands, at=(0.32, -0.34), kneel=False, 
     bones['axleF'] = ('frame', (0, *axle))
     places = {b: tuple(np.array(p) * MEN + np.array((0, 0, at[1]))) for b, (_, p) in person.stylised().bones.items()}
     for b, (above, _) in person.bones.items():
-        if b not in _BODY: continue
         x, y, z = places[b]
         bones[b] = (above or 'frame', (x - at[0], y, z))
         if b not in _LOWER: bones['b_' + b] = ('b_' + above if above not in _LOWER else above, (x + at[0], y, z))

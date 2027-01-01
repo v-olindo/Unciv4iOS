@@ -24,14 +24,32 @@ import kotlin.math.min
 import kotlin.math.sin
 
 /** Colours of one particular building. The order is that of the slots in tools/buildings3d/mesh.py. */
-/** @param royal For the roofs of palaces */
-internal class Tints(wall: Paint, roof: Paint, nation1: Paint, nation2: Paint, royal: Paint = roof) {
-    val paints = arrayOf(Paint(1f, 1f, 1f), wall, roof, dyed(nation1), dyed(nation2), royal)
+/** @param royal For the roofs of palaces
+ *  @param usualWall,usualRoof What others are compared with: materials have a colour of their own, of which a house only differs a little */
+internal class Tints(wall: Paint, roof: Paint, nation1: Paint, nation2: Paint, royal: Paint = roof, private val usualWall: Paint? = null, private val usualRoof: Paint? = null) {
+    val paints = arrayOf(Paint(1f, 1f, 1f), wall, roof, dyed(nation1), dyed(nation2), royal, varied(wall, usualWall, 0.6f), varied(roof, usualRoof, 0.5f))
 
-    /** The same under another roof */
-    fun under(roof: Paint) = Tints(paints[1], roof, paints[3], paints[4], paints[5])
+    /** The same under another roof, which is then the usual one: straw is not compared with tiles */
+    fun under(roof: Paint) = Tints(paints[1], roof, paints[3], paints[4], paints[5], usualWall, null)
+
+    /** With other colours of its materials, each `null` for what it has */
+    fun colored(wall: Paint?, roof: Paint?): Tints {
+        if (wall == null && roof == null) return this
+        val result = Tints(paints[1], paints[2], paints[3], paints[4], paints[5], usualWall, usualRoof)
+        wall?.let { result.paints[6] = it.shade(ownShade(paints[1])) }
+        roof?.let { result.paints[7] = it.shade(ownShade(paints[2])) }
+        return result
+    }
 
     companion object {
+        /** A little brighter or darker from house to house. Not as dark as the old colours are: its material has a brightness of its own. */
+        private fun ownShade(paint: Paint) = 0.95f + 0.10f * ((paint.r + paint.g + paint.b) * 7f).mod(1f)
+
+        private fun varied(paint: Paint, usual: Paint?, share: Float): Paint {
+            if (usual == null) return (0.5f + 0.5f * (paint.r * 0.30f + paint.g * 0.59f + paint.b * 0.11f) / 0.85f).coerceIn(0.85f, 1.08f).let { Paint(it, it, it) }
+            fun of(own: Float, other: Float) = (1f + share * (own / max(other, 0.1f) - 1f)).coerceIn(0.6f, 1.12f)
+            return Paint(of(paint.r, usual.r), of(paint.g, usual.g), of(paint.b, usual.b))
+        }
         /** Cloth and roof tiles in the open are never as pure as a colour on a screen. Bright ones lose more; what is grey already stays as it is, also when this is done twice, nearly. */
         private fun dyed(paint: Paint): Paint {
             val strongest = maxOf(paint.r, paint.g, paint.b)
@@ -167,7 +185,7 @@ internal class BuildingBatch(private val shadows: ShadowCasters, private val has
                 target[at + 2] = corners[i * 3 + 2]
                 val nx = shape.normalX[i] / 254f
                 val nz = shape.normalZ[i] / 254f
-                target[at + 3] = MeshWriter.packBytes(nx * c + nz * s + 0.5f, shape.normalY[i] / 254f + 0.5f, -nx * s + nz * c + 0.5f, 0f)
+                target[at + 3] = MeshWriter.packBytes(nx * c + nz * s + 0.5f, shape.normalY[i] / 254f + 0.5f, -nx * s + nz * c + 0.5f, (shape.matter[i].toInt() and 0xFF) / 255f)
                 // The upper half stays far below 0x7F80, so this is never read as "not a number", which some hardware would alter
                 target[at + 4] = Float.fromBits(shape.uv[i])
                 // Where it ends for now there are joists and boards, whatever will be above
@@ -276,6 +294,11 @@ internal class GroundBatch(private val field: TerrainField, private val grid: He
         // Green turns brown when most of it is taken away
         val dead = if (scorch > 0f && strip in growing) scorch else 0f
         val range = BuildingBatch.COLOR_RANGE
+        strip.tint?.let {
+            // The material has its colour; only how bright it is meant to be counts
+            val light = ((paint.r * 0.30f + paint.g * 0.59f + paint.b * 0.11f) / 0.92f).coerceIn(0.85f, 1.1f) / range
+            return MeshWriter.packBytes(it.r * light, it.g * light, it.b * light, alpha)
+        }
         return MeshWriter.packBytes(paint.r * mix(1f, 0.60f, dead) / range, paint.g * mix(1f, 0.42f, dead) / range, paint.b * mix(1f, 0.52f, dead) / range, alpha)
     }
 
@@ -296,7 +319,7 @@ internal class GroundBatch(private val field: TerrainField, private val grid: He
         writer.put(x)
         writer.put(field.surfaceHeight(tile, x, z, sample) + 0.010f + lift)
         writer.put(z)
-        writer.put(UP)
+        writer.put(up(strip))
         writer.put(BuildingBatch.packCoordinates(u, strip.bottom + (strip.top - strip.bottom) * v))
         writer.put(packPaint(strip, paint, alpha))
         return writer.vertexCount - 1
@@ -312,7 +335,7 @@ internal class GroundBatch(private val field: TerrainField, private val grid: He
         writer.put(x)
         writer.put(height + 0.010f + lift)
         writer.put(z)
-        writer.put(UP)
+        writer.put(up(strip))
         writer.put(BuildingBatch.packCoordinates(u, strip.bottom + (strip.top - strip.bottom) * v))
         writer.put(packPaint(strip, paint, visible))
         return writer.vertexCount - 1
@@ -385,6 +408,7 @@ internal class GroundBatch(private val field: TerrainField, private val grid: He
         private val GROWING = listOf("garden", "crops", "wheat")
         private val LANE_ACROSS = floatArrayOf(0f, 0.2f, 0.8f, 1f)
         private val UP = MeshWriter.packBytes(0.5f, 1f, 0.5f, 0f)
+        private fun up(strip: Prefabs.Strip) = if (strip.matter == 0) UP else MeshWriter.packBytes(0.5f, 1f, 0.5f, strip.matter / 255f)
         /** How often the atlas repeats per world unit, when a strip of 48 pixels is as wide as this */
         fun repeatsPerUnit(stripWidth: Float) = 48f / 512f / stripWidth
     }

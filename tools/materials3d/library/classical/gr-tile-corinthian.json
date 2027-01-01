@@ -1,0 +1,101 @@
+{
+ "id": "gr-tile-corinthian",
+ "name": "Corinthian terracotta tiles (flat pan, gabled cover)",
+ "cultures": [
+  "Mediterranean"
+ ],
+ "eras": [
+  1,
+  1
+ ],
+ "baseColor": {
+  "linear": [
+   0.61,
+   0.474,
+   0.283
+  ],
+  "srgb": "#CDB791"
+ },
+ "roughness": 0.8,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "tile_imbrex_tegula",
+  "params": {
+   "width": 0.46,
+   "exposure": 0.55,
+   "flange": 0.045,
+   "imbrex": 0.17,
+   "slip": 0.35
+  },
+  "enlarge": 1.5,
+  "smallest": 0.17
+ },
+ "weathering": [
+  {
+   "kind": "lichen",
+   "where": "patches",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.262,
+     0.238,
+     0.168
+    ],
+    "srgb": "#8C8672"
+   }
+  },
+  {
+   "kind": "soot",
+   "where": "cavity",
+   "amount": 0.4,
+   "color": {
+    "linear": [
+     0.05,
+     0.04,
+     0.036
+    ],
+    "srgb": "#3F3835"
+   }
+  },
+  {
+   "kind": "bleaching",
+   "where": "up",
+   "amount": 0.2
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "roof",
+  "ridge"
+ ],
+ "sources": [
+  "https://www.ascsa.edu.gr/uploads/media/hesperia/148121.pdf",
+  "https://eclass-b.uoa.gr/modules/document/file.php/DI358/terracotas%20bassai.pdf",
+  "https://ebooks.epublishing.ekt.gr/index.php/eulimeneseries/catalog/book/129",
+  "https://commons.wikimedia.org/wiki/File:Antefix_(AM_2007.35.3-7).jpg"
+ ],
+ "buildUp": {
+  "unitsMm": "670 x 50 x 530",
+  "range": "670 x 530 archaic Attic example (sourced, Tholos kitchen drain); thickness 30-40, raised side rims 30-40, cover width ~180-220 with ridge ~70-90 high are estimates; a Cretan pan type weighs up to 16 kg",
+  "laying": "Flat pans with raised rims, edge to edge in files; angular tent-section covers, ridge up, over every joint, same length as pans; eaves closed by upright antefixes at each cover file; ridge palmettes on rich buildings. Slope ~13-15 degrees for temples (estimate)",
+  "joints": "5 mm wide, 35 mm deep, dry or mud",
+  "overlapMm": 80,
+  "surface": "smooth slipped top, rough underside cut back at lower edge to hook over next pan",
+  "fixing": "interlocking rebate; eaves tiles nailed",
+  "wear": "corner chips"
+ },
+ "measured": [
+  {
+   "srgb": "#BBB281",
+   "file": "File:Antefix (AM 2007.35.3-7).jpg",
+   "light": "museum light with yellow-green cast; white ground reads #E1E0C2"
+  }
+ ],
+ "confidence": "measured on 1 photographs, corrected for exposure",
+ "notes": "Antefix reading balanced against its white ground gives a pale greenish buff; cast removed, set warmer at linear 0.49 for pale Corinthian clay fine slipped clay Research: docs/ios-port/materials/classical/med_greek.md, `tile_corinthian`."
+}

@@ -1,0 +1,125 @@
+{
+ "id": "eu-render-pastel",
+ "name": "Painted render",
+ "cultures": [
+  "NorthEurope"
+ ],
+ "eras": [
+  3,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.64,
+   0.6,
+   0.5
+  ],
+  "srgb": "#D1CBBC"
+ },
+ "secondColor": {
+  "linear": [
+   0.3,
+   0.28,
+   0.24
+  ],
+  "srgb": "#959086"
+ },
+ "roughness": 0.75,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "plaster",
+  "params": {},
+  "enlarge": 1.0
+ },
+ "weathering": [
+  {
+   "kind": "soot",
+   "where": "streaks",
+   "amount": 0.25,
+   "color": {
+    "linear": [
+     0.03,
+     0.029,
+     0.028
+    ],
+    "srgb": "#30302F"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.1,
+     0.075,
+     0.05
+    ],
+    "srgb": "#594D3F"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05,
+  "palette": [
+   {
+    "linear": [
+     0.64,
+     0.6,
+     0.5
+    ],
+    "srgb": "#D1CBBC"
+   },
+   {
+    "linear": [
+     0.44,
+     0.215,
+     0.07
+    ],
+    "srgb": "#B1804B"
+   },
+   {
+    "linear": [
+     0.52,
+     0.44,
+     0.24
+    ],
+    "srgb": "#BFB186"
+   },
+   {
+    "linear": [
+     0.5,
+     0.34,
+     0.27
+    ],
+    "srgb": "#BC9E8E"
+   },
+   {
+    "linear": [
+     0.42,
+     0.47,
+     0.38
+    ],
+    "srgb": "#ADB6A6"
+   }
+  ]
+ },
+ "uses": [
+  "wall"
+ ],
+ "sources": [
+  "https://buildingconservation.com/articles/stucco/stucco.htm (search summary), among several results: lined out as ashlar, darker in the Regency, cream from the mid 19th century",
+  "https://en.wikipedia.org/wiki/Stucco",
+  "https://commons.wikimedia.org/wiki/File:Paris_Fa%C3%A7ade%26Toits_rue_des_Vinaigriers_2013.jpg",
+  "https://commons.wikimedia.org/wiki/File:Haussman_paris_immeuble.JPG",
+  "https://commons.wikimedia.org/wiki/File:Chester_Terrace_-_geograph.org.uk_-_7898559.jpg",
+  "https://commons.wikimedia.org/wiki/File:Arch_at_the_south_end_of_Chester_Terrace_-_geograph.org.uk_-_3010990.jpg",
+  "https://commons.wikimedia.org/wiki/File:Bachgasse_32_(Hemsbach).jpg",
+  "https://commons.wikimedia.org/wiki/File:200806_Berlin_704.JPG"
+ ],
+ "notes": "Cream, Danish ochre, straw, old rose, pale green. German streets change from house to house, English terraces do not. Base colour: Paris wall in shade .462 .456 .429, in sun .730 .701 .617; Chester Terrace .188 .188 .181 (dark overcast exposure) and .497 .381 .235 (shade with warm light); Hemsbach cream wall and bare Berlin render below. Put at .5 to .65 for aged paint."
+}

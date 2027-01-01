@@ -1,0 +1,87 @@
+{
+ "id": "mo-terrace-clay",
+ "name": "Walkable flat roof with red clay pavers (azotea / terrat / lastrico)",
+ "cultures": [
+  "Mediterranean"
+ ],
+ "eras": [
+  4,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.366,
+   0.117,
+   0.072
+  ],
+  "srgb": "#A3604C"
+ },
+ "roughness": 0.8,
+ "metallic": 0,
+ "ior": 1.5,
+ "reference": "Brick",
+ "pattern": {
+  "generator": "brick_paving",
+  "params": {
+   "length": 0.28,
+   "width": 0.14,
+   "joint": 0.004,
+   "laying": "running"
+  },
+  "enlarge": 1.0,
+  "smallest": 0.14
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "patches",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.521,
+     0.397,
+     0.254
+    ],
+    "srgb": "#BFA98A"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "roof"
+ ],
+ "sources": [
+  "https://commons.wikimedia.org/wiki/File:Azotea_de_casa_Batll%C3%B3_-_panoramio.jpg",
+  "https://www.edificacion.upm.es/sites/default/files/departamentos/construcciones/aulamuseo/leyendas/espanol/CP7.pdf",
+  "https://www.obramat.es/productos/ladrillo-rasilla-24x11-5x3-cm-10376954.html",
+  "https://www.archiexpo.com/prod/maestri-cotto/product-157420-2073123.html"
+ ],
+ "buildUp": {
+  "unitsMm": "280 x 15 x 140",
+  "range": "Catalan rajola ~280 x 140 x 12-15 mm is general knowledge (ESTIMATE); sold sizes: rasilla 240 x 115 x 30, Italian pianella 300 x 150 x 10-25",
+  "laying": "running bond, long joints parallel (seen on Casa Batllo); two layers with joints not coinciding, the lower one on low hollow-brick ribs over an air gap; parapet 0.9-1.1 m, skirting tile at the foot",
+  "joints": "4 mm wide, 1 mm deep, lime-cement, pale",
+  "overlapMm": null,
+  "surface": "flat, slight cupping 1 mm",
+  "fixing": "mortar bed, fall 1-3 %",
+  "wear": "patches of other red, sealed cracks"
+ },
+ "measured": [
+  {
+   "srgb": "#A16655",
+   "file": "File:Azotea de casa Batlló - panoramio.jpg",
+   "light": "full sun, small camera; white wall neutral in picture"
+  },
+  {
+   "srgb": "#A57364",
+   "file": "File:Azotea de casa Batlló - panoramio.jpg",
+   "light": "same, farther"
+  }
+ ],
+ "confidence": "measured on 1 photographs, corrected for exposure",
+ "notes": "two patches agree; joints excluded, tiny increase in chroma against haze unglazed or painted red sealant; 0.6 if sealed Research: docs/ios-port/materials/classical/med_modern.md, `roof_terrace_clay`."
+}

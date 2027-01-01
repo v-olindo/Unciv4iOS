@@ -156,7 +156,7 @@ def _thinned(figure, count, smallest):
             indices.append(len(out))
             out.append(vertex)
     for i, mask in zip(as_is.reshape(-1).tolist(), np.repeat(as_is_outfits, 3).tolist() if len(as_is) else ()):
-        vertex = tuple(v[i][:14]) + (3 + v[i][14] // 4 * 4, mask)
+        vertex = tuple(v[i][:14]) + (3, mask)
         if vertex not in index:
             index[vertex] = len(out)
             out.append(vertex)

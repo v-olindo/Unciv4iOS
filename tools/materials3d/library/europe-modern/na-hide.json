@@ -1,0 +1,60 @@
+{
+ "id": "na-hide",
+ "name": "Smoked bison hide",
+ "cultures": [
+  "NorthAmerica"
+ ],
+ "eras": [
+  0,
+  4
+ ],
+ "baseColor": {
+  "linear": [
+   0.45,
+   0.35,
+   0.245
+  ],
+  "srgb": "#B3A088"
+ },
+ "roughness": 0.85,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "textile",
+  "params": {},
+  "enlarge": 1.0
+ },
+ "weathering": [
+  {
+   "kind": "soot",
+   "where": "top",
+   "amount": 0.6,
+   "color": {
+    "linear": [
+     0.03,
+     0.029,
+     0.028
+    ],
+    "srgb": "#30302F"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05
+ },
+ "uses": [
+  "roof",
+  "wall"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Tipi",
+  "https://encyclopedia.com/humanities/encyclopedias-almanacs-transcripts-and-maps/eastern-shoshone (search summary)",
+  "https://plainshumanities.unl.edu/encyclopedia/doc/egp.arc.048.html (search summary)",
+  "https://commons.wikimedia.org/wiki/File:Cheyenne_model_teepee_1860.jpg",
+  "https://commons.wikimedia.org/wiki/File:Kiowa_tipis_with_designs.jpg"
+ ],
+ "notes": "Shoshone east of the Rockies. Base colour: Cheyenne model of 1860 in hide .571 .392 .246 and Kiowa designs on paper .730 .558 .407: hue mean, saturation reduced, value .35-.45 (estimate)."
+}

@@ -1,0 +1,142 @@
+{
+ "id": "ro-front-ground",
+ "name": "Lime plaster, white, on street and upper walls",
+ "cultures": [
+  "Mediterranean"
+ ],
+ "eras": [
+  1,
+  2
+ ],
+ "baseColor": {
+  "linear": [
+   0.672,
+   0.624,
+   0.521
+  ],
+  "srgb": "#D6CFBF"
+ },
+ "roughness": 0.85,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "front_roman_ground",
+  "params": {},
+  "enlarge": 1.0,
+  "smallest": null
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.45,
+   "color": {
+    "linear": [
+     0.258,
+     0.191,
+     0.12
+    ],
+    "srgb": "#8B7961"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "streaks",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.238,
+     0.202,
+     0.15
+    ],
+    "srgb": "#867C6C"
+   }
+  },
+  {
+   "kind": "limewashWear",
+   "where": "patches",
+   "amount": 0.25,
+   "color": {
+    "linear": [
+     0.451,
+     0.342,
+     0.22
+    ],
+    "srgb": "#B39E81"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "palette": [
+   {
+    "linear": [
+     0.672,
+     0.624,
+     0.521
+    ],
+    "srgb": "#D6CFBF"
+   },
+   {
+    "linear": [
+     0.61,
+     0.456,
+     0.262
+    ],
+    "srgb": "#CDB48C"
+   },
+   {
+    "linear": [
+     0.558,
+     0.328,
+     0.191
+    ],
+    "srgb": "#C59B79"
+   },
+   {
+    "linear": [
+     0.701,
+     0.658,
+     0.597
+    ],
+    "srgb": "#DAD4CB"
+   },
+   {
+    "linear": [
+     0.584,
+     0.474,
+     0.323
+    ],
+    "srgb": "#C9B79A"
+   }
+  ]
+ },
+ "uses": [
+  "wall_ground"
+ ],
+ "sources": [
+  "https://commons.wikimedia.org/wiki/File:Calles_de_Pompella_(2).jpg",
+  "https://ora.ox.ac.uk/objects/uuid:cf13b1d9-adda-4fd9-b0be-8a96ab85d53d/files/rgt54kn816"
+ ],
+ "buildUp": {
+  "unitsMm": "0 x 0 x 35",
+  "range": "Coats: 2-3 of sand mortar 10-20 each, 1-2 fine white 2-5 (estimate)",
+  "laying": "Continuous skin; first-style facades imitate drafted ashlar blocks in relief ~5-15 mm",
+  "joints": "0 mm wide, 0 mm deep, none",
+  "overlapMm": null,
+  "surface": "Trowelled, undulation 2-5 mm in 1 m; hairline craze",
+  "fixing": "Keyed to rough masonry",
+  "wear": "Falls in sheets showing tuff or brick, mostly at foot"
+ },
+ "measured": [
+  {
+   "srgb": "#B1B2A2",
+   "file": "File:Calles de Pompella (2).jpg",
+   "light": "sunlit surviving plaster, dirty, slight cool-green cast"
+  }
+ ],
+ "confidence": "measured on 1 photographs, corrected for exposure",
+ "notes": "Surviving dirty render Y 0.44; fresh limewash taken at Y~0.63. Matt lime Research: docs/ios-port/materials/classical/med_roman.md, `lime_plaster`."
+}

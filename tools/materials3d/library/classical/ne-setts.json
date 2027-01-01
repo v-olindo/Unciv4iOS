@@ -1,0 +1,73 @@
+{
+ "id": "ne-setts",
+ "name": "Basalt/granite setts",
+ "cultures": [
+  "NearEast"
+ ],
+ "eras": [
+  4,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.156,
+   0.15,
+   0.144
+  ],
+  "srgb": "#6E6C6A"
+ },
+ "roughness": 0.7,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "setts",
+  "params": {},
+  "enlarge": 2.4,
+  "smallest": 0.1
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "cavity",
+   "amount": 0.5,
+   "color": {
+    "linear": [
+     0.195,
+     0.144,
+     0.091
+    ],
+    "srgb": "#7A6A55"
+   }
+  },
+  {
+   "kind": "wetness",
+   "where": "patches",
+   "amount": 0.1
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "street",
+  "paving"
+ ],
+ "sources": [
+  "docs/ios-port/materials/classical/ne_islamic.md"
+ ],
+ "buildUp": {
+  "unitsMm": "100 x 100 x 100",
+  "range": "100 x 100 cubes; older 180 x 120 (trade sizes, estimate)",
+  "laying": "Segment arcs or straight rows, half lap; slab gutter and limestone/granite kerb 150 wide.",
+  "joints": "10 mm wide, 6 mm deep, sand",
+  "overlapMm": null,
+  "surface": "split, crown worn",
+  "fixing": "sand bed",
+  "wear": "waves"
+ },
+ "measured": [],
+ "confidence": "colour estimated, no photograph measured",
+ "notes": "Lum. about 0.15, estimate for mixed basalt and grey granite. Worn igneous stone. Research: docs/ios-port/materials/classical/ne_islamic.md, `setts_istanbul`."
+}

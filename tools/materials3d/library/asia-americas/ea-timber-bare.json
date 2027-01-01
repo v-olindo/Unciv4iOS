@@ -1,0 +1,74 @@
+{
+ "id": "ea-timber-bare",
+ "name": "Bare timber, silvered",
+ "cultures": [
+  "EastAsia"
+ ],
+ "eras": [
+  0,
+  7
+ ],
+ "baseColor": {
+  "linear": [
+   0.235,
+   0.22,
+   0.22
+  ],
+  "srgb": "#858181"
+ },
+ "roughness": 0.85,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "planks",
+  "params": {
+   "width": 0.18,
+   "direction": "vertical"
+  },
+  "enlarge": 1.6,
+  "smallest": 0.18
+ },
+ "weathering": [
+  {
+   "kind": "bleaching",
+   "where": "edge",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.352,
+     0.332,
+     0.314
+    ],
+    "srgb": "#A09C98"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.07
+ },
+ "uses": [
+  "beam",
+  "door",
+  "wall"
+ ],
+ "sources": [
+  "https://www.pref.tottori.lg.jp/292970.htm",
+  "https://sannaimaruyama.pref.aomori.jp/english/about/remains-dwellings/",
+  "https://en.wikipedia.org/wiki/Ise_Grand_Shrine",
+  "https://commons.wikimedia.org/wiki/File:Naiku_04.jpg",
+  "https://commons.wikimedia.org/wiki/File:Yoshinogari1.jpg",
+  "https://commons.wikimedia.org/wiki/File:Korea-Samcheok-Gulpijip-Bark_shingled_house-01.jpg"
+ ],
+ "buildUp": {
+  "units": "board 0.2-0.3 x 2-3 m x 0.03-0.05 m; post 0.25-0.4 m (estimated from photo); Sannai-Maruyama chestnut posts about 1 m thick",
+  "laying": "boards laid level between posts; paling fences upright and bound",
+  "joints": "2-5 mm, open, dark (estimated from photo)",
+  "profile": "adze scallops 3-6 cm wide, 1-2 mm deep (estimated)",
+  "wear": "end grain splits, lower boards rot, ends of rails drop",
+  "realGeometry": "posts, beams, notched log ends, chigi and 10 katsuogi at Ise, floor raised on posts"
+ },
+ "confidence": "high",
+ "notes": "Lightness: Hue from two structures (R/G 1.00-1.15, B/G 1.01-1.14); lightness estimated from the same picture as the thatch, no published value found No saws in the Yayoi period: planks were split with wedges and adzed, so faces ripple"
+}

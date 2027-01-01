@@ -21,14 +21,16 @@ import rig as rigging
 WORK = os.environ.get('STUDIO_WORK') or os.path.join(HERE, 'work')
 BLENDS = os.path.join(HERE, 'blend')
 SIDE = int(os.environ.get('STUDIO_SIDE', 640))  # pixels of one person's part of the atlas
-FAR = 1400  # triangles of one person, seen from afar
+FAR = 1440  # triangles of one person, seen from afar
+PICTURED = not os.environ.get('STUDIO_PLAIN')  # or colours in the corners, without pictures
 SWATCH_LARGER = 2.6
 PICTURE = 512  # pixels of one person's part of the colours in the game; the relief has half of that
 
 
 class Piece:
     """A part of the low mesh: [tall] is baked onto [low], [made_of] says of what, [on]: a bone, a function from place to weights, or None to follow the body"""
-    def __init__(self, low, tall, made_of, on=None, team=1.0, far=True, alone=False, reach=0.022, hair=None):
+    def __init__(self, low, tall, made_of, on=None, team=1.0, far=True, alone=False, reach=0.022, hair=None, away=None):
+        self.away = away  # a simpler one made for afar, with its own 'team', where thinning would lose what matters
         self.low, self.tall, self.made_of, self.on, self.team, self.far, self.alone, self.reach, self.hair = low, tall, made_of, on, team, far, alone, reach, hair  # [hair]: the material of the swatch it lies on
 
 
@@ -119,7 +121,7 @@ def person(name, k):
     for v in mesh.vertices:
         on = pieces[piece_of[v.index]].on
         if on: near[v.index] = {on: 1.0} if isinstance(on, str) else on(v.co, near[v.index])
-    joints = {b: np.array(human.at(full, j)) for b, (_, j) in rigging.BONES.items()}
+    joints = {b: np.array(p) for b, p in rigging.joints(full).items()}
     grips = {s: [np.array(v) for v in unit.held(full, s)[1:]] for s in 'RL'}
     kinds = [pieces[i].made_of for i in owner]
 
@@ -143,10 +145,16 @@ def person(name, k):
     b = bmesh.new()
     b.from_mesh(away.data)
     layer = b.faces.layers.int['piece']
-    bmesh.ops.delete(b, geom=[f for f in b.faces if not pieces[f[layer]].far], context='FACES')
+    bmesh.ops.delete(b, geom=[f for f in b.faces if not pieces[f[layer]].far or pieces[f[layer]].away], context='FACES')
     b.to_mesh(away.data)
     b.free()
-    maps.thin(away, FAR, [(lambda p: p.z > head.z + 0.02, 300), (lambda p: True, FAR - 300)])
+    simple = [(i, p.away) for i, p in enumerate(pieces) if p.away]
+    most = FAR - sum(maps.count(t) for _, t in simple)
+    maps.thin(away, most, [(lambda p: p.z > head.z + 0.02, 290), (lambda p: p.z < 0.13, 120), (lambda p: True, most - 410)])
+    for i, t in simple:
+        t.data.attributes.new('piece', 'INT', 'FACE').data.foreach_set('value', [i] * len(t.data.polygons))
+        t.data.uv_layers.new(name='atlas')
+        away = craft.join([away, t], 'low.away')
     owner2 = np.array([d.value for d in away.data.attributes['piece'].data])
     from mathutils.kdtree import KDTree
     kd = KDTree(len(mesh.vertices))
@@ -191,6 +199,27 @@ class _Mesh:
         self.corner_normals = [self.Normal(n) for n in d[kind + '_normals']]
         self.loop_triangles = [self.Triangle(*t) for t in zip(d[kind + '_loops'], d[kind + '_triangles'], d[kind + '_faces'])]
     def calc_loop_triangles(self): pass
+
+
+def corner_colors(d):
+    """The pictures, with their hollows, put into the corners of the near mesh: what each corner's triangles have around them"""
+    lit = d['colour'] * np.sqrt(0.30 + 0.70 * d['hollow'][:, :, :1])
+    side = lit.shape[0]
+    out, count = np.zeros((len(d['near_uv']), 3)), np.zeros(len(d['near_uv']))
+    for loops in d['near_loops']:
+        uv = d['near_uv'][loops]
+        middle = uv.mean(0)
+        for i, at in zip(loops, uv):
+            spots = np.clip(np.array([at + (middle - at) * k for k in (0.12, 0.35)]) * side, 1, side - 2).astype(int)
+            for x, y in spots: out[i] += lit[y - 1:y + 2, x - 1:x + 2].reshape(-1, 3).mean(0) / 2
+            count[i] += 1
+    # Corners at one place and on one side of an edge look alike
+    vertex = np.zeros(len(out), int)
+    vertex[d['near_loops']] = d['near_triangles']
+    total, seen = np.zeros((len(d['near_places']), 3)), np.zeros(len(d['near_places']))
+    np.add.at(total, vertex, out / np.maximum(count, 1)[:, None])
+    np.add.at(seen, vertex, 1)
+    return np.clip(total / np.maximum(seen, 1)[:, None], 0, 1)[vertex]
 
 
 def open_file(name, armature, people, common):
@@ -254,7 +283,9 @@ def join(name, edited=False):
             places = d[kind + '_places'] + (w / w.sum(1, keepdims=True)) @ (common - d['joints'])
             weights = [{b: x for b, x in zip(bones, row) if x > 0} for row in w]
             uv = (d['near_uv'] * (1 / len(people), 1) + (k / len(people), 0)) if kind == 'near' else None
-            r, o = export.rows_of(_Mesh(d, kind), places, d[kind + '_kinds'], d[kind + '_team'], weights, 1 << k if len(people) > 1 else 0, d.get(kind + '_colors'), uv)
+            colors = d.get(kind + '_colors')
+            if kind == 'near': colors, uv = corner_colors(d), uv if PICTURED else None
+            r, o = export.rows_of(_Mesh(d, kind), places, d[kind + '_kinds'], d[kind + '_team'], weights, 1 << k if len(people) > 1 else 0, colors, uv)
             order.extend(len(rows) + i for i in o)
             rows.extend(r)
     from mathutils import Vector
@@ -273,15 +304,15 @@ def join(name, edited=False):
         open_file(name, armature, people, common)
     clips = {n: rigging.sampled(armature, a) for n, a in sorted(actions.items())}
     head = export.skeleton({b: common[i] for i, b in enumerate(bones)}, unit.SLOTS, clips)
-    path = export.write(unit.MODEL, head, meshes['far'], meshes['near'])
+    path = export.write(unit.MODEL, head, meshes['far'], meshes['near'], PICTURED)
     export.same(unit.MODEL, unit.ALSO)
     colour = np.concatenate([d['colour'] for d in people], 1)[::-1]
     relief = np.concatenate([np.concatenate((d['normal'][:, :, :2], d['hollow'][:, :, :1]), 2) for d in people], 1)[::-1]
-    for picture, suffix, quality, shrink in ((colour, '', 90, 1), (relief, '-relief', 90, 2)):
+    for picture, suffix, shrink in ((colour, '', 1), (relief, '-relief', 2)):
         image = Image.fromarray((np.clip(picture, 0, 1) * 255 + 0.5).astype(np.uint8))
         image = image.resize((PICTURE * len(people) // shrink, PICTURE // shrink), Image.LANCZOS)
-        image.save(path[:-4] + suffix + '.jpg', quality=quality, subsampling=0 if suffix else 2)
-    for n in ('.u3d', '.jpg', '-relief.jpg'): print(unit.MODEL + n, os.path.getsize(path[:-4] + n) // 1024, 'KB')
+        export.ktx(path[:-4] + suffix + '.ktx', image)
+    for n in ('.u3d', '.ktx', '-relief.ktx'): print(unit.MODEL + n, os.path.getsize(path[:-4] + n) // 1024, 'KB')
     print({k: (len(o) // 3, len(r)) for k, (r, o) in meshes.items()}, 'triangles and corners;', len(head), 'bytes of bones and clips')
 
 

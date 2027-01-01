@@ -7,22 +7,13 @@ from math import cos, pi, sin, sqrt
 class Paint(tuple):
     """A colour that knows its material, so that light can play on it"""
     material = 0  # cloth and paint
+    matter = 0    # how rough, and whether metal: see matter.py. 0: as is usual for its material
 
 
 class Skin(Paint): material = 1
 class Leather(Paint): material = 2  # and wood
 class Metal(Paint): material = 3
 class Fur(Paint): material = 4
-
-
-# What each of them is made of more exactly: see matter.py
-class Linen(Paint): matter = 'linen'
-class Quilt(Paint): matter = 'quilt'
-class Hard(Paint): matter = 'stone'  # stone, clay, bone, painted wood
-class Wood(Leather): matter = 'wood'
-class Mail(Metal): matter = 'mail'
-class Lames(Metal): matter = 'lames'
-class Lacquer(Leather): matter = 'lacquer'  # plates of hardened leather, laced
 
 
 # 0: seen from afar. 1, 2: finer and finer. Solids below add sides, round their edges and lay cloth in folds accordingly.
@@ -58,7 +49,10 @@ def add(a, b): return (a[0] + b[0], a[1] + b[1], a[2] + b[2])
 def sub(a, b): return (a[0] - b[0], a[1] - b[1], a[2] - b[2])
 def scale(a, k):
     out = (a[0] * k, a[1] * k, a[2] * k)
-    return type(a)(out) if isinstance(a, Paint) else out
+    if not isinstance(a, Paint): return out
+    out = type(a)(out)
+    if a.matter: out.matter = a.matter
+    return out
 def dot(a, b): return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 def cross(a, b): return (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
 def lerp(a, b, t): return add(a, scale(sub(b, a), t))

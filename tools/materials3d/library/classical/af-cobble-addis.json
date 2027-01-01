@@ -1,0 +1,87 @@
+{
+ "id": "af-cobble-addis",
+ "name": "Addis Ababa chiselled cobblestone",
+ "cultures": [
+  "SubSaharan"
+ ],
+ "eras": [
+  6,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.195,
+   0.162,
+   0.138
+  ],
+  "srgb": "#7A7068"
+ },
+ "roughness": 0.75,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "setts",
+  "params": {},
+  "enlarge": 2.4,
+  "smallest": 0.1
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "cavity",
+   "amount": 0.5,
+   "color": {
+    "linear": [
+     0.195,
+     0.144,
+     0.091
+    ],
+    "srgb": "#7A6A55"
+   }
+  },
+  {
+   "kind": "wetness",
+   "where": "patches",
+   "amount": 0.1
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "street",
+  "paving"
+ ],
+ "sources": [
+  "https://ajol.info/index.php/mejs/article/view/148976/138478",
+  "https://capitalethiopia.com/2019/12/23/cobblestone-audit-throughout-the-nation/",
+  "https://www.worldbank.org/en/news/feature/2017/12/11/a-stepping-stone-to-job-creation",
+  "https://commons.wikimedia.org/wiki/File:Back_alley_(25312946036).jpg"
+ ],
+ "buildUp": {
+  "unitsMm": "100 x 100 x 100",
+  "range": "80-100 cubes ESTIMATE, no specification found",
+  "laying": "Setts in staggered rows across the lane, following its curve, between a flat stone/cement edge strip 200-300 mm wide along the walls (seen in the photo); segmental arcs on wide streets ESTIMATE",
+  "joints": "15 mm wide, 8 mm deep, sand or crushed stone",
+  "overlapMm": null,
+  "surface": "hand-chiselled, heads 5-10 mm domed",
+  "fixing": "sand bed 30-50 mm (ESTIMATE)",
+  "wear": "polishes on wheel lines"
+ },
+ "measured": [
+  {
+   "srgb": "#726A6B",
+   "file": "File:Back alley (25312946036).jpg",
+   "light": "open shade, blue skylight"
+  },
+  {
+   "srgb": "#62616B",
+   "file": "File:Back alley (25312946036).jpg",
+   "light": "open shade, blue skylight"
+  }
+ ],
+ "confidence": "measured on 1 photographs, corrected for exposure",
+ "notes": "Skylight blue removed and shade lifted, 0.16 linear chiselled stone, later polished to 0.5 Research: docs/ios-port/materials/classical/subsaharan.md, `cobble_addis`."
+}

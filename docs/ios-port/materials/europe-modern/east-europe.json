@@ -1,0 +1,2835 @@
+[
+ {
+  "id": "log-wall-pine",
+  "name": "Horizontal round-log wall, brown to silver-grey",
+  "cultures": [
+   "EastEurope"
+  ],
+  "eras": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7
+  ],
+  "uses": [
+   "wall",
+   "fortification",
+   "farm",
+   "church",
+   "harbour"
+  ],
+  "baseColor": [
+   0.15,
+   0.098,
+   0.065
+  ],
+  "light": [
+   0.29,
+   0.26,
+   0.237
+  ],
+  "dark": [
+   0.05,
+   0.033,
+   0.024
+  ],
+  "roughness": 0.88,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "round-log courses",
+   "metres": {
+    "logDiameter": 0.28,
+    "courseHeight": 0.25,
+    "cornerProjection": 0.25,
+    "logLength": 5.0
+   },
+   "irregularity": "logs taper, so butt and top ends alternate; knots, long drying checks; course height varies about 15% (estimate)",
+   "relief": "half-round logs, groove about 0.08 deep between courses (estimate)"
+  },
+  "buildUp": {
+   "units": "Source: Kizhi Scots pine logs about 0.30 diameter, 3 to 5 long. A modern trade source: 0.18-0.20 at the top end is the working minimum, others 0.26-0.32. Estimate for an ordinary house: 0.20-0.28",
+   "laying": "horizontal courses (ventsy); round notch or dovetail at corners (source: Kizhi)",
+   "fixing": "interlocking notches, no nails (source)",
+   "joints": "source: moss packed between courses; estimate: visible line 0.01-0.03, dark",
+   "profile": "circle 0.28 across with a shallow groove cut along the underside of the upper log (source for the groove; depth estimated)",
+   "wear": "estimate: lowest courses rot and darken first, end grain splits, moss falls out; boarded casing often covers walls from era 4",
+   "realGeometry": "log ends 0.2-0.3 past the corner, raised base course, window frames, gable purlins 0.5 or more"
+  },
+  "weathering": "Starts honey-yellow, turns reddish brown where sheltered and under eaves, silver-grey on sun- and rain-exposed faces. Biskupin logs are almost neutral grey; Ukrainian and Siberian examples stay dark brown.",
+  "basis": "Brown: mean of three brown measurements (.095/.056/.038, .181/.112/.080, .175/.120/.067). light = grey Biskupin logs as measured. dark = between the 20% dark values of those pictures. Brightness kept as photographed: lies within estimated aged-wood albedo 0.05-0.30.",
+  "measured": [
+   {
+    "file": "File:Заброшенный дом - panoramio (11).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:%D0%97%D0%B0%D0%B1%D1%80%D0%BE%D1%88%D0%B5%D0%BD%D0%BD%D1%8B%D0%B9_%D0%B4%D0%BE%D0%BC_-_panoramio_(11).jpg",
+    "licence": "CC BY 3.0",
+    "author": "v4photo",
+    "part": [
+     0.41,
+     0.44,
+     0.56,
+     0.56
+    ],
+    "linear": [
+     0.181,
+     0.112,
+     0.08
+    ],
+    "dark20": [
+     0.06,
+     0.027,
+     0.017
+    ],
+    "light20": [
+     0.463,
+     0.342,
+     0.269
+    ],
+    "light": "open shade or low sun"
+   },
+   {
+    "file": "File:Кузня з с. Залюття.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:%D0%9A%D1%83%D0%B7%D0%BD%D1%8F_%D0%B7_%D1%81._%D0%97%D0%B0%D0%BB%D1%8E%D1%82%D1%82%D1%8F.jpg",
+    "licence": "CC BY-SA 3.0",
+    "author": "Kamelot",
+    "part": [
+     0.31,
+     0.62,
+     0.43,
+     0.76
+    ],
+    "linear": [
+     0.095,
+     0.056,
+     0.038
+    ],
+    "dark20": [
+     0.04,
+     0.028,
+     0.02
+    ],
+    "light20": [
+     0.179,
+     0.121,
+     0.083
+    ],
+    "light": "overcast"
+   },
+   {
+    "file": "File:Abandoned house in Olkhovka.Заброшенный дом в Ольховке - panoramio.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Abandoned_house_in_Olkhovka.%D0%97%D0%B0%D0%B1%D1%80%D0%BE%D1%88%D0%B5%D0%BD%D0%BD%D1%8B%D0%B9_%D0%B4%D0%BE%D0%BC_%D0%B2_%D0%9E%D0%BB%D1%8C%D1%85%D0%BE%D0%B2%D0%BA%D0%B5_-_panoramio.jpg",
+    "licence": "CC BY 3.0",
+    "author": "Николай Максимович",
+    "part": [
+     0.55,
+     0.45,
+     0.8,
+     0.6
+    ],
+    "linear": [
+     0.028,
+     0.03,
+     0.027
+    ],
+    "dark20": [
+     0.008,
+     0.008,
+     0.007
+    ],
+    "light20": [
+     0.131,
+     0.138,
+     0.144
+    ],
+    "light": "overcast"
+   },
+   {
+    "file": "File:An Izba in Suzdal.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:An_Izba_in_Suzdal.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Максим Шанин",
+    "part": [
+     0.24,
+     0.47,
+     0.38,
+     0.62
+    ],
+    "linear": [
+     0.175,
+     0.12,
+     0.067
+    ],
+    "dark20": [
+     0.01,
+     0.007,
+     0.004
+    ],
+    "light20": [
+     0.69,
+     0.545,
+     0.42
+    ],
+    "light": "sun"
+   },
+   {
+    "file": "File:2026-07 Biskupin (21).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:2026-07_Biskupin_(21).jpg",
+    "licence": "CC BY 4.0",
+    "author": "Marek Mróz",
+    "part": [
+     0.1,
+     0.4,
+     0.9,
+     0.7
+    ],
+    "linear": [
+     0.287,
+     0.258,
+     0.238
+    ],
+    "dark20": [
+     0.035,
+     0.026,
+     0.019
+    ],
+    "light20": [
+     0.586,
+     0.562,
+     0.564
+    ],
+    "light": "overcast"
+   }
+  ],
+  "sources": [
+   "https://en.wikipedia.org/wiki/Kizhi_Pogost",
+   "https://en.wikipedia.org/wiki/Izba",
+   "https://en.wikipedia.org/wiki/Biskupin",
+   "https://aif.ru/dacha/12375 (search summary)",
+   "https://sobory.ru/lib/wooden-architecture-lectures/ (lecture 5, search summary)"
+  ],
+  "confidence": "high",
+  "notes": "Use the grey end for the far north and ramparts, brown for centre and under eaves. Window frames (nalichniki): carved, often white or blue (seen on File:Lignodomo en Irkutsk 005.jpg and the Olkhovka house).",
+  "joint": {
+   "what": "moss or oakum in shadow",
+   "baseColor": [
+    0.05,
+    0.045,
+    0.025
+   ]
+  },
+  "variants": [
+   {
+    "name": "fresh pine, estimate",
+    "baseColor": [
+     0.48,
+     0.32,
+     0.17
+    ]
+   },
+   {
+    "name": "timber rampart (eras 0-2)",
+    "baseColor": [
+     0.287,
+     0.258,
+     0.238
+    ],
+    "build": "oak trunks forming boxes filled with earth (Biskupin, source); reconstruction shows logs about 0.15-0.25 laid lengthwise between cross-log ends, a plank parapet above and a belt of slanted stakes at the foot (seen; sizes estimated)"
+   }
+  ]
+ },
+ {
+  "id": "plank-tes-grey",
+  "name": "Weathered planks: roofs and street decking",
+  "cultures": [
+   "EastEurope"
+  ],
+  "eras": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "uses": [
+   "roof",
+   "street",
+   "bridge",
+   "harbour",
+   "farm"
+  ],
+  "baseColor": [
+   0.25,
+   0.24,
+   0.225
+  ],
+  "light": [
+   0.43,
+   0.42,
+   0.41
+  ],
+  "dark": [
+   0.09,
+   0.08,
+   0.07
+  ],
+  "roughness": 0.9,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "parallel boards",
+   "metres": {
+    "plankWidth": 0.2,
+    "plankThickness": 0.04,
+    "length": 4.0,
+    "gap": 0.01
+   },
+   "irregularity": "cupped and split boards, ragged lower ends, some slipped (seen)",
+   "relief": "board edges 0.02-0.04 high, two layers on roofs"
+  },
+  "buildUp": {
+   "units": "estimate: 0.15-0.25 wide, 0.03-0.05 thick, 3-6 long; roof board ends cut to points (seen at Borovsk)",
+   "laying": "roofs: boards run from ridge to eaves, two layers with upper boards covering gaps (seen; offset estimated). Streets: boards across lengthwise or cross bearers",
+   "fixing": "roof: held by a grooved ridge log and a gutter log on hooked poles, the nailless roof drawn in File:Безгвоздевая самцово-слеговая крыша.png. Streets: boards laid on bearers (source: 12th-century Novgorod street)",
+   "joints": "open gaps 0.005-0.02 (estimate)",
+   "profile": "flat board; older roof boards have two run-off grooves (from general knowledge, no source found)",
+   "wear": "ends rot, boards cup and slip near eaves; streets wear hollow in the middle and silt up at the sides (estimate)",
+   "realGeometry": "ridge log, eaves overhang 0.5-0.8, gutter log"
+  },
+  "weathering": "Silver-grey within several years (estimate); green-black moss on north slopes; Novgorod streets were renewed every 20-25 years.",
+  "basis": "Mean of measured roofs (.231/.216/.191 sun; .287/.279/.275 overcast). light from the Biskupin parapet .429/.423/.429.",
+  "measured": [
+   {
+    "file": "File:Заброшенный дом - panoramio (11).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:%D0%97%D0%B0%D0%B1%D1%80%D0%BE%D1%88%D0%B5%D0%BD%D0%BD%D1%8B%D0%B9_%D0%B4%D0%BE%D0%BC_-_panoramio_(11).jpg",
+    "licence": "CC BY 3.0",
+    "author": "v4photo",
+    "part": [
+     0.15,
+     0.2,
+     0.7,
+     0.32
+    ],
+    "linear": [
+     0.231,
+     0.216,
+     0.191
+    ],
+    "dark20": [
+     0.053,
+     0.047,
+     0.043
+    ],
+    "light20": [
+     0.558,
+     0.511,
+     0.462
+    ],
+    "light": "sun"
+   },
+   {
+    "file": "File:Кузня з с. Залюття.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:%D0%9A%D1%83%D0%B7%D0%BD%D1%8F_%D0%B7_%D1%81._%D0%97%D0%B0%D0%BB%D1%8E%D1%82%D1%82%D1%8F.jpg",
+    "licence": "CC BY-SA 3.0",
+    "author": "Kamelot",
+    "part": [
+     0.35,
+     0.3,
+     0.65,
+     0.49
+    ],
+    "linear": [
+     0.287,
+     0.279,
+     0.275
+    ],
+    "dark20": [
+     0.125,
+     0.121,
+     0.118
+    ],
+    "light20": [
+     0.518,
+     0.51,
+     0.513
+    ],
+    "light": "overcast"
+   },
+   {
+    "file": "File:2026-07 Biskupin (21).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:2026-07_Biskupin_(21).jpg",
+    "licence": "CC BY 4.0",
+    "author": "Marek Mróz",
+    "part": [
+     0.5,
+     0.22,
+     0.9,
+     0.32
+    ],
+    "linear": [
+     0.429,
+     0.423,
+     0.429
+    ],
+    "dark20": [
+     0.094,
+     0.084,
+     0.071
+    ],
+    "light20": [
+     0.68,
+     0.672,
+     0.697
+    ],
+    "light": "overcast"
+   }
+  ],
+  "sources": [
+   "https://en.wikipedia.org/wiki/Biskupin",
+   "https://www.gazeta.ru/science/news/752395.shtml (search summary)",
+   "https://www.livelib.ru/work/1002459348/quotes-ya-poslal-tebe-berestu-valentin-yanin (search summary)"
+  ],
+  "confidence": "medium",
+  "notes": "Biskupin: 3 m wide plank-covered streets. Painted green plank roofs occur on show buildings (File:Moscú, Izmailovo (2006) 12.jpg).",
+  "variants": [
+   {
+    "name": "end-grain block paving, grand city streets, eras 4-5",
+    "baseColor": [
+     0.17,
+     0.145,
+     0.125
+    ],
+    "metres": {
+     "block": 0.2,
+     "joint": 0.006
+    },
+    "sourceNote": "St Petersburg had cheap end-grain wood paving that floated off in floods (https://www.dp.ru/a/2020/07/06/Putjovoe_pokritie, search summary). Hexagonal shape and size NOT confirmed. Hue measured on Warsaw (.347/.287/.258) and US (.287/.283/.287) blocks, darkened for dirt by estimate",
+    "measured": [
+     {
+      "file": "File:Missing brick.JPG",
+      "page": "https://commons.wikimedia.org/wiki/File:Missing_brick.JPG",
+      "licence": "CC BY-SA 4.0",
+      "author": "Mateus S. Figueiredo",
+      "part": [
+       0.1,
+       0.6,
+       0.9,
+       0.95
+      ],
+      "linear": [
+       0.287,
+       0.283,
+       0.287
+      ],
+      "dark20": [
+       0.099,
+       0.094,
+       0.092
+      ],
+      "light20": [
+       0.449,
+       0.442,
+       0.439
+      ],
+      "light": "overcast"
+     },
+     {
+      "file": "File:2003. ul. Próżna 14, Warszawa (4).jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:2003._ul._Pr%C3%B3%C5%BCna_14,_Warszawa_(4).jpg",
+      "licence": "CC BY 4.0",
+      "author": "MuzKozMat",
+      "part": [
+       0.5,
+       0.35,
+       0.9,
+       0.5
+      ],
+      "linear": [
+       0.347,
+       0.287,
+       0.258
+      ],
+      "dark20": [
+       0.234,
+       0.184,
+       0.159
+      ],
+      "light20": [
+       0.462,
+       0.393,
+       0.372
+      ],
+      "light": "shade"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "lemekh-aspen-shingle",
+  "name": "Lemekh: stepped-end aspen shingles",
+  "cultures": [
+   "EastEurope"
+  ],
+  "eras": [
+   2,
+   3,
+   4,
+   5,
+   6,
+   7
+  ],
+  "uses": [
+   "roof",
+   "dome",
+   "church"
+  ],
+  "baseColor": [
+   0.38,
+   0.36,
+   0.345
+  ],
+  "light": [
+   0.6,
+   0.58,
+   0.56
+  ],
+  "dark": [
+   0.06,
+   0.053,
+   0.048
+  ],
+  "roughness": 0.7,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "stepped shingles",
+   "metres": {
+    "exposedWidth": 0.1,
+    "exposedHeight": 0.15,
+    "thickness": 0.02
+   },
+   "irregularity": "regular diagonal lattice, slight lifting of tips",
+   "relief": "each shingle stands 0.01-0.03 proud, strong shadow below its tip"
+  },
+  "buildUp": {
+   "units": "estimate from the Kishi dome picture: 0.08-0.12 wide, stepped or pointed lower end, slightly convex on bulbs. Comparison from a source: Latvian aspen shakes 0.70 x 0.075 x 0.0085 (1933 standard), another product",
+   "laying": "horizontal rings, shifted half a unit each row, giving a diamond lattice (seen)",
+   "fixing": "nailed: about 180,000 nails for 60,000 shingles at Kizhi (source)",
+   "joints": "dry, overlapping",
+   "profile": "flat or curved board about 0.02 thick, tip cut in steps (seen; number estimated)",
+   "wear": "necks and shaded laps collect yellow lichen and dark stains (seen); tips curl or break",
+   "realGeometry": "onion bulb wider than its drum, keel-shaped barrel gables (bochka), skirt at tent base"
+  },
+  "weathering": "Fresh aspen is pale yellow (estimate); it turns silver grey. Orange lichen at the neck of the dome.",
+  "basis": "Kishi detail .462/.434/.418 and Bochka .309/.279/.258, both in sun; set near their mean since sunlit values run high.",
+  "measured": [
+   {
+    "file": "File:Kishi church detail roof 01.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Kishi_church_detail_roof_01.jpg",
+    "licence": "CC BY-SA 3.0 / CC BY-SA 2.5 / CC BY-SA 2.0 / CC BY-SA 1.0 / GFDL",
+    "author": "User:MatthiasKabel",
+    "part": [
+     0.2,
+     0.65,
+     0.7,
+     0.85
+    ],
+    "linear": [
+     0.462,
+     0.434,
+     0.418
+    ],
+    "dark20": [
+     0.061,
+     0.053,
+     0.048
+    ],
+    "light20": [
+     0.841,
+     0.817,
+     0.787
+    ],
+    "light": "sun"
+   },
+   {
+    "file": "File:Bochka Petropavlovskoi chirch.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:Bochka_Petropavlovskoi_chirch.JPG",
+    "licence": "CC BY 3.0",
+    "author": "Dasgrom",
+    "part": [
+     0.3,
+     0.22,
+     0.6,
+     0.38
+    ],
+    "linear": [
+     0.309,
+     0.279,
+     0.258
+    ],
+    "dark20": [
+     0.047,
+     0.039,
+     0.034
+    ],
+    "light20": [
+     0.721,
+     0.677,
+     0.646
+    ],
+    "light": "sun"
+   }
+  ],
+  "sources": [
+   "https://en.wikipedia.org/wiki/Kizhi_Pogost",
+   "https://en.wikipedia.org/wiki/Wood_shingle"
+  ],
+  "confidence": "high",
+  "notes": "Slightly glossier than other wood so it catches the sky; 0.7 is an estimate. No source gave the real shingle dimensions."
+ },
+ {
+  "id": "thatch-straw-reed",
+  "name": "Straw or reed thatch, often in steps",
+  "cultures": [
+   "EastEurope"
+  ],
+  "eras": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "uses": [
+   "roof",
+   "farm"
+  ],
+  "baseColor": [
+   0.14,
+   0.115,
+   0.09
+  ],
+  "light": [
+   0.38,
+   0.29,
+   0.16
+  ],
+  "dark": [
+   0.03,
+   0.02,
+   0.013
+  ],
+  "roughness": 0.97,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "thatch",
+   "metres": {
+    "courseHeight": 0.35,
+    "thickness": 0.3
+   },
+   "irregularity": "shaggy; stepped courses on the Uzhhorod house and Biskupin gate (seen), smooth on others",
+   "relief": "steps 0.05-0.1 deep (estimate)"
+  },
+  "buildUp": {
+   "units": "bundles; estimate roof thickness 0.25-0.35",
+   "laying": "overlapping courses from the eaves up",
+   "fixing": "tied to battens or poles (estimate)",
+   "joints": "none",
+   "profile": "stepped section, each course 0.3-0.4 high with a 0.05-0.1 lip (estimate from pictures)",
+   "wear": "ridge and hips thin first; moss on shaded side; patched",
+   "realGeometry": "deep rounded eaves 0.4-0.6, hipped form, ridge roll"
+  },
+  "weathering": "Golden only when new; grey-brown after a few years (estimate).",
+  "basis": "Measured .122/.080/.056 (Biskupin) and .130/.130/.130 (Uzhhorod), averaged. light = fresh straw, estimate.",
+  "measured": [
+   {
+    "file": "File:Uzhhorod, Zakarpats'ka oblast, Ukraine - panoramio (76).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Uzhhorod,_Zakarpats'ka_oblast,_Ukraine_-_panoramio_(76).jpg",
+    "licence": "CC BY-SA 3.0",
+    "author": "Дмитрий Ванькевич",
+    "part": [
+     0.25,
+     0.4,
+     0.55,
+     0.53
+    ],
+    "linear": [
+     0.13,
+     0.13,
+     0.13
+    ],
+    "dark20": [
+     0.066,
+     0.067,
+     0.066
+    ],
+    "light20": [
+     0.236,
+     0.236,
+     0.23
+    ],
+    "light": "overcast"
+   },
+   {
+    "file": "File:2026-07 Biskupin (19).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:2026-07_Biskupin_(19).jpg",
+    "licence": "CC BY 4.0",
+    "author": "Marek Mróz",
+    "part": [
+     0.3,
+     0.3,
+     0.65,
+     0.42
+    ],
+    "linear": [
+     0.122,
+     0.08,
+     0.056
+    ],
+    "dark20": [
+     0.016,
+     0.008,
+     0.004
+    ],
+    "light20": [
+     0.464,
+     0.382,
+     0.335
+    ],
+    "light": "overcast"
+   }
+  ],
+  "sources": [
+   "https://en.wikipedia.org/wiki/Cucuteni%E2%80%93Trypillia_culture",
+   "https://en.wikipedia.org/wiki/Mazanka"
+  ],
+  "confidence": "medium",
+  "notes": "Early farming houses had straw or reed thatch (source)."
+ },
+ {
+  "id": "clay-limewash-mazanka",
+  "name": "Clay-plastered wall, bare or limewashed (mazanka)",
+  "cultures": [
+   "EastEurope"
+  ],
+  "eras": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6
+  ],
+  "uses": [
+   "wall",
+   "farm"
+  ],
+  "baseColor": [
+   0.72,
+   0.71,
+   0.68
+  ],
+  "light": [
+   0.8,
+   0.79,
+   0.76
+  ],
+  "dark": [
+   0.36,
+   0.24,
+   0.16
+  ],
+  "roughness": 0.95,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "monolithic plaster",
+   "metres": {
+    "wallThickness": 0.35,
+    "plinthHeight": 0.4
+   },
+   "irregularity": "hand-smoothed, rounded corners, gentle bulges, no joints",
+   "relief": "undulation 0.01-0.03 (estimate)"
+  },
+  "buildUp": {
+   "units": "no units; clay with straw, sometimes dung, on wattle or timber frame (source). Thickness 0.2-0.4 estimated",
+   "laying": "pressed on in layers",
+   "fixing": "daub keyed to wattle; log walls studded with pegs (source)",
+   "joints": "none; hairline cracks",
+   "profile": "rounded corners, slight batter (estimate)",
+   "wear": "base washes out and shows brown clay; flakes fall at corners and under eaves (seen)",
+   "realGeometry": "clay bench (pryzba) along the base 0.3-0.5 high (estimate), deep eaves"
+  },
+  "weathering": "Renewed limewash keeps it bright; rain splash exposes clay along the lowest 0.3-0.5 m.",
+  "basis": "Limewash is neutral in photographs (.051/.051/.050 dim snow light; .462/.462/.491 overcast); set in the 0.7-0.85 limewash range, slightly warm. dark = bare clay, hue of .687/.462/.305 (sunlit) scaled to an estimated albedo.",
+  "measured": [
+   {
+    "file": "File:Mazanka Terny.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:Mazanka_Terny.JPG",
+    "licence": "CC BY-SA 3.0 / GFDL",
+    "author": "Ternianyn",
+    "part": [
+     0.33,
+     0.37,
+     0.5,
+     0.48
+    ],
+    "linear": [
+     0.051,
+     0.051,
+     0.05
+    ],
+    "dark20": [
+     0.009,
+     0.009,
+     0.008
+    ],
+    "light20": [
+     0.15,
+     0.161,
+     0.173
+    ],
+    "light": "overcast, snow"
+   },
+   {
+    "file": "File:Wattle and daub construction.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Wattle_and_daub_construction.jpg",
+    "licence": "CC BY-SA 3.0",
+    "author": "MrPanyGoff",
+    "part": [
+     0.57,
+     0.1,
+     0.72,
+     0.5
+    ],
+    "linear": [
+     0.687,
+     0.462,
+     0.305
+    ],
+    "dark20": [
+     0.154,
+     0.077,
+     0.039
+    ],
+    "light20": [
+     0.951,
+     0.696,
+     0.5
+    ],
+    "light": "sun"
+   },
+   {
+    "file": "File:Alexandrov gatehouse.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:Alexandrov_gatehouse.JPG",
+    "licence": "CC BY-SA 3.0",
+    "author": "Ludvig14",
+    "part": [
+     0.38,
+     0.63,
+     0.43,
+     0.8
+    ],
+    "linear": [
+     0.462,
+     0.462,
+     0.491
+    ],
+    "dark20": [
+     0.09,
+     0.094,
+     0.086
+    ],
+    "light20": [
+     0.565,
+     0.563,
+     0.597
+    ],
+    "light": "overcast"
+   },
+   {
+    "file": "File:Fragment of western line of Trading Rows in Suzdal.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Fragment_of_western_line_of_Trading_Rows_in_Suzdal.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Dmitry Ivanov .",
+    "part": [
+     0.05,
+     0.64,
+     0.1,
+     0.75
+    ],
+    "linear": [
+     0.266,
+     0.292,
+     0.279
+    ],
+    "dark20": [
+     0.18,
+     0.187,
+     0.166
+    ],
+    "light20": [
+     0.745,
+     0.732,
+     0.641
+    ],
+    "light": "shade"
+   }
+  ],
+  "sources": [
+   "https://en.wikipedia.org/wiki/Mazanka",
+   "https://en.wikipedia.org/wiki/Izba",
+   "https://en.wikipedia.org/wiki/Burdei",
+   "https://en.wikipedia.org/wiki/Cucuteni%E2%80%93Trypillia_culture"
+  ],
+  "confidence": "medium",
+  "notes": "Eras 0-2: bare clay is the safe default for houses and semi-dugouts. Widespread white villages are an 18th-20th-century image; no source found dates them earlier. The clay sample's place is not recorded in the category: use for hue only.",
+  "variants": [
+   {
+    "name": "bare clay, eras 0-2",
+    "baseColor": [
+     0.36,
+     0.24,
+     0.16
+    ]
+   },
+   {
+    "name": "semi-dugout",
+    "baseColor": [
+     0.3,
+     0.21,
+     0.14
+    ],
+    "build": "floor less than 1 m down, pit 4-25 m2 (source); roof almost to the ground"
+   }
+  ]
+ },
+ {
+  "id": "plinthos-opus-mixtum",
+  "name": "Kievan Rus masonry: thin brick, stone, pink mortar",
+  "cultures": [
+   "EastEurope"
+  ],
+  "eras": [
+   2
+  ],
+  "uses": [
+   "church",
+   "fortification",
+   "palace"
+  ],
+  "baseColor": [
+   0.34,
+   0.17,
+   0.11
+  ],
+  "light": [
+   0.45,
+   0.27,
+   0.19
+  ],
+  "dark": [
+   0.2,
+   0.08,
+   0.045
+  ],
+  "roughness": 0.9,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "banded brick and stone",
+   "metres": {
+    "brickLength": 0.4,
+    "brickHeight": 0.03,
+    "mortarJoint": 0.07
+   },
+   "irregularity": "bands of thin brick alternate with bands of undressed stone",
+   "relief": "stones and bricks nearly flush with thick mortar (estimate)"
+  },
+  "buildUp": {
+   "units": "about 0.40 x 0.40 x 0.025-0.04 (one popular source; the search service itself doubted 0.40)",
+   "laying": "until the early 12th century opus mixtum with a concealed course: every second brick row lies back and is covered by mortar (term from source; explanation is general knowledge), so mortar bands look wider than bricks. At St Sophia, rows of large granite and pink quartzite stones alternate with flat brick rows (source)",
+   "fixing": "lime mortar with crushed fired clay",
+   "joints": "pink, estimate 0.05-0.08 visible because of the hidden row",
+   "profile": "flat slab",
+   "wear": "mortar erodes; most surviving walls were plastered later",
+   "realGeometry": "blind niches with stepped edges, semicircular gables, drums"
+  },
+  "weathering": "Later plaster hides it. Show it bare only in the medieval era.",
+  "basis": "ESTIMATE. The only picture measured is the 20th-century Golden Gate reconstruction (.168/.040/.015, more saturated than acceptable). Brick set to physicallybased Brick, made lighter for weathering.",
+  "measured": [
+   {
+    "file": "File:Історична спадщина.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:%D0%86%D1%81%D1%82%D0%BE%D1%80%D0%B8%D1%87%D0%BD%D0%B0_%D1%81%D0%BF%D0%B0%D0%B4%D1%89%D0%B8%D0%BD%D0%B0.JPG",
+    "licence": "CC BY-SA 3.0",
+    "author": "Romyaldo",
+    "part": [
+     0.18,
+     0.55,
+     0.3,
+     0.7
+    ],
+    "linear": [
+     0.168,
+     0.04,
+     0.015
+    ],
+    "dark20": [
+     0.079,
+     0.021,
+     0.009
+    ],
+    "light20": [
+     0.208,
+     0.059,
+     0.026
+    ],
+    "light": "overcast"
+   }
+  ],
+  "sources": [
+   "https://en.wikipedia.org/wiki/Saint_Sophia_Cathedral,_Kyiv",
+   "https://en.wikipedia.org/wiki/Golden_Gate,_Kyiv",
+   "https://www.sas.upenn.edu/ancient/masons/abstracts/Ioannissian/ioannissian.html (search summary)",
+   "https://author.today/art/240249 and https://zn.ua/articles/2357 were among the results of the brick size search; the summary did not say which gave 0.40 (search summary)"
+  ],
+  "confidence": "low",
+  "notes": "Better numbers: Makhota 2023, Slavia Antiqua 64 (not reachable).",
+  "joint": {
+   "what": "lime mortar with crushed brick, pink; colour estimated",
+   "baseColor": [
+    0.55,
+    0.42,
+    0.36
+   ]
+  },
+  "variants": [
+   {
+    "name": "stone band: granite and pink quartzite, estimate",
+    "baseColor": [
+     0.32,
+     0.27,
+     0.25
+    ]
+   }
+  ]
+ },
+ {
+  "id": "white-limestone-vladimir",
+  "name": "White limestone ashlar of Vladimir-Suzdal",
+  "cultures": [
+   "EastEurope"
+  ],
+  "eras": [
+   2,
+   3
+  ],
+  "uses": [
+   "church",
+   "palace",
+   "fortification",
+   "trim"
+  ],
+  "baseColor": [
+   0.52,
+   0.51,
+   0.455
+  ],
+  "light": [
+   0.68,
+   0.67,
+   0.61
+  ],
+  "dark": [
+   0.3,
+   0.29,
+   0.235
+  ],
+  "roughness": 0.85,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "ashlar",
+   "metres": {
+    "unitWidth": 0.5,
+    "unitHeight": 0.4,
+    "joint": 0.005
+   },
+   "irregularity": "courses regular, block lengths mixed; patched blocks",
+   "relief": "nearly flush; joints hardly visible from afar (seen)"
+  },
+  "buildUp": {
+   "units": "estimate 0.35-0.5 high, 0.4-0.7 long; no measured source found",
+   "laying": "level courses, staggered",
+   "fixing": "lime mortar (estimate)",
+   "joints": "very thin, 0.003-0.008 (estimate)",
+   "profile": "flat ashlar; carved relief 0.03-0.08 on upper wall",
+   "wear": "soot and ochre streaks below ledges, grey-brown base zone (seen)",
+   "realGeometry": "pilaster strips, arcade belt at mid-height, round gables (zakomary), recessed portals"
+  },
+  "weathering": "Creamy white, ochre to grey stains low down and under ledges.",
+  "basis": "St Demetrius in cloudy light: .591/.597/.546, .658/.658/.591 and .266/.258/.195 (shaded side). Scaled to weathered pale limestone.",
+  "measured": [
+   {
+    "file": "File:2026 1 Дмитриевский собор, Владимир.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:2026_1_%D0%94%D0%BC%D0%B8%D1%82%D1%80%D0%B8%D0%B5%D0%B2%D1%81%D0%BA%D0%B8%D0%B9_%D1%81%D0%BE%D0%B1%D0%BE%D1%80,_%D0%92%D0%BB%D0%B0%D0%B4%D0%B8%D0%BC%D0%B8%D1%80.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Well-read MountainMan",
+    "part": [
+     0.1,
+     0.7,
+     0.5,
+     0.85
+    ],
+    "linear": [
+     0.591,
+     0.597,
+     0.546
+    ],
+    "dark20": [
+     0.356,
+     0.355,
+     0.307
+    ],
+    "light20": [
+     0.749,
+     0.771,
+     0.731
+    ],
+    "light": "overcast"
+   },
+   {
+    "file": "File:2026 2 Дмитриевский собор, Владимир.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:2026_2_%D0%94%D0%BC%D0%B8%D1%82%D1%80%D0%B8%D0%B5%D0%B2%D1%81%D0%BA%D0%B8%D0%B9_%D1%81%D0%BE%D0%B1%D0%BE%D1%80,_%D0%92%D0%BB%D0%B0%D0%B4%D0%B8%D0%BC%D0%B8%D1%80.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Well-read MountainMan",
+    "part": [
+     0.15,
+     0.6,
+     0.22,
+     0.8
+    ],
+    "linear": [
+     0.266,
+     0.258,
+     0.195
+    ],
+    "dark20": [
+     0.098,
+     0.101,
+     0.074
+    ],
+    "light20": [
+     0.385,
+     0.375,
+     0.297
+    ],
+    "light": "cloudy"
+   },
+   {
+    "file": "File:2026 4 Дмитриевский собор, Владимир.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:2026_4_%D0%94%D0%BC%D0%B8%D1%82%D1%80%D0%B8%D0%B5%D0%B2%D1%81%D0%BA%D0%B8%D0%B9_%D1%81%D0%BE%D0%B1%D0%BE%D1%80,_%D0%92%D0%BB%D0%B0%D0%B4%D0%B8%D0%BC%D0%B8%D1%80.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Well-read MountainMan",
+    "part": [
+     0.05,
+     0.65,
+     0.3,
+     0.9
+    ],
+    "linear": [
+     0.658,
+     0.658,
+     0.591
+    ],
+    "dark20": [
+     0.482,
+     0.468,
+     0.398
+    ],
+    "light20": [
+     0.819,
+     0.825,
+     0.763
+    ],
+    "light": "cloudy"
+   }
+  ],
+  "sources": [
+   "https://en.wikipedia.org/wiki/Cathedral_of_Saint_Demetrius",
+   "https://en.wikipedia.org/wiki/Moscow_Kremlin_Wall"
+  ],
+  "confidence": "high",
+  "notes": "Moscow's Kremlin walls of 1367-68 were of this stone. Some outer blocks of St Demetrius were moved or renewed in 1832 (search summary).",
+  "joint": {
+   "what": "thin lime joint",
+   "baseColor": [
+    0.45,
+    0.43,
+    0.38
+   ]
+  }
+ },
+ {
+  "id": "kremlin-red-brick",
+  "name": "Large red brick of kremlins; later red factory brick",
+  "cultures": [
+   "EastEurope"
+  ],
+  "eras": [
+   2,
+   3,
+   4,
+   5,
+   6,
+   7
+  ],
+  "uses": [
+   "wall",
+   "fortification",
+   "church",
+   "palace",
+   "market"
+  ],
+  "baseColor": [
+   0.33,
+   0.125,
+   0.08
+  ],
+  "light": [
+   0.45,
+   0.22,
+   0.16
+  ],
+  "dark": [
+   0.17,
+   0.055,
+   0.033
+  ],
+  "roughness": 0.88,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "brick bond",
+   "metres": {
+    "unitLength": 0.3,
+    "unitHeight": 0.14,
+    "joint": 0.012
+   },
+   "irregularity": "old walls: repaired patches, pocked faces; Moscow is very even since restoration",
+   "relief": "joints recessed 0.003-0.01 (estimate)"
+  },
+  "buildUp": {
+   "units": "source gives 0.30 x 0.14 x 0.17 or 0.31 x 0.15 x 0.09, up to 8 kg; a shaped Kremlin brick of 1626 is 0.285 x 0.14 x 0.065",
+   "laying": "alternating stretchers and headers (not read reliably from pictures; estimate)",
+   "fixing": "lime mortar; brick faces with white-stone filling (source)",
+   "joints": "about 0.01-0.015, pale (estimate)",
+   "profile": "plain prism; moulded bricks for cornices",
+   "wear": "soft faces spall, salt bloom at the base",
+   "realGeometry": "swallow-tail merlons 2-2.5 high and 0.65-0.75 thick (source), white stone string course at the base (seen), towers"
+  },
+  "weathering": "Evening out by repair and paint at Moscow; elsewhere darker with pale salts.",
+  "basis": "Hue from .497/.150/.078 (even light), .485/.171/.102, .407/.191/.156; scaled down to luminance about 0.165, near physicallybased Brick.",
+  "measured": [
+   {
+    "file": "File:Moscow - 2026 - Brick texture of the Kremlin Wall.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Moscow_-_2026_-_Brick_texture_of_the_Kremlin_Wall.jpg",
+    "licence": "CC BY 4.0",
+    "author": "Юрий Д.К.",
+    "part": [
+     0.1,
+     0.1,
+     0.9,
+     0.9
+    ],
+    "linear": [
+     0.497,
+     0.15,
+     0.078
+    ],
+    "dark20": [
+     0.34,
+     0.1,
+     0.047
+    ],
+    "light20": [
+     0.879,
+     0.516,
+     0.351
+    ],
+    "light": "even"
+   },
+   {
+    "file": "File:Moscow - 2026 - Kremlin wall at evening light.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Moscow_-_2026_-_Kremlin_wall_at_evening_light.jpg",
+    "licence": "CC BY 4.0",
+    "author": "Юрий Д.К.",
+    "part": [
+     0.1,
+     0.1,
+     0.8,
+     0.9
+    ],
+    "linear": [
+     0.485,
+     0.171,
+     0.102
+    ],
+    "dark20": [
+     0.302,
+     0.097,
+     0.053
+    ],
+    "light20": [
+     0.714,
+     0.373,
+     0.263
+    ],
+    "light": "evening"
+   },
+   {
+    "file": "File:Moscow - 2025 - Section of the Kremlin Wall.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Moscow_-_2025_-_Section_of_the_Kremlin_Wall.jpg",
+    "licence": "CC BY 4.0",
+    "author": "Юрий Д.К.",
+    "part": [
+     0.2,
+     0.55,
+     0.7,
+     0.7
+    ],
+    "linear": [
+     0.665,
+     0.328,
+     0.22
+    ],
+    "dark20": [
+     0.406,
+     0.161,
+     0.094
+    ],
+    "light20": [
+     0.914,
+     0.502,
+     0.364
+    ],
+    "light": "sun"
+   },
+   {
+    "file": "File:Efremov - 2026 - Brick texture of Khrushchev-type apartment house 01.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Efremov_-_2026_-_Brick_texture_of_Khrushchev-type_apartment_house_01.jpg",
+    "licence": "CC BY 4.0",
+    "author": "Юрий Д.К.",
+    "part": [
+     0.1,
+     0.1,
+     0.9,
+     0.9
+    ],
+    "linear": [
+     0.571,
+     0.262,
+     0.144
+    ],
+    "dark20": [
+     0.243,
+     0.116,
+     0.069
+    ],
+    "light20": [
+     0.747,
+     0.437,
+     0.281
+    ],
+    "light": "sun"
+   },
+   {
+    "file": "File:Moscow - 2025 - Blue spruces, Kremlin Wall.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Moscow_-_2025_-_Blue_spruces,_Kremlin_Wall.jpg",
+    "licence": "CC BY 4.0",
+    "author": "Юрий Д.К.",
+    "part": [
+     0.3,
+     0.42,
+     0.45,
+     0.55
+    ],
+    "linear": [
+     0.407,
+     0.191,
+     0.156
+    ],
+    "dark20": [
+     0.136,
+     0.06,
+     0.049
+    ],
+    "light20": [
+     0.594,
+     0.329,
+     0.281
+    ],
+    "light": "even"
+   },
+   {
+    "file": "File:BrickOrnament Uglich.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:BrickOrnament_Uglich.JPG",
+    "licence": "CC BY-SA 2.5",
+    "author": "Alaexis",
+    "part": [
+     0.3,
+     0.82,
+     0.7,
+     0.87
+    ],
+    "linear": [
+     0.799,
+     0.434,
+     0.328
+    ],
+    "dark20": [
+     0.345,
+     0.183,
+     0.148
+    ],
+    "light20": [
+     0.997,
+     0.883,
+     0.812
+    ],
+    "light": "shade"
+   }
+  ],
+  "sources": [
+   "https://en.wikipedia.org/wiki/Moscow_Kremlin_Wall",
+   "https://dzen.ru/a/Zx_25x6hFTf18JSQ (a hit of the brick size search; the summary did not say which page gave the sizes)",
+   "https://collectiononline.kreml.ru/en/entity/OBJECT/4583 (one of several museum hits; search summary)",
+   "https://weekend.rambler.ru/read/40964026-dlya-chego-moskovskiy-kreml-perekrashivali-v-belyy/ (search summary)",
+   "https://www.vedomosti.ru/gorod/culturalcity/articles/istoriya-odnogo-zdaniya-moskovskii-kreml (search summary)"
+  ],
+  "confidence": "high",
+  "notes": "Brick Kremlin built 1485-1516: end of era 2. From about 1680 to the late 19th century its walls were limewashed: for era 4 use whitewashed-brick. Two measured pictures (Efremov, Uglich) are strongly lit; hue only.",
+  "joint": {
+   "what": "pale lime mortar",
+   "baseColor": [
+    0.5,
+    0.42,
+    0.35
+   ]
+  },
+  "variants": [
+   {
+    "name": "factory and Soviet red brick, eras 4-7",
+    "baseColor": [
+     0.36,
+     0.155,
+     0.085
+    ],
+    "metres": {
+     "unitLength": 0.25,
+     "unitHeight": 0.065,
+     "joint": 0.012
+    },
+    "note": "0.25 x 0.12 x 0.065 is the standard Soviet format found for silicate brick; assumed the same here"
+   }
+  ]
+ },
+ {
+  "id": "whitewashed-brick",
+  "name": "Limewashed brick of churches, monasteries, kremlins",
+  "cultures": [
+   "EastEurope"
+  ],
+  "eras": [
+   2,
+   3,
+   4,
+   5,
+   6,
+   7
+  ],
+  "uses": [
+   "wall",
+   "church",
+   "fortification",
+   "palace",
+   "market"
+  ],
+  "baseColor": [
+   0.72,
+   0.71,
+   0.68
+  ],
+  "light": [
+   0.82,
+   0.81,
+   0.79
+  ],
+  "dark": [
+   0.35,
+   0.25,
+   0.185
+  ],
+  "roughness": 0.93,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "painted brick",
+   "metres": {
+    "unitLength": 0.3,
+    "unitHeight": 0.09,
+    "joint": 0.012
+   },
+   "irregularity": "brick relief shows softly through thick coats",
+   "relief": "0.002-0.005 after many coats (estimate)"
+  },
+  "buildUp": {
+   "units": "brick as kremlin-red-brick",
+   "laying": "as the brick beneath",
+   "fixing": "lime mortar, then limewash coats",
+   "joints": "filled by wash, faintly visible",
+   "profile": "softened arrises",
+   "wear": "peels at base, corners and under gutters, showing red brick (seen in Shorokhovo and Alexandrov)",
+   "realGeometry": "thick walls with slight batter, buttresses, blind arches, zakomary, drums under domes"
+  },
+  "weathering": "Yellow-grey run-off streaks, red brick ghosts at the base; repainted often.",
+  "basis": "Overcast .462/.462/.491 (Alexandrov gatehouse), neutral; raised to limewash range. dark = half-peeled wall .314/.227/.168.",
+  "measured": [
+   {
+    "file": "File:Mazanka Terny.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:Mazanka_Terny.JPG",
+    "licence": "CC BY-SA 3.0 / GFDL",
+    "author": "Ternianyn",
+    "part": [
+     0.33,
+     0.37,
+     0.5,
+     0.48
+    ],
+    "linear": [
+     0.051,
+     0.051,
+     0.05
+    ],
+    "dark20": [
+     0.009,
+     0.009,
+     0.008
+    ],
+    "light20": [
+     0.15,
+     0.161,
+     0.173
+    ],
+    "light": "overcast, snow"
+   },
+   {
+    "file": "File:Alexandrov gatehouse.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:Alexandrov_gatehouse.JPG",
+    "licence": "CC BY-SA 3.0",
+    "author": "Ludvig14",
+    "part": [
+     0.38,
+     0.63,
+     0.43,
+     0.8
+    ],
+    "linear": [
+     0.462,
+     0.462,
+     0.491
+    ],
+    "dark20": [
+     0.09,
+     0.094,
+     0.086
+    ],
+    "light20": [
+     0.565,
+     0.563,
+     0.597
+    ],
+    "light": "overcast"
+   },
+   {
+    "file": "File:Fragment of western line of Trading Rows in Suzdal.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Fragment_of_western_line_of_Trading_Rows_in_Suzdal.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Dmitry Ivanov .",
+    "part": [
+     0.05,
+     0.64,
+     0.1,
+     0.75
+    ],
+    "linear": [
+     0.266,
+     0.292,
+     0.279
+    ],
+    "dark20": [
+     0.18,
+     0.187,
+     0.166
+    ],
+    "light20": [
+     0.745,
+     0.732,
+     0.641
+    ],
+    "light": "shade"
+   },
+   {
+    "file": "File:Шорохово, Калинина, 60а, дом с лавкой.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:%D0%A8%D0%BE%D1%80%D0%BE%D1%85%D0%BE%D0%B2%D0%BE,_%D0%9A%D0%B0%D0%BB%D0%B8%D0%BD%D0%B8%D0%BD%D0%B0,_60%D0%B0,_%D0%B4%D0%BE%D0%BC_%D1%81_%D0%BB%D0%B0%D0%B2%D0%BA%D0%BE%D0%B9.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Константин Лосевский",
+    "part": [
+     0.33,
+     0.7,
+     0.38,
+     0.8
+    ],
+    "linear": [
+     0.314,
+     0.227,
+     0.168
+    ],
+    "dark20": [
+     0.015,
+     0.049,
+     0.063
+    ],
+    "light20": [
+     0.71,
+     0.599,
+     0.497
+    ],
+    "light": "overcast"
+   }
+  ],
+  "sources": [
+   "https://weekend.rambler.ru/read/40964026-dlya-chego-moskovskiy-kreml-perekrashivali-v-belyy/ (search summary)",
+   "https://msk1.ru/text/gorod/2025/02/09/75057485/ (search summary)"
+  ],
+  "confidence": "medium",
+  "notes": "Main difference from clay-limewash: straight edges and brick ghosting. Same base colour, so one texture set can share the paint layer."
+ },
+ {
+  "id": "baltic-brick-gothic",
+  "name": "Baltic and Polish brick Gothic with dark glazed headers",
+  "cultures": [
+   "EastEurope"
+  ],
+  "eras": [
+   2,
+   3
+  ],
+  "uses": [
+   "wall",
+   "church",
+   "fortification",
+   "palace",
+   "market"
+  ],
+  "baseColor": [
+   0.25,
+   0.105,
+   0.07
+  ],
+  "light": [
+   0.42,
+   0.235,
+   0.18
+  ],
+  "dark": [
+   0.09,
+   0.033,
+   0.022
+  ],
+  "roughness": 0.85,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "gothic-bond",
+   "metres": {
+    "unitLength": 0.29,
+    "unitHeight": 0.095,
+    "joint": 0.015
+   },
+   "irregularity": "strong variation orange to plum; patched with paler brick (seen)",
+   "relief": "joints nearly flush to 0.005 recessed (estimate)"
+  },
+  "buildUp": {
+   "units": "source: about 0.28 x 0.15 x 0.09 to 0.30 x 0.14 x 0.10",
+   "laying": "Gothic bond: two stretchers and a header per row is usual (general knowledge); glazed headers form a diamond lattice at Malbork (seen)",
+   "fixing": "lime mortar",
+   "joints": "about 0.015 (source), pale",
+   "profile": "plain prism; moulded and glazed bricks at openings",
+   "wear": "soft bricks erode, leaving mortar ribs; soot darkens",
+   "realGeometry": "stepped gables, buttresses, arcaded cornices, steep tile roofs; granite boulder base or corners in places"
+  },
+  "weathering": "Plum-brown and sooty on old faces; restored parts more orange.",
+  "basis": "Malbork overcast: .238/.109/.080 and .287/.102/.058, near physicallybased Brick.",
+  "measured": [
+   {
+    "file": "File:2016-08 Malbork (3).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:2016-08_Malbork_(3).jpg",
+    "licence": "CC BY 4.0",
+    "author": "Marek Mróz",
+    "part": [
+     0.1,
+     0.84,
+     0.6,
+     0.92
+    ],
+    "linear": [
+     0.238,
+     0.109,
+     0.08
+    ],
+    "dark20": [
+     0.086,
+     0.033,
+     0.023
+    ],
+    "light20": [
+     0.412,
+     0.234,
+     0.185
+    ],
+    "light": "overcast"
+   },
+   {
+    "file": "File:2016-08 Malbork (4).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:2016-08_Malbork_(4).jpg",
+    "licence": "CC BY 4.0",
+    "author": "Marek Mróz",
+    "part": [
+     0.1,
+     0.78,
+     0.9,
+     0.9
+    ],
+    "linear": [
+     0.287,
+     0.102,
+     0.058
+    ],
+    "dark20": [
+     0.096,
+     0.021,
+     0.01
+    ],
+    "light20": [
+     0.608,
+     0.349,
+     0.255
+    ],
+    "light": "overcast"
+   },
+   {
+    "file": "File:2016-08 Malbork (34).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:2016-08_Malbork_(34).jpg",
+    "licence": "CC BY 4.0",
+    "author": "Marek Mróz",
+    "part": [
+     0.8,
+     0.82,
+     0.98,
+     0.98
+    ],
+    "linear": [
+     0.072,
+     0.034,
+     0.036
+    ],
+    "dark20": [
+     0.01,
+     0.009,
+     0.013
+    ],
+    "light20": [
+     0.174,
+     0.172,
+     0.185
+    ],
+    "light": "open shade; mixed brick, joint, glazed headers"
+   }
+  ],
+  "sources": [
+   "https://en.wikipedia.org/wiki/Brick_Gothic",
+   "https://en.wikipedia.org/wiki/Malbork_Castle"
+  ],
+  "confidence": "high",
+  "notes": "White plaster in recessed panels is typical (source). Roof: red clay tile (seen), use the NorthEurope tile material.",
+  "joint": {
+   "what": "pale lime mortar",
+   "baseColor": [
+    0.5,
+    0.44,
+    0.37
+   ]
+  },
+  "variants": [
+   {
+    "name": "glazed header, blackish; estimate",
+    "baseColor": [
+     0.03,
+     0.03,
+     0.032
+    ],
+    "roughness": 0.25
+   },
+   {
+    "name": "whitewashed recess",
+    "baseColor": [
+     0.72,
+     0.71,
+     0.68
+    ]
+   }
+  ]
+ },
+ {
+  "id": "painted-stucco-east",
+  "name": "Painted stucco with white trim (St Petersburg, Warsaw, Stalin era)",
+  "cultures": [
+   "EastEurope"
+  ],
+  "eras": [
+   3,
+   4,
+   5,
+   6,
+   7
+  ],
+  "uses": [
+   "wall",
+   "palace",
+   "market",
+   "harbour"
+  ],
+  "baseColor": [
+   0.52,
+   0.4,
+   0.17
+  ],
+  "light": [
+   0.66,
+   0.55,
+   0.3
+  ],
+  "dark": [
+   0.24,
+   0.18,
+   0.085
+  ],
+  "roughness": 0.88,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "smooth plaster with mouldings",
+   "metres": {
+    "storeyHeight": 4.0,
+    "bayWidth": 3.0
+   },
+   "irregularity": "smooth; each house one colour; repaired patches differ",
+   "relief": "trim 0.05-0.4 proud"
+  },
+  "buildUp": {
+   "units": "lime plaster 0.02-0.03 on brick (estimate)",
+   "laying": "even coats, rusticated ground floor lines 0.02-0.04 deep (estimate)",
+   "fixing": "keyed to brickwork",
+   "joints": "none, or drawn false joints",
+   "profile": "mouldings: cornice 0.4-0.8 out, pilasters 0.1-0.3, window frames 0.05-0.15 (estimates)",
+   "wear": "falls off in sheets low down and beside downpipes, showing brick; damp line",
+   "realGeometry": "cornices, pilasters, columns, balustrades, statues, downpipes"
+  },
+  "weathering": "City soot and rain streaks; damp base; repainted in full every few decades (estimate).",
+  "basis": "Ochre from a modern bright repaint (.591/.456/.130) and an old coat (.205/.156/.074), set between. Green and white measured on the Winter Palace in warm low sun.",
+  "measured": [
+   {
+    "file": "File:6999. Tver. Novotorzhskaya Street, 15-a.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:6999._Tver._Novotorzhskaya_Street,_15-a.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "GAlexandrova",
+    "part": [
+     0.22,
+     0.14,
+     0.3,
+     0.19
+    ],
+    "linear": [
+     0.591,
+     0.456,
+     0.13
+    ],
+    "dark20": [
+     0.23,
+     0.201,
+     0.16
+    ],
+    "light20": [
+     0.697,
+     0.555,
+     0.161
+    ],
+    "light": "overcast"
+   },
+   {
+    "file": "File:Arkadak. Museum.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:Arkadak._Museum.JPG",
+    "licence": "CC BY 3.0",
+    "author": "Andrei Sdobnikov",
+    "part": [
+     0.05,
+     0.4,
+     0.2,
+     0.8
+    ],
+    "linear": [
+     0.205,
+     0.156,
+     0.074
+    ],
+    "dark20": [
+     0.173,
+     0.13,
+     0.06
+    ],
+    "light20": [
+     0.244,
+     0.184,
+     0.086
+    ],
+    "light": "cloudy"
+   },
+   {
+    "file": "File:00 2045 Winter Palace - Hermitage Museum St. Petersburg.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:00_2045_Winter_Palace_-_Hermitage_Museum_St._Petersburg.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "W. Bulach",
+    "part": [
+     0,
+     0.43,
+     1,
+     0.88
+    ],
+    "linear": [
+     0.041,
+     0.13,
+     0.109
+    ],
+    "dark20": [
+     0.027,
+     0.091,
+     0.074
+    ],
+    "light20": [
+     0.056,
+     0.162,
+     0.136
+    ],
+    "light": "low warm sun; only green pixels of this part (G > 1.8 R) counted, own numpy script; dark20/light20 are 10th/90th percentiles"
+   },
+   {
+    "file": "File:00 2045 Winter Palace - Hermitage Museum St. Petersburg.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:00_2045_Winter_Palace_-_Hermitage_Museum_St._Petersburg.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "W. Bulach",
+    "part": [
+     0.417,
+     0.52,
+     0.427,
+     0.66
+    ],
+    "linear": [
+     0.392,
+     0.392,
+     0.413
+    ],
+    "dark20": [
+     0.355,
+     0.358,
+     0.374
+    ],
+    "light20": [
+     0.438,
+     0.436,
+     0.454
+    ],
+    "light": "low warm sun"
+   }
+  ],
+  "sources": [
+   "https://en.wikipedia.org/wiki/Winter_Palace",
+   "https://en.wikipedia.org/wiki/Stalinist_architecture",
+   "https://www.dp.ru/a/2020/03/29/JEtalonnie_koleri (search summary)",
+   "https://www.sobaka.ru/city/restorations/199824 (search summary)"
+  ],
+  "confidence": "high",
+  "notes": "Winter Palace: straw yellow with white and gilding in the 18th century, dull red from 1837 into the early Soviet period, green with white only after World War II (the article marks the last part as needing citation). Smolny Cathedral was pale blue originally; some early buildings by Rossi were grey.",
+  "variants": [
+   {
+    "name": "Winter Palace green, era 6-7",
+    "baseColor": [
+     0.074,
+     0.234,
+     0.196
+    ],
+    "basis": "measured .041/.130/.109 on green pixels only, times 1.8 so that the white trim in the same picture (.392) reaches .71"
+   },
+   {
+    "name": "white trim",
+    "baseColor": [
+     0.72,
+     0.71,
+     0.68
+    ]
+   },
+   {
+    "name": "straw yellow, 18th century, estimate",
+    "baseColor": [
+     0.6,
+     0.5,
+     0.27
+    ]
+   },
+   {
+    "name": "dull red 1837-c.1945, estimate",
+    "baseColor": [
+     0.27,
+     0.09,
+     0.06
+    ]
+   },
+   {
+    "name": "pale blue, estimate",
+    "baseColor": [
+     0.3,
+     0.42,
+     0.52
+    ]
+   },
+   {
+    "name": "grey-beige Stalin era, estimate",
+    "baseColor": [
+     0.42,
+     0.37,
+     0.29
+    ],
+    "note": "ceramic cladding and granite plinth on the best blocks (source: granite, terracotta); red granite estimate .22/.11/.085, roughness .35"
+   }
+  ]
+ },
+ {
+  "id": "painted-sheet-iron-roof",
+  "name": "Painted sheet-iron roof, standing seams; metal tile today",
+  "cultures": [
+   "EastEurope"
+  ],
+  "eras": [
+   4,
+   5,
+   6,
+   7
+  ],
+  "uses": [
+   "roof",
+   "church",
+   "palace",
+   "market",
+   "harbour"
+  ],
+  "baseColor": [
+   0.08,
+   0.21,
+   0.16
+  ],
+  "light": [
+   0.16,
+   0.36,
+   0.3
+  ],
+  "dark": [
+   0.03,
+   0.07,
+   0.05
+  ],
+  "roughness": 0.45,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "standing-seam",
+   "metres": {
+    "sheetLength": 1.42,
+    "sheetWidth": 0.71,
+    "seamHeight": 0.025
+   },
+   "irregularity": "slight buckling of sheets, tone changes between repairs",
+   "relief": "seams 0.02-0.03 high (estimate)"
+  },
+  "buildUp": {
+   "units": "source: sheets 1.42 x 0.71, 0.0004-0.0008 thick",
+   "laying": "seams run down the slope; cross seams flat, shifted between rows (estimate)",
+   "fixing": "folded seams held by clips to battens (estimate)",
+   "joints": "folded, closed",
+   "profile": "flat pan with upright folds 0.025 high every 0.6-0.7 (estimate)",
+   "wear": "paint fades and chalks; rust starts at seams and eaves (seen on the Winter Palace and Olkhovka roofs)",
+   "realGeometry": "hipped low slopes, chimneys, dormers, eaves gutter with upright edge"
+  },
+  "weathering": "Fades; rust-brown patches. Galvanised sheets go dull grey.",
+  "basis": "Green measured: .095/.296/.246 (overcast) and .087/.168/.117 (sun), averaged and lowered. metallic 0 because it is paint.",
+  "measured": [
+   {
+    "file": "File:Alexandrov gatehouse.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:Alexandrov_gatehouse.JPG",
+    "licence": "CC BY-SA 3.0",
+    "author": "Ludvig14",
+    "part": [
+     0.37,
+     0.45,
+     0.64,
+     0.54
+    ],
+    "linear": [
+     0.095,
+     0.296,
+     0.246
+    ],
+    "dark20": [
+     0.012,
+     0.048,
+     0.038
+    ],
+    "light20": [
+     0.176,
+     0.392,
+     0.355
+    ],
+    "light": "overcast"
+   },
+   {
+    "file": "File:Abandoned house in Olkhovka.Заброшенный дом в Ольховке - panoramio.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Abandoned_house_in_Olkhovka.%D0%97%D0%B0%D0%B1%D1%80%D0%BE%D1%88%D0%B5%D0%BD%D0%BD%D1%8B%D0%B9_%D0%B4%D0%BE%D0%BC_%D0%B2_%D0%9E%D0%BB%D1%8C%D1%85%D0%BE%D0%B2%D0%BA%D0%B5_-_panoramio.jpg",
+    "licence": "CC BY 3.0",
+    "author": "Николай Максимович",
+    "part": [
+     0.45,
+     0.25,
+     0.7,
+     0.36
+    ],
+    "linear": [
+     0.184,
+     0.168,
+     0.162
+    ],
+    "dark20": [
+     0.056,
+     0.053,
+     0.052
+    ],
+    "light20": [
+     0.345,
+     0.269,
+     0.25
+    ],
+    "light": "overcast"
+   },
+   {
+    "file": "File:Fragment of western line of Trading Rows in Suzdal.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Fragment_of_western_line_of_Trading_Rows_in_Suzdal.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Dmitry Ivanov .",
+    "part": [
+     0.1,
+     0.43,
+     0.7,
+     0.52
+    ],
+    "linear": [
+     0.087,
+     0.168,
+     0.117
+    ],
+    "dark20": [
+     0.005,
+     0.026,
+     0.01
+    ],
+    "light20": [
+     0.339,
+     0.503,
+     0.438
+    ],
+    "light": "sun"
+   },
+   {
+    "file": "File:Lignodomo en Irkutsk 002.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Lignodomo_en_Irkutsk_002.jpg",
+    "licence": "CC BY-SA 3.0",
+    "author": "Petr Adam Dohnálek",
+    "part": [
+     0.45,
+     0.38,
+     0.6,
+     0.46
+    ],
+    "linear": [
+     0.235,
+     0.238,
+     0.242
+    ],
+    "dark20": [
+     0.018,
+     0.018,
+     0.016
+    ],
+    "light20": [
+     0.509,
+     0.535,
+     0.555
+    ],
+    "light": "overcast"
+   }
+  ],
+  "sources": [
+   "https://www.fkr-spb.ru/upload/iblock/e7b/04wjlw99x5z5kenkorllhkar2n40dva2.pdf (search summary)",
+   "https://abakan.metallprofil.ru/upload/iblock/2e8/tehnologii_krovli.pdf (search summary)"
+  ],
+  "confidence": "medium",
+  "notes": "Metal roofs in St Petersburg go back to Peter I but were costly (search summary): palaces in era 3, common in towns from era 4, villages from era 5 (spread is an estimate).",
+  "variants": [
+   {
+    "name": "red-brown oxide, estimate",
+    "baseColor": [
+     0.18,
+     0.055,
+     0.035
+    ]
+   },
+   {
+    "name": "grey, galvanised, aged",
+    "baseColor": [
+     0.235,
+     0.238,
+     0.242
+    ]
+   },
+   {
+    "name": "old brown-grey",
+    "baseColor": [
+     0.184,
+     0.168,
+     0.162
+    ]
+   },
+   {
+    "name": "metal tile, era 7, wine red or brown; estimate",
+    "baseColor": [
+     0.16,
+     0.035,
+     0.03
+    ],
+    "roughness": 0.35,
+    "metres": {
+     "waveWidth": 0.18,
+     "stepLength": 0.35,
+     "waveHeight": 0.025
+    }
+   }
+  ]
+ },
+ {
+  "id": "gilded-dome",
+  "name": "Gilded dome; painted blue, green or dark domes",
+  "cultures": [
+   "EastEurope"
+  ],
+  "eras": [
+   2,
+   3,
+   4,
+   5,
+   6,
+   7
+  ],
+  "uses": [
+   "dome",
+   "church"
+  ],
+  "baseColor": [
+   1.0,
+   0.773,
+   0.307
+  ],
+  "light": [
+   1.0,
+   0.82,
+   0.42
+  ],
+  "dark": [
+   0.45,
+   0.3,
+   0.12
+  ],
+  "roughness": 0.28,
+  "metallic": 1,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "metal plates",
+   "metres": {
+    "plateWidth": 0.5,
+    "plateHeight": 0.5
+   },
+   "irregularity": "plates laid in a diagonal net on some domes (seen at Yaroslavl), smooth on others",
+   "relief": "seams 0.002-0.005 (estimate)"
+  },
+  "buildUp": {
+   "units": "estimate: copper or iron plates 0.4-0.7 on a frame, with gold leaf",
+   "laying": "horizontal rings or diagonal net (seen)",
+   "fixing": "nailed or folded over ribs (estimate)",
+   "joints": "closed folds",
+   "profile": "onion: widest about 1.2-1.4 x drum, pointed tip (estimate from pictures)",
+   "wear": "gold dulls from soot; leaf wears through at seams",
+   "realGeometry": "drum, bulb, ball and cross 1-3 high"
+  },
+  "weathering": "Slow dulling; reads darker on the underside where it mirrors the ground.",
+  "basis": "physicallybased Gold, red clipped to 1. Sunlit photograph .503/.354/.150 only confirms the hue.",
+  "measured": [
+   {
+    "file": "File:Assumption Cathedral, Yaroslavl, Russia.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Assumption_Cathedral,_Yaroslavl,_Russia.jpg",
+    "licence": "CC BY 2.0",
+    "author": "Andrey",
+    "part": [
+     0.45,
+     0.3,
+     0.6,
+     0.42
+    ],
+    "linear": [
+     0.503,
+     0.354,
+     0.15
+    ],
+    "dark20": [
+     0.211,
+     0.132,
+     0.065
+    ],
+    "light20": [
+     0.905,
+     0.771,
+     0.487
+    ],
+    "light": "sun"
+   }
+  ],
+  "sources": [
+   "https://api.physicallybased.info/materials",
+   "https://en.wikipedia.org/wiki/Golden_Gate,_Kyiv",
+   "https://en.wikipedia.org/wiki/Saint_Basil's_Cathedral"
+  ],
+  "confidence": "medium",
+  "notes": "Only for chief churches. Onion shape should not be used for the earliest Rus churches: St Demetrius has a low helmet dome (seen).",
+  "variants": [
+   {
+    "name": "blue paint, often with gold stars; estimate",
+    "baseColor": [
+     0.05,
+     0.13,
+     0.33
+    ],
+    "metallic": 0,
+    "roughness": 0.45
+   },
+   {
+    "name": "green paint or glazed tile; estimate",
+    "baseColor": [
+     0.04,
+     0.16,
+     0.09
+    ],
+    "metallic": 0,
+    "roughness": 0.35
+   },
+   {
+    "name": "dark grey-black sheet; estimate",
+    "baseColor": [
+     0.035,
+     0.037,
+     0.042
+    ],
+    "metallic": 0,
+    "roughness": 0.5
+   }
+  ]
+ },
+ {
+  "id": "shifer-asbestos-cement",
+  "name": "Shifer: corrugated asbestos-cement sheets",
+  "cultures": [
+   "EastEurope"
+  ],
+  "eras": [
+   6,
+   7
+  ],
+  "uses": [
+   "roof",
+   "farm"
+  ],
+  "baseColor": [
+   0.3,
+   0.295,
+   0.28
+  ],
+  "light": [
+   0.45,
+   0.45,
+   0.45
+  ],
+  "dark": [
+   0.11,
+   0.105,
+   0.095
+  ],
+  "roughness": 0.93,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "corrugated sheet",
+   "metres": {
+    "sheetLength": 1.75,
+    "sheetWidth": 1.13,
+    "waveLength": 0.15,
+    "waveHeight": 0.04,
+    "thickness": 0.0058
+   },
+   "irregularity": "regular waves, broken corners, odd replaced sheets",
+   "relief": "waves 0.04 deep; sheet lap step 0.006"
+  },
+  "buildUp": {
+   "units": "source (GOST 30340-95, profile 40/150): 1.75 x 1.13 x 0.0058, 8 waves, tolerance 0.015 in length",
+   "laying": "rows from the eaves; overlap one wave sideways, 0.12-0.2 up the slope (estimate)",
+   "fixing": "nails through wave crests (estimate)",
+   "joints": "open lap",
+   "profile": "wave: z = 0.02*cos(2*pi*x/0.15)",
+   "wear": "cracks and breaks at nails and edges; black lichen and moss in valleys",
+   "realGeometry": "sheet ends at verge and eaves, metal ridge cap"
+  },
+  "weathering": "Light grey when new, then darker with black-green lichen.",
+  "basis": "Measured .270/.262/.246 (Bashkir house, partly snow) and .451/.456/.539 (new sheets, India, bluish skylight; brightness guide only).",
+  "measured": [
+   {
+    "file": "File:Балсыҡ менән һыланған мунса.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:%D0%91%D0%B0%D0%BB%D1%81%D1%8B%D2%A1_%D0%BC%D0%B5%D0%BD%D3%99%D0%BD_%D2%BB%D1%8B%D0%BB%D0%B0%D0%BD%D2%93%D0%B0%D0%BD_%D0%BC%D1%83%D0%BD%D1%81%D0%B0.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Баныу",
+    "part": [
+     0.1,
+     0.1,
+     0.9,
+     0.45
+    ],
+    "linear": [
+     0.27,
+     0.262,
+     0.246
+    ],
+    "dark20": [
+     0.049,
+     0.046,
+     0.041
+    ],
+    "light20": [
+     0.634,
+     0.63,
+     0.629
+    ],
+    "light": "overcast, part snow"
+   },
+   {
+    "file": "File:Corrugated Asbestos Sheet Roofing - Howrah 2011-07-10 00392.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Corrugated_Asbestos_Sheet_Roofing_-_Howrah_2011-07-10_00392.jpg",
+    "licence": "CC BY 3.0 / GFDL",
+    "author": "Biswarup Ganguly",
+    "part": [
+     0.6,
+     0.4,
+     0.9,
+     0.6
+    ],
+    "linear": [
+     0.451,
+     0.456,
+     0.539
+    ],
+    "dark20": [
+     0.152,
+     0.123,
+     0.15
+    ],
+    "light20": [
+     0.548,
+     0.548,
+     0.655
+    ],
+    "light": "overcast"
+   }
+  ],
+  "sources": [
+   "https://meganorm.ru/Index2/1/4294852/4294852954.htm (search summary)",
+   "https://prg.kz/document?doc_id=1030954 (search summary)"
+  ],
+  "confidence": "high",
+  "notes": "The typical village and dacha roof of era 6; start before 1945 not checked, so era 5 is left out."
+ },
+ {
+  "id": "silicate-brick-white",
+  "name": "White-grey silicate (lime-sand) brick",
+  "cultures": [
+   "EastEurope"
+  ],
+  "eras": [
+   6,
+   7
+  ],
+  "uses": [
+   "wall",
+   "market",
+   "farm",
+   "harbour"
+  ],
+  "baseColor": [
+   0.45,
+   0.445,
+   0.425
+  ],
+  "light": [
+   0.56,
+   0.555,
+   0.54
+  ],
+  "dark": [
+   0.24,
+   0.235,
+   0.215
+  ],
+  "roughness": 0.92,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "brick bond",
+   "metres": {
+    "unitLength": 0.25,
+    "unitHeight": 0.088,
+    "joint": 0.012
+   },
+   "irregularity": "very even units; rough, poorly filled joints (seen)",
+   "relief": "joints recessed 0.005-0.01 (estimate)"
+  },
+  "buildUp": {
+   "units": "source (GOST 379): 0.25 x 0.12 x 0.065 single, 0.25 x 0.12 x 0.088 thickened; sharp arrises",
+   "laying": "mostly stretchers with header rows (estimate)",
+   "fixing": "cement mortar",
+   "joints": "about 0.012 (estimate), grey, recessed",
+   "profile": "sharp prism",
+   "wear": "edges crumble at wet base and parapets; soot grey",
+   "realGeometry": "flat parapet or shifer roof, white-framed balconies, red brick accents or plinth (seen)"
+  },
+  "weathering": "Goes from white to dirty grey, with darker streaks under sills.",
+  "basis": "Almost neutral in all four pictures (.352/.352/.342 shade; .141/.136/.120, .125/.125/.120, .212/.191/.202 overcast). Albedo estimated.",
+  "measured": [
+   {
+    "file": "File:Fervoja hospitalo en Tjumeno 01.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Fervoja_hospitalo_en_Tjumeno_01.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "RG72",
+    "part": [
+     0.1,
+     0.1,
+     0.17,
+     0.45
+    ],
+    "linear": [
+     0.141,
+     0.136,
+     0.12
+    ],
+    "dark20": [
+     0.036,
+     0.039,
+     0.042
+    ],
+    "light20": [
+     0.206,
+     0.2,
+     0.183
+    ],
+    "light": "overcast"
+   },
+   {
+    "file": "File:Fervoja hospitalo en Tjumeno 03.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Fervoja_hospitalo_en_Tjumeno_03.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "RG72",
+    "part": [
+     0.25,
+     0.45,
+     0.28,
+     0.75
+    ],
+    "linear": [
+     0.125,
+     0.125,
+     0.12
+    ],
+    "dark20": [
+     0.042,
+     0.042,
+     0.04
+    ],
+    "light20": [
+     0.221,
+     0.221,
+     0.217
+    ],
+    "light": "overcast"
+   },
+   {
+    "file": "File:Detruigho de brika muro 1.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Detruigho_de_brika_muro_1.jpg",
+    "licence": "public domain",
+    "author": "eo:Vikipediisto:Maksim",
+    "part": [
+     0.25,
+     0.5,
+     0.6,
+     0.8
+    ],
+    "linear": [
+     0.352,
+     0.352,
+     0.342
+    ],
+    "dark20": [
+     0.145,
+     0.143,
+     0.138
+    ],
+    "light20": [
+     0.491,
+     0.491,
+     0.489
+    ],
+    "light": "shade"
+   },
+   {
+    "file": "File:Strato Kazarovskaja (Tjumeno).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Strato_Kazarovskaja_(Tjumeno).jpg",
+    "licence": "CC BY 4.0",
+    "author": "RG72",
+    "part": [
+     0.25,
+     0.3,
+     0.33,
+     0.6
+    ],
+    "linear": [
+     0.212,
+     0.191,
+     0.202
+    ],
+    "dark20": [
+     0.051,
+     0.041,
+     0.039
+    ],
+    "light20": [
+     0.533,
+     0.499,
+     0.495
+    ],
+    "light": "overcast"
+   }
+  ],
+  "sources": [
+   "https://meganorm.ru/mega_doc/norm/gost_gosudarstvennyj-standart/10/gost_379-95_kirpich_i_kamni_silikatnye_tekhnicheskie.html (search summary)",
+   "https://bck.by/product/kirpich/kirpich-silikatnyy (search summary)",
+   "https://en.wikipedia.org/wiki/Khrushchevka"
+  ],
+  "confidence": "medium",
+  "notes": "One measured wall (Detruigho) is silicate-looking white brick; material is judged by eye.",
+  "joint": {
+   "what": "grey cement mortar",
+   "baseColor": [
+    0.28,
+    0.275,
+    0.26
+   ]
+  }
+ },
+ {
+  "id": "soviet-panel",
+  "name": "Large concrete wall panels with sealed joints",
+  "cultures": [
+   "EastEurope"
+  ],
+  "eras": [
+   6,
+   7
+  ],
+  "uses": [
+   "wall"
+  ],
+  "baseColor": [
+   0.3,
+   0.295,
+   0.265
+  ],
+  "light": [
+   0.42,
+   0.41,
+   0.37
+  ],
+  "dark": [
+   0.14,
+   0.135,
+   0.115
+  ],
+  "roughness": 0.92,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "panel grid",
+   "metres": {
+    "panelWidth": 3.2,
+    "panelHeight": 2.8,
+    "joint": 0.02
+   },
+   "irregularity": "panels identical; joint repairs wander, tones differ by panel (seen)",
+   "relief": "joints recessed 0.01-0.02 or smeared over; gravel facing 0.005 (estimate)"
+  },
+  "buildUp": {
+   "units": "estimate 2.6-3.6 wide, 2.7-2.8 high, one storey each; no source for the common series found (first houses of 1945: 3 x 3, source)",
+   "laying": "stacked grid, no shift",
+   "fixing": "welded steel ties and grout (general knowledge)",
+   "joints": "about 0.02, sealed with mastic; repair strips 0.05-0.15 wide, paler or darker than the panel (seen)",
+   "profile": "flat slab, sharp edge",
+   "wear": "stains run down from joints and sills; concrete edges chip; black sealant repairs",
+   "realGeometry": "balconies and their mixed glazing, stair-bay setbacks, coloured plinth, flat roof parapet"
+  },
+  "weathering": "Dark wash marks below joints; patchy sealant lines are the most visible feature.",
+  "basis": "Gravel-faced panels measured .136/.138/.125 (Ashitkovo) and .138/.127/.102 (Apatity), both in dull light; raised to weathered concrete range by estimate (physicallybased Concrete .51 is fresh and clean).",
+  "measured": [
+   {
+    "file": "File:Ashitkovo 2023-05 1683646702.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Ashitkovo_2023-05_1683646702.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Artyom Svetlov (1986–) <img alt=\"Artyom Svetlov\" src=\"https://thumb.wikimedia.or",
+    "part": [
+     0.05,
+     0.3,
+     0.33,
+     0.45
+    ],
+    "linear": [
+     0.136,
+     0.138,
+     0.125
+    ],
+    "dark20": [
+     0.093,
+     0.096,
+     0.087
+    ],
+    "light20": [
+     0.178,
+     0.183,
+     0.169
+    ],
+    "light": "cloudy"
+   },
+   {
+    "file": "File:Apatity buildings 2022-05 01.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Apatity_buildings_2022-05_01.jpg",
+    "licence": "CC BY 4.0",
+    "author": "Svetlov Artem",
+    "part": [
+     0.55,
+     0.3,
+     0.6,
+     0.8
+    ],
+    "linear": [
+     0.138,
+     0.127,
+     0.102
+    ],
+    "dark20": [
+     0.011,
+     0.009,
+     0.006
+    ],
+    "light20": [
+     0.47,
+     0.453,
+     0.386
+    ],
+    "light": "cloudy"
+   }
+  ],
+  "sources": [
+   "https://en.wikipedia.org/wiki/Khrushchevka",
+   "https://en.wikipedia.org/wiki/Panel_building"
+  ],
+  "confidence": "medium",
+  "notes": "Use as a 5-storey block (Khrushchevka, three to five storeys, source) in era 6 and 9-16 storeys later (estimate).",
+  "joint": {
+   "what": "sealant or repair mortar",
+   "baseColor": [
+    0.2,
+    0.2,
+    0.195
+   ]
+  },
+  "variants": [
+   {
+    "name": "white paint, blue-white tile; estimate",
+    "baseColor": [
+     0.5,
+     0.52,
+     0.53
+    ]
+   },
+   {
+    "name": "pink-buff panels; estimate",
+    "baseColor": [
+     0.42,
+     0.3,
+     0.23
+    ]
+   },
+   {
+    "name": "era 7 accents red, blue, yellow (seen in Tyumen); estimate for red",
+    "baseColor": [
+     0.42,
+     0.03,
+     0.03
+    ]
+   }
+  ]
+ }
+]

@@ -1,0 +1,94 @@
+{
+ "id": "gr-tile-laconian",
+ "name": "Laconian roof tiles (curved pan, curved cover)",
+ "cultures": [
+  "Mediterranean"
+ ],
+ "eras": [
+  0,
+  1
+ ],
+ "baseColor": {
+  "linear": [
+   0.397,
+   0.138,
+   0.068
+  ],
+  "srgb": "#A9684A"
+ },
+ "roughness": 0.85,
+ "metallic": 0,
+ "ior": 1.5,
+ "reference": "Brick",
+ "pattern": {
+  "generator": "tile_mission",
+  "params": {
+   "width": 0.45,
+   "exposure": 0.73,
+   "rise": 0.07,
+   "slip": 0.3
+  },
+  "enlarge": 1.0,
+  "smallest": 0.45
+ },
+ "weathering": [
+  {
+   "kind": "lichen",
+   "where": "patches",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.262,
+     0.238,
+     0.168
+    ],
+    "srgb": "#8C8672"
+   }
+  },
+  {
+   "kind": "soot",
+   "where": "cavity",
+   "amount": 0.4,
+   "color": {
+    "linear": [
+     0.05,
+     0.04,
+     0.036
+    ],
+    "srgb": "#3F3835"
+   }
+  },
+  {
+   "kind": "bleaching",
+   "where": "up",
+   "amount": 0.2
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "roof",
+  "ridge"
+ ],
+ "sources": [
+  "https://www.ascsa.edu.gr/uploads/media/hesperia/148133.pdf",
+  "https://eclass-b.uoa.gr/modules/document/file.php/DI358/terracotas%20bassai.pdf",
+  "https://resolve.cambridge.org/core/journals/annual-of-the-british-school-at-athens/article/abs/dema-house-in-attica/BA4907B5AAF4DE85114C6536C0F74D95"
+ ],
+ "buildUp": {
+  "unitsMm": "820 x 70 x 450",
+  "range": "pan length ~820 (3 feet of 273 mm at Halieis, sourced); width ~400-500, rise ~60-80, thickness 15-25, cover width ~200-250 are estimates",
+  "laying": "Concave pans side by side in straight files down the slope, hollow up, edges almost touching; convex narrower covers over each gap; ridge row of large half-round covers. Slope ~12-20 degrees (estimate). Order on the roof: file pitch = pan width + 20 mm",
+  "joints": "20 mm wide, 40 mm deep, mud bed under tiles",
+  "overlapMm": 90,
+  "surface": "wheel/mould drag lines along length, 1 mm; slipped top",
+  "fixing": "friction and mud, eaves row nailed on good buildings",
+  "wear": "chips, replaced tiles in another tone, some slipped 10-30 mm"
+ },
+ "measured": [],
+ "confidence": "colour estimated, no photograph measured",
+ "notes": "No tile photo obtained; estimate for orange-red Greek clay, linear 0.19. Overlap 90 mm is also an estimate fired clay; 0.5 where the dull glaze survives Research: docs/ios-port/materials/classical/med_greek.md, `tile_laconian`."
+}

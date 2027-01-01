@@ -1,0 +1,79 @@
+{
+ "id": "ro-signinum",
+ "name": "Opus signinum / cocciopesto",
+ "cultures": [
+  "Mediterranean"
+ ],
+ "eras": [
+  1,
+  2
+ ],
+ "baseColor": {
+  "linear": [
+   0.485,
+   0.27,
+   0.188
+  ],
+  "srgb": "#B98E78"
+ },
+ "roughness": 0.65,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "tile_roof_flat_earth",
+  "params": {},
+  "enlarge": 1.0,
+  "smallest": null
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "patches",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.521,
+     0.397,
+     0.254
+    ],
+    "srgb": "#BFA98A"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "floor",
+  "roof"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Opus_signinum"
+ ],
+ "buildUp": {
+  "unitsMm": "0 x 0 x 50",
+  "range": "Crushed tile 1-20 (to ~30 in the photograph), covering 50-60%, in lime; layer 30-80 over rubble (estimate). White tesserae 8-12 set singly in lines or lozenges at 50-100 spacing (estimate)",
+  "laying": "Cast monolithic, rammed and ground flat; coved quarter-round fillet at tank corners",
+  "joints": "0 mm wide, 0 mm deep, none",
+  "overlapMm": null,
+  "surface": "Ground; aggregate visible like terrazzo",
+  "fixing": "Cast",
+  "wear": "Dusty, map cracking"
+ },
+ "measured": [
+  {
+   "srgb": "#B78F86",
+   "file": "File:Opus Signinum.JPG",
+   "light": "indoor daylight, slightly pink cast; modern reconstruction, polished"
+  },
+  {
+   "srgb": "#B79691",
+   "file": "File:Opus Signinum.JPG",
+   "light": "same"
+  }
+ ],
+ "confidence": "measured on 1 photographs, corrected for exposure",
+ "notes": "Measured mix Y 0.31; pink cast reduced. Modern coarse version: ancient floors are usually finer and pinker. Ground lime-tile surface; .4 when polished Research: docs/ios-port/materials/classical/med_roman.md, `opus_signinum`."
+}

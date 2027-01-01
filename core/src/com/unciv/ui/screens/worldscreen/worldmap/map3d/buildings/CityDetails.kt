@@ -99,6 +99,8 @@ internal class CityDetails(
 
     /** How much of what is being built stands already */
     val builtShare get() = (condition.progress - 0.55f) / CityCondition.STAGES
+    /** Only decided on: the ground is measured and what is needed is brought */
+    val isPeggedOut get() = condition.progress == 0
 
     /**
      *  Around something being built
@@ -109,6 +111,13 @@ internal class CityDetails(
         val bay = Prefabs["life/scaffold"]!!
         val c = cos(turn)
         val s = sin(turn)
+        fun place(u: Float, v: Float) = floatArrayOf(x + u * c + v * s, z - u * s + v * c)
+        // In front, where it is seen: whoever looks at the city shall know at once that something is going on
+        place(-width * 0.10f, depth / 2 + 0.075f).let { add(if (era < 5) "pile" else "stack", it[0], it[1], turn + 0.12f, 1.35f, isCasting = true) }
+        if (isPeggedOut) {
+            if (hasCrane) Prefabs["life/pegs"]!!.let { buildings.add(it, site.x + x, site.ground(x, z), site.z + z, turn, tints, width / it.width, 1.35f, depth / it.depth) }
+            return
+        }
         // One floor ahead of the masons
         val top = if (hasCrane) min(height * builtShare + 0.05f, height * 0.95f) else height * 0.8f
         val floors = (top / FLOOR).roundToInt().coerceIn(1, 4)
@@ -128,9 +137,12 @@ internal class CityDetails(
                 )
             }
         }
-        fun place(u: Float, v: Float) = floatArrayOf(x + u * c + v * s, z - u * s + v * c)
-        place(-width * 0.36f, depth / 2 + 0.065f).let { add("stack", it[0], it[1], turn + 0.3f, 1.1f) }
         if (!hasCrane) return
+        if (era == 0) {
+            // Two legs and a rope
+            place(width / 2 + 0.05f, depth * 0.20f).let { buildings.add(Prefabs["works/hoist"]!!, site.x + it[0], site.ground(it[0], it[1]), site.z + it[1], turn + 0.5f, tints, ((height + 0.10f) / 0.11f).coerceIn(1.4f, 2.2f)) }
+            return
+        }
         val mast = model("mast")
         val at = place(width / 2 + 0.045f, depth * 0.22f)
         val scale = ((height + 0.24f) / mast.height).coerceIn(1.3f, 2.4f)

@@ -1,0 +1,118 @@
+{
+ "id": "ne-tile-iznik",
+ "name": "Iznik underglaze tile",
+ "cultures": [
+  "NearEast"
+ ],
+ "eras": [
+  3,
+  5
+ ],
+ "baseColor": {
+  "linear": [
+   0.73,
+   0.723,
+   0.687
+  ],
+  "srgb": "#DEDDD8"
+ },
+ "roughness": 0.1,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "glazed_tile_wall",
+  "params": {
+   "width": 0.22,
+   "height": 0.22
+  },
+  "enlarge": 1.0,
+  "smallest": 0.22
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "cavity",
+   "amount": 0.5,
+   "color": {
+    "linear": [
+     0.27,
+     0.198,
+     0.122
+    ],
+    "srgb": "#8E7B62"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "streaks",
+   "amount": 0.15,
+   "color": {
+    "linear": [
+     0.352,
+     0.254,
+     0.15
+    ],
+    "srgb": "#A08A6C"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "cladding",
+  "ornament"
+ ],
+ "sources": [
+  "https://commons.wikimedia.org/wiki/File:R%C3%BCstem_Pasha_mosque_tiles.jpg",
+  "https://collections.agakhanmuseum.org/collection/artifact/akm862",
+  "https://artsandculture.google.com/asset/tile-with-interlocking-half-palmettes-and-rosettes/owGzHWEHQPsLiA",
+  "https://khalilicollections.org/?p=1160"
+ ],
+ "buildUp": {
+  "unitsMm": "245 x 245 x 18",
+  "range": "207-250 square, 18 thick",
+  "laying": "Square grid, aligned joints. White ground with one repeat per tile: flowers are cut by the joints and completed by the neighbour (centre of a rosette on each tile corner). Rows are bordered by a half-height border tile. Used inside and under porticoes, hardly on open walls.",
+  "joints": "1.5 mm wide, 0.3 mm deep, lime-gypsum, white",
+  "overlapMm": null,
+  "surface": "flat, glassy; red stands 0.2-0.5 mm proud (raised slip; number estimated)",
+  "fixing": "mortar on masonry",
+  "wear": "hairline crazing, few chips"
+ },
+ "measured": [
+  {
+   "srgb": "#C2C2BE",
+   "file": "File:Rüstem Pasha mosque tiles.jpg",
+   "light": "bright shade, white ground cluster, neutral"
+  },
+  {
+   "srgb": "#D4D4D3",
+   "file": "File:Rüstem Pasha mosque tiles.jpg",
+   "light": "white ground, brighter part"
+  },
+  {
+   "srgb": "#59689E",
+   "file": "File:Rüstem Pasha mosque tiles.jpg",
+   "light": "cobalt wash cluster"
+  },
+  {
+   "srgb": "#424F83",
+   "file": "File:Rüstem Pasha mosque tiles.jpg",
+   "light": "cobalt darker cluster"
+  },
+  {
+   "srgb": "#953C2D",
+   "file": "File:Rüstem Pasha mosque tiles.jpg",
+   "light": "median of red pixels: bole red"
+  },
+  {
+   "srgb": "#66ABBD",
+   "file": "File:Rüstem Pasha mosque tiles.jpg",
+   "light": "median of turquoise pixels"
+  }
+ ],
+ "confidence": "measured on 1 photographs, corrected for exposure",
+ "notes": "White ground raised to lum. about 0.72 (white slip under clear glaze; photo is a little underexposed). Cobalt #4A5A98, outline #262F55, tomato red #A8402C, turquoise #5FADBE. Mirror-like highlights of windows in the photograph, slight ripple. Research: docs/ios-port/materials/classical/ne_islamic.md, `tile_iznik`."
+}

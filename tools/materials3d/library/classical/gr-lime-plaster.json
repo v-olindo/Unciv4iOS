@@ -1,0 +1,112 @@
+{
+ "id": "gr-lime-plaster",
+ "name": "White lime plaster over socle and mudbrick",
+ "cultures": [
+  "Mediterranean"
+ ],
+ "eras": [
+  0,
+  1
+ ],
+ "baseColor": {
+  "linear": [
+   0.723,
+   0.672,
+   0.578
+  ],
+  "srgb": "#DDD6C8"
+ },
+ "roughness": 0.8,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "plaster",
+  "params": {
+   "trowel": 0.5,
+   "cracks": 0.15,
+   "patches": 0.3
+  },
+  "enlarge": 1.0,
+  "smallest": null
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.45,
+   "color": {
+    "linear": [
+     0.258,
+     0.191,
+     0.12
+    ],
+    "srgb": "#8B7961"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "streaks",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.238,
+     0.202,
+     0.15
+    ],
+    "srgb": "#867C6C"
+   }
+  },
+  {
+   "kind": "limewashWear",
+   "where": "patches",
+   "amount": 0.25,
+   "color": {
+    "linear": [
+     0.451,
+     0.342,
+     0.22
+    ],
+    "srgb": "#B39E81"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "wall",
+  "wall_ground"
+ ],
+ "sources": [
+  "https://tpsalomonreinach.mom.fr/files/original/6b68b59f8378cb6835fa6d3edc8f33fd40205cb8.pdf",
+  "https://commons.wikimedia.org/wiki/File:Delos_Theaterviertel_08.jpg",
+  "https://commons.wikimedia.org/wiki/File:Delos_Theaterviertel_11.jpg",
+  "https://imperiumromanum.pl/en/curiosities/bt-knnym-punic-house/"
+ ],
+ "buildUp": {
+  "unitsMm": "",
+  "range": "Olynthus: 20-50 mm over rubble footing, only 2-5 mm over mudbrick",
+  "laying": "Continuous; slight step or change of plane at the top of the socle",
+  "joints": "0 mm wide, 0 mm deep, none",
+  "overlapMm": null,
+  "surface": "floated flat, undulation 5-10 mm per metre (estimate), fine trowel arcs",
+  "fixing": "keyed on rubble; thin coat on brick",
+  "wear": "flakes off brick in plates 100-400 mm, showing brown"
+ },
+ "measured": [
+  {
+   "srgb": "#C4BDB1",
+   "file": "File:Delos Theaterviertel 08.jpg",
+   "light": "old plaster remnant, full sun"
+  },
+  {
+   "srgb": "#D8D3CA",
+   "file": "File:Delos Theaterviertel 08.jpg",
+   "light": "floor edge lime/marble, full sun; neutral"
+  }
+ ],
+ "confidence": "measured on 1 photographs, corrected for exposure",
+ "notes": "Old remnant reads 0.51; a maintained lime coat is taken at 0.68 lime float finish Research: docs/ios-port/materials/classical/med_greek.md, `lime_plaster`."
+}

@@ -1,0 +1,87 @@
+{
+ "id": "ea-plaster-white",
+ "name": "White lime plaster and limewash (shikkui, Huizhou wash)",
+ "cultures": [
+  "EastAsia"
+ ],
+ "eras": [
+  1,
+  7
+ ],
+ "baseColor": {
+  "linear": [
+   0.723,
+   0.716,
+   0.687
+  ],
+  "srgb": "#DDDCD8"
+ },
+ "roughness": 0.8,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "plaster",
+  "params": {
+   "trowel": 0.5,
+   "cracks": 0.15,
+   "patches": 0.3
+  },
+  "enlarge": 1.0,
+  "smallest": null
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.45,
+   "color": {
+    "linear": [
+     0.381,
+     0.25,
+     0.144
+    ],
+    "srgb": "#A6896A"
+   }
+  },
+  {
+   "kind": "moss",
+   "where": "streaks",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.12,
+     0.13,
+     0.13
+    ],
+    "srgb": "#616565"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.07
+ },
+ "uses": [
+  "wall"
+ ],
+ "sources": [
+  "https://www.mlit.go.jp/tagengo-db/common/001546283.docx",
+  "https://himejicastle.jp/en/guide/history",
+  "https://help.iesve.com/ve2021/table_14_solar_absorptivity.htm",
+  "https://physicallybased.info",
+  "https://commons.wikimedia.org/wiki/File:Himeji_Castle_No09_018.jpg",
+  "https://commons.wikimedia.org/wiki/File:OsakaCastleOtemonGate.jpg",
+  "https://commons.wikimedia.org/wiki/File:Yixian_Hongcun_2016.09.09_17-27-03.jpg"
+ ],
+ "buildUp": {
+  "units": "no units; waviness 2-5 mm over 1 m on old walls",
+  "laying": "Japan: bamboo lath, earth coats, lime skin, walls 0.2-0.3+ thick in castles; Huizhou: thin brick skin over timber frame",
+  "joints": "none",
+  "profile": "coved eaves underside in plaster with wavy rafter ends; loopholes round, square, triangular",
+  "wear": "foot and below the coping",
+  "realGeometry": "loopholes with splayed reveals, plastered rafters, stepped horse-head gables with tile coping, stone base"
+ },
+ "confidence": "high",
+ "notes": "Lightness: white lime anchor about 0.72 (fresh limewash 0.75; IES whitewash absorptivity 0.3-0.5); hue from Himeji (1:1:1.01), Osaka (0.99:1:0.95), Hongcun (1.14:1:0.89) Himeji's brightness is a fresh state: re-plastered in 1964, grey by the early 2000s, redone 2009-15."
+}

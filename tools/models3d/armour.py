@@ -1,10 +1,10 @@
 """Armour, helmets, shields and weapons of particular armies. Same conventions as kit.py."""
 from math import cos, pi, sin
 from figure import NATION1, NATION2, PLAIN
-from geometry import Lacquer, Leather, Metal, add, ball, box, flat, moved, multiply, plate, ring_points, rotation, scale, spot as mark, translation, tube
+from geometry import Leather, Metal, add, ball, box, flat, moved, multiply, plate, ring_points, rotation, scale, spot as mark, translation, tube
 from kit import (BLACK, BRONZE, COPPER, DARK_WOOD, FUR, HAND_L, HAND_R, HIDE, LEATHER, LINEN, STONE, WHITE, WOOD, _in_right_hand, _on_left_arm)
 
-GOLD, SILVER, OBSIDIAN, JADE = Metal((1.0, 0.86, 0.52)), Metal((0.94, 0.93, 0.92)), Lacquer((0.10, 0.10, 0.13)), Lacquer((0.24, 0.50, 0.38))
+GOLD, SILVER, OBSIDIAN, JADE = Metal((0.95, 0.74, 0.28)), Metal((0.82, 0.83, 0.86)), Metal((0.14, 0.15, 0.19)), (0.30, 0.62, 0.46)
 STRAW, WICKER = (0.86, 0.76, 0.50), (0.78, 0.62, 0.36)
 
 
@@ -636,7 +636,7 @@ def tomahawk(f):
 
 # --- Medieval
 
-STEEL, DARK_STEEL = Metal((0.79, 0.77, 0.75)), Metal((0.56, 0.55, 0.54))
+STEEL, DARK_STEEL = Metal((0.62, 0.63, 0.67)), Metal((0.44, 0.45, 0.49))
 
 
 def surcoat(f, team=NATION1, cross=NATION2, length=0.46):

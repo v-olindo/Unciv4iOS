@@ -1,6 +1,6 @@
 # 3D unit model generator
 
-**Being replaced by [studio/](studio/README.md), where units are modelled in Blender.** What is made there is skipped here (`build.STUDIO`).
+**Being replaced by [studio/](studio/README.md), where units are modelled in Blender. Nothing new is made here.** What the studio has made is skipped by `build.py` (`STUDIO`).
 
 `python3 tools/models3d/build.py` writes `android/assets/Models3D/Units/*.u3d`. Standard library only; output is deterministic.
 
@@ -15,15 +15,12 @@
 - `vehicles.py`, `planes.py`: tanks and other tracked vehicles; aircraft and missiles
 - `cultures.py`: everyday dress, tools and arms of each culture
 - `early.py`: what tells the ten most-seen early units apart, drawn large enough to be seen on a phone; who carries what in a group
-- `ancient.py`: gear of the other Ancient and Classical units: barbarians, soldiers of single nations, great people, ram, bolt thrower, boats
 - `classical.py` and so on: units of the later eras
 - `later_life.py`: workers and settlers from the Industrial era on, staff officers from the Modern era on
 - `commanders.py`: Great Generals of each era before that, by part of the world
 - `later_people.py`: great people, clergy, admirals and work boats from the Renaissance or the Industrial era on
 - `modern_dress.py`: what tells the great people of the Modern era apart by region: tarbush, headcloth, cotton cap, round cap, closed jackets
 - `civil_cloth.py`: their coats, sleeves and trousers. Each garment has a cut and a seed, so no two have the same folds
-- `posing.py`, `stances.py`, `film.py`: how people stand, wait, walk, strike and fall, see *Poses*
-- `surfaces.py`, `matter.py`: what things are made of, see *Materials*
 - `share.py`: stores the models of a family as what sets them apart from one of them; `build.py` does it at the end. Lossless
 - `units.py`: one short function per model, named like the file it produces: `Unit`, `Unit-Culture` or `Unit-Nation`
 - `figure.py`: file writer
@@ -37,25 +34,6 @@ Authored in metres, facing +z. Kit held in the hands is placed where it should b
 Everything here is original work. Take real equipment as reference, never another game's models.
 
 Rules for the output (one mesh, vertex colours, team colour in alpha, bone and triangle budgets) are in `docs/ios-port/3D-architecture.md`.
-
-## Poses
-
-Nobody is posed by typing angles. A `Stance` (`posing.py`) says where the feet are, which leg carries, how hips and trunk are turned, where somebody looks, where each hand is and which way the thing in it points.
-Hips, knees, shoulders, elbows, forearms and wrists are worked out from that by two bones and a pole each (the solver of `drill.py`, written in numpy; it does what an inverse-kinematics constraint in Blender does, without a scene to keep).
-A limb never gets longer than 98.5% of itself, which leaves an elbow or a knee bent by some 20 degrees. What an elbow cannot turn, the wrist does, up to 62 degrees.
-
-`stances.py` is the library: three bearings for the three of a group by what they hold (one-handed weapon and shield, spear, bow), for the saddle, for settlers, workers, scouts and each of the great people; blows, being hit, falling, kneeling, sitting,
-and how things are carried on the way. A clip goes from stance to stance and back; breath and a wandering weight are added. A unit takes its own with `Figure(stances.of('at_work'))` or `stances.rig(...)`.
-
-Look at every change frame by frame, without the game, in some ten seconds: `blender/bin/python film.py out.png Swordsman-Mediterranean idle,idle2,idle3,attack,walk 9`. `PosesTest` looks at every key of every clip of all models for locked limbs.
-
-## Materials
-
-A colour carries its matter: `Metal`, `Mail`, `Lames`, `Leather`, `Lacquer`, `Wood`, `Linen`, `Quilt`, `Hard` (stone, clay, bone), `Skin`, `Fur`; plain tuples are wool. Metals are told apart by their hue. `matter.py` has roughness, metal and pattern of each and
-writes `Matter.kt` (run it after a change). A colour function of a sculpted mesh says what it is made of in its attribute `matter`.
-
-`surfaces.py` models eight patterns in Blender (threads, rings, plates with their laces, strands, dents, grain), has Cycles look straight down on them for height and open sky, and packs them into `Surface.png` and `Surface2.png`: a minute for all.
-Rings and threads are laid larger than they are, or they would be smaller than a pixel (`ENLARGED`). Draw no such pattern into vertex colours any more.
 
 ## Detail
 
@@ -79,7 +57,7 @@ How level 3 works:
 - `f.fine = True` marks what is too small for afar, such as single scales. Put a plain surface under it.
 - `bake.trim` drops triangles that are never seen, `bake.bake` adds soft shadows.
 
-Colours can carry a material (`Metal`, `Leather`, `Skin`, `Fur`; plain tuples are cloth or paint), which the shader lights differently. See *Materials*.
+Colours can carry a material (`Metal`, `Leather`, `Skin`, `Fur`; plain tuples are cloth or paint), which the shader lights differently. `texture.py` writes the pattern of the materials.
 Flags are drawn with `f.flag(bone, hoist, fly, down)` (or `props.standard`, with a pole): from the top of the pole, the way to the end of the cloth and the way down. The game puts the owner's emblem on them and lets them wave.
 Levels 1 to 3 bake soft shadows into the detailed mesh. They use Blender's module and numpy, which are build-time tools only; nothing of them ships:
 

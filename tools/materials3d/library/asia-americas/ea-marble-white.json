@@ -1,0 +1,86 @@
+{
+ "id": "ea-marble-white",
+ "name": "White marble (hanbaiyu) balustrades and terraces",
+ "cultures": [
+  "EastAsia"
+ ],
+ "eras": [
+  2,
+  7
+ ],
+ "baseColor": {
+  "linear": [
+   0.584,
+   0.578,
+   0.527
+  ],
+  "srgb": "#C9C8C0"
+ },
+ "roughness": 0.6,
+ "metallic": 0,
+ "ior": 1.5,
+ "reference": "Marble",
+ "pattern": {
+  "generator": "marble_polished",
+  "params": {
+   "veins": 0.25
+  },
+  "enlarge": 1.0,
+  "smallest": null
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "streaks",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.159,
+     0.15,
+     0.13
+    ],
+    "srgb": "#6F6C65"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "cavity",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.503,
+     0.381,
+     0.238
+    ],
+    "srgb": "#BCA686"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.07
+ },
+ "uses": [
+  "trim",
+  "ornament"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Forbidden_City",
+  "https://www.bjnews.com.cn/detail/1790725819019684.html",
+  "https://physicallybased.info",
+  "https://help.iesve.com/ve2021/table_14_solar_absorptivity.htm",
+  "https://commons.wikimedia.org/wiki/File:Flickr_-_archer10_(Dennis)_-_China-6164.jpg",
+  "https://commons.wikimedia.org/wiki/File:Neun-Drachen-Mauer.jpg"
+ ],
+ "buildUp": {
+  "units": "post 0.20-0.25 square x 1.2-1.5 high with 0.3-0.4 finial; panel about 1.3 x 0.7 x 0.12 (estimated)",
+  "laying": "post tenoned into base slab, panels slotted between",
+  "joints": "2-4 mm, tight, grey",
+  "profile": "rail as drum 0.15 above openwork panel with cloud supports; terrace wall in waisted mouldings (xumizuo): plinth, cyma, recessed waist, cyma, cap",
+  "wear": "finials and rail edges",
+  "realGeometry": "balustrade posts, spouts, stepped mouldings, carved ramp (largest slab 16.57 x 3.07 x 1.7 m)"
+ },
+ "confidence": "high",
+ "notes": "Hanbaiyu, outdoors for centuries: duller and darker than the polished entry of physicallybased.info. Lightness: between fresh marble 0.79 (physicallybased.info) and white marble absorptivity 0.45 (IES), set to Y 0.58; hue: median of shaded baluster (0.99:1:0.92) and sunlit plinth (1.08:1:0.88) The three great halls stand on a three-tier terrace 8.13 m high with about 1,450 posts and 1,142 dragon spouts (counts differ slightly by source)."
+}

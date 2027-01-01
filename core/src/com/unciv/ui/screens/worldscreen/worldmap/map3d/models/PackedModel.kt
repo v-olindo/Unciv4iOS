@@ -331,10 +331,11 @@ object PackedModel {
             for (k in 0..2) vertices[at + k] = places[placeOf[i] * 3 + k] * unit
             // The last byte of each four stays below 127 or, for colours, is even: 127 or more could make a float that is not a number, and those may not survive copying
             unfold(looks[0][i] / NORMAL_STEPS, looks[1][i] / NORMAL_STEPS, normal)
-            vertices[at + 3] = fourBytes((normal.x * 126f).roundToInt(), (normal.y * 126f).roundToInt(), (normal.z * 126f).roundToInt(), looks[10][i].toInt().shr(2).let { if (it != 0) it else usualMatter(looks[9][i].toInt() and 7, looks[3][i].toInt(), looks[2][i].toInt(), looks[4][i].toInt()) })
+            vertices[at + 3] = fourBytes((normal.x * 126f).roundToInt(), (normal.y * 126f).roundToInt(), (normal.z * 126f).roundToInt(), (looks[10][i].toInt() and 0x7F) shr 2)
             val green = looks[2][i].toInt()
             vertices[at + 4] = fourBytes((green + looks[3][i]) * 4, green * 4, (green + looks[4][i]) * 4, looks[5][i] * 127 and 0xFE)
             vertices[at + BONES_AT] = fourBytes(looks[6][i].toInt(), looks[7][i].toInt(), looks[8][i] * 17, looks[9][i].toInt())
+            // Above that is what it is made of, see UnitMaterials
             // The material's pattern is laid on along one axis, or not at all
             val axis = looks[10][i].toInt() and 3
             val across = vertices[at + (if (axis == 0) 1 else 0)] * pattern
@@ -352,16 +353,6 @@ object PackedModel {
                 this.indices = indices
             })
         }
-    }
-
-    /** Files from before there was [Matter] only tell kinds of material. Metals are told apart by their hue, as `of` in tools/models3d/matter.py does. */
-    private fun usualMatter(material: Int, redder: Int, green: Int, bluer: Int): Int = when (material) {
-        1 -> 2 // skin
-        2 -> 3 // leather
-        3 -> if (redder - bluer > 9) 5 else if (3 * green + redder + bluer > 123) 7 else 6 // bronze, steel, iron; in 64 shades
-        4 -> 12 // fur
-        5 -> 2 // paint: as rough as skin, and as smooth
-        else -> 0
     }
 
     /** Directions are stored as places on a square, onto which an octahedron is unfolded */

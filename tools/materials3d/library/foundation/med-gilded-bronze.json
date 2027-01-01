@@ -1,0 +1,43 @@
+{
+ "id": "med-gilded-bronze",
+ "name": "Gilded bronze: finials, statues",
+ "cultures": [
+  "Mediterranean"
+ ],
+ "eras": [
+  1,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.95,
+   0.69,
+   0.28
+  ],
+  "srgb": "#F9D890"
+ },
+ "roughness": 0.34,
+ "metallic": 1,
+ "reference": "Gold",
+ "pattern": {
+  "generator": "metal_plain",
+  "params": {},
+  "enlarge": 1.0,
+  "smallest": null
+ },
+ "weathering": [],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "metalwork",
+  "ornament"
+ ],
+ "sources": [
+  "https://physicallybased.info/",
+  "https://en.wikipedia.org/wiki/Gilding"
+ ],
+ "notes": "Gold entry, a little down for wear."
+}

@@ -1,0 +1,80 @@
+{
+ "id": "oc-coral-paving",
+ "name": "Crushed white coral and coral sand, with black pebble (iliili) floors",
+ "cultures": [
+  "Oceania"
+ ],
+ "eras": [
+  0,
+  7
+ ],
+ "baseColor": {
+  "linear": [
+   0.552,
+   0.509,
+   0.451
+  ],
+  "srgb": "#C4BDB3"
+ },
+ "secondColor": {
+  "linear": [
+   0.1,
+   0.054,
+   0.036
+  ],
+  "srgb": "#594235"
+ },
+ "roughness": 0.95,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "packed_earth",
+  "params": {},
+  "enlarge": 1.0,
+  "smallest": null
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "patches",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.238,
+     0.231,
+     0.202
+    ],
+    "srgb": "#86847C"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.07
+ },
+ "uses": [
+  "paving",
+  "street",
+  "road"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Architecture_of_Samoa",
+  "https://www.e-education.psu.edu/earth103/node/1002",
+  "https://commons.wikimedia.org/wiki/File:Fale_on_Manono_Island.jpg",
+  "https://commons.wikimedia.org/wiki/File:Pu%CA%BBuhonua_o_H%C5%8Dnaunau.jpg",
+  "https://commons.wikimedia.org/wiki/File:Hawaiian_Hale_at_Pu%CA%BBuhonua_o_H%C5%8Dnaunau_National_Historical_Park.jpg",
+  "https://commons.wikimedia.org/wiki/File:Beach_fale_at_Falealupo_beach,_Savai%27i,_Samoa_-_August_2016.jpg",
+  "https://commons.wikimedia.org/wiki/File:(Building_in_American_Samoa)_-_DPLA_-_e3b1696910b373557223a553c865e3ab.jpg"
+ ],
+ "buildUp": {
+  "units": "coral pieces 1-6 cm; pebbles 2-6 cm, smooth, flattish",
+  "laying": "spread 5-10 cm deep inside a border of stones",
+  "joints": "none",
+  "profile": "",
+  "wear": "scattered at edges, grass creeps in",
+  "realGeometry": "kerb of single basalt stones 0.2-0.4 m"
+ },
+ "confidence": "medium",
+ "notes": "Crushed coral 2 to 3 cm across: smaller than a texel, so the patch of trodden earth serves, in the colour of coral. Lightness: published albedo of light sand 0.35-0.40 raised for fresh coral (estimate); hue from three sands: ratio 1.03-1.32:1:0.67-0.96 Streets in traditional villages are not paved: grass, sand and coral paths."
+}

@@ -1,0 +1,74 @@
+{
+ "id": "eu-klinker-paving",
+ "name": "Dutch clinkers on edge",
+ "cultures": [
+  "NorthEurope"
+ ],
+ "eras": [
+  2,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.159,
+   0.097,
+   0.091
+  ],
+  "srgb": "#6F5855"
+ },
+ "secondColor": {
+  "linear": [
+   0.1,
+   0.08,
+   0.065
+  ],
+  "srgb": "#595048"
+ },
+ "roughness": 0.8,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "brick_paving",
+  "params": {
+   "width": 0.06,
+   "laying": "running"
+  },
+  "enlarge": 4.0,
+  "smallest": 0.06
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "cavity",
+   "amount": 0.4,
+   "color": {
+    "linear": [
+     0.1,
+     0.075,
+     0.05
+    ],
+    "srgb": "#594D3F"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05
+ },
+ "uses": [
+  "street",
+  "paving"
+ ],
+ "sources": [
+  "https://www.knb-keramiek.nl/media/265991/in-verband-met-straatbaksteen.pdf",
+  "https://maken.wikiwijs.nl/bestanden/723605/KOMO keur.pdf",
+  "https://www.homedeal.nl/?p=14353",
+  "https://en.wikipedia.org/wiki/Clinker_brick",
+  "https://commons.wikimedia.org/wiki/File:Borneostraat_in_Amsterdam-Oost_with_the_train_viaduct_in_the_background_and_the_Zeeburgerdijk_on_the_right_-_free_photo_of_the_Indische_Buurt_in_street_photography_by_Fons_Heijnsbroek,_photo,_March_2015.jpg",
+  "https://commons.wikimedia.org/wiki/File:Street_corner_of_Javastraat_and_Gorontalostraat_with_residential_blocks_of_the_1970-80s_in_the_neighbourhood_Indische_buurt,_Amsterdam_-_free_photo_by_Fons_Heijnsbroek,_March_2015.jpg",
+  "https://commons.wikimedia.org/wiki/File:Een_straatbaksteen_van_80_mm_naast_een_straatbaksteen_van_70_mm.jpg"
+ ],
+ "notes": "Netherlands, Flanders and north-western Germany. Base colour: Hue: mean of the measured medians, each scaled to equal luminance. Luminance set to 0.110: hue is the mean of the two used streets and the new brick; 0.11 is near the red Amsterdam footway (0.108) and the reference value for brick (0.126). The light/dark spread is an estimate guided by the 20% lightest and darkest pixels, which also contain shadow, gaps and noise."
+}

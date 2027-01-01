@@ -1,0 +1,66 @@
+{
+ "id": "na-clapboard",
+ "name": "White clapboard",
+ "cultures": [
+  "NorthAmerica"
+ ],
+ "eras": [
+  4,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.68,
+   0.68,
+   0.66
+  ],
+  "srgb": "#D7D7D4"
+ },
+ "roughness": 0.55,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "planks",
+  "params": {
+   "width": 0.13,
+   "gap": 0.002,
+   "thickness": 0.018,
+   "direction": "horizontal",
+   "overlap": 0.03,
+   "nails": false
+  },
+  "enlarge": 2.4,
+  "smallest": 0.13
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "streaks",
+   "amount": 0.2,
+   "color": {
+    "linear": [
+     0.1,
+     0.075,
+     0.05
+    ],
+    "srgb": "#594D3F"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05
+ },
+ "uses": [
+  "wall",
+  "cladding"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Mohawk_Chapel",
+  "https://pc.gc.ca/apps/dfhd/page_nhs_eng.aspx?id=351 (search summary)",
+  "https://commons.wikimedia.org/wiki/File:Mohawk_Chapel_front.jpg"
+ ],
+ "notes": "Base colour: Chapel measured .191 .223 .242 in shade against a bright sky: only says 'neutral white, no yellow'. Value is the usual aged white paint (estimate .6-.75)."
+}

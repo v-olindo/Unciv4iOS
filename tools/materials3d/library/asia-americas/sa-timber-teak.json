@@ -1,0 +1,74 @@
+{
+ "id": "sa-timber-teak",
+ "name": "Teak and sal: bare, carved, oiled",
+ "cultures": [
+  "SouthAsia"
+ ],
+ "eras": [
+  0,
+  7
+ ],
+ "baseColor": {
+  "linear": [
+   0.122,
+   0.065,
+   0.04
+  ],
+  "srgb": "#624838"
+ },
+ "roughness": 0.6,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "planks",
+  "params": {
+   "width": 0.18,
+   "direction": "vertical"
+  },
+  "enlarge": 1.6,
+  "smallest": 0.18
+ },
+ "weathering": [
+  {
+   "kind": "bleaching",
+   "where": "edge",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.27,
+     0.242,
+     0.205
+    ],
+    "srgb": "#8E877D"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.07
+ },
+ "uses": [
+  "beam",
+  "door",
+  "wall"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Karla_Caves",
+  "https://en.wikipedia.org/wiki/Chaitya",
+  "https://en.wikipedia.org/wiki/Bulandi_Bagh",
+  "https://commons.wikimedia.org/wiki/File:Bagaya_Monastery_(Innwa).jpg",
+  "https://commons.wikimedia.org/wiki/File:Kanchi-Kudil-1.JPG",
+  "https://commons.wikimedia.org/wiki/File:Karla_caves_Chaitya.jpg"
+ ],
+ "buildUp": {
+  "units": "board 2-4 m x 0.15-0.30 x 0.03-0.05; palisade post about 0.25-0.35 square (all estimates)",
+  "laying": "mortise, tenon, pegs; iron dowels reported for the palisade by a weak source",
+  "joints": "2-4 mm open, dark",
+  "profile": "door frame with 2-4 stepped bands; chaitya arch rib rectangular",
+  "wear": "end grain at the foot rots, sills and steps hollow",
+  "realGeometry": "posts, brackets, beam ends, lintel ears, railings with three rounded cross-bars, horseshoe gable"
+ },
+ "confidence": "low",
+ "notes": "Lightness: Luminance 0.075: oiled aged hardwood, near physicallybased.info Chocolate (0.10), judgement. Hue from a dusty Karla rib (1.32-1.83:1:0.64-0.92) and dark red-brown oiled posts in Kanchipuram (2.5-3:1:0.6) No clean teak close-up. Original wood ribs survive at Karla and Bhaja. Bulandi Bagh palisade: 137 m excavated, timber sizes UNVERIFIED."
+}

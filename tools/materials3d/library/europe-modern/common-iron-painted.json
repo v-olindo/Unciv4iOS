@@ -1,0 +1,115 @@
+{
+ "id": "common-iron-painted",
+ "name": "Riveted iron and steel in paint",
+ "cultures": [
+  "common"
+ ],
+ "eras": [
+  4,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.03,
+   0.055,
+   0.043
+  ],
+  "srgb": "#30423A"
+ },
+ "roughness": 0.45,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "riveted_plate",
+  "params": {},
+  "enlarge": 1.0,
+  "smallest": 0.8
+ },
+ "weathering": [
+  {
+   "kind": "rust",
+   "where": "cavity",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.2,
+     0.085,
+     0.04
+    ],
+    "srgb": "#7C5238"
+   }
+  },
+  {
+   "kind": "rust",
+   "where": "streaks",
+   "amount": 0.2,
+   "color": {
+    "linear": [
+     0.2,
+     0.085,
+     0.04
+    ],
+    "srgb": "#7C5238"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05,
+  "palette": [
+   {
+    "linear": [
+     0.13,
+     0.056,
+     0.048
+    ],
+    "srgb": "#65433E"
+   },
+   {
+    "linear": [
+     0.03,
+     0.055,
+     0.043
+    ],
+    "srgb": "#30423A"
+   },
+   {
+    "linear": [
+     0.28,
+     0.29,
+     0.29
+    ],
+    "srgb": "#909393"
+   },
+   {
+    "linear": [
+     0.22,
+     0.33,
+     0.27
+    ],
+    "srgb": "#819B8E"
+   }
+  ]
+ },
+ "uses": [
+  "metalwork",
+  "bridge",
+  "column",
+  "beam"
+ ],
+ "sources": [
+  "https://www.buildingconservation.com/articles/historicrailings/historicrailings.htm (search summary)",
+  "https://janeaustensworld.com/tag/regency-paint-colors/ (search summary)",
+  "https://tuscanfoundry.com/heritage-colours-cast-iron-gutters-by-period/ (search summary)",
+  "https://en.wikipedia.org/wiki/Forth_Bridge",
+  "https://www.theforthbridges.org/forth-bridge/history/restoration (search summary)",
+  "https://www.toureiffel.paris/en/news/130-years/what-colors-has-tower-sported-over-years (search summary)",
+  "https://commons.wikimedia.org/wiki/File:All_Saints_Church,_Brokerswood_-_geograph.org.uk_-_1286075.jpg",
+  "https://commons.wikimedia.org/wiki/File:'Maid_of_the_Forth'_at_the_Hawes_Pier_-_geograph.org.uk_-_3531182.jpg",
+  "https://commons.wikimedia.org/wiki/File:'Forth'_heading_down_the_Firth_of_Forth_to_go_under_the_Forth_Bridge_-_geograph.org.uk_-_3522312.jpg",
+  "https://commons.wikimedia.org/wiki/File:Bulwer_Bridge,_Colenso.JPG"
+ ],
+ "notes": "Not metallic: one sees paint. Red oxide (Forth Bridge), dark green, grey, pale green. Base colour: green hue from the painted iron church at Brokerswood (wall .025 .050 .038, roof faded .076 .120 .105; r/g .5-.63, b/g .76-.88). Black variant .022 .022 .023: estimate. Stone-colour variant .45 .40 .30: estimate."
+}

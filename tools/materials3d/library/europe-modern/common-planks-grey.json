@@ -1,0 +1,85 @@
+{
+ "id": "common-planks-grey",
+ "name": "Planks gone grey: decks, quays, plank roads",
+ "cultures": [
+  "common"
+ ],
+ "eras": [
+  0,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.287,
+   0.262,
+   0.24
+  ],
+  "srgb": "#928C86"
+ },
+ "secondColor": {
+  "linear": [
+   0.03,
+   0.027,
+   0.022
+  ],
+  "srgb": "#302E29"
+ },
+ "roughness": 0.88,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "planks",
+  "params": {
+   "width": 0.18,
+   "direction": "vertical"
+  },
+  "enlarge": 1.6,
+  "smallest": 0.18
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "patches",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.1,
+     0.075,
+     0.05
+    ],
+    "srgb": "#594D3F"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05
+ },
+ "uses": [
+  "bridge",
+  "harbour",
+  "street",
+  "wall",
+  "roof",
+  "door"
+ ],
+ "sources": [
+  "https://encyclopediadubuque.org/index.php/PLANK_ROAD",
+  "https://cortlandhistory.org/?p=3269",
+  "https://www.dncr.nc.gov/index%2Ephp/blog/2024/01/03/plank-road-j-24",
+  "https://highways.dot.gov/history/general-highway-history/back-time/plank-roads",
+  "https://en.wikipedia.org/wiki/Plank_road",
+  "https://en.wikipedia.org/wiki/Biskupin",
+  "https://www.gazeta.ru/science/news/752395.shtml (search summary)",
+  "https://www.livelib.ru/work/1002459348/quotes-ya-poslal-tebe-berestu-valentin-yanin (search summary)",
+  "https://commons.wikimedia.org/wiki/File:In_Paw_Kone,_varios_10.jpg",
+  "https://commons.wikimedia.org/wiki/File:Jesie%C5%84_w_parku_Bior%C3%B3%C5%BCorodno%C5%9Bci,_Sosnowiec_-_01-SharpenAI-Motion.jpg",
+  "https://commons.wikimedia.org/wiki/File:%D0%97%D0%B0%D0%B1%D1%80%D0%BE%D1%88%D0%B5%D0%BD%D0%BD%D1%8B%D0%B9_%D0%B4%D0%BE%D0%BC_-_panoramio_(11).jpg",
+  "https://commons.wikimedia.org/wiki/File:%D0%9A%D1%83%D0%B7%D0%BD%D1%8F_%D0%B7_%D1%81._%D0%97%D0%B0%D0%BB%D1%8E%D1%82%D1%82%D1%8F.jpg",
+  "https://commons.wikimedia.org/wiki/File:2026-07_Biskupin_(21).jpg",
+  "https://commons.wikimedia.org/wiki/File:Missing_brick.JPG"
+ ],
+ "notes": "Midway between the median and the brightest fifth of what was measured: the median contains the shade in joints, gaps and grain, which the modelled patch makes itself. Biskupin: .287 .258 .238. Base colour: Hue: mean of the measured medians, each scaled to equal luminance. Luminance set to 0.200: estimate for grey weathered softwood; the two pictures give 0.20 and 0.21. The light/dark spread is an estimate guided by the 20% lightest and darkest pixels, which also contain shadow, gaps and noise."
+}

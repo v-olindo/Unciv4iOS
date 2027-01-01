@@ -6,6 +6,7 @@ import com.unciv.logic.files.UncivFiles
 import com.unciv.models.ruleset.RulesetCache
 import com.unciv.testing.GdxTestRunner
 import com.unciv.testing.TestGame
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.CityProbe
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.CityCharacter
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.CityPlan
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.CityTraits
@@ -27,6 +28,17 @@ class CityCharacterTest {
     @Test
     fun `the same city has the same character every time`() {
         for (name in listOf("Rome", "Nowhere")) assertEquals(describe(CityCharacter(name, 17, traits[name])), describe(CityCharacter(name, 17, traits[name])))
+    }
+
+    @Test
+    fun `palaces of the first two eras stay in their era`() {
+        val cultures = listOf("Mediterranean", "NorthEurope", "EastEurope", "Egypt", "NearEast", "EastAsia", "SouthAsia", "Steppe", "SubSaharan", "America", "NorthAmerica", "Mesoamerica", "Andes", "Oceania")
+        for (culture in cultures) {
+            assertEquals("$culture/palace@0", CityProbe.palace(culture, 0))
+            assertEquals("$culture/palace@=1", CityProbe.palace(culture, 1))
+            // The New World of the settlers has none of its own between the Classical and the Industrial era
+            for (era in 2..6) if (culture != "America" || era > 3) assertTrue("$culture, era $era", CityProbe.palace(culture, era)!!.let { !it.endsWith("@0") && "@=" !in it })
+        }
     }
 
     @Test

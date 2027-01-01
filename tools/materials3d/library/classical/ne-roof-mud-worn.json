@@ -1,0 +1,88 @@
+{
+ "id": "ne-roof-mud-worn",
+ "name": "Flat earth roof and terrace",
+ "cultures": [
+  "NearEast"
+ ],
+ "eras": [
+  4,
+  5
+ ],
+ "baseColor": {
+  "linear": [
+   0.205,
+   0.162,
+   0.112
+  ],
+  "srgb": "#7D705E"
+ },
+ "roughness": 0.95,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "tile_roof_flat_earth",
+  "params": {},
+  "enlarge": 1.0,
+  "smallest": null
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.4,
+   "color": {
+    "linear": [
+     0.147,
+     0.089,
+     0.047
+    ],
+    "srgb": "#6B543D"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "streaks",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.195,
+     0.117,
+     0.065
+    ],
+    "srgb": "#7A6048"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "roof"
+ ],
+ "sources": [
+  "https://www.designingbuildings.co.uk/wiki/Mud_brick_in_Iran",
+  "https://commons.wikimedia.org/wiki/File:The_architecture_of_Yazd%27s_historic_houses_is_derived_from_clay_and_mud.jpg",
+  "https://commons.wikimedia.org/wiki/File:Bad_gir_yazd.jpg"
+ ],
+ "buildUp": {
+  "unitsMm": "2000 x 1000 x 150",
+  "range": "earth 100-200 over brush and mats on poles 100-150 dia. at 300-500 centres, final kahgel 20-40 (estimates)",
+  "laying": "Seamless, falls 1-2% to spouts; parapet 0.5-1.8 m high. On vaulted buildings low domes with a small vent lantern make the roof surface. Better houses pave the terrace with square brick.",
+  "joints": "0 mm wide, 0 mm deep, none",
+  "overlapMm": null,
+  "surface": "stone-rolled, straw flecks",
+  "fixing": "rammed by roller",
+  "wear": "re-coated before winter"
+ },
+ "measured": [
+  {
+   "srgb": "#BEAA92",
+   "file": "File:Bad gir yazd.jpg",
+   "light": "sun, roof surface with a parapet edge in the patch"
+  }
+ ],
+ "confidence": "changed on purpose, see notes",
+ "notes": "A roof that is lived on: trodden, sooty, strewn with stalks and jars. Its darkness is a choice, so that it stands apart from pale walls; clean mud was measured as #AF9270. Lum. about 0.30: roof measures 0.42 facing the sun in a hazy picture; lowered to the mud range. Earth. Research: docs/ios-port/materials/classical/ne_islamic.md, `roof_mud_flat`."
+}

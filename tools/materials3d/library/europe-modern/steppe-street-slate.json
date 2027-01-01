@@ -1,0 +1,66 @@
+{
+ "id": "steppe-street-slate",
+ "name": "Rough-hewn slabs of slate (Karakorum)",
+ "cultures": [
+  "Steppe"
+ ],
+ "eras": [
+  2,
+  3
+ ],
+ "baseColor": {
+  "linear": [
+   0.146,
+   0.15,
+   0.159
+  ],
+  "srgb": "#6B6C6F"
+ },
+ "secondColor": {
+  "linear": [
+   0.245,
+   0.187,
+   0.14
+  ],
+  "srgb": "#887869"
+ },
+ "roughness": 0.75,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "flagstones",
+  "params": {},
+  "enlarge": 1.3,
+  "smallest": 0.7
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "cavity",
+   "amount": 0.8,
+   "color": {
+    "linear": [
+     0.1,
+     0.075,
+     0.05
+    ],
+    "srgb": "#594D3F"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05
+ },
+ "uses": [
+  "street",
+  "paving"
+ ],
+ "sources": [
+  "https://www.iak.uni-bonn.de/de/institut/abteilungen/vor-und-fruehgeschichtliche-archaeologie/projekte-1/karakorum",
+  "https://www.dainst.blog/handwerker-in-der-stadtmitte-funde"
+ ],
+ "notes": "Colour and sizes are estimates: no photograph was found. Base colour: Hue: see notes. Luminance set to 0.150: estimate, weathered grey slate 0.1-0.2. The light/dark spread is an estimate guided by the 20% lightest and darkest pixels, which also contain shadow, gaps and noise."
+}

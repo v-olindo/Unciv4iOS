@@ -1,0 +1,142 @@
+{
+ "id": "af-banco",
+ "name": "Djenné banco render over mud brick",
+ "cultures": [
+  "SubSaharan"
+ ],
+ "eras": [
+  0,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.301,
+   0.175,
+   0.084
+  ],
+  "srgb": "#957452"
+ },
+ "roughness": 0.95,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "hand_render",
+  "params": {},
+  "enlarge": 1.0,
+  "smallest": 0.12
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.4,
+   "color": {
+    "linear": [
+     0.147,
+     0.089,
+     0.047
+    ],
+    "srgb": "#6B543D"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "streaks",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.195,
+     0.117,
+     0.065
+    ],
+    "srgb": "#7A6048"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "palette": [
+   {
+    "linear": [
+     0.301,
+     0.175,
+     0.084
+    ],
+    "srgb": "#957452"
+   },
+   {
+    "linear": [
+     0.381,
+     0.254,
+     0.15
+    ],
+    "srgb": "#A68A6C"
+   },
+   {
+    "linear": [
+     0.323,
+     0.156,
+     0.072
+    ],
+    "srgb": "#9A6E4C"
+   },
+   {
+    "linear": [
+     0.397,
+     0.235,
+     0.117
+    ],
+    "srgb": "#A98560"
+   }
+  ]
+ },
+ "uses": [
+  "wall",
+  "wall_ground",
+  "fortification"
+ ],
+ "sources": [
+  "https://link.springer.com/10.1186/s43238-021-00040-y",
+  "https://en.wikipedia.org/wiki/Great_Mosque_of_Djenn%C3%A9",
+  "https://artsandculture.google.com/story/1QVhHXxsRrh5IA",
+  "https://commons.wikimedia.org/wiki/File:Djenne_great_mud_mosque.jpg",
+  "https://commons.wikimedia.org/wiki/File:Detail_of_Grand_Mosque,_Djenne_(6863672).jpg",
+  "https://commons.wikimedia.org/wiki/File:ASC_Leiden_-_van_Achterberg_Collection_-_05_-_66_-_Une_maison_chez_l%27ancienne_Grande_Mosquée_-_Djenné,_Mali_-_Novembre-décembre_1993.jpg"
+ ],
+ "buildUp": {
+  "unitsMm": "",
+  "range": "no units visible; the brick below is djenne_ferey (to 1930s) or toubabou_ferey",
+  "laying": "Continuous hand-laid skin with no joints; every arris rounded to 60-150 mm radius (ESTIMATE from photos). Vertical buttress pilasters, conical pinnacles above the parapet",
+  "joints": "0 mm wide, 0 mm deep, none; river mud fermented (about 3 weeks in one account) with rice husk, sometimes shea butter and baobab powder",
+  "overlapMm": null,
+  "surface": "Fresh coat: shallow overlapping palm strokes 80-120 mm wide, 2-5 mm relief, husk flecks 5-8 mm. After one rainy season: polygonal crazing into rounded crumbs about 20-60 mm with 2-5 mm open cracks (sizes ESTIMATE from the photo). Coat 20-30 mm thick (ESTIMATE; no source found)",
+  "fixing": "pressed on by bare hand from toron and ladders",
+  "wear": "renewed each dry season (crépissage)"
+ },
+ "measured": [
+  {
+   "srgb": "#A07A4E",
+   "file": "File:Djenne great mud mosque.jpg",
+   "light": "direct sun, slight warm haze; white sheep near the patch not clipped"
+  },
+  {
+   "srgb": "#977146",
+   "file": "File:Djenne great mud mosque.jpg",
+   "light": "direct sun, includes toron shadow"
+  },
+  {
+   "srgb": "#765341",
+   "file": "File:Detail of Grand Mosque, Djenne (6863672).jpg",
+   "light": "raking sun / half shade, warm film"
+  },
+  {
+   "srgb": "#554E43",
+   "file": "File:ASC Leiden - van Achterberg Collection - 05 - 66 - Une maison chez l'ancienne Grande Mosquée - Djenné, Mali - Novembre-décembre 1993.jpg",
+   "light": "open shade, underexposed"
+  }
+ ],
+ "confidence": "measured on 3 photographs, corrected for exposure",
+ "notes": "Median of the sunlit patches with some of the warm haze removed; about 0.19 linear, inside the mud range 0.15-0.35 dry clay with husk, fully matte; wet base no more than 0.7 Research: docs/ios-port/materials/classical/subsaharan.md, `banco_mud`."
+}

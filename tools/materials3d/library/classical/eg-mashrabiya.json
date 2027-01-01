@@ -1,0 +1,85 @@
+{
+ "id": "eg-mashrabiya",
+ "name": "Turned-wood lattice bays and screens",
+ "cultures": [
+  "Egypt"
+ ],
+ "eras": [
+  2,
+  5
+ ],
+ "baseColor": {
+  "linear": [
+   0.159,
+   0.102,
+   0.068
+  ],
+  "srgb": "#6F5A4A"
+ },
+ "roughness": 0.75,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "planks",
+  "params": {
+   "width": 0.16,
+   "direction": "vertical"
+  },
+  "enlarge": 1.0,
+  "smallest": 0.16
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "patches",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.521,
+     0.397,
+     0.254
+    ],
+    "srgb": "#BFA98A"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "shutter",
+  "beam"
+ ],
+ "sources": [
+  "https://www.metmuseum.org/art/collection/search/456287",
+  "https://collections.vam.ac.uk/item/O370901",
+  "https://commons.wikimedia.org/wiki/File:Bayt_al-Razzaz_exterior.jpg",
+  "https://commons.wikimedia.org/wiki/File:El_Cairo,_Bayt_al-Suhaymi_1999_06.jpg"
+ ],
+ "buildUp": {
+  "unitsMm": "33 x 33 x 25",
+  "range": "ESTIMATE of pitch from Bayt al-Suhaymi: 20-21 openings across one panel; with a 650-700 mm panel that is 31-34 mm. Coarse upper grid (sahrigi type) about 110-130 mm. Panel thickness 23 mm (V&A) to 32-51 mm (Met)",
+  "laying": "Small turned balls, each a joint for short turned links at 90 degrees and, in fine panels, 45 degrees too, tenoned with no nails or glue; panels about 600-700 mm wide in a frame of 60-90 mm posts. A bay: plain board base with carved rosettes, tall fine-lattice zone, band of coarser lattice, small panels (stained glass or plaster) at top, fretted eaves board; small polygonal jar boxes stick out 250-350 mm at sill level",
+  "joints": "1 mm wide, 0 mm deep, none",
+  "overlapMm": null,
+  "surface": "balls about 16-20 mm dia, necks 8-10 mm (estimate)",
+  "fixing": "tenons; bay carried on wood or stone corbels, projecting 0.6-1 m (estimate)",
+  "wear": "balls drop out leaving holes; dark oil finish goes grey-brown"
+ },
+ "measured": [
+  {
+   "srgb": "#7F6C5D",
+   "file": "File:Bayt al-Razzaz exterior.jpg",
+   "light": "lattice with dust, bright shade, overcast-like, warm white balance; white vehicle in frame"
+  },
+  {
+   "srgb": "#796D65",
+   "file": "File:Bayt al-Razzaz exterior.jpg",
+   "light": "bright shade, overcast-like, warm white balance; white vehicle in frame"
+  }
+ ],
+ "confidence": "measured on 1 photographs, corrected for exposure",
+ "notes": "sample mixes dusty wood with dark holes; wood alone estimated at Y 0.11 old dry wood with dust Research: docs/ios-port/materials/classical/egypt.md, `mashrabiya`."
+}

@@ -150,29 +150,31 @@ internal class Fields(private val site: Site, private val works: Works, private 
         val turn = turnOf(yard)
         val x = localX(yard.middleX)
         val z = localZ(yard.middleZ)
-        fun u(a: Float, b: Float) = x + a * kotlin.math.cos(turn) + b * kotlin.math.sin(turn)
-        fun v(a: Float, b: Float) = z - a * kotlin.math.sin(turn) + b * kotlin.math.cos(turn)
+        // Huts and pens of the first eras would be lost beside their fields
+        val grow = if (era < 2) 1.24f else 1f
+        fun u(a: Float, b: Float) = x + grow * (a * kotlin.math.cos(turn) + b * kotlin.math.sin(turn))
+        fun v(a: Float, b: Float) = z + grow * (b * kotlin.math.cos(turn) - a * kotlin.math.sin(turn))
         if (prepare(x, z, turn)) return
         goToWork(x, z)
         if (isOutlying) {
-            works.yard(x, z, 0.20f, "dirt", if (isDesert) SANDY else TRODDEN)
-            if (site.chance(0.5f)) works.put("barn", x, z - 0.03f, 1.15f, turn + site.between(-0.1f, 0.1f))
-            else works.house("cottage", x, z - 0.03f, turn + site.between(-0.1f, 0.1f), 1.25f)
-            if (era <= 4) works.put("haystack", u(0.12f, 0.10f), v(0.12f, 0.10f), 1.1f, turn, isSmall = true)
+            works.yard(x, z, 0.20f * grow, "dirt", if (isDesert) SANDY else TRODDEN)
+            if (site.chance(0.5f)) works.put("barn", x, z - 0.03f, 1.15f * grow, turn + site.between(-0.1f, 0.1f))
+            else works.house("cottage", x, z - 0.03f, turn + site.between(-0.1f, 0.1f), 1.25f * grow)
+            if (era <= 4) works.put("haystack", u(0.12f, 0.10f), v(0.12f, 0.10f), 1.1f * grow, turn, isSmall = true)
             works.track(x, z)
             return
         }
-        works.yard(x, z, 0.29f, "dirt", if (isDesert) SANDY else TRODDEN)
+        works.yard(x, z, 0.29f * grow, "dirt", if (isDesert) SANDY else TRODDEN)
         val side = if (site.chance(0.5f)) 1f else -1f
-        if (culture == "Steppe" || era > 0) works.house(if (era < 2) "cottage" else "house", u(-0.13f * side, -0.05f), v(-0.13f * side, -0.05f), turn + site.between(-0.12f, 0.12f), if (era < 2) 1.4f else 1.2f)
-        else works.house("cottage", u(-0.14f * side, -0.04f), v(-0.14f * side, -0.04f), turn, 1.3f)
-        works.put("barn", u(0.12f * side, -0.07f), v(0.12f * side, -0.07f), 1.25f, turn + site.between(-0.1f, 0.1f))
+        if (culture == "Steppe" || era > 0) works.house(if (era < 2) "cottage" else "house", u(-0.13f * side, -0.05f), v(-0.13f * side, -0.05f), turn + site.between(-0.12f, 0.12f), (if (era < 2) 1.4f else 1.2f) * grow)
+        else works.house("cottage", u(-0.14f * side, -0.04f), v(-0.14f * side, -0.04f), turn, 1.3f * grow)
+        works.put("barn", u(0.12f * side, -0.07f), v(0.12f * side, -0.07f), 1.25f * grow, turn + site.between(-0.1f, 0.1f))
         val isThreshed = era <= 4 && culture in THRESHING
-        if (isThreshed) works.put("threshing", u(0.02f, 0.15f), v(0.02f, 0.15f), 1.1f, turn, isSmall = false)
-        else if (era <= 4) works.put("haystack", u(0.04f, 0.10f), v(0.04f, 0.10f), 1.2f, turn, isSmall = true)
-        if (culture == "Egypt" || culture == "NearEast" || isDesert) works.put("shaduf", u(-0.17f * side, 0.14f), v(-0.17f * side, 0.14f), 1.4f, turn)
-        else if (era <= 5) works.put("well", u(-0.10f * side, 0.12f), v(-0.10f * side, 0.12f), 1.2f, isSmall = true)
-        if (era in 2..4 && (culture in MILLERS) && (resource == "Wheat" || site.chance(0.25f))) works.put("windmill-body", u(0.27f * side, 0.10f), v(0.27f * side, 0.10f), 1.35f, 0.2f)
+        if (isThreshed) works.put("threshing", u(0.02f, 0.15f), v(0.02f, 0.15f), 1.1f * grow, turn, isSmall = false)
+        else if (era <= 4) works.put("haystack", u(0.04f, 0.10f), v(0.04f, 0.10f), 1.2f * grow, turn, isSmall = true)
+        if (culture == "Egypt" || culture == "NearEast" || isDesert) works.put("shaduf", u(-0.17f * side, 0.14f), v(-0.17f * side, 0.14f), 1.4f * grow, turn)
+        else if (era <= 5) works.put("well", u(-0.10f * side, 0.12f), v(-0.10f * side, 0.12f), 1.2f * grow, isSmall = true)
+        if (era in 2..4 && (culture in MILLERS) && (resource == "Wheat" || site.chance(0.25f))) works.put("windmill-body", u(0.27f * side, 0.10f), v(0.27f * side, 0.10f), 1.35f * grow, 0.2f)
         // A row of trees against the wind
         if (era >= 5 && !isDesert) for (i in 0..2) works.tree(u(-0.24f + i * 0.17f, -0.21f), v(-0.24f + i * 0.17f, -0.21f), site.between(0.17f, 0.22f))
         works.track(x, z)
@@ -306,22 +308,24 @@ internal class Fields(private val site: Site, private val works: Works, private 
         val turn = turnOf(yard)
         val x = localX(yard.middleX)
         val z = localZ(yard.middleZ)
-        fun u(a: Float, b: Float) = x + a * kotlin.math.cos(turn) + b * kotlin.math.sin(turn)
-        fun v(a: Float, b: Float) = z - a * kotlin.math.sin(turn) + b * kotlin.math.cos(turn)
+        // Huts and pens of the first eras would be lost beside their fields
+        val grow = if (era < 2) 1.24f else 1f
+        fun u(a: Float, b: Float) = x + grow * (a * kotlin.math.cos(turn) + b * kotlin.math.sin(turn))
+        fun v(a: Float, b: Float) = z + grow * (b * kotlin.math.cos(turn) - a * kotlin.math.sin(turn))
         if (prepare(x, z, turn)) return
-        works.yard(x, z, 0.27f, "dirt", if (isDesert) SANDY else TRODDEN)
+        works.yard(x, z, 0.27f * grow, "dirt", if (isDesert) SANDY else TRODDEN)
         val side = if (site.chance(0.5f)) 1f else -1f
         if (culture == "Steppe" && era < 5) {
-            for ((a, b) in arrayOf(-0.17f to -0.10f, 0.0f to -0.16f, 0.15f to -0.08f)) works.house("cottage", u(a * side, b), v(a * side, b), site.angle() * 0.1f, 1.25f)
-            works.put("barn", u(-0.12f * side, 0.09f), v(-0.12f * side, 0.09f), 1.2f, turn + 0.4f)
-            works.put("fold", u(0.11f * side, 0.08f), v(0.11f * side, 0.08f), 1.25f, turn)
+            for ((a, b) in if (era < 2) arrayOf(-0.16f to -0.10f, 0.03f to -0.15f) else arrayOf(-0.17f to -0.10f, 0.0f to -0.16f, 0.15f to -0.08f)) works.house("cottage", u(a * side, b), v(a * side, b), site.angle() * 0.1f, 1.25f * grow)
+            works.put("barn", u(-0.12f * side, 0.09f), v(-0.12f * side, 0.09f), 1.2f * grow, turn + 0.4f)
+            works.put("fold", u(0.11f * side, 0.08f), v(0.11f * side, 0.08f), 1.25f * grow, turn)
         } else {
-            works.put("byre", u(-0.10f * side, -0.09f), v(-0.10f * side, -0.09f), 1.3f, turn + site.between(-0.1f, 0.1f))
-            works.put("fold", u(0.13f * side, 0.06f), v(0.13f * side, 0.06f), 1.25f, turn)
-            if (era in 2..5) works.house("cottage", u(0.15f * side, -0.14f), v(0.15f * side, -0.14f), turn, 1.25f)
-            works.put("haystack", u(-0.16f * side, 0.06f), v(-0.16f * side, 0.06f), 1.15f, turn, isSmall = true)
+            works.put("byre", u(-0.10f * side, -0.09f), v(-0.10f * side, -0.09f), 1.3f * grow, turn + site.between(-0.1f, 0.1f))
+            works.put("fold", u(0.13f * side, 0.06f), v(0.13f * side, 0.06f), 1.25f * grow, turn)
+            if (era in 2..5) works.house("cottage", u(0.15f * side, -0.14f), v(0.15f * side, -0.14f), turn, 1.25f * grow)
+            works.put("haystack", u(-0.16f * side, 0.06f), v(-0.16f * side, 0.06f), 1.15f * grow, turn, isSmall = true)
         }
-        works.put("trough", u(-0.04f * side, 0.12f), v(-0.04f * side, 0.12f), 1.25f, turn + 0.3f, isSmall = era < 4)
+        works.put("trough", u(-0.04f * side, 0.12f), v(-0.04f * side, 0.12f), 1.25f * grow, turn + 0.3f, isSmall = era < 4)
         works.track(x, z)
     }
 

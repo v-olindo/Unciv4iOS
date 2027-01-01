@@ -2,17 +2,16 @@
 from math import cos, pi, sin
 from figure import NATION1, NATION2, PLAIN
 import geometry
-from geometry import Fur, Hard, Leather, Linen, Metal, Wood, Skin, add, ball, box, flat, loft, moved, multiply, plate, point, ring_points, rotation, scale, skin, spot, translation, tube
+from geometry import Fur, Leather, Metal, Skin, add, ball, box, flat, loft, moved, multiply, plate, point, ring_points, rotation, scale, skin, spot, translation, tube
 from rigs import HUMANOID, STAND
 
 HAND_R = point(HUMANOID.posed('foreR', STAND), (-0.25, 0.87, 0.02))
 HAND_L = point(HUMANOID.posed('foreL', STAND), (0.25, 0.87, 0.02))
 
-WOOD, DARK_WOOD = Wood((0.56, 0.41, 0.26)), Wood((0.40, 0.28, 0.18))
-# Metals: square roots of their reflectance (physicallybased.info), a little tarnished. Bronze lies between copper and brass.
-STONE, BRONZE, COPPER = Hard((0.60, 0.59, 0.56)), Metal((0.90, 0.68, 0.41)), Metal((0.90, 0.60, 0.45))
+WOOD, DARK_WOOD = Leather((0.50, 0.35, 0.20)), Leather((0.34, 0.23, 0.14))
+STONE, BRONZE, COPPER = (0.56, 0.55, 0.52), Metal((0.80, 0.58, 0.26)), Metal((0.82, 0.50, 0.30))
 HIDE, FUR, LEATHER = Leather((0.66, 0.50, 0.33)), Fur((0.38, 0.27, 0.18)), Leather((0.45, 0.29, 0.17))
-LINEN, BLACK = Linen((0.95, 0.92, 0.84)), (0.10, 0.08, 0.08)
+LINEN, BLACK = (0.95, 0.92, 0.84), (0.10, 0.08, 0.08)
 WHITE = (1, 1, 1)
 
 

@@ -12,13 +12,18 @@ This is the plan and the record for units. How models are built: `tools/models3d
 |---|---|---|
 | Default zoom: draw calls / triangles of units | 56 / 110,587 | 55 / 152,867 |
 | Close: draw calls / triangles of units | 100 / 381,441 | 100 / 367,473 |
-| One model: file, pictures | 86 KB, none | 313 KB, 410 KB |
-| Its pictures on the GPU while it is seen close, with mipmaps | none | 5 MB |
+| One model: file, pictures | 86 KB, none | 365 KB, 574 KB |
+| Its pictures on the GPU while it is seen close, with mipmaps | none | 0.57 MB |
 
-**Open: are pictures worth it?** At 100 pixels a man, most of what they hold is finer than the screen. `claude/pbr-foundation` has 0.7 MB for all units together and bakes into vertices instead. To be compared at real size before more units are made.
+**Are pictures worth it?** The same Warrior [with pictures and with the same colours in the corners of its triangles](screenshots/unit-models/studio/Warrior-pictures-or-not.jpg), at the closest zoom in real pixels of an
+iPhone 16 Pro, and [four times enlarged](screenshots/unit-models/studio/Warrior-pictures-or-not-enlarged.jpg). Fur, hair and hide are livelier with them; faces, skin and outline are the same. First they took 5 MB. In ASTC, as the
+materials of buildings are stored, it is **0.57 MB** for a unit in sight, with no loss to be seen. Devices that do not take them, and Economy quality, show the colours in the corners.
 
-Measured on a desktop driver; nothing of this has been seen on a phone. Strong: faces, hands, muscles, stance, weight in the run and the blow, three different men. Weak: the thigh still comes through the kilt in the
-longest strides; less of the nation's colour than before (only the shield); hair up close is a few dozen stiff locks; cloth and hair do not swing. Against Mount Fuji: as well modelled and lit as it, but smaller on the screen.
+Light is that of `claude/pbr-foundation` ([PBR-materials.md](PBR-materials.md), "Units"). The pattern sheet, table of materials and shader that this branch had for itself are gone, and the older generator is back at the sources its
+models were made from.
+
+Measured on a desktop driver; nothing of this has been seen on a phone. Strong: faces, hands, muscles, stance, weight in the run and the blow, three different men. Since then: the kilt rides on the thighs and
+hair swings (three more bones), a sash and headbands show the nation's colour. Weak: hair up close is a few dozen stiff locks. Against Mount Fuji: as well modelled and lit as it, but smaller on the screen.
 
 Wrists, elbows and knees are measured in every frame (`studio/wrists.py`, `PosesTest`), after the owner saw a wrist that no one could bend that way.
 

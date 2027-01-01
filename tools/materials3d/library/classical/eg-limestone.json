@@ -1,0 +1,116 @@
+{
+ "id": "eg-limestone",
+ "name": "Local nummulitic core limestone, rough",
+ "cultures": [
+  "Egypt"
+ ],
+ "eras": [
+  0,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.402,
+   0.314,
+   0.184
+  ],
+  "srgb": "#AA9877"
+ },
+ "roughness": 0.9,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "ashlar",
+  "params": {
+   "course": 0.59,
+   "length": 1.2,
+   "lengthJitter": 0.12,
+   "joint": 0.008,
+   "jointDepth": 0.03,
+   "chamfer": 0.03,
+   "tooling": 0.6
+  },
+  "enlarge": 1.0,
+  "smallest": 0.59
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.323,
+     0.22,
+     0.125
+    ],
+    "srgb": "#9A8163"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "up",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.521,
+     0.397,
+     0.254
+    ],
+    "srgb": "#BFA98A"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "streaks",
+   "amount": 0.15,
+   "color": {
+    "linear": [
+     0.352,
+     0.254,
+     0.15
+    ],
+    "srgb": "#A08A6C"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "wall",
+  "harbour",
+  "bridge"
+ ],
+ "sources": [
+  "https://gizamedia.rc.fas.harvard.edu/images/MFA-images/Giza/GizaImage/full/library/petrie_gizeh.pdf",
+  "https://www.cheops-pyramide.ch/khufu-pyramid/print/casing-stones.html",
+  "https://commons.wikimedia.org/wiki/File:Giza_Great_Pyramid_of_Khufu_(9793820575).jpg"
+ ],
+ "buildUp": {
+  "unitsMm": "1000 x 700 x 1000",
+  "range": "course heights vary course by course, falling generally upward with sudden jumps (Petrie measured 203 courses); typical lower courses 0.8-1.2 m, upper 0.5-0.6 m (estimate)",
+  "laying": "Roughly dressed, not uniform blocks in level courses, gaps 20-100 mm packed with chips and mortar; stepped edges where casing is gone",
+  "joints": "40 mm wide, 30 mm deep, gypsum, lime and sand, pinkish-white",
+  "overlapMm": null,
+  "surface": "pick-dressed, relief 10-40 mm, fossil discs 10-30 mm",
+  "fixing": "gravity and mortar",
+  "wear": "edges rounded 30-80 mm, rubble and sand on every step"
+ },
+ "measured": [
+  {
+   "srgb": "#9A8B62",
+   "file": "File:Giza Great Pyramid of Khufu (9793820575).jpg",
+   "light": "scanned slide, sun, strong yellow cast"
+  },
+  {
+   "srgb": "#CECFB4",
+   "file": "File:Giza Great Pyramid of Khufu (9793820575).jpg",
+   "light": "sand and bedrock apron, same slide"
+  }
+ ],
+ "confidence": "measured on 1 photographs, corrected for exposure",
+ "notes": "slide is yellow and dark; cast removed and set at Y 0.32, mid range for stone porous, open-grained Research: docs/ios-port/materials/classical/egypt.md, `limestone_ashlar`."
+}

@@ -1,0 +1,112 @@
+{
+ "id": "it-pietraforte",
+ "name": "Pietraforte ashlar and rubble facing (towers, palaces)",
+ "cultures": [
+  "Mediterranean"
+ ],
+ "eras": [
+  2,
+  4
+ ],
+ "baseColor": {
+  "linear": [
+   0.413,
+   0.347,
+   0.216
+  ],
+  "srgb": "#AC9F80"
+ },
+ "roughness": 0.85,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "ashlar",
+  "params": {
+   "course": 0.45,
+   "length": 0.95,
+   "joint": 0.004,
+   "jointDepth": 0.012,
+   "chamfer": 0.008,
+   "tooling": 0.25
+  },
+  "enlarge": 1.3,
+  "smallest": 0.45
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.195,
+     0.144,
+     0.091
+    ],
+    "srgb": "#7A6A55"
+   }
+  },
+  {
+   "kind": "soot",
+   "where": "streaks",
+   "amount": 0.25,
+   "color": {
+    "linear": [
+     0.107,
+     0.091,
+     0.07
+    ],
+    "srgb": "#5C554B"
+   }
+  },
+  {
+   "kind": "lichen",
+   "where": "up",
+   "amount": 0.15
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "wall",
+  "fortification",
+  "trim"
+ ],
+ "sources": [
+  "https://commons.wikimedia.org/wiki/File:Palazzo_medici_riccardi,_bugnato_01.JPG",
+  "https://commons.wikimedia.org/wiki/File:Cupola_di_santa_maria_del_fiore_dal_campanile_di_giotto,_02.JPG",
+  "https://it.wikipedia.org/wiki/Pietraforte"
+ ],
+ "buildUp": {
+  "unitsMm": "650 x 300 x 300",
+  "range": "ESTIMATE 350-900 x 200-380",
+  "laying": "Coursed squared blocks, unequal course heights, random broken joints; smooth or drafted-margin face",
+  "joints": "6 mm wide, 8 mm deep, lime",
+  "overlapMm": null,
+  "surface": "point and toothed chisel, relief 2-5 mm",
+  "fixing": "lime mortar over rubble core",
+  "wear": "rounded arrises, flaking along bedding"
+ },
+ "measured": [
+  {
+   "srgb": "#C1B89B",
+   "file": "File:Palazzo medici riccardi, bugnato 01.JPG",
+   "light": "direct sun, neutral daylight"
+  },
+  {
+   "srgb": "#C6BDA2",
+   "file": "File:Palazzo medici riccardi, bugnato 01.JPG",
+   "light": "direct sun, neutral daylight"
+  },
+  {
+   "srgb": "#9D8D6A",
+   "file": "File:Cupola di santa maria del fiore dal campanile di giotto, 02.JPG",
+   "light": "overcast, next to clean marble #DCD6C8: unfinished drum masonry"
+  }
+ ],
+ "confidence": "measured on 2 photographs, corrected for exposure",
+ "notes": "Between the overexposed sunlit ashlar (Y 0.48-0.51) and the drum stone (Y 0.27) which sits beside a marble reference dressed sandstone Research: docs/ios-port/materials/classical/med_later.md, `pietraforte_ashlar`."
+}

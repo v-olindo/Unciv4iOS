@@ -1,0 +1,127 @@
+{
+ "id": "by-brick",
+ "name": "Byzantine brickwork with thick joints; recessed-brick technique (11th-12th c.)",
+ "cultures": [
+  "Mediterranean"
+ ],
+ "eras": [
+  1,
+  2
+ ],
+ "baseColor": {
+  "linear": [
+   0.386,
+   0.127,
+   0.07
+  ],
+  "srgb": "#A7644B"
+ },
+ "secondColor": {
+  "linear": [
+   0.521,
+   0.392,
+   0.287
+  ],
+  "srgb": "#BFA892"
+ },
+ "roughness": 0.9,
+ "metallic": 0,
+ "ior": 1.5,
+ "reference": "Brick",
+ "pattern": {
+  "generator": "brick",
+  "params": {
+   "length": 0.3,
+   "height": 0.03,
+   "joint": 0.05,
+   "jointDepth": 0.004,
+   "bond": "running",
+   "chipping": 0.3,
+   "warp": 0.2
+  },
+  "enlarge": 1.0,
+  "smallest": 0.03
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.195,
+     0.144,
+     0.091
+    ],
+    "srgb": "#7A6A55"
+   }
+  },
+  {
+   "kind": "soot",
+   "where": "streaks",
+   "amount": 0.25,
+   "color": {
+    "linear": [
+     0.107,
+     0.091,
+     0.07
+    ],
+    "srgb": "#5C554B"
+   }
+  },
+  {
+   "kind": "lichen",
+   "where": "up",
+   "amount": 0.15
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "wall"
+ ],
+ "sources": [
+  "https://pp.bme.hu/ci/article/download/8868/7183",
+  "https://www.cambridge.org/core/journals/mrs-online-proceedings-library-archive/article/preliminary-analysis-of-the-masonry-of-the-hagia-sophia-basilica-istanbul/3AB6E19ECAE3686A40DA583C25AEAB99",
+  "https://en.wikipedia.org/wiki/Zeyrek_Mosque",
+  "https://www.mpa.uni-stuttgart.de/institut/publikationen/otto-graf-journal/new_downloadgallery/1998/1998_beitrag_falter.pdf",
+  "https://commons.wikimedia.org/wiki/File:Molla_Zeyrek_Mosque_exterior_SE_side_in_2008_2888.jpg"
+ ],
+ "buildUp": {
+  "unitsMm": "300 x 30 x 300",
+  "range": "Istanbul measured walls: bricks ~250 x 250 x 25, joints 45-55. Typical square bricks 320-380 x 35-45 (from memory); Hagia Sophia joints 50-70, about 1.5 times the brick",
+  "laying": "6th c.: every brick visible, joint as thick as or 1.5 times the brick. Recessed technique: every second course set back 15-30 mm (estimate) and hidden under mortar, so visible joint is ~3 times the brick: pitch ~120 mm of which 30 brick. Walls articulated by stepped blind arches, half-round and niche pilasters; niche heads in chevron and herringbone; 1-5 courses of roughly squared limestone between brick zones at the foot (Zeyrek).",
+  "joints": "50 mm wide, 2 mm deep, Lime with crushed brick, pink; flush, struck smooth and slightly slanted to shed rain. For recessed work use 90 visible",
+  "overlapMm": null,
+  "surface": "Smooth mortar bands, thin brick edge standing 3-10 mm proud on weathered walls",
+  "fixing": "Solid, all through",
+  "wear": "Brick edges project where mortar recedes, or reverse at damp foot"
+ },
+ "measured": [
+  {
+   "srgb": "#716A69",
+   "file": "File:Molla Zeyrek Mosque exterior SE side in 2008 2888.jpg",
+   "light": "open shade, cool camera: brick and mortar mixed"
+  },
+  {
+   "srgb": "#6A625F",
+   "file": "File:Molla Zeyrek Mosque exterior SE side in 2008 2888.jpg",
+   "light": "same"
+  },
+  {
+   "srgb": "#726B6C",
+   "file": "File:Molla Zeyrek Mosque exterior SE side in 2008 2888.jpg",
+   "light": "same, mostly mortar"
+  },
+  {
+   "srgb": "#C28261",
+   "file": "File:Os-muros-de-constantinopla.jpg",
+   "light": "bright cloud light: NEW tile coping of the restored wall, brick hue at its cleanest"
+  }
+ ],
+ "confidence": "measured on 2 photographs, corrected for exposure",
+ "notes": "Shade photo is 1.5-2 stops low and blue; brick hue taken from the T62 bands and restored brick, mortar set separately. Clay and lime Research: docs/ios-port/materials/classical/med_roman.md, `brick_byzantine`."
+}

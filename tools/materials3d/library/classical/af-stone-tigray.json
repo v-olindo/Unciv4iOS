@@ -1,0 +1,95 @@
+{
+ "id": "af-stone-tigray",
+ "name": "Tigray hidmo stone masonry",
+ "cultures": [
+  "SubSaharan"
+ ],
+ "eras": [
+  0,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.376,
+   0.262,
+   0.15
+  ],
+  "srgb": "#A58C6C"
+ },
+ "roughness": 0.88,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "coursed_rubble",
+  "params": {},
+  "enlarge": 1.6,
+  "smallest": 0.2
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.323,
+     0.22,
+     0.125
+    ],
+    "srgb": "#9A8163"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "up",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.521,
+     0.397,
+     0.254
+    ],
+    "srgb": "#BFA98A"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "streaks",
+   "amount": 0.15,
+   "color": {
+    "linear": [
+     0.352,
+     0.254,
+     0.15
+    ],
+    "srgb": "#A08A6C"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "plinth",
+  "wall"
+ ],
+ "sources": [
+  "https://www.janestudies.org/wp-content/uploads/2020/06/NES_no242019_Shimizu.et_.al_.pdf",
+  "https://hadgi.com/hidmo"
+ ],
+ "buildUp": {
+  "unitsMm": "350 x 150 x 250",
+  "range": "200-500 x 100-250 (ESTIMATE); wall 500-800 thick (ESTIMATE)",
+  "laying": "Roughly hewn sandstone, limestone or basalt, coursed rubble with larger quoins, small pinning stones in the gaps",
+  "joints": "15 mm wide, 15 mm deep, mud, sometimes with straw, often invisible",
+  "overlapMm": null,
+  "surface": "hammer-split, 10-25 mm relief",
+  "fixing": "dry look, mud inside",
+  "wear": "stable"
+ },
+ "measured": [],
+ "confidence": "colour estimated, no photograph measured",
+ "notes": "No photograph obtained; ESTIMATE for mixed buff sandstone at 0.28 linear split stone Research: docs/ios-port/materials/classical/subsaharan.md, `stone_tigray`."
+}

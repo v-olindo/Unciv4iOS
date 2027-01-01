@@ -1,0 +1,65 @@
+{
+ "id": "common-rails-timber",
+ "name": "Railway: steel rails on creosoted sleepers, stone ballast brown with dust between the rails",
+ "cultures": [
+  "common"
+ ],
+ "eras": [
+  4,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.53,
+   0.513,
+   0.494
+  ],
+  "srgb": "#C0BEBB"
+ },
+ "secondColor": {
+  "linear": [
+   0.28,
+   0.28,
+   0.27
+  ],
+  "srgb": "#90908E"
+ },
+ "roughness": 0.25,
+ "metallic": 1,
+ "reference": "Iron",
+ "pattern": {
+  "generator": "rail_track",
+  "params": {
+   "sleeperSpacing": 0.72
+  },
+  "enlarge": 1.0,
+  "smallest": 0.25
+ },
+ "weathering": [],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05
+ },
+ "uses": [
+  "rail"
+ ],
+ "sources": [
+  "https://api.physicallybased.info/materials",
+  "https://www.cranerailclips.com/rail-dimensions/dimensions-of-railroad-tracks/ (search summary)",
+  "https://www.britishsteel.co.uk/wp-content/uploads/2026/02/british-steel-rail-profiles-and-grades-datasheet.pdf (search summary)",
+  "https://www.cranerailclips.com/136-lb-rail/ (search summary)",
+  "https://en.wikipedia.org/wiki/Track_ballast",
+  "https://pdfcoffee.com/bs-en-13450-2013-pdf-free.html (search summary)",
+  "https://www.scribd.com/document/671221895/PD-06682-8-2004 (search summary)",
+  "https://commons.wikimedia.org/wiki/File:EB1911_Railways_-_Half_of_English_Double_Track.jpg",
+  "https://en.wikipedia.org/wiki/Track_spacing",
+  "https://rmweb.co.uk/topic/118289-track-spacing/ (search summary)",
+  "https://en.wikipedia.org/wiki/Railroad_tie",
+  "https://www.railwaysleepers.com/railway-sleepers/railway-sleeper-info (search summary)",
+  "https://en.wikipedia.org/wiki/Rail_fastening_system",
+  "https://en.wikipedia.org/wiki/Rail_profile"
+ ],
+ "notes": "Only the band where wheels run is bare metal. Everything else is dielectric: rust (.107 .074 .052), tarred wood (.052 .045 .038), stone. Sleeper spacing between the British 0.787 and the American 0.495 m. Base colour: physicallybased entry Iron (.53 .513 .494, metal). Photographs only confirm that it is a nearly neutral mirror of the sky (medians equal the sky's brightness, slightly blue), so they give no reflectance. light/dark and roughness .25 (.2 busy main line to .4 little used) are estimates."
+}

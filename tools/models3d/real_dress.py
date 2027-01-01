@@ -606,7 +606,7 @@ def _scale_rows(f, low, high, color, count, out, across=30, bone='torso', shape=
             p = [around(y0, out, a - half), around(y0, out, a + half), around(y1, out + 0.005, a + half * 0.96), around(y2, out + 0.007, a), around(y1, out + 0.005, a - half * 0.96)]
             m = around(y1, out + 0.0095, a)
             solid += _facing([flat(p[0], p[1], m), flat(p[1], p[2], m), flat(p[2], p[3], m), flat(p[3], p[4], m), flat(p[4], p[0], m)], around((y0 + y2) / 2, -0.05, a))
-        f.put(bone, solid, scale(color, (0.74, 1.10, 0.92)[i % 3]))
+        f.put(bone, solid, scale(color, 0.88 + 0.16 * ((i * 7) % 3) / 2))
     f.fine = False
 
 
@@ -628,12 +628,11 @@ def scale_vest(f, color, trim, trim_team=PLAIN):
     f.put('torso', _front(0.036, 1.415, 1.02, 0.17), scale(trim, 0.92) if trim is kit.WHITE else trim, trim_team)
 
 
-def mail_shirt(f, color=Metal((0.66, 0.65, 0.64))):
+def mail_shirt(f, color=Metal((0.40, 0.41, 0.44))):
     """Knitted iron rings, hanging heavily from the shoulders and gathered by the belt"""
     f.armoured = True
     c = np.array(color)
-    def grain(p, n): return c * (0.97 + 0.06 * waves(p))[:, None]
-    grain.matter = 'mail'  # rings are in the picture, see surfaces.py
+    grain = lambda p, n: c * (0.82 + 0.20 * (np.sin(p[:, 1] * 420) * np.sin(np.arctan2(p[:, 0], p[:, 2]) * 70) + 1) + 0.06 * waves(p))[:, None]
     def heavy(p): return 0.022 + 0.004 * waves(p * 0.8, 1.0) + 0.010 * np.exp(-((p[:, 1] - 1.09) / 0.035) ** 2)
     volume = cut(grow(melt(0.05, _TORSO, *both(lambda s: ell((s * 0.180, 1.405, 0), 0.050, 0.048, 0.060))), heavy), low=0.98, high=lambda p: 1.480 - 0.045 * np.exp(-((p[:, 0] / 0.05) ** 2)) * (p[:, 2] > 0))
     f.sculpt(mesh(volume, (-0.29, 0.96, -0.19), (0.29, 1.51, 0.18), 760, 0.009, 'mail'), grain, bones=_trunk, material=3)
@@ -680,13 +679,11 @@ def linen_corslet(f, color=(0.92, 0.89, 0.80), trim=kit.WHITE, team=NATION1):
 def quilted_armour(f, color=(0.94, 0.91, 0.82), trim=kit.WHITE, team=NATION1, cloth_team=PLAIN):
     """Ichcahuipilli: cotton quilted in lozenges, thick as a finger"""
     f.armoured = True
-    color = geometry.Quilt(color)
-    quilt = lambda p: 0.0025 * np.minimum(np.abs(np.sin(np.arctan2(p[:, 0], p[:, 2]) * 8 + p[:, 1] * 34)), np.abs(np.sin(np.arctan2(p[:, 0], p[:, 2]) * 8 - p[:, 1] * 34)))
+    quilt = lambda p: 0.0055 * np.minimum(np.abs(np.sin(np.arctan2(p[:, 0], p[:, 2]) * 8 + p[:, 1] * 34)), np.abs(np.sin(np.arctan2(p[:, 0], p[:, 2]) * 8 - p[:, 1] * 34)))
     volume = cut(grow(_TORSO, lambda p: 0.026 + quilt(p)), low=0.98, high=lambda p: 1.480 - 0.050 * np.exp(-((p[:, 0] / 0.05) ** 2)) * (p[:, 2] > 0))
     c = np.array(color)
-    def shade(p, n): return c * (0.96 + 0.05 * waves(p))[:, None]
-    shade.matter = 'quilt'  # the seams are in the picture, see surfaces.py
-    f.sculpt(mesh(volume, (-0.30, 0.96, -0.20), (0.30, 1.51, 0.19), 700, 0.0085, 'quilt'), shade, cloth_team, _trunk)
+    shade = lambda p, n: c * np.clip(0.74 + quilt(p) * 70, 0.6, 1.02)[:, None]
+    f.sculpt(mesh(volume, (-0.30, 0.96, -0.20), (0.30, 1.51, 0.19), 1300, 0.0085, 'quilt'), shade, cloth_team, _trunk)
     f.put('hips', _lathe([(1.045, 0.194, 0.158), (0.93, 0.214, 0.180), (0.80, 0.238, 0.202)], 24), scale(color, 0.92), cloth_team)
     f.put('hips', _lathe([(0.835, 0.234, 0.198), (0.836, 0.239, 0.203), (0.792, 0.244, 0.208), (0.790, 0.234, 0.198)], 24), scale(trim, 0.92), team)
 
@@ -1049,10 +1046,7 @@ def warpaint(f, color=(0.13, 0.30, 0.55)):
         belly = np.where((p[:, 1] < 1.24) & (p[:, 1] > 1.06), np.sin(p[:, 1] * 105 + 7 * np.abs(p[:, 0])) - 0.45, -1.0)
         return np.maximum(breast, belly)
     def bands(p): return np.where(((p[:, 1] > 1.18) & (p[:, 1] < 1.34)) | ((p[:, 1] > 0.98) & (p[:, 1] < 1.09)) | ((p[:, 1] > 0.26) & (p[:, 1] < 0.45)), np.sin(p[:, 1] * 118 + 2.0 * np.sin(np.arctan2(p[:, 2], p[:, 0]) * 2)) - 0.35, -1.0)
-    f.fine = True  # cut so finely that from afar it would take the triangles of everything else
-    for m, bones, side in _body_meshes(): _painted_on(f, m, bands if side else spiral, color, bones)
-    f.fine = False
-    for side, s in (('R', -1), ('L', 1)): f.put('arm' + side, tube((s * 0.226, 1.30, 0), (s * 0.229, 1.25, 0), 0.056, 0.055, 7, caps=False), Skin(color))
+    for m, bones, side in _body_meshes(): _painted_on(f, m, bands if side else spiral, color, bones, 0.0022 if f.rig is not None else 0)
     from sculpt import done
     _painted_on(f, done(('head', 0)), lambda p: np.where(p[:, 2] > -0.01, 0.011 - np.abs(p[:, 1] - 1.652 + 0.05 * np.abs(p[:, 0])), -1.0), color, 'head', 0.0016)
 
@@ -1076,7 +1070,7 @@ def jaguar_suit(f, fur=(0.90, 0.64, 0.24), spot=(0.17, 0.10, 0.06)):
     def rosettes(p):
         a, b = np.sin(p[:, 0] * 118 + 2 * np.sin(p[:, 1] * 31)), np.sin(p[:, 1] * 104 + 2 * np.sin(p[:, 0] * 37 + p[:, 2] * 25))
         return a * b + 0.5 * np.sin(p[:, 2] * 110 + p[:, 1] * 47) - 0.30
-    parts = [(mesh(grow(_TORSO, lambda p: 0.032 + 0.004 * waves(p, 1)), (-0.29, 0.80, -0.20), (0.29, 1.60, 0.18), 240, 0.010, 'jaguar trunk'), _trunk)]
+    parts = [(mesh(grow(_TORSO, lambda p: 0.018 + 0.004 * waves(p, 1)), (-0.29, 0.80, -0.20), (0.29, 1.60, 0.18), 240, 0.010, 'jaguar trunk'), _trunk)]
     for side, s in (('R', -1), ('L', 1)):
         parts.append((mesh(_sleeve(s, 0.945, 0.060, s), (min(s * 0.12, s * 0.36), 0.91, -0.12), (max(s * 0.12, s * 0.36), 1.50, 0.12), 110, 0.0080, ('jaguar sleeve', side)), _arm(side)))
         parts.append((mesh(cut(grow(_leg_volume(s), lambda p: 0.015 + 0.004 * waves(p, 2)), low=0.115), (min(-s * 0.02, s * 0.23), 0.09, -0.16), (max(-s * 0.02, s * 0.23), 1.05, 0.16), 140, 0.010, ('jaguar leg', side)), _leg(side)))

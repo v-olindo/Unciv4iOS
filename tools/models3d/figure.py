@@ -1,7 +1,6 @@
 """Collects coloured solids on bones and writes them as a packed model."""
 import struct
 import geometry
-import matter
 import pack
 import share
 from geometry import IDENTITY, inverse, moved, multiply, rotation, translation, unit
@@ -154,8 +153,6 @@ class Figure:
             import drill
             return self._add('gun' if bone == 'foreR' else bone, [tuple((p, unit(n)) for p, n in triangle) for triangle in moved(solid, drill.placed(at))], color, team)
         target, bone = bone, 'foreR' if bone == 'flash' else bone
-        # What is held turns with the wrist
-        if target in ('foreR', 'foreL') and 'hand' + target[-1] in self.rig.bones: target = 'hand' + target[-1]
         resting = moved(moved(solid, at), inverse(self.rig.posed(bone, STAND)))
         side = -1 if bone.endswith('R') else 1
         hand = (side * 0.25, 0.87, 0.02)
@@ -164,7 +161,7 @@ class Figure:
         self._add(target, [tuple((tuple(new_hand[i] + (p[i] - hand[i]) * k for i in range(3)), n) for p, n in triangle) for triangle in resting], color, team)
 
     def _add(self, bone, solid, color, team):
-        """Vertices: position, normal, colour, team, bone, second bone, weight of the first, material, the axis its pattern is seen along (3: none)"""
+        """Vertices: position, normal, colour, team, bone, second bone, weight of the first, material, the axis its pattern is seen along (3: none) + 4 * what it is made of (matter.py)"""
         if not solid: return
         if self.has_swapped_colors: team = {NATION1: NATION2, NATION2: NATION1}.get(team, team)
         # Painted shading, as on a miniature: light from above, dark towards the bottom and underneath. Up close baked shadows take over.
@@ -172,7 +169,7 @@ class Figure:
         high = max(p[1] for triangle in solid for p, _ in triangle)
         depth = min(1.0, (high - low) / 0.12) * (1 if geometry.LEVEL == 0 else 0.45)  # small things stay plain
         material = getattr(color, 'material', 0) or (2 if self.painted is True else int(self.painted))
-        made_of = 4 * matter.of(color, material)
+        matter = 4 * getattr(color, 'matter', 0)
         here = self.bones.index(bone)
         for triangle in solid:
             corners = [p for p, _ in triangle]
@@ -186,13 +183,13 @@ class Figure:
                     other, weight = self._joint(bone, position)
                     spot = axis
                 vertex = tuple(round(c * self.metre, 4) + 0.0 for c in position) + tuple(round(c, 2) + 0.0 for c in normal) \
-                    + tuple(round(min(1, c * tone), 2) for c in color) + (team, here, other, round(weight, 2), material, spot + made_of, ALL, self.fine)
+                    + tuple(round(min(1, c * tone), 2) for c in color) + (team, here, other, round(weight, 2), material, spot + matter, ALL, self.fine)
                 if vertex not in self.index:
                     self.index[vertex] = len(self.vertices)
                     self.vertices.append(vertex)
                 self.indices.append(self.index[vertex])
 
-    def sculpt(self, mesh, color, team=PLAIN, bones=None, material=None, on=None):
+    def sculpt(self, mesh, color, team=PLAIN, bones=None, material=None, on=None, matter=None):
         """
         Adds an organic mesh of sculpt.py, given at rest. [color]: a colour, or a function from points and normals to colours.
         [bones]: a bone, or a function from points to two lists of bones and the weights of the first.
@@ -201,9 +198,8 @@ class Figure:
         points, count = mesh.points, len(mesh.points)
         first, second, weights = ([bones] * count, [bones] * count, [1.0] * count) if isinstance(bones, str) else bones(points)
         material = getattr(color, 'material', 0) if material is None else material
+        matter = 4 * (getattr(color, 'matter', 0) if matter is None else matter)
         colors = color(points, mesh.normals) if callable(color) else [color] * count
-        made_of = getattr(color, 'matter', None)
-        made_of = 4 * (matter.NAMES.index(made_of) if made_of else matter.of(color if not callable(color) else tuple(sum(float(c[k]) for c in colors) / max(1, count) for k in range(3)), material))
         ready = []
         for p, n, a, b, w, c in zip(points.tolist(), mesh.normals.tolist(), first, second, weights, colors):
             (bone0, p0, n0), (bone1, p1, n1) = on._seat(a, p, n), on._seat(b, p, n)
@@ -215,7 +211,7 @@ class Figure:
             axis = max(range(3), key=lambda k: abs(face[k]))
             for i in triangle:
                 at, normal, c, bone0, bone1, w = ready[i]
-                vertex = tuple(round(k * self.metre, 4) + 0.0 for k in at) + tuple(round(k, 3) + 0.0 for k in normal) + c + (team, bone0, bone1, w, material, axis + made_of, ALL, on.fine)
+                vertex = tuple(round(k * self.metre, 4) + 0.0 for k in at) + tuple(round(k, 3) + 0.0 for k in normal) + c + (team, bone0, bone1, w, material, axis + matter, ALL, on.fine)
                 if vertex not in self.index:
                     self.index[vertex] = len(self.vertices)
                     self.vertices.append(vertex)
@@ -355,8 +351,8 @@ class Person(Figure):
         mine, self.pending[self.waiting:] = self.pending[self.waiting:], []
         for _, draw in sorted(mine, key=lambda entry: entry[0]): draw()
 
-    def sculpt(self, mesh, color, team=PLAIN, bones=None, material=None):
-        self.whole.sculpt(mesh, color, team, bones, material, self)
+    def sculpt(self, mesh, color, team=PLAIN, bones=None, material=None, matter=None):
+        self.whole.sculpt(mesh, color, team, bones, material, self, matter)
 
     def _seat(self, bone, p, n):
         _, p, n = super()._seat(bone, p, n)

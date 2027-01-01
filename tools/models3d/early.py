@@ -11,14 +11,14 @@ import kit
 import outfits
 import ships
 from figure import NATION1, NATION2, PLAIN
-from geometry import Fur, Hard, Leather, Metal, Wood, add, ball, box, lerp, moved, multiply, plate, point, ring_points, rotation, scale, skin, translation, tube
+from geometry import Fur, Leather, Metal, add, ball, box, lerp, moved, multiply, plate, point, ring_points, rotation, scale, skin, translation, tube
 
 # Where the three of a family on the move stand, and the two of a working party
 FAMILY = [(0.06, 0, 0.30), (-0.36, 0, -0.08), (0.38, 0, -0.16)]
 PARTY = [(-0.25, 0, 0.16), (0.27, 0, -0.12)]
 
-WICKER, ROPE, BRASS = Wood((0.74, 0.55, 0.30)), (0.84, 0.72, 0.48), Metal((0.94, 0.76, 0.42))
-CLAY, SACK, TIMBER = Hard((0.74, 0.38, 0.22)), (0.80, 0.68, 0.46), Wood((0.66, 0.46, 0.26))
+WICKER, ROPE, BRASS = Leather((0.74, 0.55, 0.30)), (0.84, 0.72, 0.48), Metal((0.86, 0.64, 0.30))
+CLAY, SACK, TIMBER = (0.74, 0.38, 0.22), (0.80, 0.68, 0.46), Leather((0.66, 0.46, 0.26))
 
 
 def who(): return outfits.CURRENT if geometry.LEVEL else 0
@@ -140,17 +140,16 @@ def apron(f, color=Leather((0.40, 0.23, 0.12))):
 def log_on_shoulder(f):
     """A trimmed trunk over the left shoulder, pale where it was cut"""
     a, b = (0.19, 1.60, -0.46), (0.17, 1.60, 0.54)
-    f.put('torso', tube(a, b, 0.078, 0.070, 10, caps=False), Wood((0.46, 0.32, 0.19)))
+    f.put('torso', tube(a, b, 0.078, 0.070, 10, caps=False), Leather((0.46, 0.32, 0.19)))
     for end, out, r in ((a, -0.012, 0.079), (b, 0.012, 0.071)):
-        f.put('torso', tube((end[0], end[1], end[2] - out), (end[0], end[1], end[2] + out), r, r, 10), Wood((0.90, 0.74, 0.48)))
-    for z, side in ((-0.24, 1), (0.30, -1)): f.put('torso', tube((0.185, 1.64, z), (0.185 + 0.06 * side, 1.73, z + 0.02), 0.022, 0.016, 6), Wood((0.52, 0.37, 0.22)))
+        f.put('torso', tube((end[0], end[1], end[2] - out), (end[0], end[1], end[2] + out), r, r, 10), Leather((0.90, 0.74, 0.48)))
+    for z, side in ((-0.24, 1), (0.30, -1)): f.put('torso', tube((0.185, 1.64, z), (0.185 + 0.06 * side, 1.73, z + 0.02), 0.022, 0.016, 6), Leather((0.52, 0.37, 0.22)))
 
 
 def spade(f, metal=armour.STEEL):
     """Ash shaft, wooden blade with an iron shoe; carried upright"""
     at = kit._in_right_hand((7, -20, 6))
-    f.hold('foreR', tube((0, -0.27, 0), (0, 0.62, 0), 0.023, 0.020, 8), TIMBER, at=at)
-    f.hold('foreR', tube((-0.075, -0.27, 0), (0.075, -0.27, 0), 0.022, 0.022, 8), TIMBER, at=at)
+    f.hold('foreR', tube((0, -0.52, 0), (0, 0.62, 0), 0.019, 0.017, 7), TIMBER, at=at)
     f.hold('foreR', moved(plate([(-0.085, 0.0), (0.085, 0.0), (0.105, 0.22), (0.060, 0.33), (-0.060, 0.33), (-0.105, 0.22)], 0.022, 0.012), translation((0, 0.58, 0))), TIMBER, at=at)
     f.hold('foreR', moved(plate([(-0.107, 0.21), (0.107, 0.21), (0.064, 0.35), (-0.064, 0.35)], 0.032, 0.008), translation((0, 0.58, 0))), metal, at=at)
 
@@ -160,32 +159,6 @@ def tool_belt(f):
     f.put('hips', tube((-0.185, 0.96, 0.08), (-0.185, 1.10, 0.09), 0.013, 0.013, 6), TIMBER)
     f.put('hips', box((-0.185, 1.11, 0.09), 0.030, 0.038, 0.095), armour.DARK_STEEL)
     f.put('hips', ball((0.190, 0.94, 0.03), 0.060, 0.080, 0.060, 8, 5), ROPE)
-
-
-class for_work:
-    """Meanwhile nobody puts on the cloak or shoulder cloth of his culture"""
-    def __enter__(self):
-        self.kept = [(name, getattr(kit, name)) for name in ('cloak', 'shoulder_wrap')]
-        for name, _ in self.kept: setattr(kit, name, lambda *a, **k: None)
-
-    def __exit__(self, *_):
-        for name, was in self.kept: setattr(kit, name, was)
-
-
-def kerchief(f):
-    """Knotted round the neck, a corner down the back; and a broad sash with its ends hanging"""
-    f.put('torso', _turned([(1.420, 0.150, 0.128), (1.455, 0.140, 0.120), (1.490, 0.104, 0.098), (1.505, 0.086, 0.084)]), kit.WHITE, NATION1)
-    f.put('torso', _front(skin([[(-0.13, 1.44, -0.135), (0.13, 1.44, -0.135)], [(-0.01, 1.24, -0.160), (0.01, 1.24, -0.160)]], close=False, caps=False), -1), kit.WHITE, NATION1)
-    f.put('torso', ball((0.03, 1.435, 0.125), 0.030, 0.026, 0.022, 7, 5), kit.WHITE, NATION1)
-    for s in (-1, 1): f.put('torso', moved(plate([(-0.014, 0), (0.014, 0), (0.030, -0.13), (-0.022, -0.12)], 0.010), multiply(translation((0.03 + s * 0.016, 1.430, 0.138)), rotation(-8, 0, s * 20))), kit.WHITE, NATION1)
-    f.put('hips', _turned([(0.985, 0.204, 0.178), (1.010, 0.212, 0.186), (1.060, 0.208, 0.182), (1.085, 0.194, 0.168)]), kit.WHITE, NATION1)
-    for i, turn in enumerate((6, -8)): f.put('hips', moved(plate([(-0.028, 0), (0.028, 0), (0.042, -0.25), (-0.034, -0.25 - 0.03 * i)], 0.012), multiply(translation((0.150 + 0.035 * i, 1.02, 0.145 - 0.030 * i)), rotation(-8, 40, turn))), kit.WHITE, NATION2 if i else NATION1)
-
-
-def earth_basket(f):
-    """What was dug, on the back"""
-    _basket(f, 'torso', (0, 1.00, -0.275), 0.185, 0.36, load=(0.42, 0.28, 0.18), rows=6)
-    for s in (-1, 1): f.put('torso', box((s * 0.115, 1.34, 0.130), 0.034, 0.26, 0.018), kit.LEATHER)
 
 
 # --- Scouts: hooded, in the colours of the land, with what one needs to live off it
@@ -207,41 +180,6 @@ def scout_cape(f, color=Leather((0.76, 0.56, 0.33))):
     for i in range(9):
         a, y = pi + (i - 4) * 0.33, 1.28 - 0.07 * (i % 3)
         f.put('torso', ball((0.262 * sin(a), y, -0.014 + 0.212 * cos(a)), 0.016, 0.016, 0.012, 6, 4), Leather((0.92, 0.84, 0.66)))
-
-
-def long_cape(f, color=Leather((0.62, 0.45, 0.27))):
-    """To the calves behind and open in front, weathered, the nation's colour along its hem"""
-    def rings(rows, n=34):
-        out = []
-        for y, r, drop in rows:
-            row = []
-            for i in range(n):
-                a = 0.42 + (2 * pi - 0.84) * i / (n - 1)
-                back = (0.5 - 0.5 * cos(a)) ** 0.7
-                k = r * (1 + 0.055 * cos(11 * a) * min(1, drop * 3))
-                row.append((k * sin(a), y - drop * (0.50 + 0.62 * back), -0.014 + k * 0.82 * cos(a)))
-            out.append(row)
-        return out
-    rows = rings([(1.46, 0.325, 0.88), (1.46, 0.318, 0.62), (1.46, 0.296, 0.34), (1.45, 0.276, 0.16), (1.46, 0.246, 0.07), (1.47, 0.190, 0.02), (1.49, 0.112, 0.0)])
-    f.put('torso', geometry.smooth(skin(rows, close=False, caps=False)), color)
-    f.put('torso', geometry.smooth(skin([[(-p[0] * 0.97, p[1], -0.014 + (p[2] + 0.014) * 0.97) for p in row] for row in rows[:5]], close=False, caps=False)), scale(color, 0.62))
-    low, high = ([(p[0] * 1.02, p[1] + d, -0.014 + (p[2] + 0.014) * 1.02) for p in rows[0]] for d in (-0.012, 0.055))
-    f.put('torso', geometry.smooth(skin([low, high], close=False, caps=False)), kit.WHITE, NATION1)
-
-
-def hide_mantle(f, color=Leather((0.80, 0.60, 0.36))):
-    """Where it is hot: a light spotted skin over one shoulder and tied at the other hip"""
-    rows = []
-    for k in range(6):
-        t = k / 5
-        rows.append([((0.232 + 0.024 * t) * sin(a), 1.47 - 0.52 * t - 0.085 * sin(a) - 0.03 * (k == 5) * cos(5 * a), (0.176 + 0.020 * t) * cos(a)) for a in (2 * pi * i / 26 for i in range(26))])
-    f.put('torso', geometry.smooth(skin(rows[::-1], caps=False)), color)
-    for i in range(16):
-        a, t = i * 2.4, 0.18 + 0.72 * ((i * 0.618) % 1)
-        f.put('torso', ball(((0.236 + 0.024 * t) * sin(a), 1.47 - 0.52 * t - 0.085 * sin(a), (0.180 + 0.020 * t) * cos(a)), 0.024, 0.020, 0.020, 6, 4), Leather((0.34, 0.20, 0.12)))
-
-
-def cape_hood(f, color=(0.60, 0.43, 0.26)): armour.wool_hood(f, Leather(color))
 
 
 def scout_scarf(f):
@@ -395,7 +333,7 @@ def bracers(f, color=kit.LEATHER):
 
 # --- Spearmen and swordsmen
 
-def war_spear(f, head=kit.BRONZE, length=1.06, tail=0.76, shaft=Wood((0.60, 0.42, 0.24)), pennon=NATION2):
+def war_spear(f, head=kit.BRONZE, length=1.06, tail=0.76, shaft=Leather((0.60, 0.42, 0.24)), pennon=NATION2):
     """A leaf as long as a forearm on a shaft of ash, and a strip of cloth under it"""
     at = kit._in_right_hand((4, 0, 3))
     f.hold('foreR', tube((0, -tail, 0), (0, length, 0), 0.0200, 0.0165, 8), shaft, at=at)
@@ -460,7 +398,7 @@ def _front(solid, side=1):
     return out
 
 
-def war_sword(f, length=0.62, blade=Metal((0.82, 0.80, 0.78)), lean=(24, -30, 14)):
+def war_sword(f, length=0.62, blade=Metal((0.86, 0.87, 0.90)), lean=(24, -30, 14)):
     """Broad enough that its light can be seen: waisted blade with a ridge, guard, ribbed grip, round pommel"""
     at = multiply(kit._in_right_hand(lean), rotation(0, 70, 0))
     rows = [(0.060, 0.032), (0.20, 0.029), (length * 0.62, 0.036), (length * 0.86, 0.032), (length + 0.07, 0.001)]
@@ -491,16 +429,8 @@ def breastplate(f, color=kit.BRONZE):
         f.put('torso', moved(plate(ring_points(0.078, 0.078, 16), 0.014, 0.014), disc), color)
         f.put('torso', moved(ball((0, 0, 0.018), 0.046, 0.046, 0.016, 12, 5), disc), scale(color, 1.12))
     for s in (-1, 1): f.put('torso', box((s * 0.115, 1.445, 0.085), 0.040, 0.060, 0.090), kit.LEATHER)
-    shin_guards(f)
-
-
-def shin_guards(f, color=kit.BRONZE):
-    """Greaves with a ridge down the shin, a rolled edge and the straps that hold them"""
-    armour.greaves(f, color)
     for side, s in (('R', -1), ('L', 1)):
-        f.put('shin' + side, tube((s * 0.111, 0.475, 0.066), (s * 0.111, 0.16, 0.050), 0.010, 0.007, 5), scale(color, 1.3))
-        for y, r in ((0.535, 0.071), (0.120, 0.050)): f.put('shin' + side, tube((s * 0.111, y, 0), (s * 0.111, y - 0.020, 0), r, r, 10, caps=False), scale(color, 0.55))
-        for y in (0.40, 0.24): f.put('shin' + side, tube((s * 0.111, y, -0.004), (s * 0.111, y - 0.016, -0.004), 0.066, 0.065, 9, caps=False), kit.LEATHER)
+        f.put('shin' + side, _turned([(0.13, 0.046, 0.052), (0.24, 0.056, 0.062), (0.38, 0.068, 0.074), (0.47, 0.066, 0.070), (0.53, 0.062, 0.066)], 12, (s * 0.111, -0.004)), color)
 
 
 # --- Riders
@@ -537,7 +467,7 @@ def onager(f):
     Bones as in mounts.catapult: frame, two axles, arm, shot.
     """
     from rigs import ARM_PIVOT, THROWER_AXLES
-    oak, dark, iron = Wood((0.60, 0.42, 0.24)), Wood((0.38, 0.25, 0.15)), armour.DARK_STEEL
+    oak, dark, iron = Leather((0.60, 0.42, 0.24)), Leather((0.38, 0.25, 0.15)), armour.DARK_STEEL
     x, y, z = ARM_PIVOT
     # Side beams, deep and heavy, tapering to both ends, with iron bands and pegs
     for s in (-1, 1):
@@ -612,8 +542,8 @@ def trireme_hull(f):
     """Long, narrow and low; an outrigger along either side, a deck down the middle with rowers in the open below it"""
     f.hull_lines = [(-1.30, 0.030, 0.30, _sheer(-1.30)), (-1.10, 0.125, 0.06, _sheer(-1.10)), (-0.80, 0.200, -0.06, _sheer(-0.80)), (-0.40, 0.235, -0.10, _sheer(-0.40)), (0.30, 0.235, -0.10, _sheer(0.30)),
                     (0.76, 0.175, -0.08, _sheer(0.76)), (1.10, 0.085, -0.04, _sheer(1.10)), (1.30, 0.030, 0.02, _sheer(1.30))]
-    ships.hull(f, f.hull_lines, color=Wood((0.72, 0.47, 0.27)), band=scale(kit.WHITE, 0.92), band_height=0.060, deck=(0.58, 0.43, 0.27), deck_drop=0.13)
-    oak = Wood((0.66, 0.47, 0.28))
+    ships.hull(f, f.hull_lines, color=Leather((0.72, 0.47, 0.27)), band=scale(kit.WHITE, 0.92), band_height=0.060, deck=(0.58, 0.43, 0.27), deck_drop=0.13)
+    oak = Leather((0.66, 0.47, 0.28))
     for s in (-1, 1):
         # Outrigger: a box beam on brackets, the upper tholes on it
         f.put('hull', box((s * 0.325, 0.375, -0.04), 0.045, 0.050, 1.66), scale(kit.WHITE, 0.92), NATION2)
@@ -622,16 +552,16 @@ def trireme_hull(f):
         # Two wales along the side
         for y, r in ((0.145, 0.013), (0.255, 0.011)):
             path = [(s * (w * (0.965 if y < 0.2 else 1.0) + 0.004), y + 0.35 * max(0, _sheer(z) - 0.42), z) for z, w, _, _ in f.hull_lines[1:-1]]
-            for a, b in zip(path, path[1:]): f.put('hull', tube(a, b, r, r, 6, caps=False), Wood((0.30, 0.19, 0.12)))
+            for a, b in zip(path, path[1:]): f.put('hull', tube(a, b, r, r, 6, caps=False), Leather((0.30, 0.19, 0.12)))
 
 
 def trireme_deck(f):
     """The narrow deck on posts over the rowers, whose heads and shoulders show on both sides"""
-    plank = Wood((0.80, 0.62, 0.38))
+    plank = Leather((0.80, 0.62, 0.38))
     for i in range(3): f.put('hull', box((-0.086 + 0.086 * i, 0.520, -0.04), 0.082, 0.024, 1.56), scale(plank, (0.94, 1.05, 0.98)[i]))
     for s in (-1, 1):
-        f.put('hull', box((s * 0.133, 0.535, -0.04), 0.018, 0.044, 1.56), Wood((0.42, 0.27, 0.16)))
-        for i in range(8): f.put('hull', tube((s * 0.120, 0.28, -0.74 + 0.20 * i), (s * 0.120, 0.52, -0.74 + 0.20 * i), 0.012, 0.012, 5, caps=False), Wood((0.42, 0.27, 0.16)))
+        f.put('hull', box((s * 0.133, 0.535, -0.04), 0.018, 0.044, 1.56), Leather((0.42, 0.27, 0.16)))
+        for i in range(8): f.put('hull', tube((s * 0.120, 0.28, -0.74 + 0.20 * i), (s * 0.120, 0.52, -0.74 + 0.20 * i), 0.012, 0.012, 5, caps=False), Leather((0.42, 0.27, 0.16)))
     tones = ((0.66, 0.46, 0.32), (0.76, 0.55, 0.40), (0.56, 0.38, 0.26))
     for s in (-1, 1):
         for i in range(10):
@@ -645,7 +575,7 @@ def trireme_deck(f):
 
 def trireme_oars(f):
     """Three rows, each a little forward of and below the one above it, the blades in one line"""
-    pale = Wood((0.90, 0.75, 0.48))
+    pale = Leather((0.90, 0.75, 0.48))
     for bone, s in (('oarsR', -1), ('oarsL', 1)):
         for row, (x, y, out, shift, tone) in enumerate(((0.330, 0.400, 0.84, 0.0, 1.0), (0.240, 0.265, 0.80, 0.048, 0.90), (0.220, 0.150, 0.74, 0.096, 0.80))):
             for i in range(9 if row == 0 else 8):
@@ -658,15 +588,15 @@ def trireme_oars(f):
 
 def trireme_ends(f):
     """Ram of three fins sheathed in bronze, upright stem, and the stern curling forward into a fan"""
-    bronze = kit.BRONZE
+    bronze = Metal((0.84, 0.62, 0.28))
     f.put('hull', tube((0, 0.060, 1.16), (0, 0.030, 1.56), 0.085, 0.050, 10), bronze)
     for y in (0.085, 0.035, -0.015): f.put('hull', box((0, y, 1.55), 0.170, 0.020, 0.100), bronze)
     f.put('hull', box((0, 0.035, 1.555), 0.030, 0.155, 0.090), bronze)
     f.put('hull', tube((0, 0.27, 1.24), (0, 0.24, 1.44), 0.040, 0.026, 8), bronze)
-    ships.prow(f, (0.36, 1.26), [(0.54, 1.36), (0.70, 1.37), (0.80, 1.28)], 0.046, color=Wood((0.36, 0.22, 0.13)))
+    ships.prow(f, (0.36, 1.26), [(0.54, 1.36), (0.70, 1.37), (0.80, 1.28)], 0.046, color=Leather((0.36, 0.22, 0.13)))
     f.put('hull', ball((0, 0.80, 1.28), 0.036, 0.036, 0.036, 9, 6), bronze)
     stern = [(0.60, -1.26), (0.80, -1.38), (1.00, -1.36), (1.14, -1.20)]
-    ships.prow(f, (0.42, -1.22), stern, 0.056, color=Wood((0.36, 0.22, 0.13)))
+    ships.prow(f, (0.42, -1.22), stern, 0.056, color=Leather((0.36, 0.22, 0.13)))
     for i in range(5):
         a = -0.9 + 0.42 * i
         f.put('hull', tube((0, 1.02, -1.30), (0, 1.02 + 0.34 * cos(a), -1.30 + 0.34 * sin(a) + 0.10), 0.024, 0.013, 6), kit.WHITE, NATION2)

@@ -12,6 +12,9 @@ BONES = {
     'hips': (None, 'spine05'), 'torso': ('hips', 'spine04'), 'head': ('torso', 'neck02'),
     **{f'{b}{s}': (p if p == 'torso' or p == 'hips' else p + s, f'{j}.{s}') for s in 'RL' for b, p, j in (
         ('arm', 'torso', 'upperarm01'), ('fore', 'arm', 'lowerarm01'), ('hand', 'fore', 'wrist'), ('leg', 'hips', 'upperleg01'), ('shin', 'leg', 'lowerleg01'), ('foot', 'shin', 'foot'))}}
+# What swings: the two halves of a kilt, which ride on the thighs, and long hair. Where they hang is in joints().
+SWINGING = {'skirtF': 'hips', 'skirtB': 'hips', 'hair': 'head'}
+BONES.update({b: (parent, None) for b, parent in SWINGING.items()})
 # parts of names of the full skeleton, first match counts
 _MERGED = (('upperarm', 'arm'), ('lowerarm', 'fore'), ('wrist', 'hand'), ('metacarpal', 'hand'), ('finger', 'hand'), ('upperleg', 'leg'), ('lowerleg', 'shin'), ('foot', 'foot'), ('toe', 'foot'),
            ('spine05', 'hips'), ('pelvis', 'hips'), ('root', 'hips'), ('spine', 'torso'), ('clavicle', 'torso'), ('shoulder', 'torso'), ('breast', 'torso'), ('neck01', 'torso'))
@@ -23,10 +26,18 @@ def merged(name):
     return 'head'
 
 
+def joints(full):
+    at = {b: human.at(full, j) for b, (_, j) in BONES.items() if j}
+    at['skirtF'] = at['skirtB'] = (at['legR'] + at['legL']) / 2
+    nape = human.at(full, 'neck03')
+    at['hair'] = nape + Vector((0, 0.055, 0.02))
+    return at
+
+
 def build(full, name='rig'):
     """The armature with its controls, from where the joints of a frozen person are"""
-    joint = {b: human.at(full, j) for b, (_, j) in BONES.items()}
-    ends = {'hips': joint['torso'], 'torso': joint['head'], 'head': joint['head'] + Vector((0, 0, 0.2))}
+    joint = joints(full)
+    ends = {'skirtF': joint['skirtF'] + Vector((0, -0.05, -0.4)), 'skirtB': joint['skirtB'] + Vector((0, 0.05, -0.4)), 'hair': joint['hair'] + Vector((0, 0.03, -0.2)), 'hips': joint['torso'], 'torso': joint['head'], 'head': joint['head'] + Vector((0, 0, 0.2))}
     for s in 'RL':
         ends.update({'arm' + s: joint['fore' + s], 'fore' + s: joint['hand' + s], 'hand' + s: human.at(full, f'finger3-1.{s}'), 'leg' + s: joint['shin' + s], 'shin' + s: joint['foot' + s],
                      'foot' + s: human.at(full, f'toe2-1.{s}')})
@@ -150,6 +161,9 @@ class Poser:
         self._turned('head', *look)
         rest = self.rig.data.bones['hips'].matrix_local.to_3x3()
         self.p['hips'].location = rest.inverted() @ spot(aside, -sink, ahead)
+        # Hair hangs down whatever the head does, as far as the neck lets it. Keyed a little later, it swings.
+        bow, lean = hips[0] + trunk[0] + look[0], hips[2] + trunk[2] + look[2]
+        self._turned('hair', max(-55, min(25, -0.75 * bow)), -0.25 * look[1], -0.6 * lean)
 
     def hand(self, side, at, shaft=None, knuckles=None, pole=None, wrist=None):
         """
@@ -196,7 +210,7 @@ class Poser:
         rest = self.rig.data.bones[name].matrix_local
         self.p[name].matrix_basis = rest.inverted() @ Matrix.Translation(at) @ rest.to_3x3().to_4x4()
 
-    CONTROLS = ('hips', 'torso', 'head', *(c + s for s in 'RL' for c in ('hand.ik.', 'foot.ik.', 'elbow.', 'knee.')))
+    CONTROLS = ('hips', 'torso', 'head', 'hair', *(c + s for s in 'RL' for c in ('hand.ik.', 'foot.ik.', 'elbow.', 'knee.')))
 
     def key(self, frame, late={}):
         """Keys all controls. [late]: frames some come later than the rest, so that not everything moves at once"""
@@ -207,10 +221,11 @@ class Poser:
             b.keyframe_insert('rotation_quaternion', frame=at)
 
 
-def action(rig, name, seconds, keys, fps=30, cyclic=True, late={}, sharp=()):
+def action(rig, name, seconds, keys, fps=30, cyclic=True, late=None, sharp=()):
     """
     One clip: [keys] are (second, function that sets the pose). A cyclic one ends as it begins. [sharp]: seconds between which things go as fast as they can, such as a blow.
     """
+    late = {'hair': 3, **(late or {})}
     rig.animation_data_create()
     act = bpy.data.actions.new(name)
     act.use_fake_user = True
@@ -235,7 +250,33 @@ def action(rig, name, seconds, keys, fps=30, cyclic=True, late={}, sharp=()):
         if cyclic: curve.modifiers.new('CYCLES')
         curve.update()
     act['seconds'] = seconds
+    _key_ride(rig, act, round(seconds * fps))
     return act
+
+
+def _key_ride(rig, act, last):
+    """So that it is seen in Blender, too. What goes into the game is worked out anew from the legs, see sampled()."""
+    if act.slots: rig.animation_data.action_slot = act.slots[0]
+    poser = action.poser
+    for frame in range(0, last + 1, 3):
+        bpy.context.scene.frame_set(frame)
+        turns = {b: poser._whole(b) for b in ('hips', 'legR', 'legL')}
+        ride(turns)
+        for b in ('skirtF', 'skirtB'):
+            rest = rig.data.bones[b].matrix_local.to_3x3()
+            bone = rig.pose.bones[b]
+            bone.rotation_quaternion = (rest.inverted() @ (turns['hips'].inverted() @ turns[b]) @ rest).to_quaternion()
+            bone.keyframe_insert('rotation_quaternion', frame=frame)
+
+
+def ride(turns):
+    """The front of a kilt lies on the thigh that is foremost, its back on the hindmost; stiff hide gives a little"""
+    def pitch(b):
+        d = (turns['hips'].inverted() @ turns[b]) @ Vector((0, 0, -1))
+        return math.atan2(-d.y, -d.z)  # forward is more
+    both = [pitch('legR'), pitch('legL')]
+    for b, angle in (('skirtF', max(0.0, max(both)) * 0.94), ('skirtB', min(0.0, min(both)) * 0.80)):
+        turns[b] = turns['hips'] @ Matrix.Rotation(-angle, 3, 'X')
 
 
 def curves(act):
@@ -259,6 +300,7 @@ def sampled(rig, act, fps=30, step=2):
         whole = {}
         row = {}
         turns = {b: poser._whole(b) for b in BONES}
+        ride(turns)
         for s, w in poser.wrists.items():
             # Between two poses a hand may take a way that no wrist can
             turns['hand' + s] = turns['fore' + s] @ w.possible(turns['fore' + s].inverted() @ turns['hand' + s])[0]

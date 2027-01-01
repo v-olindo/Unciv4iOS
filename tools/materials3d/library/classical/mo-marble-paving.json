@@ -1,0 +1,86 @@
+{
+ "id": "mo-marble-paving",
+ "name": "White marble slabs on Athens pavements and entrances",
+ "cultures": [
+  "Mediterranean"
+ ],
+ "eras": [
+  4,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.584,
+   0.558,
+   0.491
+  ],
+  "srgb": "#C9C5BA"
+ },
+ "roughness": 0.4,
+ "metallic": 0,
+ "ior": 1.5,
+ "reference": "Marble",
+ "pattern": {
+  "generator": "flagstones",
+  "params": {
+   "size": 0.9,
+   "sizeJitter": 0.25,
+   "joint": 0.01,
+   "wear": 0.4
+  },
+  "enlarge": 1.3,
+  "smallest": 0.9
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "cavity",
+   "amount": 0.5,
+   "color": {
+    "linear": [
+     0.195,
+     0.144,
+     0.091
+    ],
+    "srgb": "#7A6A55"
+   }
+  },
+  {
+   "kind": "wetness",
+   "where": "patches",
+   "amount": 0.1
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "street",
+  "paving"
+ ],
+ "sources": [
+  "https://ia-living-archives-2021.s3-zh.os.switch.ch/filer_public/71/f4/71f40974-6ff0-4c11-985b-ccc8dc715882/2025_058_trivizas_enonce_enonce_01.pdf",
+  "https://commons.wikimedia.org/wiki/File:%CE%A0%CE%BB%CE%AC%CE%BA%CE%B1_6552.jpg"
+ ],
+ "buildUp": {
+  "unitsMm": "600 x 300 x 30",
+  "range": "slab sizes not found: 300-600 mm, 20-30 thick, ESTIMATE (no source found for this number)",
+  "laying": "stacked or running rows across the pavement; elsewhere grey ribbed cement tiles 400 x 400 (general knowledge, unsourced); Plaka lanes: irregular grey limestone/marble flags (seen)",
+  "joints": "3 mm wide, 1 mm deep, cement",
+  "overlapMm": null,
+  "surface": "sawn, worn smooth",
+  "fixing": "mortar bed",
+  "wear": "cracked at drives; slippery"
+ },
+ "measured": [
+  {
+   "srgb": "#544C47",
+   "file": "File:Πλάκα 6552.jpg",
+   "light": "deep shade, record only: grey irregular flags"
+  }
+ ],
+ "confidence": "measured on 1 photographs, corrected for exposure",
+ "notes": "white marble dulled by traffic, ESTIMATE foot-polished marble Research: docs/ios-port/materials/classical/med_modern.md, `marble_paving_athens`."
+}

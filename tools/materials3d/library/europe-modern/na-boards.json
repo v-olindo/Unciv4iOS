@@ -1,0 +1,66 @@
+{
+ "id": "na-boards",
+ "name": "Unpainted boards",
+ "cultures": [
+  "NorthAmerica"
+ ],
+ "eras": [
+  3,
+  6
+ ],
+ "baseColor": {
+  "linear": [
+   0.17,
+   0.155,
+   0.14
+  ],
+  "srgb": "#736E69"
+ },
+ "roughness": 0.9,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "planks",
+  "params": {
+   "width": 0.18,
+   "direction": "vertical"
+  },
+  "enlarge": 1.6,
+  "smallest": 0.18
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.1,
+     0.075,
+     0.05
+    ],
+    "srgb": "#594D3F"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05
+ },
+ "uses": [
+  "wall",
+  "door",
+  "harbour",
+  "beam"
+ ],
+ "sources": [
+  "https://commons.wikimedia.org/wiki/File:Kahnawake_1910.jpg",
+  "https://commons.wikimedia.org/wiki/File:Maison_Kahnawake_1910.jpg",
+  "https://historicplaces.ca/en/rep-reg/place-lieu.aspx?id=8297 (search summary)",
+  "https://commons.wikimedia.org/wiki/File:Haida_House_UBC_01.jpg",
+  "https://commons.wikimedia.org/wiki/File:Kwakiutl_pole_UBC_museum_of_anthropology.jpg"
+ ],
+ "notes": "Base colour: Grey weathered wood taken from three pictures of bare cedar walls, a little darker; the Kahnawake pictures themselves are black and white and show dark walls with white window frames."
+}

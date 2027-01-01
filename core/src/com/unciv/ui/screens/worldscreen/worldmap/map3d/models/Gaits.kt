@@ -180,6 +180,8 @@ class Gaits(part: NodePart, clips: Array<Animation>,
         val restTurn = atan2(-(bendZ - z), y - bendY) * MathUtils.radiansToDegrees
         /** Turn of the shin last time: where the sole touches the ground depends on it */
         var lastTurn = 0f
+        /** The same of the thigh, in degrees from where it is at rest: forward is less */
+        var thighNow = 0f
     }
 
     private val people = if (bone("legR") >= 0 && bone("shinR") >= 0 && hips >= 0) arrayOf(Leg("legR", "shinR", "footR"), Leg("legL", "shinL", "footL")) else emptyArray()
@@ -330,9 +332,10 @@ class Gaits(part: NodePart, clips: Array<Animation>,
             shinTurn = towards + angle(leg.calf, far, leg.thigh)
         }
         leg.lastTurn = shinTurn
+        leg.thighNow = thighTurn - leg.restTurn - pitch
         skeleton.straighten(leg.upper)
         skeleton.straighten(leg.lower)
-        skeleton.turn(leg.upper, thighTurn - leg.restTurn - pitch)
+        skeleton.turn(leg.upper, leg.thighNow)
         skeleton.turn(leg.lower, shinTurn - leg.calfTurn - thighTurn + leg.restTurn)
         if (leg.foot >= 0) {
             skeleton.straighten(leg.foot)
@@ -371,7 +374,10 @@ class Gaits(part: NodePart, clips: Array<Animation>,
     //endregion
     //region People on foot
 
-    private val acting = intArrayOf(torso, head, armR, armL, foreR, foreL, handR, handL)
+    private val acting = intArrayOf(torso, head, armR, armL, foreR, foreL, handR, handL, bone("hair"))
+    /** Front and back of a kilt */
+    private val skirtF = bone("skirtF")
+    private val skirtB = bone("skirtB")
 
     /**
      *  People animated in Blender: the run is theirs, only the feet are put where the land is.
@@ -387,6 +393,11 @@ class Gaits(part: NodePart, clips: Array<Animation>,
         skeleton.straighten(hips)
         skeleton.shift(hips, 0f, carriedHeight, 0f)
         walk(step, going, running, step.bearing.crouch + 0.10f * uphill + 0.06f * downhill, (lean + step.bearing.lean * going) * 0.0028f, 1f)
+        // Its front lies on the foremost thigh, its back on the hindmost: as `ride` in studio/rig.py
+        skeleton.straighten(skirtF)
+        skeleton.straighten(skirtB)
+        skeleton.turn(skirtF, 0.94f * min(0f, min(people[0].thighNow, people[1].thighNow)))
+        skeleton.turn(skirtB, 0.80f * max(0f, max(people[0].thighNow, people[1].thighNow)))
         for (bone in acting) skeleton.act(step.outfit, step.phase, bone, going)
         val swing = MathUtils.cos(MathUtils.PI2 * step.phase) * going
         skeleton.turn(hips, 0f, -5f * swing)

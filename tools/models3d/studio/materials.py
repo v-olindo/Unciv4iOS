@@ -141,6 +141,25 @@ def plain(name, color, rough=0.7, metal=0.0, bumps=40, deep=0.002):
     return m
 
 
+def woven(name, color=(0.80, 0.80, 0.80), rough=0.9, threads=150):
+    """Coarse homespun: threads over and under, in the nation's colour if it is white"""
+    m, tree, shader = _new(name, rough)
+    if not tree: return m
+    place = _place(tree)
+    waves = []
+    for way in ('X', 'Z'):
+        w = _node(tree, 'ShaderNodeTexWave', bands_direction=way, Scale=threads / 6.0, Distortion=0.6)
+        tree.links.new(place, w.inputs['Vector'])
+        waves.append(w.outputs[1])
+    both = tree.nodes.new('ShaderNodeMath')
+    both.operation = 'MAXIMUM'
+    for i, w in enumerate(waves): tree.links.new(w, both.inputs[i])
+    tint = _ramp(tree, both.outputs[0], (0.0, tuple(c * 0.55 for c in color)), (0.8, color))
+    tree.links.new(tint, shader.inputs['Base Color'])
+    _bump(tree, shader, both.outputs[0], 0.002, 0.8)
+    return m
+
+
 def dyed(name, rough=0.85):
     """Paint and cloth in the nation's colour: white here, the game multiplies"""
     return plain(name, (0.80, 0.80, 0.80), rough, bumps=30)

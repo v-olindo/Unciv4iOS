@@ -1,0 +1,70 @@
+{
+ "id": "steppe-tile-green",
+ "name": "Green glazed tiles of temples",
+ "cultures": [
+  "Steppe"
+ ],
+ "eras": [
+  0,
+  5
+ ],
+ "baseColor": {
+  "linear": [
+   0.1,
+   0.17,
+   0.115
+  ],
+  "srgb": "#59735F"
+ },
+ "secondColor": {
+  "linear": [
+   0.35,
+   0.31,
+   0.26
+  ],
+  "srgb": "#A0978B"
+ },
+ "roughness": 0.3,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "tile_tube_pan",
+  "params": {},
+  "enlarge": 1.6,
+  "smallest": 0.26
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "cavity",
+   "amount": 0.5,
+   "color": {
+    "linear": [
+     0.1,
+     0.075,
+     0.05
+    ],
+    "srgb": "#594D3F"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05
+ },
+ "uses": [
+  "roof"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Karakorum",
+  "https://publications.dainst.org/books/dai/catalog/view/2052/2379/4075 (search summary)",
+  "https://en.wikipedia.org/wiki/Erdene_Zuu_Monastery",
+  "https://commons.wikimedia.org/wiki/File:KarakorumPalace.jpg",
+  "https://commons.wikimedia.org/wiki/File:Bogd_Khan_Green_Palace_12.jpg",
+  "https://commons.wikimedia.org/wiki/File:Eastern_Zuu_Temple_02.jpg",
+  "https://commons.wikimedia.org/wiki/File:Eastern_Zuu_Temple_01.jpg"
+ ],
+ "notes": "In use from era 1; allowed from 0, because the game's model of that age stands until the next one. Found at Karakorum; no red or yellow ones. Base colour: Overcast pavilion median [.24,.37,.27] includes sky reflection; darkened to body colour of a lead-copper glaze (estimate). The 13th-century tile in yellow museum light [.047,.053,.009] is a deeper olive green."
+}

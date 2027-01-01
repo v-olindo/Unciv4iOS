@@ -1,0 +1,87 @@
+{
+ "id": "ne-glaze-ishtar",
+ "name": "Ishtar Gate glazed brick, lapis blue with yellow, white and black",
+ "cultures": [
+  "NearEast"
+ ],
+ "eras": [
+  0,
+  1
+ ],
+ "baseColor": {
+  "linear": [
+   0.014,
+   0.05,
+   0.171
+  ],
+  "srgb": "#1F3F73"
+ },
+ "roughness": 0.22,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "ishtar",
+  "params": {},
+  "enlarge": 1.0,
+  "smallest": 0.95
+ },
+ "weathering": [],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "cladding",
+  "ornament"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Ishtar_Gate",
+  "https://donsmaps.com/ishtar.html",
+  "https://artsandculture.google.com/asset/processional-way-from-babylon-with-brick-reliefs-of-walking-lions/3QF8-mkLj_9Nvg",
+  "https://cris.unibo.it/handle/11585/921237",
+  "https://www.mdpi.com/2075-163x/12/3/311",
+  "https://mci.si.edu/node/1199275",
+  "https://www.britishmuseum.org/collection/object/W_1825-0503-45",
+  "https://commons.wikimedia.org/wiki/File:Processional_Way,_Babylon_-_Google_Art_Project.jpg"
+ ],
+ "buildUp": {
+  "unitsMm": "330 x 82 x 330",
+  "range": "Face 4:1 in the Berlin lion panel (137 x 34 px), consistent with 330 x 82; BM stamped bricks 75-100 high",
+  "laying": "Running bond, half-brick shift each course, like the Berlin panel. One lion = 46 moulded bricks in 11 rows, so about 0.95 m high, about 2 m long. Panel order bottom to top: orange course, course of orange bricks separated by small black-white-black tiles (about 40-50 mm each, centred on every vertical joint), orange course, 11 blue courses with the animal, then the same triple band in yellow",
+  "joints": "3 mm wide, 1 mm deep, Bitumen and mud behind; visible seam 1-6 mm, reads as a thin dark line",
+  "overlapMm": null,
+  "surface": "Glaze on the front face. Animals raised in moulded low relief, 20-40 mm ESTIMATED from the shadows (no figure found). Blue field has fine relief-free surface with a soft undulation of 1 mm. Glaze layer about 0.5-1 mm ESTIMATED",
+  "fixing": "Bitumen",
+  "wear": "New city: whole glaze, hairline craquelure in 20-60 mm cells. Excavated bricks have glaze lost along the cracks, which is burial damage: do not model it on a living city"
+ },
+ "measured": [
+  {
+   "srgb": "#233549",
+   "file": "File:Processional Way, Babylon - Google Art Project.jpg",
+   "light": "museum light; median of only the blue pixels, cracks excluded"
+  },
+  {
+   "srgb": "#18324E",
+   "file": "File:Processional Way, Babylon - Google Art Project.jpg",
+   "light": "strongest blue pixels only"
+  },
+  {
+   "srgb": "#9A691F",
+   "file": "File:Processional Way, Babylon - Google Art Project.jpg",
+   "light": "yellow top course, yellow pixels only"
+  },
+  {
+   "srgb": "#AEA68E",
+   "file": "File:Processional Way, Babylon - Google Art Project.jpg",
+   "light": "white tile"
+  },
+  {
+   "srgb": "#0C0804",
+   "file": "File:Processional Way, Babylon - Google Art Project.jpg",
+   "light": "black tiles, black pixels only"
+  }
+ ],
+ "confidence": "measured on 1 photographs, corrected for exposure",
+ "notes": "Dark museum exposure (white tile reads Y 0.38, should be about 0.6), so lifted about 1.6x and given the saturation that burial dulled; Y 0.05. Other glazes: yellow-orange #B5792A, white #D8CCB4, black #141212 Alkali glass glaze, fire-polished but wavy; raise to 0.45 for old work Research: docs/ios-port/materials/classical/ne_ancient.md, `glazed_brick_blue`."
+}

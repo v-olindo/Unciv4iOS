@@ -1,0 +1,111 @@
+{
+ "id": "ro-reticulatum",
+ "name": "Opus reticulatum (tuff net) with block-and-brick quoins",
+ "cultures": [
+  "Mediterranean"
+ ],
+ "eras": [
+  1,
+  1
+ ],
+ "baseColor": {
+  "linear": [
+   0.352,
+   0.238,
+   0.127
+  ],
+  "srgb": "#A08664"
+ },
+ "secondColor": {
+  "linear": [
+   0.462,
+   0.392,
+   0.275
+  ],
+  "srgb": "#B5A88F"
+ },
+ "roughness": 0.95,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "reticulate",
+  "params": {},
+  "enlarge": 1.0,
+  "smallest": 0.085
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.195,
+     0.144,
+     0.091
+    ],
+    "srgb": "#7A6A55"
+   }
+  },
+  {
+   "kind": "soot",
+   "where": "streaks",
+   "amount": 0.25,
+   "color": {
+    "linear": [
+     0.107,
+     0.091,
+     0.07
+    ],
+    "srgb": "#5C554B"
+   }
+  },
+  {
+   "kind": "lichen",
+   "where": "up",
+   "amount": 0.15
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "wall"
+ ],
+ "sources": [
+  "https://commons.wikimedia.org/wiki/File:Opus_Reticulatum_Pompeii.jpg",
+  "https://digi.ub.uni-heidelberg.de/diglit/mau1899/0072",
+  "https://en.wikipedia.org/wiki/Opus_reticulatum"
+ ],
+ "buildUp": {
+  "unitsMm": "85 x 85 x 160",
+  "range": "Face 75-100 square (Mau: 'three to four inches'); depth ~120-250 estimate",
+  "laying": "Pyramid blocks with the square base outward, set at exactly 45 degrees in continuous diagonal lines both ways. Vertical corner in Pompeii photograph: one tuff block course (~100-120 high, 150-250 long) alternating with two brick courses, edge toothed by one cubilium.",
+  "joints": "12 mm wide, 5 mm deep, Dark grey volcanic-sand lime mortar; irregular, 5-20 wide",
+  "overlapMm": null,
+  "surface": "Pick-dressed and open-pored, pores 2-10 mm, arrises rounded ~5 mm",
+  "fixing": "Tapered tail 120+ mm in concrete core",
+  "wear": "Cubilia erode to cushions, some drop out leaving square sockets"
+ },
+ "measured": [
+  {
+   "srgb": "#A98E69",
+   "file": "File:Opus Reticulatum Pompeii.jpg",
+   "light": "direct sun, neutral"
+  },
+  {
+   "srgb": "#AA906D",
+   "file": "File:Opus Reticulatum Pompeii.jpg",
+   "light": "direct sun, neutral"
+  },
+  {
+   "srgb": "#6A563D",
+   "file": "File:Opus Reticulatum Pompeii.jpg",
+   "light": "dark weathered cubilium, sun"
+  }
+ ],
+ "confidence": "measured on 1 photographs, corrected for exposure",
+ "notes": "Two sunlit blocks agree (Y 0.29); lowered slightly for the bright exposure. Vesicular volcanic tuff Research: docs/ios-port/materials/classical/med_roman.md, `opus_reticulatum`."
+}

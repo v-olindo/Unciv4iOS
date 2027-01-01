@@ -1,0 +1,84 @@
+{
+ "id": "oc-coral-block",
+ "name": "Reef-coral blocks in lime mortar (Kawaiahao Church)",
+ "cultures": [
+  "Oceania"
+ ],
+ "eras": [
+  4,
+  7
+ ],
+ "baseColor": {
+  "linear": [
+   0.235,
+   0.202,
+   0.175
+  ],
+  "srgb": "#857C74"
+ },
+ "secondColor": {
+  "linear": [
+   0.376,
+   0.337,
+   0.292
+  ],
+  "srgb": "#A59D93"
+ },
+ "roughness": 0.93,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "ashlar",
+  "params": {
+   "course": 0.45,
+   "length": 0.95,
+   "joint": 0.004,
+   "jointDepth": 0.012,
+   "chamfer": 0.008,
+   "tooling": 0.25
+  },
+  "enlarge": 1.3,
+  "smallest": 0.45
+ },
+ "weathering": [
+  {
+   "kind": "moss",
+   "where": "patches",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.032,
+     0.022,
+     0.019
+    ],
+    "srgb": "#322926"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.07
+ },
+ "uses": [
+  "wall",
+  "trim"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Kawaiaha%CA%BBo_Church",
+  "https://sah-archipedia.org/buildings/HI-01-OA58",
+  "https://chinesedrywall.wje.com/projects/detail/kawaiahao-church",
+  "https://commons.wikimedia.org/wiki/File:Kawaiaha%27o_Church.jpg",
+  "https://commons.wikimedia.org/wiki/File:Kawaiaha%27o_Church_and_front_gate.jpg"
+ ],
+ "buildUp": {
+  "units": "about 0.4-1.0 x 0.25-0.35 x 0.3-0.45 m (estimated from photo); face rough, rock-like, bulging 2-4 cm",
+  "laying": "coursed, joints shifted by a third to a half block",
+  "joints": "1.5-3 cm, slightly recessed, pale lime (estimated from photo)",
+  "profile": "",
+  "wear": "arrises round 2-4 cm",
+  "realGeometry": "walls 0.84 m thick; battlements, string courses, plastered columns"
+ },
+ "confidence": "high",
+ "notes": "Lightness: wall is 0.25 of the white columns in the same shade x 0.75 = 0.19 Almost 14,000 stones of 90-540 kg (200-1200 lb); sizes estimated from weight and photo."
+}

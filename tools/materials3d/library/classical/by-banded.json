@@ -1,0 +1,119 @@
+{
+ "id": "by-banded",
+ "name": "Banded limestone and brick wall (Theodosian land walls)",
+ "cultures": [
+  "Mediterranean"
+ ],
+ "eras": [
+  1,
+  2
+ ],
+ "baseColor": {
+  "linear": [
+   0.497,
+   0.468,
+   0.392
+  ],
+  "srgb": "#BBB6A8"
+ },
+ "secondColor": {
+  "linear": [
+   0.456,
+   0.347,
+   0.238
+  ],
+  "srgb": "#B49F86"
+ },
+ "roughness": 0.85,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "banded",
+  "params": {},
+  "enlarge": 1.0,
+  "smallest": 0.185
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.195,
+     0.144,
+     0.091
+    ],
+    "srgb": "#7A6A55"
+   }
+  },
+  {
+   "kind": "soot",
+   "where": "streaks",
+   "amount": 0.25,
+   "color": {
+    "linear": [
+     0.107,
+     0.091,
+     0.07
+    ],
+    "srgb": "#5C554B"
+   }
+  },
+  {
+   "kind": "lichen",
+   "where": "up",
+   "amount": 0.15
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "fortification",
+  "wall"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Walls_of_Constantinople",
+  "https://commons.wikimedia.org/wiki/File:Kara_Surlar%C4%B1,_Ana_Sur,_T62.jpg",
+  "https://commons.wikimedia.org/wiki/File:Os-muros-de-constantinopla.jpg",
+  "https://www.thebyzantinelegacy.com/theodosian-walls",
+  "https://archaeologydataservice.ac.uk/catalogue/adsdata/arch-3433-1/dissemination/AAseries4/AA447new/archael447-000-000-PDFs/archael447-033-038-harrison.pdf"
+ ],
+ "buildUp": {
+  "unitsMm": "330 x 185 x 300",
+  "range": "Blocks ~250-450 long, 130-230 high (scaled from a 400 mm brick band in photograph T62)",
+  "laying": "Repeat = 5 courses of brick (band ~400 high, brick ~35-45, joint ~40) + 7 courses of small limestone ashlar (~1.25 m). Count made on T62; 7-11 bands run up the 12 m inner wall. Brick bands go through the whole thickness, stone is only facing. Ashlar in half-bond, courses a little lower near the next band. Merlons ~0.8-1.2 m wide with pitched tile/brick caps (modern restoration in photographs).",
+  "joints": "12 mm wide, 5 mm deep, Lime with crushed brick, pink-grey; ~10-15 in stone, ~40 in bands",
+  "overlapMm": null,
+  "surface": "Blocks squared by point, faces near flat, relief 3-8 mm",
+  "fixing": "Facing tied by brick bands to mortared rubble core",
+  "wear": "Facing falls away between the bands, leaving rubble core with bands projecting"
+ },
+ "measured": [
+  {
+   "srgb": "#A2A19D",
+   "file": "File:Kara Surları, Ana Sur, T62.jpg",
+   "light": "overcast, neutral; ashlar incl. thin joints"
+  },
+  {
+   "srgb": "#887670",
+   "file": "File:Kara Surları, Ana Sur, T62.jpg",
+   "light": "overcast; brick band incl. mortar and plant shade"
+  },
+  {
+   "srgb": "#888272",
+   "file": "File:Os-muros-de-constantinopla.jpg",
+   "light": "bright cloud; rebuilt outer wall"
+  },
+  {
+   "srgb": "#7E776A",
+   "file": "File:Os-muros-de-constantinopla.jpg",
+   "light": "shaded tower"
+  }
+ ],
+ "confidence": "measured on 2 photographs, corrected for exposure",
+ "notes": "Overcast ashlar Y 0.36; lifted to Y~0.47 for a maintained limestone wall. Brick band: brick #8F4F3E, band average with mortar #9C7A6E. Point-dressed limestone Research: docs/ios-port/materials/classical/med_roman.md, `byzantine_banded`."
+}

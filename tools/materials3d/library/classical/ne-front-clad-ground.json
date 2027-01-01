@@ -1,0 +1,132 @@
+{
+ "id": "ne-front-clad-ground",
+ "name": "Jerusalem stone (meleke, mizzi) wall and cladding",
+ "cultures": [
+  "NearEast"
+ ],
+ "eras": [
+  6,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.552,
+   0.468,
+   0.342
+  ],
+  "srgb": "#C4B69E"
+ },
+ "roughness": 0.85,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "front_render_ground",
+  "params": {},
+  "enlarge": 1.0,
+  "smallest": null
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.323,
+     0.22,
+     0.125
+    ],
+    "srgb": "#9A8163"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "streaks",
+   "amount": 0.2,
+   "color": {
+    "linear": [
+     0.352,
+     0.254,
+     0.15
+    ],
+    "srgb": "#A08A6C"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "palette": [
+   {
+    "linear": [
+     0.552,
+     0.468,
+     0.342
+    ],
+    "srgb": "#C4B69E"
+   },
+   {
+    "linear": [
+     0.61,
+     0.521,
+     0.392
+    ],
+    "srgb": "#CDBFA8"
+   },
+   {
+    "linear": [
+     0.479,
+     0.413,
+     0.323
+    ],
+    "srgb": "#B8AC9A"
+   },
+   {
+    "linear": [
+     0.644,
+     0.565,
+     0.434
+    ],
+    "srgb": "#D2C6B0"
+   },
+   {
+    "linear": [
+     0.521,
+     0.376,
+     0.202
+    ],
+    "srgb": "#BFA57C"
+   }
+  ]
+ },
+ "uses": [
+  "wall_ground"
+ ],
+ "sources": [
+  "https://commons.wikimedia.org/wiki/File:StoneJerusalemWall.jpg",
+  "https://en.wikipedia.org/wiki/Jerusalem_stone",
+  "https://antiquities.org.il/jerusalemwalls/phys_7_eng.asp",
+  "https://www.mdpi.com/2571-9408/8/11/490",
+  "https://1kfriends.org/housing-identity-place/"
+ ],
+ "buildUp": {
+  "unitsMm": "400 x 270 x 50",
+  "range": "Cladding 300-600 x 250-300 x 30-70; solid ashlar up to 1000 x 500 x 300 (estimates; field wall in photo 300-700 x 300-400)",
+  "laying": "Level courses, all stones in a course one height, random lengths, half to quarter lap. Rough boss face (tubza) for the field with 20-40 mm relief and a 20 mm drafted margin, fine-combed stone (musamsam) for frames; flat or relieving arch over each window.",
+  "joints": "8 mm wide, 5 mm deep, white to grey cement or lime; city wall joints 10-100 mm wide",
+  "overlapMm": null,
+  "surface": "hammer-broken boss, chisel lines 5-10 mm apart",
+  "fixing": "before about 1930: solid two-leaf wall with rubble core; later stone as shuttering with concrete poured behind; now slabs tied to block or concrete",
+  "wear": "edges hold, patina turns gold to grey"
+ },
+ "measured": [
+  {
+   "srgb": "#AFA290",
+   "file": "File:StoneJerusalemWall.jpg",
+   "light": "high sun, hammered blocks plus shaded gaps"
+  }
+ ],
+ "confidence": "measured on 1 photographs, corrected for exposure",
+ "notes": "Lum. about 0.47: sunlit blocks at high noon exposure, shadows between stones removed. Hammered limestone. Research: docs/ios-port/materials/classical/ne_islamic.md, `limestone_jerusalem`."
+}

@@ -1014,3 +1014,9 @@ Faces, builds, hair, dress, weapons, poses and movement are original to this pro
 
 `android/assets/Models3D/Landmarks/*.bin` are original to this project and computed by `tools/landmarks3d/`. Photographs and texts were only looked at
 for form and colour, see the links in `docs/ios-port/Natural-wonders.md`; none is included.
+
+## Materials of the 3D map's buildings
+
+`android/assets/Models3D/Materials*.ktx` are original to this project: modelled by `tools/materials3d/` and baked with Blender (used as a tool only).
+Some base colours start from the values of [physicallybased.info](https://physicallybased.info/) by Anton Palmqvist, CC0 1.0 (`tools/materials3d/reference.json`).
+No textures of others are included.

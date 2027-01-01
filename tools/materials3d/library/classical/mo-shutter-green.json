@@ -1,0 +1,89 @@
+{
+ "id": "mo-shutter-green",
+ "name": "Louvred shutters (persiane), green",
+ "cultures": [
+  "Mediterranean"
+ ],
+ "eras": [
+  4,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.018,
+   0.067,
+   0.045
+  ],
+  "srgb": "#24493C"
+ },
+ "roughness": 0.45,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "planks",
+  "params": {
+   "width": 0.18,
+   "direction": "vertical"
+  },
+  "enlarge": 1.6,
+  "smallest": 0.18
+ },
+ "weathering": [],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "shutter",
+  "door"
+ ],
+ "sources": [
+  "https://commons.wikimedia.org/wiki/File:Persiane_alla_genovese.jpg",
+  "https://commons.wikimedia.org/wiki/File:Roman_rooftops.JPG",
+  "https://commons.wikimedia.org/wiki/File:%CE%A0%CE%BB%CE%AC%CE%BA%CE%B1_6552.jpg",
+  "https://commons.wikimedia.org/wiki/File:Palazzo_Villa,_Torino,_piazza_San_Carlo.jpg",
+  "https://www.tutorcasa.it/?p=811",
+  "https://www.arredamento.it/persiane.asp",
+  "https://www.dibigroup.com/media/files/151_VESTA_Ottobre2025.pdf"
+ ],
+ "buildUp": {
+  "unitsMm": "500 x 1600 x 40",
+  "range": "leaf 400-600 x 1400-2200 (ESTIMATE (no source found for this number)); slats ~40 mm wide on ordinary persiane, ~70 mm on the genovese type",
+  "laying": "pair of leaves per window; horizontal slats tilted ~45 deg, overlapping; frame stile ~70 mm; genovese type: lower half is a top-hung flap that props outward (seen: ~13 slats above, ~13 in the flap)",
+  "joints": "0 mm wide, 0 mm deep, none",
+  "overlapMm": null,
+  "surface": "slat edge 10 mm, pitch ~35 mm (ESTIMATE (no source found for this number))",
+  "fixing": "iron pintles in the wall, small iron hold-backs each side",
+  "wear": "paint chalks, slats missing"
+ },
+ "measured": [
+  {
+   "srgb": "#1E4A41",
+   "file": "File:Persiane alla genovese.jpg",
+   "light": "soft light, slats and gaps mixed"
+  },
+  {
+   "srgb": "#65AFBF",
+   "file": "File:Persiane alla genovese.jpg",
+   "light": "frame reflecting sky: gloss, not body colour"
+  },
+  {
+   "srgb": "#9D9E83",
+   "file": "File:Roman rooftops.JPG",
+   "light": "low sun, old faded grey-green Roman shutter"
+  },
+  {
+   "srgb": "#527AA8",
+   "file": "File:Πλάκα 6552.jpg",
+   "light": "Athens blue"
+  },
+  {
+   "srgb": "#878A90",
+   "file": "File:Palazzo Villa, Torino, piazza San Carlo.jpg",
+   "light": "Torino pale grey shutter"
+  }
+ ],
+ "confidence": "measured on 4 photographs, corrected for exposure",
+ "notes": "slat reading #1F4B41 away from sky reflection; RAL 6005 / 6009 are offered by a maker as standard greens oil or powder paint; faded 0.8 Research: docs/ios-port/materials/classical/med_modern.md, `paint_shutter_green`."
+}

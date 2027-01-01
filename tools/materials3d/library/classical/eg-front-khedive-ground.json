@@ -1,0 +1,141 @@
+{
+ "id": "eg-front-khedive-ground",
+ "name": "Khedivial and belle-epoque stucco over brick or stone",
+ "cultures": [
+  "Egypt"
+ ],
+ "eras": [
+  4,
+  6
+ ],
+ "baseColor": {
+  "linear": [
+   0.61,
+   0.521,
+   0.376
+  ],
+  "srgb": "#CDBFA5"
+ },
+ "roughness": 0.85,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "front_render_ground",
+  "params": {},
+  "enlarge": 1.0,
+  "smallest": null
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.323,
+     0.22,
+     0.125
+    ],
+    "srgb": "#9A8163"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "streaks",
+   "amount": 0.2,
+   "color": {
+    "linear": [
+     0.352,
+     0.254,
+     0.15
+    ],
+    "srgb": "#A08A6C"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "palette": [
+   {
+    "linear": [
+     0.61,
+     0.521,
+     0.376
+    ],
+    "srgb": "#CDBFA5"
+   },
+   {
+    "linear": [
+     0.565,
+     0.434,
+     0.287
+    ],
+    "srgb": "#C6B092"
+   },
+   {
+    "linear": [
+     0.503,
+     0.323,
+     0.175
+    ],
+    "srgb": "#BC9A74"
+   },
+   {
+    "linear": [
+     0.665,
+     0.578,
+     0.423
+    ],
+    "srgb": "#D5C8AE"
+   },
+   {
+    "linear": [
+     0.539,
+     0.376,
+     0.254
+    ],
+    "srgb": "#C2A58A"
+   }
+  ]
+ },
+ "uses": [
+  "wall_ground"
+ ],
+ "sources": [
+  "https://ejars.sohag-univ.edu.eg/Articles/Downloadfile/340",
+  "https://www.al-monitor.com/originals/2020/12/egypt-khedivial-cairo-unify-buildings-tourism-archeology.html",
+  "https://www.npr.org/sections/parallels/2015/09/13/439566298/cairo-restores-the-eclectic-glory-beneath-decades-of-city-dust",
+  "https://commons.wikimedia.org/wiki/File:Cairo_downtown_building_detail_DSCF2034.jpg"
+ ],
+ "buildUp": {
+  "unitsMm": "- x 450 x 25",
+  "range": "render 15-30; ruled 'stone' courses 350-500 high (estimate from photograph)",
+  "laying": "Smooth render with incised joints 8-15 mm wide, painted brown; arch rings lined as voussoirs 200-250 wide; cast corbels, griffins, balusters and cornices. Units of gypsum with linen inside and an outer skin of Portland cement (20th c. district study)",
+  "joints": "12 mm wide, 8 mm deep, ruled groove, brown",
+  "overlapMm": null,
+  "surface": "fine-floated, 0.3 mm relief; cast pieces crisp",
+  "fixing": "cast pieces on iron; balcony slabs on iron joists or light slag concrete",
+  "wear": "cement skin cracks and drops off, paint peels in plates"
+ },
+ "measured": [
+  {
+   "srgb": "#A3A2A2",
+   "file": "File:Cairo downtown building detail DSCF2034.jpg",
+   "light": "open shade, neutral-cool, under-exposed"
+  },
+  {
+   "srgb": "#8E806A",
+   "file": "File:Cairo downtown building detail DSCF2034.jpg",
+   "light": "yellow painted voussoirs, same"
+  },
+  {
+   "srgb": "#A0A1A4",
+   "file": "File:Cairo downtown building detail DSCF2034.jpg",
+   "light": "same"
+  }
+ ],
+ "confidence": "measured on 1 photographs, corrected for exposure",
+ "notes": "shade values Y 0.22-0.36 doubled; blue cast removed. Original colours not documented; today's rule is light beige walls with dark brown shopfronts painted render Research: docs/ios-port/materials/classical/egypt.md, `stucco_khedivial`."
+}

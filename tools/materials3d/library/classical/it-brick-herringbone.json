@@ -1,0 +1,92 @@
+{
+ "id": "it-brick-herringbone",
+ "name": "Herringbone brick paving (ammattonato a spina di pesce)",
+ "cultures": [
+  "Mediterranean"
+ ],
+ "eras": [
+  2,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.332,
+   0.178,
+   0.127
+  ],
+  "srgb": "#9C7564"
+ },
+ "roughness": 0.78,
+ "metallic": 0,
+ "ior": 1.5,
+ "reference": "Brick",
+ "pattern": {
+  "generator": "brick_paving",
+  "params": {
+   "length": 0.28,
+   "width": 0.064,
+   "joint": 0.005
+  },
+  "enlarge": 1.0,
+  "smallest": 0.064
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "cavity",
+   "amount": 0.5,
+   "color": {
+    "linear": [
+     0.195,
+     0.144,
+     0.091
+    ],
+    "srgb": "#7A6A55"
+   }
+  },
+  {
+   "kind": "wetness",
+   "where": "patches",
+   "amount": 0.1
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "street",
+  "paving"
+ ],
+ "sources": [
+  "https://commons.wikimedia.org/wiki/File:Siena-pavement.jpg",
+  "https://ore.exeter.ac.uk/rest/bitstreams/146518/retrieve",
+  "https://sigecweb.beniculturali.it/sigec/item/print/ICCD9925612",
+  "https://www.touringclub.it/destinazioni/siena/vedere/136977-piazza-del-campo"
+ ],
+ "buildUp": {
+  "unitsMm": "280 x 64 x 140",
+  "range": "photograph: exposed edges about 4.3 times as long as wide; length near 280 (+/-15 percent) scaled on a cigarette filter lying on it, so edge 55-70; depth 130-140 is an ESTIMATE",
+  "laying": "Bricks on edge (a coltello) in 90-degree herringbone: each visible face is a narrow 280 x 64 strip, end of one against the side of the next, zigzag axis running down the slope. In the Campo: nine fan segments split by pale limestone/travertine strips (est. 300-500 wide), ring of stone paving round the edge.",
+  "joints": "5 mm wide, 4 mm deep, sand and lime, dirt filled",
+  "overlapMm": null,
+  "surface": "worn smooth, edges rounded 5 mm",
+  "fixing": "bedded on sand/lime, held by stone strips",
+  "wear": "bricks crowned 3-6 mm and split along the grain, a few half bricks, edges chipped, moss in joints"
+ },
+ "measured": [
+  {
+   "srgb": "#B7A69B",
+   "file": "File:Siena-pavement.jpg",
+   "light": "low sun, sheen on worn faces"
+  },
+  {
+   "srgb": "#A4958C",
+   "file": "File:Siena-pavement.jpg",
+   "light": "low sun, sheen, includes joint shadows"
+  }
+ ],
+ "confidence": "measured on 1 photographs, corrected for exposure",
+ "notes": "Measured patches are lifted and greyed by glancing sheen (Y 0.31-0.40); the redder bricks facing the camera guide the hue, Y set to 0.21 foot-polished fired clay Research: docs/ios-port/materials/classical/med_later.md, `brick_herringbone_paving`."
+}

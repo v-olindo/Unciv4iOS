@@ -190,7 +190,7 @@ class Culture:
         if role in self.hats: self.hats[role](f)
 
 
-IRON = kit.Metal((0.64, 0.63, 0.62))
+IRON = kit.Metal((0.42, 0.42, 0.45))
 _BAND = lambda f: kit.headband(f, kit.WHITE, NATION2)
 _FEATHERS = lambda f: kit.feather_band(f, kit.WHITE, NATION2)
 _FEW_FEATHERS = lambda f: kit.feather_band(f, kit.WHITE, NATION2, 3)

@@ -1,0 +1,90 @@
+{
+ "id": "af-road",
+ "name": "Laterite earth road",
+ "cultures": [
+  "SubSaharan"
+ ],
+ "eras": [
+  0,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.305,
+   0.1,
+   0.042
+  ],
+  "srgb": "#96593A"
+ },
+ "roughness": 0.93,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "dirt_road",
+  "params": {},
+  "enlarge": 1.0,
+  "smallest": null
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "cavity",
+   "amount": 0.5,
+   "color": {
+    "linear": [
+     0.195,
+     0.144,
+     0.091
+    ],
+    "srgb": "#7A6A55"
+   }
+  },
+  {
+   "kind": "wetness",
+   "where": "patches",
+   "amount": 0.1
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "road"
+ ],
+ "sources": [
+  "https://ajol.info/index.php/aga/article/view/1745/643",
+  "https://commons.wikimedia.org/wiki/File:Besease_Shrine.jpg",
+  "https://commons.wikimedia.org/wiki/File:Bella_sefer_photo.jpg"
+ ],
+ "buildUp": {
+  "unitsMm": "",
+  "range": "gravel 2-20 mm",
+  "laying": "Compacted red gravelly clay with camber 3-5%, grader lines 20-30 mm apart from era 5, wheel ruts 30-80 mm, side ditch (dimensions ESTIMATE)",
+  "joints": "0 mm wide, 0 mm deep, ",
+  "overlapMm": null,
+  "surface": "iron-stone pebbles proud 3-8 mm",
+  "fixing": "rolled",
+  "wear": "corrugations every 0.5-0.8 m on motor roads (ESTIMATE)"
+ },
+ "measured": [
+  {
+   "srgb": "#6F4227",
+   "file": "File:Besease Shrine.jpg",
+   "light": "bright shade, damp, Ghana"
+  },
+  {
+   "srgb": "#714930",
+   "file": "File:Bella sefer photo.jpg",
+   "light": "overcast, white car and sky neutral, Addis Ababa"
+  },
+  {
+   "srgb": "#886850",
+   "file": "File:Bella sefer photo.jpg",
+   "light": "overcast, dustier verge"
+  }
+ ],
+ "confidence": "measured on 2 photographs, corrected for exposure",
+ "notes": "Ghana (damp, shade) and Addis (overcast, dark frame) agree in hue; lifted to dry 0.14 linear gravelly clay; puddled 0.3 Research: docs/ios-port/materials/classical/subsaharan.md, `earth_laterite`."
+}

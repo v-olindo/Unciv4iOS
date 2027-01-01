@@ -1,0 +1,132 @@
+{
+ "id": "an-pirka",
+ "name": "Pirka, fieldstone in clay mortar",
+ "cultures": [
+  "Andes"
+ ],
+ "eras": [
+  0,
+  7
+ ],
+ "baseColor": {
+  "linear": [
+   0.246,
+   0.165,
+   0.112
+  ],
+  "srgb": "#88715E"
+ },
+ "secondColor": {
+  "linear": [
+   0.238,
+   0.15,
+   0.1
+  ],
+  "srgb": "#866C59"
+ },
+ "roughness": 0.92,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "rubble",
+  "params": {
+   "size": 0.35,
+   "sizeJitter": 0.5,
+   "roundness": 0.5,
+   "joint": 0.02,
+   "jointDepth": 0.06,
+   "courses": 0.45
+  },
+  "enlarge": 1.5,
+  "smallest": 0.35
+ },
+ "weathering": [
+  {
+   "kind": "moss",
+   "where": "cavity",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.089,
+     0.076,
+     0.022
+    ],
+    "srgb": "#544E29"
+   }
+  },
+  {
+   "kind": "lichen",
+   "where": "patches",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.381,
+     0.361,
+     0.296
+    ],
+    "srgb": "#A6A294"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.07,
+  "palette": [
+   {
+    "linear": [
+     0.246,
+     0.165,
+     0.112
+    ],
+    "srgb": "#88715E"
+   },
+   {
+    "linear": [
+     0.191,
+     0.184,
+     0.171
+    ],
+    "srgb": "#797773"
+   },
+   {
+    "linear": [
+     0.275,
+     0.144,
+     0.089
+    ],
+    "srgb": "#8F6A54"
+   },
+   {
+    "linear": [
+     0.301,
+     0.227,
+     0.15
+    ],
+    "srgb": "#95836C"
+   }
+  ]
+ },
+ "uses": [
+  "wall",
+  "fortification",
+  "field_wall",
+  "plinth"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Inca_architecture",
+  "https://en.wikipedia.org/wiki/Machu_Picchu",
+  "https://commons.wikimedia.org/wiki/File:Casona_Siete_angelitos-San_Blas_Cusco.jpg",
+  "https://commons.wikimedia.org/wiki/File:MachuPicchu_Residential_(pixinn.net).jpg"
+ ],
+ "buildUp": {
+  "units": "0.1-0.5 x 0.1-0.35 x 0.2-0.4 m; rounded 30-60 mm; faces +-30 mm",
+  "laying": "bigger stones at foot and corners, long through-stones, small wedges",
+  "joints": "15-50 mm clay, recessed 10-30 mm, red-brown",
+  "profile": "-",
+  "wear": "mortar out first, then top stones",
+  "realGeometry": "quoins, batter, wall 0.6-0.9 m thick, terrace steps of flying stones (0.4-0.6 m out)"
+ },
+ "confidence": "high",
+ "notes": "Lightness: Same photograph as sunlit whitewash: wall 0.82 set to 0.75, so stone times 0.91 Use local stone colour: Cusco mixed ochre-red, Machu Picchu granite grey, altiplano red. Inca houses had it plastered."
+}

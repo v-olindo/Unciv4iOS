@@ -1,0 +1,118 @@
+{
+ "id": "ib-granite",
+ "name": "Iberian granite ashlar (Guadarrama berroquena, Galicia)",
+ "cultures": [
+  "Mediterranean"
+ ],
+ "eras": [
+  2,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.366,
+   0.332,
+   0.279
+  ],
+  "srgb": "#A39C90"
+ },
+ "roughness": 0.85,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "ashlar",
+  "params": {
+   "course": 0.59,
+   "length": 1.2,
+   "lengthJitter": 0.12,
+   "joint": 0.008,
+   "jointDepth": 0.03,
+   "chamfer": 0.03,
+   "tooling": 0.6
+  },
+  "enlarge": 1.0,
+  "smallest": 0.59
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.195,
+     0.144,
+     0.091
+    ],
+    "srgb": "#7A6A55"
+   }
+  },
+  {
+   "kind": "soot",
+   "where": "streaks",
+   "amount": 0.25,
+   "color": {
+    "linear": [
+     0.107,
+     0.091,
+     0.07
+    ],
+    "srgb": "#5C554B"
+   }
+  },
+  {
+   "kind": "lichen",
+   "where": "up",
+   "amount": 0.15
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "wall",
+  "fortification"
+ ],
+ "sources": [
+  "https://commons.wikimedia.org/wiki/File:Fachada_Oeste_del_Monasterio_de_El_Escorial_43.JPG",
+  "https://commons.wikimedia.org/wiki/File:Convento_de_San_Esteban_(Salamanca)._Fachada.jpg",
+  "https://digital.csic.es/bitstream/10261/121566/1/GC_2015_Freire.pdf",
+  "https://www.mdpi.com/2075-163X/14/6/595"
+ ],
+ "buildUp": {
+  "unitsMm": "900 x 300 x 350",
+  "range": "Escorial west front scaled on people: courses about 300 (+/-15 percent), lengths 600-1100; plinth slabs about 700 high. Galicia 400-1200 x 300-450 ESTIMATE",
+  "laying": "Running bond, even course height, perpends near mid-block; visible pale pointing on the Escorial. Galicia: larger, less even blocks, often dry-looking joints.",
+  "joints": "12 mm wide, 1 mm deep, pale lime mortar, flush",
+  "overlapMm": null,
+  "surface": "punch-dressed, relief 2-4 mm; speckle grains 2-6 mm of grey quartz, white-cream feldspar, black mica",
+  "fixing": "lime; iron cramps in cornices",
+  "wear": "edges rounded 5-10 mm"
+ },
+ "measured": [
+  {
+   "srgb": "#CCB286",
+   "file": "File:Fachada Oeste del Monasterio de El Escorial 43.JPG",
+   "light": "low warm sun (warm cast)"
+  },
+  {
+   "srgb": "#C5B38C",
+   "file": "File:Fachada Oeste del Monasterio de El Escorial 43.JPG",
+   "light": "low warm sun (warm cast)"
+  },
+  {
+   "srgb": "#7C807E",
+   "file": "File:Convento de San Esteban (Salamanca). Fachada.jpg",
+   "light": "overcast, granite plinth"
+  },
+  {
+   "srgb": "#67696A",
+   "file": "File:Convento de San Esteban (Salamanca). Fachada.jpg",
+   "light": "overcast daylight"
+  }
+ ],
+ "confidence": "measured on 2 photographs, corrected for exposure",
+ "notes": "Evening-sun patches are far too yellow; the San Esteban plinth is neutral grey at Y 0.14-0.21 when its sandstone reads 0.28: granite set to Y 0.33 with a slight warm oxidised tone coarse crystalline, dressed Research: docs/ios-port/materials/classical/med_later.md, `granite_iberian`."
+}

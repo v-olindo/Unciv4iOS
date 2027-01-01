@@ -7,7 +7,7 @@ import real
 import sculpt
 import ships
 from figure import NATION1, NATION2, PLAIN, Person
-from geometry import Leather, Wood, add, ball, flat, moved, multiply, plate, ring_points, rotation, scale, skin, smooth, translation, tube
+from geometry import Leather, add, ball, flat, moved, multiply, plate, ring_points, rotation, scale, skin, smooth, translation, tube
 from real import _facing, sheet
 from sculpt import _dense
 
@@ -15,7 +15,7 @@ from sculpt import _dense
 def hull(f, stations, color=kit.WOOD, band=kit.WHITE, band_team=NATION1, below=ships.PITCH, deck=(0.70, 0.54, 0.34), deck_drop=0.04, band_height=0.07):
     """Smooth lines through the stations, laid with planks; pitch below the water, a painted rail with a cap, a planked deck"""
     lines = _dense(stations)
-    wood = Wood(color)
+    wood = Leather(color)
     middle = lambda z, y=0.0: (0, y, z)
     levels = 7
     def side(s, z, w, keel, rail, t):
@@ -27,7 +27,7 @@ def hull(f, stations, color=kit.WOOD, band=kit.WHITE, band_team=NATION1, below=s
         for k in range(levels):
             strip = skin([rows[k], [add(p, (s * 0.0035, 0, 0)) for p in rows[k + 1]]], None, False)
             wet = np.mean([p[1] for p in rows[k + 1]]) < 0.05
-            f.put('hull', smooth(_facing(strip, (0, 0.10, 0))), Wood(below) if wet else scale(wood, 0.88 + 0.14 * ((k * 3) % 4) / 3))
+            f.put('hull', smooth(_facing(strip, (0, 0.10, 0))), Leather(below) if wet else scale(wood, 0.88 + 0.14 * ((k * 3) % 4) / 3))
         # Painted rail with a cap
         low = [(p[0] * 1.012 + s * 0.004, p[1] - band_height, p[2]) for p in rows[-1]]
         high = [(p[0] * 1.012 + s * 0.006, p[1] + 0.004, p[2]) for p in rows[-1]]
@@ -45,7 +45,7 @@ def hull(f, stations, color=kit.WOOD, band=kit.WHITE, band_team=NATION1, below=s
     for i in range(planks):
         a, b = i / planks * 2 - 1, (i + 1) / planks * 2 - 1
         rows = [[(w * 0.95 * k, rail - deck_drop, z) for z, w, _, rail in lines] for k in (a, b)]
-        f.put('hull', _facing(skin(rows, None, False), (0, -5, 0)), Wood(scale(deck, (0.90, 1.0, 0.95)[i % 3])))
+        f.put('hull', _facing(skin(rows, None, False), (0, -5, 0)), Leather(scale(deck, (0.90, 1.0, 0.95)[i % 3])))
 
 
 def prow(f, foot, points, radius=0.035, color=kit.DARK_WOOD, tip=None, tip_team=PLAIN):
@@ -60,14 +60,14 @@ def prow(f, foot, points, radius=0.035, color=kit.DARK_WOOD, tip=None, tip_team=
 
 def oars(f, stations, rowlock, length=0.46, reach=0.9, color=(0.82, 0.68, 0.44)):
     x, y = rowlock
-    wood = Wood(color)
+    wood = Leather(color)
     for bone, s in (('oarsR', -1), ('oarsL', 1)):
         for z in stations:
             end = (s * (x + length * reach), -0.03, z)
             start = (s * x * 0.9, y + 0.01, z)
-            f.put(bone, tube(start, end, 0.0105, 0.0085, 5, caps=False), wood)
+            f.put(bone, tube(start, end, 0.0075, 0.0060, 5, caps=False), wood)
             a, b = geometry.lerp(start, end, 0.80), geometry.lerp(start, end, 1.06)
-            blade = [(a, 0.006), (geometry.lerp(a, b, 0.35), 0.028), (b, 0.030)]
+            blade = [(a, 0.006), (geometry.lerp(a, b, 0.35), 0.020), (b, 0.022)]
             f.put(bone, _facing(skin([[(p[0], p[1], p[2] - w) for p, w in blade], [(p[0], p[1], p[2] + w) for p, w in blade]], None, False), (0, -9, z)), scale(wood, 0.92))
 
 

@@ -1,0 +1,74 @@
+{
+ "id": "ne-earth",
+ "name": "Packed earth",
+ "cultures": [
+  "NearEast"
+ ],
+ "eras": [
+  2,
+  6
+ ],
+ "baseColor": {
+  "linear": [
+   0.418,
+   0.279,
+   0.141
+  ],
+  "srgb": "#AD9069"
+ },
+ "roughness": 0.97,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "packed_earth",
+  "params": {},
+  "enlarge": 1.0,
+  "smallest": null
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "cavity",
+   "amount": 0.5,
+   "color": {
+    "linear": [
+     0.195,
+     0.144,
+     0.091
+    ],
+    "srgb": "#7A6A55"
+   }
+  },
+  {
+   "kind": "wetness",
+   "where": "patches",
+   "amount": 0.1
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "street",
+  "paving",
+  "road"
+ ],
+ "sources": [
+  "docs/ios-port/materials/classical/ne_islamic.md"
+ ],
+ "buildUp": {
+  "unitsMm": "",
+  "range": "none",
+  "laying": "Beaten earth, shallow central channel, gravel and sherds 5-30 mm; cart ruts from era 4.",
+  "joints": " mm wide,  mm deep, ",
+  "overlapMm": null,
+  "surface": "dust film, footprints",
+  "fixing": "",
+  "wear": ""
+ },
+ "measured": [],
+ "confidence": "colour estimated, no photograph measured",
+ "notes": "Lum. about 0.29, estimate. Dust. Research: docs/ios-port/materials/classical/ne_islamic.md, `earth_packed`."
+}

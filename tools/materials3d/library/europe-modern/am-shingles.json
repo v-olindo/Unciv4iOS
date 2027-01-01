@@ -1,0 +1,116 @@
+{
+ "id": "am-shingles",
+ "name": "Cedar and pine shingles gone grey",
+ "cultures": [
+  "America",
+  "NorthAmerica"
+ ],
+ "eras": [
+  0,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.255,
+   0.245,
+   0.225
+  ],
+  "srgb": "#8A8882"
+ },
+ "secondColor": {
+  "linear": [
+   0.02,
+   0.02,
+   0.018
+  ],
+  "srgb": "#272724"
+ },
+ "roughness": 0.93,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "shingles",
+  "params": {},
+  "enlarge": 1.6,
+  "smallest": 0.2
+ },
+ "weathering": [
+  {
+   "kind": "moss",
+   "where": "north",
+   "amount": 0.15,
+   "color": {
+    "linear": [
+     0.075,
+     0.082,
+     0.018
+    ],
+    "srgb": "#4D5124"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "patches",
+   "amount": 0.2,
+   "color": {
+    "linear": [
+     0.1,
+     0.075,
+     0.05
+    ],
+    "srgb": "#594D3F"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05,
+  "palette": [
+   {
+    "linear": [
+     0.255,
+     0.245,
+     0.225
+    ],
+    "srgb": "#8A8882"
+   },
+   {
+    "linear": [
+     0.21,
+     0.185,
+     0.15
+    ],
+    "srgb": "#7E776C"
+   },
+   {
+    "linear": [
+     0.13,
+     0.12,
+     0.105
+    ],
+    "srgb": "#65615B"
+   }
+  ]
+ },
+ "uses": [
+  "roof",
+  "wall"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Wood_shingle",
+  "https://www.nps.gov/orgs/1739/upload/preservation-brief-19-wood-shingle-roofs.pdf (search summary)",
+  "https://wisconsinhistory.org/Records/Article/CS4261 (search summary)",
+  "https://emuseum.colonialwilliamsburg.org/objects/100913/clapboard-roof (search summary)",
+  "https://finehomebuilding.com/forum/cedar-shingle-siding-4 (search summary)",
+  "https://en.wikipedia.org/wiki/Shingle_style_architecture",
+  "https://commons.wikimedia.org/wiki/File:Isaac_Bell_House_east_facade_detail_at_leader_box.jpg",
+  "https://commons.wikimedia.org/wiki/File:Isaac_Bell_House_2018-06-13.jpg",
+  "https://commons.wikimedia.org/wiki/File:BeebeBridge.JPG",
+  "https://commons.wikimedia.org/wiki/File:114_E_Francis.jpg",
+  "https://commons.wikimedia.org/wiki/File:Zalmon_Read_Barn_back_view.jpg",
+  "https://commons.wikimedia.org/wiki/File:Abraham_Lincoln_Birthplace_National_Historic_Site.jpg"
+ ],
+ "notes": "Midway between the median and the brightest fifth of what was measured: the median contains the shade in joints, gaps and grain, which the modelled patch makes itself. Base colour: Roof and wall of the Isaac Bell House are neutral grey in two photographs; a small bridge roof is warmer (.47 .42 .30 in sun); two other roofs .12-.13 neutral. Base neutral-warm grey at weathered-wood albedo 0.16."
+}

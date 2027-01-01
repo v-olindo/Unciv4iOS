@@ -1,0 +1,47 @@
+{
+ "id": "rail-steel-plain",
+ "name": "Head of a rail, bright from wheels",
+ "cultures": [
+  "common"
+ ],
+ "eras": [
+  4,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.53,
+   0.513,
+   0.494
+  ],
+  "srgb": "#C0BEBB"
+ },
+ "roughness": 0.32,
+ "metallic": 1,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "metal_plain",
+  "params": {
+   "brushing": 0.3,
+   "dents": 0.05
+  },
+  "enlarge": 1.0,
+  "smallest": 1.0
+ },
+ "weathering": [],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.05,
+  "value": 0.08
+ },
+ "uses": [
+  "rail"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Track_ballast",
+  "https://en.wikipedia.org/wiki/Railroad_tie",
+  "https://physicallybased.info/"
+ ],
+ "notes": "The steel of rail-steel-timber by itself, for junctions.",
+ "reference": "Iron"
+}

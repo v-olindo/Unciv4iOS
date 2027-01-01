@@ -5,7 +5,6 @@ import com.badlogic.gdx.files.FileHandle
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.GL20
 import com.badlogic.gdx.graphics.Mesh
-import com.badlogic.gdx.graphics.Pixmap
 import com.badlogic.gdx.graphics.Texture
 import com.badlogic.gdx.graphics.Texture.TextureFilter
 import com.badlogic.gdx.graphics.Texture.TextureWrap
@@ -160,14 +159,13 @@ class UnitModel internal constructor(private val file: FileHandle, private val c
     val detailVertices get() = detail?.numVertices ?: 0
     internal val wantsDetail get() = hasDetail && detail == null
     internal val detailBytes get() = (detail?.let { it.numVertices * it.vertexSize + it.numIndices * 2 } ?: 0) +
-        (pictures?.sumOf { it.width * it.height * 16 / 3 } ?: 0) // four bytes each, and a third more for mipmaps
+        (pictures?.sumOf { UnitPictures.bytesOf(it) } ?: 0)
     internal val bodyBytes get() = body?.bytes ?: 0
 
     private var reading: FutureTask<ModelMesh>? = null
 
     /** Colours and relief of models that were modelled and baked in Blender. They come and go with the detailed mesh. Peoples who wear the same share the files. */
     private var pictures: kotlin.Array<Texture>? = null
-    private var drawing: FutureTask<List<Pixmap>>? = null
 
     /** Unpacking takes ten times as long as handing it to the GPU, so another thread does that. To be called again until it no longer [wantsDetail]. */
     internal fun loadDetail() = try {
@@ -176,19 +174,9 @@ class UnitModel internal constructor(private val file: FileHandle, private val c
             reading = it
             Concurrency.run("Unit model") { it.run() }
         }
-        if (task.isDone && task.get().id == PackedModel.PICTURED && drawing == null) drawing = FutureTask {
-            val name = PackedModel.baseOf(file)
-            listOf("$name.jpg", "$name-relief.jpg").map { Pixmap(file.sibling(it)) }
-        }.also { Concurrency.run("Unit pictures") { it.run() } }
-        if (task.isDone && drawing?.isDone != false) {
+        if (task.isDone) {
             reading = null
-            pictures = drawing?.get()?.map { picture ->
-                val texture = Texture(picture, true)
-                texture.setFilter(TextureFilter.MipMapLinearLinear, TextureFilter.Linear)
-                picture.dispose()
-                texture
-            }?.toTypedArray()
-            drawing = null
+            if (task.get().id == PackedModel.PICTURED) pictures = UnitPictures.load(file.sibling(PackedModel.baseOf(file)))
             detailStretches = task.get().let { PackedModel.stretches(it.vertices, it.parts[0].indices) }
             detail = PackedModel.upload(task.get())
         }
@@ -302,7 +290,8 @@ class UnitModel internal constructor(private val file: FileHandle, private val c
         shader.setUniformMatrix("u_world", world)
         shader.setUniformMatrix4fv("u_bones[0]", body.boneValues, 0, body.boneValues.size)
         val near = if (inDetail) detail else null
-        if (shader.hasUniform("u_pictured")) {
+        // Economy quality has no use for them, and keeps the colours in the corners
+        if (shader.hasUniform("u_picture")) {
             val pictures = if (near == null) null else pictures
             shader.setUniformf("u_pictured", if (pictures == null) 0f else 1f)
             if (pictures != null) {
@@ -365,9 +354,8 @@ class UnitModel internal constructor(private val file: FileHandle, private val c
 class UnitModels : Disposable {
     private val names = UnitModelNames()
     private val models = HashMap<String, UnitModel?>()
-    /** Patterns of what units are made of, see [Matter] */
+    /** Patterns of cloth, leather, metal and fur */
     private val surface = MapPreloader.texture("$FOLDER/Surface.png")
-    private val surface2 = MapPreloader.texture("$FOLDER/Surface2.png")
 
     val flags = FlagTexture()
 
@@ -412,10 +400,8 @@ class UnitModels : Disposable {
     }
 
     init {
-        for (texture in arrayOf(surface, surface2)) {
-            texture.setFilter(TextureFilter.MipMapLinearLinear, TextureFilter.Linear)
-            texture.setWrap(TextureWrap.Repeat, TextureWrap.Repeat)
-        }
+        surface.setFilter(TextureFilter.MipMapLinearLinear, TextureFilter.Linear)
+        surface.setWrap(TextureWrap.Repeat, TextureWrap.Repeat)
     }
 
     /** Whether [find] would have to read files for this unit */
@@ -465,7 +451,6 @@ class UnitModels : Disposable {
         models.clear()
         ahead.clear()
         surface.dispose()
-        surface2.dispose()
         flags.dispose()
     }
 
@@ -477,15 +462,12 @@ class UnitModels : Disposable {
         }
         if (!shader.hasUniform("u_surface")) return // Economy quality does without
         surface.bind(SURFACE_UNIT)
-        surface2.bind(SURFACE2_UNIT)
         Gdx.gl.glActiveTexture(GL20.GL_TEXTURE0)
         shader.setUniformi("u_surface", SURFACE_UNIT)
-        shader.setUniformi("u_surface2", SURFACE2_UNIT)
-        if (shader.hasUniform("u_pictured")) {
+        if (shader.hasUniform("u_picture")) {
             shader.setUniformi("u_picture", PICTURE_UNIT)
             shader.setUniformi("u_relief", PICTURE_UNIT + 1)
         }
-        shader.setUniform4fv("u_matter[0]", Matter.TABLE, 0, Matter.TABLE.size)
     }
 
     companion object {
@@ -521,9 +503,7 @@ class UnitModels : Disposable {
 
         /** Out of the way of the textures the map uses */
         private const val SURFACE_UNIT = 5
-        /** 0 to 7 are all in use: 6 is the shadow map, 7 the flags. MetalANGLE and desktops have at least 16. */
-        private const val SURFACE2_UNIT = 9
-        /** This and the next, for units with pictures of their own */
+        /** This and the next, for units with pictures of their own. 0 to 9 are in use; MetalANGLE and desktops have at least 16. */
         internal const val PICTURE_UNIT = 10
 
         fun setNationColors(shader: ShaderProgram, outer: Color, inner: Color) {

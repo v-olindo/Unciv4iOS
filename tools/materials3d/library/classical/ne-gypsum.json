@@ -1,0 +1,73 @@
+{
+ "id": "ne-gypsum",
+ "name": "Gach: gypsum stucco, carved bands and muqarnas",
+ "cultures": [
+  "NearEast"
+ ],
+ "eras": [
+  2,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.723,
+   0.672,
+   0.578
+  ],
+  "srgb": "#DDD6C8"
+ },
+ "roughness": 0.6,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "plaster",
+  "params": {
+   "trowel": 0.5,
+   "cracks": 0.15,
+   "patches": 0.3
+  },
+  "enlarge": 1.0,
+  "smallest": null
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "patches",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.521,
+     0.397,
+     0.254
+    ],
+    "srgb": "#BFA98A"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "trim",
+  "ornament"
+ ],
+ "sources": [
+  "https://commons.wikimedia.org/wiki/File:The_architecture_of_Yazd%27s_historic_houses_is_derived_from_clay_and_mud.jpg",
+  "https://www.iranicaonline.org/articles/gac-bori/"
+ ],
+ "buildUp": {
+  "unitsMm": "500 x 500 x 30",
+  "range": "relief 10-50 deep (estimate); muqarnas cells 150-400 wide (estimate)",
+  "laying": "Smooth white field; spandrels and niche frames carved with symmetrical arabesque; frames 50-100 mm wide outline every arched niche against bare mud render (Yazd courtyard). Muqarnas: 3-7 tiers of small concave cells, each tier corbelled over the one below, closing a half-dome.",
+  "joints": "0 mm wide, 0 mm deep, none",
+  "overlapMm": null,
+  "surface": "killed gypsum polished smooth, several thin coats; carving edges crisp",
+  "fixing": "coats on brick or kahgel; muqarnas hung in plaster",
+  "wear": "edges lost at hand height"
+ },
+ "measured": [],
+ "confidence": "colour estimated, no photograph measured",
+ "notes": "Lum. about 0.67, estimate in the white-plaster range: the only photo (Yazd) was taken at sunset. Burnished gypsum: soft sheen; exposed weathered 0.8. Research: docs/ios-port/materials/classical/ne_islamic.md, `stucco_carved`."
+}
