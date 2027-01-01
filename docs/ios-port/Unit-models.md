@@ -49,6 +49,29 @@ Read for form, colours and what makes a thing recognisable. No picture is in thi
 
 Dress of the other thirteen groups of cultures is that of before (`tools/models3d/REFERENCES.md`); skirts, head cloths and ways of carrying of their women are from general knowledge.
 
+### Stage 2
+
+From the summaries of web search over the pages named (Wikimedia refused pictures and texts to this machine with HTTP 429 during the whole stage; other pages were not opened one by one). **(g)**: general knowledge, not confirmed by anything read.
+
+| Unit | What the sources say | In the model |
+|---|---|---|
+| **Battering Ram** | The Huns before [Naissus](https://en.wikipedia.org/wiki/Battle_of_Naissus): beams with heads of metal hung from chains, on wagons, crews behind screens of wicker and hides | All of it. The horned skull on the gable is invented |
+| **Ballista** | Carts with bolt throwers on Trajan's Column; springs in cases of bronze ([carroballista](https://en.wikipedia.org/wiki/Carroballista), [Roman artillery](https://www.worldhistory.org/article/649/roman-artillery/)) | Two skeins in a frame plated with bronze, slider, winch, bolts in a case. The frame is that of the older, wooden kind. Four wheels, where the column has two: the skeleton has two axles |
+| **Persian Immortal** | [Glazed bricks of Susa](https://www.britishmuseum.org/collection/image/574786001): robe with patterns, twisted fillet round the head, spear, quiver, bow | Robes in yellow, white and orange, silver fruit at the foot of the spear, shield like a violin (g), felt cap instead of the fillet (g) |
+| **Hoplite** | | Two with a bell cuirass, one in linen; crested Corinthian helmets, greaves with a ridge (g) |
+| **Companion Cavalry** | [Boeotian helmets](https://en.wikipedia.org/wiki/Boeotian_helmet) on the Alexander Sarcophagus, linen or bronze on the body, a xyston of 3 m with a point at both ends, no shield ([Companions](https://en.wikipedia.org/wiki/Companion_cavalry)) | All of it. No source for the leopard skin was found (g) |
+| **Cataphract** | [Dura-Europos](https://en.wikipedia.org/wiki/Cataphract): one horse's armour of iron scales, one of bronze; a scratched drawing with mail over the face; lance of some 4 m in both hands | One horse in iron, one in bronze, mail over the face. A small shield on the arm is a liberty of this model: with it the nation's colour is seen |
+| **Pictish Warrior** | [Eassie](https://www.historicenvironment.scot/visit-a-place/places/eassie-sculptured-stone/history/), Birsay: small square shields and spears. Painted or tattooed skin is often told and [hardly proven](https://en.wikipedia.org/wiki/Picts) | Both; the paint stays, as it is what the unit is known by |
+| **Jaguar** | Suit, shield of feathers, [macuahuitl](https://en.wikipedia.org/wiki/Aztec_warfare); decorated more the more captives were taken | Three coats, from pale to orange |
+| **Maori Warrior** | [Taiaha](https://teara.govt.nz/en/traditional-maori-warfare-riri/page-3) of 1.5 to 1.8 m, a short patu at the belt; greenstone is for chiefs | Two with a taiaha, one with a patu of greenstone |
+| **Mohawk Warrior** | Hair cut to a strip ([roach](https://en.wikipedia.org/wiki/Roach_(headdress))). Clubs, leggings and paint were not in what was read (g) | As before, larger, with tomahawk or ball-headed club |
+| **Slinger, Atlatlist** | Slings of [braided llama wool](https://brooklynmuseum.org/opencollection/print/object/124496); Maya figurines in [quilted cotton](https://www.clevelandart.org/print/art/1963.93), dart throwers with feathers | Two-coloured sling with a stone in its cradle, bag of stones; darts as long as a man, one of three in quilted cotton |
+| **War Chariot, Chariot Archer** | [Six spokes](https://www.metmuseum.org/art/collection/search/571749), driver and archer | Nave caps, quivers on the car, plumes, better horses |
+| **Quinquereme** | Some 45 m long, oars perhaps in three rows with two men to some oars ([Hellenistic warships](https://en.wikipedia.org/wiki/Hellenistic-era_warships)); up to 120 marines on Roman ones | Marines, hatches, spears in racks, bolt thrower on the foredeck. **Two rows of oars, not three** |
+| **Dromon** | Two banks of oars, lateen sails, castles, a [siphon tipped with bronze at the bow](https://en.wikipedia.org/wiki/Dromon), a spur above the water instead of a ram | All of it; jars behind the siphon are invented |
+| **Great Engineer** | [Groma](https://en.wikipedia.org/wiki/Groma_(surveying)): staff, cross and four plumb lines, one found at Pompeii | Carried by all cultures, though it is Roman |
+| Barbarians, other great people, clergy, boats | | Designed for this game, of no certain people (g) |
+
 ## What it costs
 
 Triangles of a whole unit: close with all outfits, of which each figure wears one; from afar what its people show at most; bytes of one mesh on the GPU, shared by all units that use it. Mediterranean versions, before / after:

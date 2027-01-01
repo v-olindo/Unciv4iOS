@@ -9,7 +9,7 @@ HAND_R = point(HUMANOID.posed('foreR', STAND), (-0.25, 0.87, 0.02))
 HAND_L = point(HUMANOID.posed('foreL', STAND), (0.25, 0.87, 0.02))
 
 WOOD, DARK_WOOD = Leather((0.50, 0.35, 0.20)), Leather((0.34, 0.23, 0.14))
-STONE, BRONZE, COPPER = (0.56, 0.55, 0.52), Metal((0.80, 0.58, 0.26)), Metal((0.82, 0.50, 0.30))
+STONE, BRONZE, COPPER = (0.56, 0.55, 0.52), Metal((0.84, 0.56, 0.22)), Metal((0.82, 0.46, 0.27))
 HIDE, FUR, LEATHER = Leather((0.66, 0.50, 0.33)), Fur((0.38, 0.27, 0.18)), Leather((0.45, 0.29, 0.17))
 LINEN, BLACK = (0.95, 0.92, 0.84), (0.10, 0.08, 0.08)
 WHITE = (1, 1, 1)

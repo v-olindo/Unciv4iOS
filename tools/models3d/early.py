@@ -161,6 +161,32 @@ def tool_belt(f):
     f.put('hips', ball((0.190, 0.94, 0.03), 0.060, 0.080, 0.060, 8, 5), ROPE)
 
 
+class for_work:
+    """Meanwhile nobody puts on the cloak or shoulder cloth of his culture"""
+    def __enter__(self):
+        self.kept = [(name, getattr(kit, name)) for name in ('cloak', 'shoulder_wrap')]
+        for name, _ in self.kept: setattr(kit, name, lambda *a, **k: None)
+
+    def __exit__(self, *_):
+        for name, was in self.kept: setattr(kit, name, was)
+
+
+def kerchief(f):
+    """Knotted round the neck, a corner down the back; and a broad sash with its ends hanging"""
+    f.put('torso', _turned([(1.420, 0.150, 0.128), (1.455, 0.140, 0.120), (1.490, 0.104, 0.098), (1.505, 0.086, 0.084)]), kit.WHITE, NATION1)
+    f.put('torso', _front(skin([[(-0.13, 1.44, -0.135), (0.13, 1.44, -0.135)], [(-0.01, 1.24, -0.160), (0.01, 1.24, -0.160)]], close=False, caps=False), -1), kit.WHITE, NATION1)
+    f.put('torso', ball((0.03, 1.435, 0.125), 0.030, 0.026, 0.022, 7, 5), kit.WHITE, NATION1)
+    for s in (-1, 1): f.put('torso', moved(plate([(-0.014, 0), (0.014, 0), (0.030, -0.13), (-0.022, -0.12)], 0.010), multiply(translation((0.03 + s * 0.016, 1.430, 0.138)), rotation(-8, 0, s * 20))), kit.WHITE, NATION1)
+    f.put('hips', _turned([(0.985, 0.204, 0.178), (1.010, 0.212, 0.186), (1.060, 0.208, 0.182), (1.085, 0.194, 0.168)]), kit.WHITE, NATION1)
+    for i, turn in enumerate((6, -8)): f.put('hips', moved(plate([(-0.028, 0), (0.028, 0), (0.042, -0.25), (-0.034, -0.25 - 0.03 * i)], 0.012), multiply(translation((0.150 + 0.035 * i, 1.02, 0.145 - 0.030 * i)), rotation(-8, 40, turn))), kit.WHITE, NATION2 if i else NATION1)
+
+
+def earth_basket(f):
+    """What was dug, on the back"""
+    _basket(f, 'torso', (0, 1.00, -0.275), 0.185, 0.36, load=(0.42, 0.28, 0.18), rows=6)
+    for s in (-1, 1): f.put('torso', box((s * 0.115, 1.34, 0.130), 0.034, 0.26, 0.018), kit.LEATHER)
+
+
 # --- Scouts: hooded, in the colours of the land, with what one needs to live off it
 
 def scout_cape(f, color=Leather((0.76, 0.56, 0.33))):
@@ -180,6 +206,41 @@ def scout_cape(f, color=Leather((0.76, 0.56, 0.33))):
     for i in range(9):
         a, y = pi + (i - 4) * 0.33, 1.28 - 0.07 * (i % 3)
         f.put('torso', ball((0.262 * sin(a), y, -0.014 + 0.212 * cos(a)), 0.016, 0.016, 0.012, 6, 4), Leather((0.92, 0.84, 0.66)))
+
+
+def long_cape(f, color=Leather((0.62, 0.45, 0.27))):
+    """To the calves behind and open in front, weathered, the nation's colour along its hem"""
+    def rings(rows, n=34):
+        out = []
+        for y, r, drop in rows:
+            row = []
+            for i in range(n):
+                a = 0.42 + (2 * pi - 0.84) * i / (n - 1)
+                back = (0.5 - 0.5 * cos(a)) ** 0.7
+                k = r * (1 + 0.055 * cos(11 * a) * min(1, drop * 3))
+                row.append((k * sin(a), y - drop * (0.50 + 0.62 * back), -0.014 + k * 0.82 * cos(a)))
+            out.append(row)
+        return out
+    rows = rings([(1.46, 0.325, 0.88), (1.46, 0.318, 0.62), (1.46, 0.296, 0.34), (1.45, 0.276, 0.16), (1.46, 0.246, 0.07), (1.47, 0.190, 0.02), (1.49, 0.112, 0.0)])
+    f.put('torso', geometry.smooth(skin(rows, close=False, caps=False)), color)
+    f.put('torso', geometry.smooth(skin([[(-p[0] * 0.97, p[1], -0.014 + (p[2] + 0.014) * 0.97) for p in row] for row in rows[:5]], close=False, caps=False)), scale(color, 0.62))
+    low, high = ([(p[0] * 1.02, p[1] + d, -0.014 + (p[2] + 0.014) * 1.02) for p in rows[0]] for d in (-0.012, 0.055))
+    f.put('torso', geometry.smooth(skin([low, high], close=False, caps=False)), kit.WHITE, NATION1)
+
+
+def hide_mantle(f, color=Leather((0.80, 0.60, 0.36))):
+    """Where it is hot: a light spotted skin over one shoulder and tied at the other hip"""
+    rows = []
+    for k in range(6):
+        t = k / 5
+        rows.append([((0.232 + 0.024 * t) * sin(a), 1.47 - 0.52 * t - 0.085 * sin(a) - 0.03 * (k == 5) * cos(5 * a), (0.176 + 0.020 * t) * cos(a)) for a in (2 * pi * i / 26 for i in range(26))])
+    f.put('torso', geometry.smooth(skin(rows[::-1], caps=False)), color)
+    for i in range(16):
+        a, t = i * 2.4, 0.18 + 0.72 * ((i * 0.618) % 1)
+        f.put('torso', ball(((0.236 + 0.024 * t) * sin(a), 1.47 - 0.52 * t - 0.085 * sin(a), (0.180 + 0.020 * t) * cos(a)), 0.024, 0.020, 0.020, 6, 4), Leather((0.34, 0.20, 0.12)))
+
+
+def cape_hood(f, color=(0.60, 0.43, 0.26)): armour.wool_hood(f, Leather(color))
 
 
 def scout_scarf(f):
@@ -429,8 +490,16 @@ def breastplate(f, color=kit.BRONZE):
         f.put('torso', moved(plate(ring_points(0.078, 0.078, 16), 0.014, 0.014), disc), color)
         f.put('torso', moved(ball((0, 0, 0.018), 0.046, 0.046, 0.016, 12, 5), disc), scale(color, 1.12))
     for s in (-1, 1): f.put('torso', box((s * 0.115, 1.445, 0.085), 0.040, 0.060, 0.090), kit.LEATHER)
+    shin_guards(f)
+
+
+def shin_guards(f, color=Metal((0.72, 0.53, 0.28))):
+    """Greaves with a ridge down the shin, a rolled edge and the straps that hold them"""
+    armour.greaves(f, color)
     for side, s in (('R', -1), ('L', 1)):
-        f.put('shin' + side, _turned([(0.13, 0.046, 0.052), (0.24, 0.056, 0.062), (0.38, 0.068, 0.074), (0.47, 0.066, 0.070), (0.53, 0.062, 0.066)], 12, (s * 0.111, -0.004)), color)
+        f.put('shin' + side, tube((s * 0.111, 0.475, 0.066), (s * 0.111, 0.16, 0.050), 0.010, 0.007, 5), scale(color, 1.3))
+        for y, r in ((0.535, 0.071), (0.120, 0.050)): f.put('shin' + side, tube((s * 0.111, y, 0), (s * 0.111, y - 0.020, 0), r, r, 10, caps=False), scale(color, 0.55))
+        for y in (0.40, 0.24): f.put('shin' + side, tube((s * 0.111, y, -0.004), (s * 0.111, y - 0.016, -0.004), 0.066, 0.065, 9, caps=False), kit.LEATHER)
 
 
 # --- Riders

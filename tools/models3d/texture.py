@@ -37,8 +37,9 @@ def rows():
             cloth = 0.5 + 0.45 * (0.55 * weave + 0.33 * n8(x, y) + 0.12 * n32(x, y) - 0.5)
             pores = n64(x, y)
             leather = 0.45 * n16(x, y) + 0.30 * n4(x, y) + 0.25 * (pores if pores > 0.35 else pores * 0.3)
-            metal = 0.40 * n4(x, y) + 0.32 * scratch(x, y) + 0.16 * scratch2(x, y) + 0.12 * n64(x, y)
-            fur = 0.62 * strand((x + 9 * sin(2 * pi * y / SIZE * 2)) % SIZE, y) + 0.38 * strand2((x + 6 * cos(2 * pi * y / SIZE * 3)) % SIZE, y)
+            # Beaten, with dents: scratches as long as an arm made wood of it
+            metal = 0.5 + 0.75 * (0.42 * n8(x, y) + 0.30 * n16(x, y) + 0.10 * scratch(x, y) + 0.18 * n4(x, y) - 0.5)
+            fur = 0.22 + 0.56 * (0.62 * strand((x + 9 * sin(2 * pi * y / SIZE * 2)) % SIZE, y) + 0.38 * strand2((x + 6 * cos(2 * pi * y / SIZE * 3)) % SIZE, y))
             row += bytes(max(0, min(255, round(255 * v))) for v in (cloth, leather, metal, fur))
         yield bytes(row)
 

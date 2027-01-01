@@ -65,9 +65,9 @@ def oars(f, stations, rowlock, length=0.46, reach=0.9, color=(0.82, 0.68, 0.44))
         for z in stations:
             end = (s * (x + length * reach), -0.03, z)
             start = (s * x * 0.9, y + 0.01, z)
-            f.put(bone, tube(start, end, 0.0075, 0.0060, 5, caps=False), wood)
+            f.put(bone, tube(start, end, 0.0105, 0.0085, 5, caps=False), wood)
             a, b = geometry.lerp(start, end, 0.80), geometry.lerp(start, end, 1.06)
-            blade = [(a, 0.006), (geometry.lerp(a, b, 0.35), 0.020), (b, 0.022)]
+            blade = [(a, 0.006), (geometry.lerp(a, b, 0.35), 0.028), (b, 0.030)]
             f.put(bone, _facing(skin([[(p[0], p[1], p[2] - w) for p, w in blade], [(p[0], p[1], p[2] + w) for p, w in blade]], None, False), (0, -9, z)), scale(wood, 0.92))
 
 

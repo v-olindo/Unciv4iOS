@@ -110,8 +110,10 @@ _SHAPE = {
 
 # The realistic style: true proportions, but for a slightly larger head and hands. Chosen before anything is built, see build.py.
 REALISTIC = os.environ.get('MODELS_STYLE') == 'realistic'
-if REALISTIC: _SHAPE = {'head': ((0, 1.50, 0), (1.07, 1.07, 1.07))}
-_GRIP = 1.08 if REALISTIC else 1.35
+# Heads are an eighth and hands a sixth larger than life: at the closest zoom a face is some 14 pixels high.
+if REALISTIC: _SHAPE = {'head': ((0, 1.50, 0), (1.14, 1.14, 1.14))}
+HAND = 1.18  # see real.body
+_GRIP = 1.16 if REALISTIC else 1.35
 
 STAND = {
     'torso': (3, 8, 0), 'head': (0, -8, 0),
