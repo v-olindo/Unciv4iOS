@@ -19,7 +19,7 @@ def piece(name):
 
 def opening(width, spring, crown, k=1.0):
     """Outline of a tunnel, from below the ground up and around"""
-    parts = 10 if state["far"] else 18
+    parts = 6 if state["far"] else 18
     points = [(-width, -0.06), (-width, spring)]
     points += [(-width * math.cos(math.pi * n / parts), spring + (crown - spring) * math.sin(math.pi * n / parts)) for n in range(1, parts)]
     return [(x * k, z) for x, z in points + [(width, spring), (width, -0.06)]]
@@ -29,12 +29,12 @@ def rocky_back(top, wide, deep, seed):
     """The mountain itself, where it closes over the vault: broken rock, highest behind the front and running out into the slope on all other sides"""
     chance = random.Random(seed)
     for n, (x, y, size, high) in enumerate(((-0.075, 0, 1.0, 1.0), (-0.060, -0.105, 0.74, 0.86), (-0.060, 0.105, 0.74, 0.84), (-0.150, 0.03, 0.85, 0.86), (-0.035, -0.165, 0.55, 0.62), (-0.035, 0.165, 0.55, 0.60))):
-        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2 if state["far"] else 3, radius=0.5, location=(x, y, top * high * 0.42), rotation=(0, 0, chance.random() * 3))
+        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1 if state["far"] else 3, radius=0.5, location=(x, y, top * high * 0.42), rotation=(0, 0, chance.random() * 3))
         k = 0.90 + 0.14 * chance.random()
         made = _keep("rock", paint("rock", (0.66 * k, 0.655 * k, 0.64 * k), 0.9))
         made.scale = (deep * size, wide * size, top * high * 1.36)
         bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
-        for scale, strength in ((0.07, 0.030), (0.025, 0.012)):
+        for scale, strength in ((0.07, 0.030), (0.025, 0.012)) if not state["far"] else ():
             texture = bpy.data.textures.new("strata", "VORONOI" if scale > 0.05 else "CLOUDS")
             texture.noise_scale = scale
             modifier(made, "DISPLACE", texture=texture, strength=strength, mid_level=0.5, texture_coords="GLOBAL")
@@ -47,7 +47,7 @@ def bore(width, spring, crown, lining, long=0.10):
     """A lining that goes back into the dark"""
     outline = opening(width, spring, crown)
     mesh = bpy.data.meshes.new("lining")
-    rings = 4
+    rings = 4 if not state["far"] else 2
     points, faces, count = [], [], len(outline)
     for r in range(rings):
         points += [(0.010 - long * r / (rings - 1), y, z) for y, z in outline]
@@ -55,7 +55,7 @@ def bore(width, spring, crown, lining, long=0.10):
         for n in range(count - 1): faces.append((r * count + n, r * count + n + 1, (r + 1) * count + n + 1, (r + 1) * count + n))
     mesh.from_pydata(points, [], faces)
     for shade in (lining(0.62), lining(0.34), lining(0.14)): mesh.materials.append(shade)
-    for n, face in enumerate(mesh.polygons): face.material_index = n // (count - 1)
+    for n, face in enumerate(mesh.polygons): face.material_index = n // (count - 1) if not state["far"] else 1
     thing = bpy.data.objects.new("lining", mesh)
     bpy.context.collection.objects.link(thing)
     solid("darkness", outline, 0.001, paint("plaster", (0.02, 0.02, 0.025)), axis="X", at=0.010 - long)
@@ -85,7 +85,7 @@ def stone_portal():
 
 def wing(s, wall, top, angle=0.42, long=0.17, high=0.128, start=0.104):
     """Holds the side of the cut, lower with every step away from the front"""
-    steps = 4
+    steps = 2 if state["far"] else 4
     for n in range(steps):
         a, b = long * n / steps, long * (n + 1) / steps
         z = high - (high - 0.022) * (n + 0.35) / steps
