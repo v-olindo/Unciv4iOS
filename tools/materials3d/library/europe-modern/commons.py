@@ -64,7 +64,9 @@ def file_info(title):
     link = text[text.index('class="fullImageLink"'):][:6000]
     images = [u.split("?")[0] for u in re.findall(r'(?:src|href)="(https://[^"]+)"', link)]
     full = next(u for u in images if "upload." in u)
-    thumb = next((u for u in images if "/960px-" in u), None) or next((u.split("?")[0] for u in re.findall(r'href="(https://[^"]+)"', text) if "/960px-" in u), full)
+    # Originals are refused after a few; the largest small version will do, also for pictures narrower than 960
+    sizes = {int(m.group(1)): u.split("?")[0] for u in re.findall(r'(?:src|href)="(https://[^"]+)"', text) for m in [re.search(r"/(\d+)px-[^/]*$", u.split("?")[0])] if m and full.rsplit("/", 1)[1] in u}
+    thumb = sizes[max(k for k in sizes if k <= 1280)] if any(k <= 1280 for k in sizes) else full
     # Of the file, not of the site: <link rel="license"> and the foot of every page name the licence of Commons' own texts
     content = text[text.index('id="mw-content-text"'):]
     if 'id="catlinks"' in content: content = content[:content.index('id="catlinks"')]
