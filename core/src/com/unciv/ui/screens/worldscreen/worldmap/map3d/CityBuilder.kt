@@ -84,7 +84,7 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         /** Huts, timber and mud: nothing is paved yet, and the ruler lives in a hall among the others */
         val isFirst = era == 0
         val houseScale = if (isFirst) FIRST_HOUSE_SCALE else HOUSE_SCALE
-        val loft = if (isFirst) 1.30f else PALACE_LOFT
+        val loft = if (isFirst || palace.name.endsWith("@0")) 1.30f else PALACE_LOFT
         // Some of the first palaces bring a stage of their own
         val podium = if (isFirst) Prefabs["$culture/podium@0"] else Prefabs["common/podium"]
         val podiumHeight = if (isFirst) (podium?.height ?: 0f) * FIRST_PALACE_SCALE else PODIUM_HEIGHT
@@ -1181,15 +1181,15 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         )
         /** Straw is not the same everywhere: reed goes grey in the rain, rush under a skin of clay is dark */
         private val THATCHES = mapOf(
-            "NorthEurope" to shades(Paint(0.72f, 0.64f, 0.50f), Paint(0.62f, 0.57f, 0.47f), Paint(0.66f, 0.64f, 0.46f)),
+            "NorthEurope" to shades(Paint(0.76f, 0.66f, 0.49f), Paint(0.66f, 0.59f, 0.46f), Paint(0.70f, 0.66f, 0.46f)),
             "EastAsia" to shades(Paint(0.58f, 0.47f, 0.36f), Paint(0.50f, 0.42f, 0.34f), Paint(0.64f, 0.52f, 0.38f)),
             "EastEurope" to shades(Paint(0.66f, 0.56f, 0.42f), Paint(0.58f, 0.50f, 0.40f)),
             "Andes" to shades(Paint(0.78f, 0.64f, 0.42f), Paint(0.66f, 0.56f, 0.40f)),
         )
-        /** What a town of the first era stands on */
+        /** What a town of the first era stands on. Lies in the sun, so it is what roofs are seen against: paler than dark ones by a good step, as PBR-materials.md asks. */
         private val FIRST_GROUND = mapOf(
-            "NorthEurope" to Paint(0.70f, 0.66f, 0.50f), "EastEurope" to Paint(0.72f, 0.60f, 0.47f), "EastAsia" to Paint(1.10f, 0.94f, 0.66f), "Mediterranean" to Paint(0.98f, 0.84f, 0.64f),
-            "America" to Paint(0.80f, 0.74f, 0.56f), "NorthAmerica" to Paint(0.78f, 0.70f, 0.54f), "Andes" to Paint(0.86f, 0.80f, 0.70f), "Mesoamerica" to Paint(1.06f, 1.00f, 0.86f),
+            "NorthEurope" to Paint(1.16f, 1.10f, 0.92f), "EastEurope" to Paint(1.10f, 0.93f, 0.70f), "EastAsia" to Paint(1.10f, 0.94f, 0.66f), "Mediterranean" to Paint(0.98f, 0.84f, 0.64f),
+            "America" to Paint(1.04f, 0.94f, 0.72f), "NorthAmerica" to Paint(1.04f, 0.92f, 0.70f), "Andes" to Paint(0.86f, 0.80f, 0.70f), "Mesoamerica" to Paint(1.06f, 1.00f, 0.86f),
         )
         /** Towers may be this high even if no wonder of the city is */
         private const val LEAST_SKYLINE = 0.44f

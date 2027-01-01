@@ -759,7 +759,7 @@ def log_palace(m):
         # stairs under a roof up to the door
         m.stairs(0.030, 0.0228, 0, 0.018, 0.086, 0.052, WOOD, 4)
         porch_posts(m, [(0.004, 0.084), (0.042, 0.084)], 0.050, 0.0028, PAINTED)
-        with m.at(0.0228, 0.068): thatch_gable_small(m, 0.056, 0.044, 0.050, 0.030, 92, Paint("shingles", (0.62, 0.55, 0.47)))
+        with m.at(0.0228, 0.068): thatch_gable_small(m, 0.056, 0.044, 0.050, 0.030, 92, Paint("shingles", (0.84, 0.79, 0.71)))
         if m.fine:
             for s in (1, -1):
                 for q in (1, -1): m.bar((s * 0.108, 0.058, q * 0.062), (s * 0.110, 0.136, -q * 0.010), 0.0028, PAINTED, 0.0020, sides=4)
@@ -768,7 +768,7 @@ def log_palace(m):
         for a, b in (((-w / 2, w / 2), (w / 2, w / 2)), ((w / 2, -w / 2), (-w / 2, -w / 2)), ((w / 2, w / 2), (w / 2, -w / 2)), ((-w / 2, -w / 2), (-w / 2, w / 2))): log_wall(m, a, b, 0.110, 12)
         for t in range(4):
             with m.at(turn=t * math.pi / 2): window(m, 0, w / 2 + 0.004, 0.078, 0, 0.012, 0.014, PAINTED)
-        m.hip(w, w, 0.110, 0.062, Paint("shingles", (0.62, 0.55, 0.47)), 0.014)
+        m.hip(w, w, 0.110, 0.062, Paint("shingles", (0.84, 0.79, 0.71)), 0.014)
         if m.fine: m.lathe([(0.0030, 0.170), (0.0042, 0.178), (0.0016, 0.186), (0, 0.192)], 7, PAINTED)
     stilts_store(m, -0.150, 0.062, 0.050, 0.040, wall=LOG, seed=93, turn=0.5)
     with m.at(0.120, 0.062): log_house(m, 0.070, 0.052, 94, roof="thatch")
@@ -1050,7 +1050,7 @@ def blockhouse(m):
         if m.fine:
             with m.at(y=0.054):
                 for a, b in (((-W / 2, D / 2), (W / 2, D / 2)), ((W / 2, -D / 2), (-W / 2, -D / 2)), ((W / 2, D / 2), (W / 2, -D / 2)), ((-W / 2, -D / 2), (-W / 2, D / 2))): log_wall_up(m, a, b, 0.044, 6)
-        m.hip(W, D, 0.098, 0.060, Paint("shingles", (0.62, 0.55, 0.47)), 0.016)
+        m.hip(W, D, 0.098, 0.060, Paint("shingles", (0.84, 0.79, 0.71)), 0.016)
         for x in (-0.046, 0.0, 0.046): window(m, x, D / 2 + 0.004, 0.068, 0, 0.014, 0.016, PAINTED)
         for x in (-0.042, 0.042): window(m, x, d / 2 + 0.004, 0.018, 0, 0.013, 0.015, PAINTED)
         door(m, 0, d / 2 + 0.004, 0, 0.024, 0.036, frame=PAINTED, leaf=WOOD)

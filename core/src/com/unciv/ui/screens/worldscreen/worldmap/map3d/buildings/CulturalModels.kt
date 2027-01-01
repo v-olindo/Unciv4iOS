@@ -6,7 +6,7 @@ import kotlin.math.min
 internal class CulturalModels(val culture: String, val era: Int) {
     /** Only if this culture has one of its own */
     fun own(name: String): Prefab? {
-        // What is there for the first era alone comes last: later ones have it only for want of anything else
+        // "@0" is for the first era alone, unless there is nothing else
         for (from in era downTo min(era, 1)) Prefabs["$culture/$name@$from"]?.let { return it }
         return Prefabs["$culture/$name"] ?: Prefabs["$culture/$name@0"]
     }
