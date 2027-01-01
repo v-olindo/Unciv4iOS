@@ -23,11 +23,7 @@ Fourteen can occur: ten in *Vanilla*, those and four more in *Gods & Kings*. Mou
 | Sri Pada | **done** | a smooth cone with the pilgrims' steps as white dice |
 | Krakatoa | **done** | a smooth cone with orange stains |
 | Mount Fuji | **done** | a cone, too steep, snow with a soft edge |
-| Mount Sinai | 25,991 / 5,196 / 897 | 111 | 107 KB / 459 KB | 278 KB | 0 |
-| El Dorado | 26,000 / 5,199 / 900 | 309 | 108 KB / 463 KB | 281 KB | 0 |
-| Fountain of Youth | 25,976 / 5,185 / 898 | 177 | 106 KB / 457 KB | 286 KB | 0 |
-| Old Faithful | 26,000 / 5,199 / 899 | 146 | 110 KB / 463 KB | 260 KB | 0 |
-| Great Barrier Reef, each tile | 26,000 / 5,200 / 900 | 15 | 110 KB / 464 KB | 169 KB | 0 |
+| Mount Sinai | **done** | the best of the cones: crags, but like crumpled paper |
 | Old Faithful | **done** | a flat lump; the steam is good |
 | Great Barrier Reef | **done** | coloured blots in a small spot of the sea |
 
@@ -153,17 +149,21 @@ Read for form, colour and setting only. No photograph is in this repository, and
 |---|---|---|---|---|---|
 | Uluru | 25,999 / 5,200 / 899 | 204 | 110 KB / 463 KB | 269 KB | 0 |
 | Grand Mesa | 25,997 / 5,179 / 899 | 689 | 107 KB / 460 KB | 284 KB | 0 |
-| Mount Kailash | 25,999 / 5,200 / 899 | 55 | 108 KB / 460 KB | 291 KB | 0 |
+| Mount Kailash | 25,999 / 5,200 / 899 | 55 | 108 KB / 460 KB | 290 KB | 0 |
 | Rock of Gibraltar | 25,999 / 5,196 / 897 | 378 | 108 KB / 462 KB | 281 KB | 0 |
 | Barringer Crater | 26,000 / 5,197 / 898 | 210 | 109 KB / 463 KB | 277 KB | 0 |
-| Mount Fuji | 25,999 / 5,200 / 899 | 393 | 108 KB / 462 KB | 272 KB | 0 |
+| Mount Fuji | 25,999 / 5,200 / 899 | 466 | 108 KB / 462 KB | 274 KB | 0 |
 | Krakatoa | 25,999 / 5,200 / 899 | 73 | 108 KB / 463 KB | 267 KB | 0 |
 | Sri Pada | 26,000 / 5,198 / 900 | 591 | 108 KB / 461 KB | 283 KB | 0 |
 | Cerro de Potosi | 25,999 / 5,200 / 899 | 101 | 108 KB / 461 KB | 273 KB | 0 |
-| Mount Sinai | 26,000 / 5,196 / 896 | 111 | 106 KB / 459 KB | 279 KB | 0 |
+| Mount Sinai | 25,991 / 5,196 / 897 | 111 | 107 KB / 459 KB | 278 KB | 0 |
+| El Dorado | 26,000 / 5,199 / 900 | 309 | 108 KB / 463 KB | 281 KB | 0 |
+| Fountain of Youth | 25,976 / 5,185 / 898 | 177 | 106 KB / 457 KB | 286 KB | 0 |
+| Old Faithful | 26,000 / 5,199 / 899 | 146 | 110 KB / 463 KB | 260 KB | 0 |
+| Great Barrier Reef, each tile | 26,000 / 5,200 / 900 | 15 | 110 KB / 464 KB | 169 KB | 0 |
 
-- Measured with both in view, everything drawn, old models against new (Balanced, landscape): usual view 159,113 to 169,340 triangles and 40 to 42 draw calls; at zoom 2.2 216,525 to 226,752 and 36 to 38. All meshes on the GPU: 14,175 to 14,478 KB, plants included; each close level adds what the table says while it is there.
-- **The benchmark's two games have neither of these two**, so its budgets say nothing about them yet. They have Krakatoa, Old Faithful, Mount Kailash, Barringer Crater, Fountain of Youth and Sri Pada, so those count.
+- Measured with Uluru and Grand Mesa in view, everything drawn, old models against new (Balanced, landscape): usual view 159,113 to 169,340 triangles and 40 to 42 draw calls; at zoom 2.2 216,525 to 226,752 and 36 to 38. All meshes on the GPU: 14,175 to 14,478 KB, plants included; each close level adds what the table says while it is there.
+- The benchmark's two games do not have Uluru or Grand Mesa. They have Krakatoa, Old Faithful, Mount Kailash, Barringer Crater, Fountain of Youth and Sri Pada, so its budgets count those.
 - One draw call for each wonder in view; those not in view cost nothing. Plants are the usual pictures of trees, 5 to 11 triangles each, in the mesh of their neighbourhood.
 - The close level is read on a thread of its own when the camera comes near, and freed 600 frames after it was last needed.
 - "Always" is the most: each of the two simpler levels is made when it is first seen.
