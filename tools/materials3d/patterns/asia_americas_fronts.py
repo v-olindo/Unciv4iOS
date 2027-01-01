@@ -6,7 +6,6 @@ import numpy as np
 
 from . import pattern
 from .fronts import BAY, DARK, Wall
-from .timber import board
 
 # Linear. Stained and bare lattices, oiled paper in the shade of the eaves, stone, indigo cloth, red oxide on shutters
 STAINED, BARE, PAPER, STONE = np.array((0.062, 0.045, 0.034)), np.array((0.20, 0.145, 0.100)), np.array((0.50, 0.45, 0.35)), np.array((0.30, 0.285, 0.255))
@@ -18,7 +17,7 @@ AZURITE, MALACHITE, GILT = np.array((0.050, 0.095, 0.220)), np.array((0.040, 0.1
 
 
 def timber(p, x0, x1, y0, y1, top, tone, thick=0.25, rough=0.75, upright=None):
-    board(p, x0, x1, y0, y1, top, thick, None, y1 - y0 > x1 - x0 if upright is None else upright, 0.7, 0.0, rough, tone * p.tone(0.08, 0.02))
+    p.board(x0, x1, y0, y1, top, thick, None, y1 - y0 > x1 - x0 if upright is None else upright, 0.7, 0.0, rough, tone * p.tone(0.08, 0.02))
 
 
 def lattice(p, x0, x1, y0, y1, across, up, tone, back=PAPER, depth=-0.03, bar=0.035):
@@ -154,7 +153,7 @@ def india_upper(p, q):
             lattice(p, c - 0.55, c + 0.55, 0.45, 1.05, 7, 4, LIME * 0.8, DARK, depth=-0.06)
         else:               # blind niches
             for s in (-0.55, 0.55):
-                p.block(c + s - 0.24, c + s + 0.24, 1.15, 1.95, -0.05 + 0.055, 0.1, chamfer=0.03, tone=(0.80, 0.78, 0.74), step=0.2)
+                p.block(c + s - 0.24, c + s + 0.24, 1.15, 1.95, 0.005, 0.1, chamfer=0.03, tone=(0.80, 0.78, 0.74), step=0.2)
                 p.block(c + s - 0.13, c + s + 0.13, 1.25, 1.75, 0.012, 0.1, chamfer=0.01, tone=NICHE, mask=0.0, rough=0.95)
     for y, h, z in ((0.0, 0.14, 0.14), (2.62, 0.10, 0.10), (2.84, 0.16, 0.22)): p.block(-1, p.w + 1, y, y + h, z, 0.3, chamfer=0.025, tone=(0.97, 0.97, 0.97), step=0.5, rough_face=0.004)
     for x in np.arange(0.25, p.w, 0.5): p.block(x - 0.07, x + 0.07, 2.72, 2.84, 0.17, 0.2, chamfer=0.02, tone=(0.9, 0.9, 0.9))

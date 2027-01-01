@@ -5,7 +5,6 @@ Only the plaster is the material and takes the colour of the house; wood, stone 
 import numpy as np
 
 from . import pattern
-from .timber import board
 
 OAK, PALE_OAK, SILL, DARK = np.array((0.155, 0.105, 0.066)), np.array((0.27, 0.20, 0.13)), np.array((0.46, 0.41, 0.32)), np.array((0.030, 0.024, 0.019))
 PAINTS = np.array(((0.16, 0.085, 0.045), (0.075, 0.115, 0.095), (0.21, 0.060, 0.035)))
@@ -19,7 +18,7 @@ class Wall:
     def hole(self, x0, x1, y0, y1, arched=False): self.holes.append((x0, x1, y0, y1, arched))
 
     def inside(self, x, y):
-        out = np.zeros(len(x), bool)
+        out = 0.0
         for x0, x1, y0, y1, arched in self.holes:
             dx = (x - (x0 + x1) / 2 + self.p.w / 2) % self.p.w - self.p.w / 2
             r = (x1 - x0) / 2
@@ -35,7 +34,7 @@ class Wall:
             c = np.repeat((1 + 0.06 * p.noise(x, y, 1.6, 9, 4))[:, None], 3, 1)
             if dado: c = np.where((y < dado[0])[:, None], np.array(dado[1]) * c, c)
             return np.where(self.inside(x, y)[:, None], DARK, c)
-        def mask(x, y): return np.where(self.inside(x, y) | ((y < dado[0]) if dado else False), 0.0, 1.0)
+        def mask(x, y): return np.where(self.inside(x, y) | ((y < dado[0]) if dado else 0.0), 0.0, 1.0)
         p.bed(0, step=0.05, bumps=0, height=height, color=color, mask=mask, rough=lambda x, y: np.where(mask(x, y) > 0, 1.0, 0.9))
 
     def frame(self, x0, x1, y0, y1, w=0.14, tone=OAK, proud=0.03, sill=False, lintel=True):
@@ -46,8 +45,8 @@ class Wall:
 
     def leaf(self, x0, x1, y0, y1, top, tone, boards=3):
         w = (x1 - x0) / boards
-        for k in range(boards): board(self.p, x0 + k * w + 0.006, x0 + (k + 1) * w - 0.006, y0, y1, top, 0.04, None, True, 0.7, 0.0, 0.75, tone * self.p.tone(0.10, 0.02))
-        for y in (y0 + 0.15 * (y1 - y0), y0 + 0.82 * (y1 - y0)): board(self.p, x0, x1, y - 0.05, y + 0.05, top + 0.03, 0.03, None, False, 0.5, 0.0, 0.75, tone * 0.85)
+        for k in range(boards): self.p.board(x0 + k * w + 0.006, x0 + (k + 1) * w - 0.006, y0, y1, top, 0.04, None, True, 0.7, 0.0, 0.75, tone * self.p.tone(0.10, 0.02))
+        for y in (y0 + 0.15 * (y1 - y0), y0 + 0.82 * (y1 - y0)): self.p.board(x0, x1, y - 0.05, y + 0.05, top + 0.03, 0.03, None, False, 0.5, 0.0, 0.75, tone * 0.85)
 
 
 @pattern("front_roman_upper", rows=32, columns=512, tiles_up=False)
@@ -67,9 +66,9 @@ def roman_upper(p, q):
         if kind == 0 and i % 3 == 0: w.leaf(c - half, c, y0, y1, -0.05, PAINTS[i % 3])
         if kind == 3:   # a balcony of beams and turned posts
             for x in np.linspace(c - 0.9, c + 0.9, 4): p.block(x - 0.06, x + 0.06, 0.62, 0.76, 0.55, 0.6, chamfer=0.01, tone=OAK * 0.9, mask=0.0, rough=0.8)
-            board(p, c - 1.1, c + 1.1, 0.76, 0.88, 0.60, 0.5, None, False, 0.8, 0.0, 0.8, OAK)
+            p.board(c - 1.1, c + 1.1, 0.76, 0.88, 0.60, 0.5, None, False, 0.8, 0.0, 0.8, OAK)
             for x in np.linspace(c - 1.05, c + 1.05, 9): p.strand((x, 0.86, 0.55), (x, 1.5, 0.55), 0.035, 0.035, OAK * p.tone(0.1), 0.0, 0.8, 6)
-            board(p, c - 1.12, c + 1.12, 1.48, 1.58, 0.60, 0.1, None, False, 0.8, 0.0, 0.8, OAK)
+            p.board(c - 1.12, c + 1.12, 1.48, 1.58, 0.60, 0.1, None, False, 0.8, 0.0, 0.8, OAK)
     w.build()
     p.block(-1, p.w + 1, 0.0, 0.17, 0.09, 0.2, chamfer=0.02, tone=(0.80, 0.80, 0.80), step=0.5, rough_face=0.004)
 

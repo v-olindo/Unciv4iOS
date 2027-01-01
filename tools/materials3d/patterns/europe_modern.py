@@ -33,7 +33,7 @@ class Front:
         return [(b, cuts[i + 1][0] if i + 1 < len(cuts) else cuts[0][0] + w) for i, (_, b) in enumerate(cuts) if (cuts[i + 1][0] if i + 1 < len(cuts) else cuts[0][0] + w) - b > 0.03]
 
     def inside(self, x, y):
-        out = np.zeros(len(x), bool)
+        out = 0.0
         for x0, x1, y0, y1 in self.holes: out |= (np.abs((x - (x0 + x1) / 2 + self.p.w / 2) % self.p.w - self.p.w / 2) < (x1 - x0) / 2) & (y > y0) & (y < y1)
         return out
 
@@ -44,7 +44,7 @@ class Front:
             c = np.repeat((1 + 0.07 * p.noise(x, y, 1.6, 9, 4))[:, None], 3, 1) * (1.0 if tone is None else np.asarray(tone))
             return np.where(self.inside(x, y)[:, None], DARK, c)
         def height(x, y): return bumps * p.noise(x, y, 0.9, 3, 4) + (extra(x, y) if extra is not None else 0) - self.thick * self.inside(x, y)
-        p.bed(z, step=0.05, bumps=0, height=height, color=color, mask=lambda x, y: np.where(self.inside(x, y), 0.0, mask), rough=lambda x, y: np.where(self.inside(x, y) | (mask < 1), 0.95, 1.0))
+        p.bed(z, step=0.05, bumps=0, height=height, color=color, mask=lambda x, y: np.where(self.inside(x, y), 0.0, mask), rough=lambda x, y: np.where(self.inside(x, y), 0.95, 1.0 if mask == 1 else 0.95))
 
     def beam(self, a, b, w, top, tone, crooked=0.02, depth=0.1, rough=0.85):
         """Hewn, so nowhere quite straight"""
@@ -169,20 +169,12 @@ def front_logs(p, q):
     p.bed(-0.14 if q["chinking"] < 0.05 else 0.0, step=0.08, bumps=0.012, rough=0.95)
     n = max(1, round(p.h / q["diameter"]))
     d = p.h / n
-    a = np.linspace(np.pi * 0.95, np.pi * 0.05, 9)
     for r in range(n):
         for x0, x1 in f.stretches(r * d, (r + 1) * d, 0.05):
             # Trunks are some 6 m long and meet at a cross wall
             cuts = [x0] + [x for x in np.arange(0, 2 * p.w, 2 * BAY) if x0 + 0.5 < x < x1 - 0.5] + [x1]
             for u, v in zip(cuts[:-1], cuts[1:]):
-                xs, tone = np.linspace(u, v, max(3, int((v - u) / 0.2))), p.tone(0.16, 0.05)
-                m, pts, c = len(xs), [], []
-                for t in a:
-                    y = (r + 0.5) * d + np.cos(t) * (d / 2 - q["chinking"] / 2)
-                    pts.append(np.column_stack([xs, np.full(m, y), np.sin(t) * d / 2 - d * 0.35 + 0.008 * p.noise(xs, np.full(m, y), 0.9, r + 20, 2, cell_y=0.06)]))
-                    c.append(1 + 0.20 * p.noise(xs, np.full(m, y), 0.9, r + 30, 3, cell_y=0.05))
-                k = (np.arange(len(a) - 1)[:, None] * m + np.arange(m - 1)[None]).ravel()
-                p.add(np.concatenate(pts), np.stack([k, k + m, k + m + 1, k + 1], 1), np.concatenate(c)[:, None] * tone)
+                p.log(u, v, (r + 0.5) * d, -d * 0.35, d / 2 - q["chinking"] / 2, p.tone(0.16, 0.05))
     for i in range(0, 16, 2):       # the ends of the cross wall's logs
         for r in range(n): p.stone([(i * BAY + np.cos(t) * d * 0.42, (r + 0.5) * d + np.sin(t) * d * 0.42) for t in np.linspace(0, 2 * np.pi, 9)[:-1]], 0.16, 0.25, chamfer=0.02, tone=p.tone(0.14, 0.04) * 1.15, step=0.1)
     for x0, x1, y0, y1, i in openings:
@@ -351,17 +343,13 @@ def bark_sheets(p, q):
             x = (c + 0.5 * (r % 2)) * w + p.rng.normal(0, 0.05)
             y, wide = r * h + p.rng.normal(0, 0.05), w + q["overlap"]
             seed, tone = int(p.rng.integers(1 << 16)), p.tone(0.15, 0.03) * 1.15
-            n, m = 56, 26
-            X, Y = (a.ravel() for a in np.meshgrid(np.linspace(0, wide, n), np.linspace(0, h + q["overlap"], m)))
+            x1, y1, k = x + wide, y + h + q["overlap"], c % 2
             # Furrows run along the trunk, which lies level here; the edges curl and are torn
-            furrow = p.noise(X + x, Y + y, 0.9, seed % 7 + 70, 3, cell_y=0.09)
-            edge = np.minimum(np.minimum(X, wide - X), np.minimum(Y, h + q["overlap"] - Y))
-            torn = 0.05 * p.noise(X + x, Y + y, 0.25, seed % 5 + 80, 3)
-            z = 0.030 * (1 - Y / h) + 0.014 * furrow + 0.030 * np.exp(-edge / 0.07) + 0.02 * p.noise(X + x, Y + y, 1.1, 90, 2) + 0.012 * (c % 2)
-            z = np.where(edge < 1e-9, z - 0.05, z)
-            k = (np.arange(m - 1)[:, None] * n + np.arange(n - 1)[None]).ravel()
-            light = (1 + 0.30 * furrow) * (1 + 0.14 * p.noise(X + x, Y + y, 0.7, seed % 11 + 50, 3))
-            p.add(np.column_stack([X + x + torn * (X < 0.1), Y + y + torn * (Y < 0.1), z]), np.stack([k, k + 1, k + n + 1, k + n], 1), light[:, None] * tone)
+            def furrow(u, v): return p.noise(u, v, 0.9, seed % 7 + 70, 3, cell_y=0.09)
+            def edge(u, v): return np.minimum(np.minimum(u - x, x1 - u), np.minimum(v - y, y1 - v))
+            def torn(u, v): return 0.05 * p.noise(u, v, 0.25, seed % 5 + 80, 3)
+            p.surface(x, x1, y, y1, 56, 26, lambda u, v: 0.030 * (1 - (v - y) / h) + 0.014 * furrow(u, v) + 0.030 * np.exp(-1 * edge(u, v) / 0.07) + 0.02 * p.noise(u, v, 1.1, 90, 2) + 0.012 * k - 0.05 * (edge(u, v) < 1e-3),
+                      lambda u, v: ((1 + 0.30 * furrow(u, v)) * (1 + 0.14 * p.noise(u, v, 0.7, seed % 11 + 50, 3)))[:, None] * tone, move=lambda u, v: (torn(u, v) * (u < x + 0.1), torn(u, v) * (v < y + 0.1)))
     pole = np.array((0.27, 0.215, 0.165))
     for k in range(rows):
         y = (k + 0.42) * h

@@ -21,7 +21,6 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import format as fmt  # noqa: E402
 import patterns  # noqa: E402
-from patch import Patch  # noqa: E402
 
 CACHE = os.path.join(HERE, "..", "..", "build", "materials3d")
 METRES_PER_TEXEL = 3.0 / 32
@@ -44,7 +43,7 @@ def share_id(m):
 
 
 def key_of(m):
-    source = b"".join(open(f, "rb").read() for f in sorted(glob.glob(os.path.join(HERE, "patterns", "*.py"))) + [os.path.join(HERE, "patch.py")]) + VERSION
+    source = b"".join(open(f, "rb").read() for f in sorted(glob.glob(os.path.join(HERE, "patterns", "*.py"))) + [os.path.join(HERE, "patch.py"), os.path.join(HERE, "fields.py")]) + VERSION
     return m["pattern"]["generator"] + "-" + hashlib.sha1((patch_id(m) + str(second_of(m))).encode() + source).hexdigest()[:12]
 
 
@@ -63,29 +62,16 @@ def legible(params, scale):
 
 
 def build(m):
-    """@return the filled Patch, and metres per texel"""
+    """Models it in Blender's present scene, which has to be empty. @return the Patch, and metres per texel"""
     p = m["pattern"]
     b = patterns.BUILDERS[p["generator"]]
     scale = b.span / b.rows if b.span else METRES_PER_TEXEL / p["enlarge"]
+    from patch import Patch
     patch = Patch(b.columns * scale, b.rows * scale, zlib.crc32(p["generator"].encode()), second_of(m), b.tiles_up)
     b.make(patch, legible(p["params"], scale))
-    return patch, scale
-
-
-def to_blender(patch, name="patch"):
     import bpy
-    v, f, c, m, r = patch.arrays()
-    mesh = bpy.data.meshes.new(name)
-    mesh.vertices.add(len(v)); mesh.vertices.foreach_set("co", v.astype(np.float32).ravel())
-    mesh.loops.add(len(f) * 4); mesh.loops.foreach_set("vertex_index", f.astype(np.int32).ravel())
-    mesh.polygons.add(len(f)); mesh.polygons.foreach_set("loop_start", np.arange(len(f), dtype=np.int32) * 4)
-    for key, values in (("own", np.column_stack([c * m[:, None], m])), ("other", np.column_stack([c * (1 - m[:, None]), m])), ("wear", np.column_stack([r * m, r * (1 - m), m, m]))):
-        mesh.attributes.new(key, "FLOAT_COLOR", "POINT").data.foreach_set("color", values.astype(np.float32).ravel())
-    mesh.validate()
-    mesh.update()
-    item = bpy.data.objects.new(name, mesh)
-    bpy.context.scene.collection.objects.link(item)
-    return item
+    patch.place(bpy.context.scene)
+    return patch, scale
 
 
 def reset(width, height, samples):
@@ -124,11 +110,10 @@ def render(scene, path):
 
 def bake(m, path, oversample=OVERSAMPLE):
     import bpy
-    patch, scale = build(m)
     b = patterns.BUILDERS[m["pattern"]["generator"]]
     w, h = b.columns * oversample, b.rows * oversample
     scene = reset(w, h, SAMPLES)
-    item = to_blender(patch)
+    patch, scale = build(m)
     camera = bpy.data.cameras.new("c")
     camera.type = "ORTHO"
     camera.ortho_scale = max(patch.w, patch.h)
@@ -140,7 +125,7 @@ def bake(m, path, oversample=OVERSAMPLE):
 
     material = bpy.data.materials.new("m")
     material.use_nodes = True
-    item.data.materials.append(material)
+    scene.view_layers[0].material_override = material
     nodes, links = material.node_tree.nodes, material.node_tree.links
     nodes.clear()
     out, glow = nodes.new("ShaderNodeOutputMaterial"), nodes.new("ShaderNodeEmission")
@@ -161,7 +146,7 @@ def bake(m, path, oversample=OVERSAMPLE):
     part = {"own": take(own.outputs["Color"]), "other": take(other.outputs["Color"]), "normal": take(place.outputs["Normal"])}
     wears, rest = take(wear.outputs["Color"]), take(join.outputs[0])
     np.savez_compressed(path, **{k: v.astype(np.float16) for k, v in part.items()}, mask=wears[..., 2].astype(np.float16), rough_own=wears[..., 0].astype(np.float16), rough_other=wears[..., 1].astype(np.float16),
-                        ao=rest[..., 1].astype(np.float16), height=rest[..., 0].astype(np.float32), scale=scale, faces=len(patch.arrays()[1]))
+                        ao=rest[..., 1].astype(np.float16), height=rest[..., 0].astype(np.float32), scale=scale, faces=patch.faces)
 
 
 def path_of(m): return os.path.join(CACHE, key_of(m) + ".npz")

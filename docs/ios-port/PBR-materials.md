@@ -38,7 +38,10 @@ Merge conflicts in `.ktx`, `.bin` and `Materials.txt`: take either side and run 
 | File | |
 |---|---|
 | `tools/materials3d/format.py` | format, names and parameters of patterns, validator |
-| `patch.py`, `patterns/*.py` | geometry: stones, tiles, stalks, boards, laid as they are laid |
+| `patch.py` | the kit of pieces, each made with Blender's tools, see "Modelled in Blender" |
+| `fields.py` | formulas of a surface as Geometry Nodes |
+| `patterns/*.py` | what is laid where: measures, bonds, openings |
+| `tools/blender3d/` | for all sessions: Principled BSDF to materials and back, export of models, see "For everybody who models" |
 | `bake.py` | Blender: projects a patch onto a plane with Cycles, straight along its depth, at 4 times the atlas's size |
 | `maps.py` | weathering from the baked height, slope and occlusion; packing; smaller copies |
 | `atlas.py` | both textures and the table |
@@ -46,7 +49,55 @@ Merge conflicts in `.ktx`, `.bin` and `Materials.txt`: take either side and run 
 | `tools/buildings3d/materials.py` | which face of a building gets which material: strip of `textures.py` -> role -> `assign/*.json` |
 | `MaterialShader.kt`, `buildings/Materials.kt` | the game's side |
 
-**A new pattern** is a function with `@pattern("name", rows, columns)` in `patterns/`, and a line in `PATTERNS`. It gets a `Patch` (`bed`, `stone`, `block`, `curved`, `strand`, and the layouts `courses` and `cells`) and measures in metres. Whatever reaches over an edge comes in again on the other side by itself.
+## Modelled in Blender
+
+**Every patch that is shipped takes its shape from Blender and is baked with Cycles.** Until now it was not so: numpy worked out the points, and Blender only got them to bake. That has been replaced, in all patterns, those of the three material sessions included:
+
+| Piece | How it is made now (`patch.py`) |
+|---|---|
+| stones, bricks, slabs, beams (`stone`, `block`) | outline, `extrude_face_region`, `bevel` on the arrises, chipped points, face drawn in by rings that swell, `rotate` (bmesh operators) |
+| tiles, sheets (`curved`) | section, `extrude_edge_only` up the slope, `solidify` |
+| boards (`board`) | `create_grid`, edges extruded and eased |
+| stalks, withies, poles, ropes, logs (`strand`, `log`) | curve objects with a round bevel |
+| gravel, ballast (`pebbles`) | convex hulls with bevelled edges, laid out by Instance on Points |
+| rivets, bosses (`dome`) | `create_uvsphere`, `bisect_plane` |
+| plaster, earth, roads, felt, bark, sheet metal, daub, whole walls with openings (`bed`, `surface`) | grids shaped and painted by Geometry Nodes: Noise Texture and Math nodes, built from the pattern's formula by `fields.py` |
+| unevenness of everything | Geometry Nodes with Noise Texture |
+| cells of cobbles and polygonal walls (`cells`) | Blender's Delaunay triangulation |
+| repeating at the edges | collection instances |
+
+What numpy still does: it draws lots (which brick is how wide), carries lists into and out of Blender, and works on the **baked pictures** (`maps.py`): dirt in hollows, moss in blots, packing, smaller copies. The strips of the old atlas (`textures.py`, numpy from end to end) are still in the new one for whatever has no material yet; no patch of a material comes from there.
+
+**These are scripts, not files modelled by hand.** They drive Blender's tools; nobody has pushed points about with a mouse. What a hand could add, above all sculpting single stones, is not there.
+
+## For everybody who models
+
+`tools/blender3d/`, for units, buildings, wonders and roads, so that nobody writes their own:
+
+```python
+import sys; sys.path.insert(0, "tools/blender3d")
+import principled, export
+item.data.materials.append(principled.material("med-gilded-bronze"))     # a Principled BSDF from the library
+bronze = principled.make("bronze", (0.75, 0.45, 0.20), 0.38, metallic=1)     # or from plain values, colour linear
+near, far = export.bake(objects), export.bake(objects, triangles=800)      # colour, roughness, metal and shade baked by Cycles into the corners
+codes = export.matter(near)                                                # the byte for Buildings.bin; export.matter(near, unit=True) for units
+draft = principled.to_json(bronze, "med-bronze", ...)                      # an entry for the library
+```
+
+From a file: `venv/bin/python tools/blender3d/export.py model.blend out.npz --triangles 800`. `check.py` there makes a scene, exports it and compares; it is the example, too.
+
+| Principled BSDF | Material JSON | In the game |
+|---|---|---|
+| Base Color, linear | `baseColor.linear` | atlas, or colour of the corner |
+| Metallic | `metallic` | 0 or 1, metal from 0.5 on. Rust, patina and paint on metal: 0 |
+| Roughness | `roughness` | the same number, both square it. Steps of 1/64 on buildings, 1/16 on units |
+| IOR | `ior` | kept, but all that is no metal mirrors 4%, which is IOR 1.5 |
+| Normal | the patch's geometry | on patches only. Buildings and units have their form in their points |
+| Coat, Sheen, Subsurface, Transmission, Anisotropic, Emission, Alpha | none | nothing; `principled.read` warns. A glaze is Roughness 0.2, not a Coat |
+
+Left to each session: which strip of the atlas a wall takes (buildings) and which bones a point follows (units). `export` gives `uv` and `material` for that.
+
+**A new pattern** is a function with `@pattern("name", rows, columns)` in `patterns/`, and a line in `PATTERNS`. It gets a `Patch` with the pieces above and the layouts `courses` and `cells`, and measures in metres. `height` and `color` of a `bed` are formulas of x and y; numpy's functions may be used in them, and become nodes. Whatever reaches over an edge comes in again on the other side by itself.
 
 **Another culture**: fill in its roles in `assign/<group>.json`. Fronts of houses (`wall`, `wall_ground`) need a pattern `front_...` (`patterns/fronts.py`), as windows and doors are part of them; without one they stay as they are. What has no material keeps its old look, also in the new shader.
 
@@ -137,7 +188,7 @@ Names and defaults are in `PATTERNS` in `tools/materials3d/format.py`; lengths i
 
 **Modelled in Blender**: ashlar, rubble, polygonal, brick, mudbrick, rammed_earth, timber_frame, planks, logs, wattle, thatch, shingles, slates, stone_slabs, tile_imbrex_tegula, tile_mission, tile_pantile, tile_plain, tile_tube_pan, glazed_tile_wall, sheet_seamed, corrugated, riveted_plate, cobbles, setts, flagstones, brick_paving, rail_track, gravel, dirt_road.
 
-**Code only**, as there is nothing to lay, only fine noise: plaster, packed_earth, asphalt, concrete, marble_polished, metal_plain, glass, textile, tile_roof_flat_earth (beaten earth roofs).
+**Surfaces**, as there is nothing to lay, only a grid shaped by Geometry Nodes (`code` in `format.py`): plaster, packed_earth, asphalt, concrete, marble_polished, metal_plain, glass, textile, tile_roof_flat_earth (beaten earth roofs).
 
 Two materials with the same pattern **and the same parameters** share a patch and its memory. If yours could live with the parameters somebody has already, use those.
 
@@ -220,7 +271,17 @@ BRONZE = made_of(Metal(rgb('bronze')), 'bronze')
 
 **Memory, a budget of its own for units: 0.7 MB.** In use: `Surface.png`, 256 x 256 with four patterns in its channels, 0.35 MB. There is room for **one** more sheet like it, should patterns such as scales, rings or feathers be wanted that vertices cannot show; the shader has a kind (7) left for that. Nothing was added now.
 
-**What a unit costs** @@UNITCOST@@
+**What a unit costs.** Memory: nothing more, neither textures nor points. Draw calls: none more. Points: a handful of steps for each. Pixels, counted by `scripts/shader-cost.py`:
+
+| | before | with materials |
+|---|---|---|
+| Steps for each pixel of a unit, Balanced, in the crowd as well | 489, 4 textures | 563, 4 textures (+15%) |
+| A group of three at the closest zoom, some 9,000 pixels | 4.4 million steps | 5.1 |
+| The same at zoom 1.5, some 4,000 pixels | 2.0 | 2.3 |
+| 40 units in view at the usual zoom, some 80,000 pixels (reckoned) | 39 | 45 |
+| For comparison, the ground of one picture, 3.2 million pixels | 2,400 | 2,400 |
+
+So a large battle costs about a quarter of a percent of a picture more, **by arithmetic; on a phone it has not been measured**. What limits big battles is what it was: animating people and their triangles, both as before.
 
 ## Memory
 

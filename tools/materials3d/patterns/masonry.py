@@ -9,13 +9,9 @@ def ashlar(p, q):
     p.bed(-q["jointDepth"], bumps=0.003)
     loose = min(1.0, q["jointDepth"] / 0.03)      # fine joints: blocks in one plane
     for row, i, x0, x1, y0, y1 in p.courses(q["course"], q["length"], q["lengthJitter"], q["courseJitter"], gap=q["joint"]):
-        margin = q["margin"]
-        def face(x, y):     # a drafted margin: the middle stands proud
-            d = np.minimum(np.minimum(x - x0, x1 - x), np.minimum(y - y0, y1 - y))
-            return np.clip((d - margin) / 0.02, 0, 1) * 0.03
         # Strokes of the chisel run slantwise
         p.block(x0, x1, y0, y1, p.rng.normal(0, 0.006) * loose, q["jointDepth"] + 0.05, chamfer=q["chamfer"], rough_face=0.014 * q["tooling"] * max(0.4, loose), cell=0.09, chips=0.5 * q["tooling"],
-                tilt=p.rng.normal(0, 0.008, 2) * loose, tone=p.tone(0.09, 0.012), groove=face if margin > 0 else None, grain=0.10)
+                tilt=p.rng.normal(0, 0.008, 2) * loose, tone=p.tone(0.09, 0.012), margin=q["margin"], grain=0.10)
 
 
 @pattern("rubble")
@@ -79,7 +75,7 @@ def rammed_earth(p, q):
     def height(x, y):
         d = np.abs((y / lift) % 1 - 0.5) * 2
         e = np.minimum((y / form) % 1, 1 - (y / form) % 1) * form
-        row = np.floor(y / form).astype(int)
+        row = np.floor(y / form)
         length = p.w / max(1, round(p.w / q["formLength"]))
         g = (x / length + 0.5 * (row % 2)) % 1
         g = np.minimum(g, 1 - g) * length
@@ -87,8 +83,8 @@ def rammed_earth(p, q):
         if q["putlogs"]: holes = np.where(np.hypot((x + 0.6) % 1.2 - 0.6, e) < 0.055, -0.08, 0)
         return -0.012 * d ** 6 - 0.018 * np.exp(-(e / 0.02) ** 2) - 0.012 * np.exp(-(g / 0.015) ** 2) + 0.008 * p.noise(x, y, 0.2, 3, 4) + holes
     def color(x, y):
-        k = np.floor((y / lift) % lifts).astype(int)
-        return np.repeat((1 + tones[k] + 0.12 * p.noise(x, y, 0.15, 5, 4))[:, None], 3, 1)
+        k = np.floor((y / lift) % lifts)
+        return np.repeat((1 + p.pick(k, tones) + 0.12 * p.noise(x, y, 0.15, 5, 4))[:, None], 3, 1)
     p.bed(0, step=0.025, bumps=0, height=height, mask=1.0, rough=1.0, color=color)
 
 

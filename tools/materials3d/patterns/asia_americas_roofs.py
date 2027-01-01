@@ -21,11 +21,10 @@ def thatch_coat(p, q):
         strand = 1 + 0.12 * p.noise(x, y, 0.05, 7, 2, cell_y=0.8) + 0.13 * p.noise(x, y, 0.8, 8, 4, cell_y=1.4)
         shade = 1 - 0.28 * np.exp(-(f / 0.16) ** 2) * min(1.0, q["step"] / 0.04)
         warm = 0.05 * p.noise(x, y, 0.5, 9, 3)
-        return (strand * shade)[:, None] * np.column_stack([1 + warm, np.ones(len(x)), 1 - warm])
+        return (strand * shade)[:, None] * np.column_stack([1 + warm, 1.0, 1 - warm])
     p.bed(0, step=0.022, bumps=0, height=height, mask=1.0, rough=1.0, color=color)
     # Stems that have come loose
     n = int(p.w * p.h * 45 * (0.3 + ragged))
-    x, y, long = p.rng.uniform(0, p.w, n), p.rng.uniform(0, p.h, n), p.rng.uniform(0.25, 0.6, n)
-    z = height(x, y) + 0.006
-    lean = p.rng.normal(0, 0.05, n)
-    p.strand(np.column_stack([x, y, z + 0.012]), np.column_stack([x + lean, y + long, z]), q["stem"], q["stem"] * 0.7, np.exp(p.rng.normal(0.05, 0.25, n))[:, None] * np.ones(3), sides=4)
+    x, y, long, lean = p.rng.uniform(0, p.w, n), p.rng.uniform(0, p.h, n), p.rng.uniform(0.25, 0.6, n), p.rng.normal(0, 0.05, n)
+    z = q["step"] * 0.6 + 0.02
+    p.strand(np.column_stack([x, y, np.full(n, z + 0.012)]), np.column_stack([x + lean, y + long, np.full(n, z - 0.012)]), q["stem"], q["stem"] * 0.7, np.exp(p.rng.normal(0.05, 0.25, n))[:, None] * np.ones(3), sides=4)

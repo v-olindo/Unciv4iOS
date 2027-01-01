@@ -2,10 +2,9 @@
 import numpy as np
 
 from . import pattern
-from .timber import board
 
 
-def grey(f): return np.repeat(np.asarray(f)[:, None], 3, 1)
+def grey(f): return np.repeat(f[:, None], 3, 1)
 
 
 @pattern("plaster", rows=32, columns=256)
@@ -20,10 +19,9 @@ def plaster(p, q):
 
 @pattern("packed_earth")
 def packed_earth(p, q):
-    from .ground import pebbles
     z = lambda x, y: 0.03 * p.noise(x, y, q["scale"], 3, 4)
     p.bed(0, step=0.04, bumps=0, height=z, mask=1.0, rough=1.0, color=lambda x, y: grey(1 + 0.18 * p.noise(x, y, q["scale"] * 1.4, 5, 5)))
-    pebbles(p, int(p.w * p.h * 14 * q["stones"]), 0.06, lambda n: p.rng.uniform(0, p.h, n), 1.0, z=z, tone=(1.3, 1.3, 1.3))
+    p.pebbles(int(p.w * p.h * 14 * q["stones"]), 0.06, lambda n: p.rng.uniform(0, p.h, n), 1.0, z=z, tone=(1.3, 1.3, 1.3))
 
 
 @pattern("asphalt", rows=32, columns=256)
@@ -54,13 +52,10 @@ def marble(p, q):
     def vein(x, y): return np.exp(-(np.abs(p.noise(x, y + 0.4 * x, 1.6 * q["scale"], 3, 4)) / 0.07) ** 2)
     p.bed(-0.003, bumps=0, color=(0.72, 0.70, 0.66), mask=1.0, rough=1.2)
     for row, i, x0, x1, y0, y1 in p.courses(0.75, 1.5, 0.05, gap=0.004):
-        nx, ny = int((x1 - x0) / 0.06), int((y1 - y0) / 0.06)
-        X, Y = (a.ravel() for a in np.meshgrid(np.linspace(x0, x1, nx), np.linspace(y0, y1, ny)))
-        k = (np.arange(ny - 1)[:, None] * nx + np.arange(nx - 1)[None]).ravel()
-        rim = (X < x0 + 1e-6) | (X > x1 - 1e-6) | (Y < y0 + 1e-6) | (Y > y1 - 1e-6)
-        sx, sy = p.rng.uniform(0, 9, 2)
-        p.add(np.column_stack([X, Y, np.where(rim, -0.004, 0.001 * p.noise(X, Y, 0.5, 5, 2) + p.rng.normal(0, 0.0015))]), np.stack([k, k + 1, k + nx + 1, k + nx], 1),
-              grey(1 - 0.35 * q["veins"] * vein(X + sx, Y + sy) + 0.03 * p.noise(X, Y, 0.6, 6, 3)) * p.tone(0.025, 0.008))
+        sx, sy, proud, tone = *p.rng.uniform(0, 9, 2), p.rng.normal(0, 0.0015), p.tone(0.025, 0.008)
+        def rim(x, y): return (x < x0 + 1e-3) | (x > x1 - 1e-3) | (y < y0 + 1e-3) | (y > y1 - 1e-3)
+        p.surface(x0, x1, y0, y1, int((x1 - x0) / 0.06), int((y1 - y0) / 0.06), lambda x, y: np.where(rim(x, y), -0.004, 0.001 * p.noise(x, y, 0.5, 5, 2) + proud),
+                  lambda x, y: grey(1 - 0.35 * q["veins"] * vein(x + sx, y + sy) + 0.03 * p.noise(x, y, 0.6, 6, 3)) * tone)
 
 
 @pattern("metal_plain", rows=16, columns=128)
@@ -73,7 +68,7 @@ def glass(p, q):
     p.bed(0, step=0.05, bumps=0, height=lambda x, y: 0.004 * q["waviness"] * p.noise(x, y, 0.3, 3, 2), mask=1.0, rough=1.0, color=(1, 1, 1))
     for i in range(max(1, round(p.w / q["pane"]))):
         x = i * p.w / max(1, round(p.w / q["pane"]))
-        board(p, x - 0.03, x + 0.03, 0, p.h, 0.03, 0.05, None, True, 0.2, 0.0, 0.6, p.second)
+        p.board(x - 0.03, x + 0.03, 0, p.h, 0.03, 0.05, None, True, 0.2, 0.0, 0.6, p.second)
 
 
 @pattern("textile", rows=16, columns=128)

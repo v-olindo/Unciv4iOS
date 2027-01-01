@@ -2,7 +2,6 @@
 import numpy as np
 
 from . import pattern
-from .timber import board
 
 GRASS = np.array((0.085, 0.115, 0.030))
 
@@ -26,8 +25,7 @@ def setts(p, q):
 def flagstones(p, q):
     """Slabs worn hollow where feet and wheels go"""
     p.bed(-0.03, bumps=0.006)
-    worn = lambda x, y: -0.012 * q["wear"] * (1 + p.noise(x, y, 1.6, 21, 2))
-    more = dict(chamfer=0.010 + 0.03 * q["wear"], rough_face=0.006, cell=0.16, chips=0.4, groove=worn, grain=0.10)
+    more = dict(chamfer=0.010 + 0.03 * q["wear"], rough_face=0.006, cell=0.16, chips=0.4, worn=0.020 * q["wear"], grain=0.10)
     if q["polygonal"]:
         for cell in p.cells(q["size"], 1.3 * q["sizeJitter"] + 0.3, q["joint"], relax=1):
             p.stone(cell, p.rng.normal(0, 0.006), 0.08, bulge=0.018 * q["wear"], tilt=p.rng.normal(0, 0.022, 2), tone=p.tone(0.16, 0.035), **more)
@@ -57,35 +55,14 @@ def brick_paving(p, q):
 @pattern("gravel", columns=128)
 def gravel(p, q):
     p.bed(-0.015, bumps=0.006, step=0.03)
-    pebbles(p, int(p.w * p.h / (q["size"] * 1.6) ** 2 * q["packing"]), q["size"], lambda n: p.rng.uniform(0, p.h, n), q["sizeJitter"])
-
-
-def pebbles(p, count, size, place, jitter=0.5, tone=None, z=None, mask=1.0, rough=1.0, spread=0.25):
-    """Broken stones, each a lump with six sides"""
-    count = min(count, 9000)
-    k = 6
-    angle = 2 * np.pi * (np.arange(k) / k)[None] + p.rng.uniform(0, 6, (count, 1)) + p.rng.normal(0, 0.18, (count, k))
-    r = size / 2 * np.exp(p.rng.normal(0, 0.35 * jitter, (count, 1))) * p.rng.uniform(0.75, 1.15, (count, k))
-    x, y = p.rng.uniform(0, p.w, count), place(count)
-    ground = np.zeros(count) if z is None else z(x, y)
-    lean = p.rng.normal(0, 0.35, (count, 2))
-    v = []
-    for scale, height in ((1.0, -0.25), (0.92, 0.18), (0.50, 0.42)):
-        dx, dy = np.cos(angle) * r * scale, np.sin(angle) * r * scale
-        v.append(np.stack([x[:, None] + dx, y[:, None] + dy, ground[:, None] + size * height + dx * lean[:, :1] + dy * lean[:, 1:]], 2))
-    v = np.concatenate(v, 1).reshape(-1, 3)
-    i = np.arange(k)
-    one = np.concatenate([np.stack([j * k + i, j * k + (i + 1) % k, (j + 1) * k + (i + 1) % k, (j + 1) * k + i], 1) for j in range(2)] + [np.array([[2 * k, 2 * k + 1, 2 * k + 2, 2 * k + 3], [2 * k, 2 * k + 3, 2 * k + 4, 2 * k + 5]])])
-    f = (one[None] + (np.arange(count) * 3 * k)[:, None, None]).reshape(-1, 4)
-    tones = np.exp(p.rng.normal(0, spread, count))[:, None] * (np.ones(3) if tone is None else tone(x, y) if callable(tone) else np.asarray(tone))
-    p.add(v, f, np.repeat(tones, 3 * k, 0), mask, rough)
+    p.pebbles(int(p.w * p.h / (q["size"] * 0.80) ** 2 * q["packing"]), q["size"], lambda n: p.rng.uniform(0, p.h, n), q["sizeJitter"])
 
 
 @pattern("dirt_road", columns=256, span=4.3, tiles_up=False)
 def dirt_road(p, q):
     """Two ruts lengthways, the crown between them, stones pressed in, grass from the verges"""
     mid, half = p.h / 2, q["ruts"] / 2
-    wander = lambda x: 0.16 * p.noise(x, np.zeros_like(x), 5.0, 31, 3)
+    wander = lambda x: 0.16 * p.noise(x, 0.0, 5.0, 31, 3)
     # Broad and shallow, as each cart goes a little beside the last, and not everywhere equally worn
     def rut(x, y): return sum(np.exp(-((y - mid - s * half - wander(x + 3 * s)) / (0.30 + 0.07 * p.noise(x, y, 2.5, 33, 1))) ** 2) for s in (-1, 1)) * np.clip(0.75 + 0.45 * p.noise(x, y, 1.8, 34, 2), 0.25, 1)
     def shape(x, y): return -q["rutDepth"] * 1.4 * rut(x, y) + 0.030 * p.noise(x, y, 0.5, 3, 4) + 0.012 * p.noise(x, y, 0.16, 4, 2)
@@ -97,7 +74,7 @@ def dirt_road(p, q):
         # Where it is overgrown the colour is grass, elsewhere the material
         return np.where(g > 0.5, GRASS * (1 + 0.4 * p.noise(x, y, 0.08, 13, 2))[:, None], soil)
     p.bed(0, step=0.03, bumps=0, height=shape, color=color, mask=lambda x, y: 1.0 * (verge(x, y) + middle(x, y) <= 0.5), rough=lambda x, y: np.where(verge(x, y) + middle(x, y) > 0.5, 0.95, 1.0 - 0.12 * np.clip(rut(x, y), 0, 1)))
-    pebbles(p, int(p.w * 60 * q["stones"]), 0.055, lambda n: p.rng.uniform(0.3, p.h - 0.3, n), 1.0, z=shape, spread=0.22, tone=(1.25, 1.25, 1.25))
+    p.pebbles(int(p.w * 60 * q["stones"]), 0.055, lambda n: p.rng.uniform(0.3, p.h - 0.3, n), 1.0, z=shape, spread=0.22, tone=(1.25, 1.25, 1.25))
 
 
 @pattern("rail_track", columns=128, span=3.9, tiles_up=False)
@@ -113,11 +90,11 @@ def rail_track(p, q):
     p.bed(-0.02, step=0.04, bumps=0.01, cell=0.10, height=bank, rough=0.95, color=lambda x, y: fouled(x, y) * 0.7)
     n = max(1, round(p.w / q["sleeperSpacing"]))
     s = p.w / n
-    pebbles(p, int(p.w * p.h / 0.06 ** 2 * 0.9), 0.062, lambda k: p.rng.uniform(0, p.h, k), 0.8, tone=fouled, z=lambda x, y: bank(x, y) + 0.01, mask=0.0, rough=0.9, spread=0.30)
+    p.pebbles(int(p.w * p.h / 0.06 ** 2 * 0.9), 0.062, lambda k: p.rng.uniform(0, p.h, k), 0.8, tone=fouled, z=lambda x, y: bank(x, y) + 0.01, mask=0.0, rough=0.9, spread=0.30)
     wood = np.array((0.062, 0.052, 0.044)) if q["sleeper"] == "timber" else np.array((0.36, 0.35, 0.33))
     for i in range(n):
         x = (i + 0.5) * s + p.rng.normal(0, 0.01)
-        board(p, x - q["sleeperWidth"] / 2, x + q["sleeperWidth"] / 2, mid - q["sleeperLength"] / 2 + p.rng.normal(0, 0.02), mid + q["sleeperLength"] / 2, 0.07, 0.15, None, True, 1.0, 0.0, 0.85, wood * p.tone(0.22 if q["sleeper"] == "timber" else 0.09, 0.04 if q["sleeper"] == "timber" else 0.01))
+        p.board(x - q["sleeperWidth"] / 2, x + q["sleeperWidth"] / 2, mid - q["sleeperLength"] / 2 + p.rng.normal(0, 0.02), mid + q["sleeperLength"] / 2, 0.07, 0.15, None, True, 1.0, 0.0, 0.85, wood * p.tone(0.22 if q["sleeper"] == "timber" else 0.09, 0.04 if q["sleeper"] == "timber" else 0.01))
     rust = np.array((0.105, 0.042, 0.020))
     for side in (-1, 1):
         y = mid + side * (q["gauge"] / 2 + q["railHead"] / 2)

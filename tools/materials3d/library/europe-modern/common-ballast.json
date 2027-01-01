@@ -21,7 +21,10 @@
  "ior": 1.5,
  "pattern": {
   "generator": "gravel",
-  "params": {},
+  "params": {
+   "size": 0.055,
+   "packing": 2.2
+  },
   "enlarge": 3.0,
   "smallest": 0.1
  },
@@ -60,5 +63,13 @@
   "https://commons.wikimedia.org/wiki/File:2018_at_Lawrence_Hill_-_relaying_main_line_(01).JPG",
   "https://commons.wikimedia.org/wiki/File:2023-04-23_Station_Veenendaal_West_spoorwegborden.jpg"
  ],
- "notes": "Base colour: two photographs: new ballast Bristol .27 (r/g .99, b/g .98), Veenendaal .32 (r/g 1.04, b/g .93). Used nearly as measured, within the stone range .2-.5."
+ "notes": "Base colour: two photographs: new ballast Bristol .27 (r/g .99, b/g .98), Veenendaal .32 (r/g 1.04, b/g .93). Used nearly as measured, within the stone range .2-.5.",
+ "secondColor": {
+  "linear": [
+   0.1,
+   0.095,
+   0.088
+  ],
+  "srgb": "#595754"
+ }
 }

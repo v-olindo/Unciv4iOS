@@ -153,14 +153,14 @@ def patches(names, path):
     rows = []
     for name in names:
         m = every[name]
-        patch, scale = bake.build(m)
         b = patterns.BUILDERS[m["pattern"]["generator"]]
+        scene = bake.reset(960, 960, 48)
+        patch, scale = bake.build(m)
         wide = min(patch.w, patch.h * 3.2)
         W, H = 960, int(960 * patch.h / wide)
-        scene = bake.reset(W, H, 48)
-        item = bake.to_blender(patch)
+        scene.render.resolution_y = H
         tilt = np.radians(slope_of(m["pattern"]["generator"]))
-        mat = bpy.data.materials.new("m"); mat.use_nodes = True; item.data.materials.append(mat)
+        mat = bpy.data.materials.new("m"); mat.use_nodes = True; scene.view_layers[0].material_override = mat
         N, L = mat.node_tree.nodes, mat.node_tree.links
         bsdf = N["Principled BSDF"]
         own, other, wear = (N.new("ShaderNodeAttribute") for _ in range(3))
