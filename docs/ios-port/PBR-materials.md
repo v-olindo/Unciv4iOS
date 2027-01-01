@@ -198,6 +198,15 @@ So a pixel of a building costs two thirds more than before, and half as much as 
 
 Economy keeps the old shading and the old atlas.
 
+## Checks
+
+`scripts/preflight.sh`, all of it, on a2b938cde: **READY**.
+
+- 1,844 unit tests, 24 skipped; only `LocalModTransferServerTest` fails, which depends on the machine. RoboVM knows all that is used.
+- Benchmark in both orientations and all three qualities within the limits. Textures at most 26.1 / 32.7 / 56.7 MB (Economy / Balanced / Full; warning at 27 / 35 / 61). Three warnings, all in `stress`: 32 to 35 texture bindings, as the relief is bound twice for each picture. Not yet saved.
+- 115 of 115 shaders compile and link as GLSL ES 1.00. ANGLE is asked for derivatives now, or it would have checked the flat version only.
+- In Full, with the shadow map: buildings 450 steps (296 before), streets 664 (460), land 966.
+
 ## Sites that the network refused
 
 physicallybased.info, api.physicallybased.info and en.wikipedia.org answer. Refused, and wanted for the originals of two formulas of the shader: `community.arm.com`, `www.advances.realtimerendering.com`, `realtimerendering.com`.
