@@ -87,6 +87,9 @@ Left before, right with materials, at the closest zoom and drawn 2.6 times as la
 4. Cobbles cover whole towns as one even carpet: no gutters, no worn lanes.
 5. Not seen on a phone.
 
+`scripts/preflight.sh --quick` passes: 1,844 tests, the check for iOS, the benchmark in Balanced within its limits, memory, 46 shader programs.
+`LocalModTransferServerTest` fails here, as it does without these changes.
+
 **Room:** 37 patches, 3,488 of 4,096 rows. This group added 22, more than its share of 10 to 15; 608 rows are left for the other two. What could go first: log cabins (`am-front-logs`),
 concrete sleepers, the front of daub. When the other cultures are converted, rows of the old atlas become free.
 
