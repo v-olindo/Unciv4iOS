@@ -65,7 +65,7 @@ internal class EnduranceScene(private val scenes: BenchmarkScenes, private val r
         // Nobody plays without a pause
         during(world, 10f) {}
         if (seconds() >= minutes * 60) return world
-        // Its frames count for the minute as all others
+        // Its frames are counted apart, as `whileWaiting` and `replay`, and those of the last turn stay
         val next = scenes.run { endTurn(result, world, home.position, hasStrike = false) }
         run.recorder = frames
         return next
