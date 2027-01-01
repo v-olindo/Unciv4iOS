@@ -21,7 +21,8 @@ from figure import OUTFITS, together
 from units import UNITS
 
 FLAG_TRIANGLES = 68  # of one flag from afar, both sides, and its staff, see Figure._flag_rows
-MAX_TRIANGLES = 4500  # for all figures of a unit together, with the outfits they do not wear
+MAX_TRIANGLES = 4500  # for all figures of a unit together, in what they wear
+MAX_STORED = 7200  # the same with the outfits they do not wear. Only units whose people have little in common come near it
 OUTPUT = os.environ.get('MODELS_OUT') or os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'android', 'assets', 'Models3D', 'Units')
 
 
@@ -30,6 +31,12 @@ def outfit(name, k):
     outfits.CURRENT = k
     try: return UNITS[name]()[0].finish()
     finally: outfits.CURRENT = 0
+
+
+def shown(f):
+    """Triangles that are there in each of the outfits"""
+    masks = [f.vertices[i][15] for i in f.indices[::3]]
+    return [sum(mask >> k & 1 for mask in masks) for k in range(OUTFITS)]
 
 
 def write(job):
@@ -59,10 +66,19 @@ def written(job):
     if level == 3:
         import lod
         plain = coarse or near
-        figure = lod.thinned(plain, (MAX_TRIANGLES if far else min(MAX_TRIANGLES // len(slots), 3000)) - len(plain.flags) * FLAG_TRIANGLES)
+        most = (MAX_TRIANGLES if far else min(MAX_TRIANGLES // len(slots), 3000)) - len(plain.flags) * FLAG_TRIANGLES
+        # How much of it one of them shows: with little in common, each would be left with next to nothing
+        share = max(shown(plain)) / max(1, len(plain.indices) // 3)
+        if share > 0.76 or far: figure = lod.thinned(plain, most)
+        else:
+            aim = min(round(most / share), MAX_STORED // len(slots))
+            figure = lod.thinned(plain, aim)
+            while max(shown(figure)) > most:
+                aim = round(aim * 0.95)
+                figure = lod.thinned(plain, aim)
     path = os.path.join(OUTPUT, name + '.u3d')
     triangles, vertices = figure.write(path, slots, near)
-    return name, triangles, triangles * len(slots), len(near.indices) // 3 if near else 0, os.path.getsize(path)
+    return name, triangles, (max(shown(figure)) if count > 1 else triangles) * len(slots), len(near.indices) // 3 if near else 0, os.path.getsize(path)
 
 
 if __name__ == '__main__':

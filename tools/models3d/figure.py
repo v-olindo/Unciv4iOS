@@ -138,6 +138,14 @@ class Figure:
         k = self.rig.shape.get(bone, (0, (1, 1, 1)))[1]
         self._add(bone, [tuple((self.rig.stylise(bone, p), unit(tuple(n[i] / k[i] for i in range(3)))) for p, n in triangle) for triangle in solid], color, team)
 
+    def back_of(self, draw):
+        """
+        The bare back of a shield. In the remodelled units (those with [gear]) it is not part of the mesh for afar: points are joined there, and the back came out in front of the paint.
+        """
+        was, self.fine = self.fine, self.fine or self.gear != 1.0
+        try: draw()
+        finally: self.fine = was
+
     def hold(self, bone, solid, color, team=PLAIN, at=IDENTITY):
         """Adds a solid placed by [at] in the idle pose, for things in the hands. They are enlarged around the hand."""
         if self.is_slinging: return self.put('torso', moved(moved(solid, at), ON_THE_BACK), color, team)

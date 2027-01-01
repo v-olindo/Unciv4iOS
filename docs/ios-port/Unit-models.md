@@ -28,6 +28,7 @@ The detailed meshes already had 6,000 to 15,000 triangles a figure, sculpted and
 - **Gear** is drawn 10 to 22% larger than life (`Figure.gear`) and has more mass: `tools/models3d/early.py`.
 - **People of a group differ by what they do**, not only by a hat: each of the three outfits of a model can carry other things. Same skeletons, clips, bones and attachment points as before.
 - **Calmer cloth:** only the red channel of `Surface.png` changed. No shader was touched.
+- **Shields from afar.** In the crowd (see [3D-architecture.md](3D-architecture.md)) every shield of the game showed bare wood: faces that look down were left out, and in the model the arm hangs, so that the front of a shield looks at the ground. Arms are exempt now (`FarShape.of`, `raised`), which gives all nations their painted shields back at the distance most of the game is played from. [Before and after, below the default zoom, enlarged](screenshots/unit-models/after/from-afar.jpg).
 
 ## References
 
@@ -50,24 +51,24 @@ Dress of the other thirteen groups of cultures is that of before (`tools/models3
 
 ## What it costs
 
-Triangles of a whole unit, all outfits (of which each figure wears one); bytes of one mesh on the GPU, shared by all units that use it. Mediterranean versions, before / after:
+Triangles of a whole unit: close with all outfits, of which each figure wears one; from afar what its people show at most; bytes of one mesh on the GPU, shared by all units that use it. Mediterranean versions, before / after:
 
-| Unit | People | Close | From afar | Close mesh, KB | Far mesh, KB |
-|---|---|---|---|---|---|
-| Warrior | 3 / 3 | 28,848 / 37,065 | 4,452 / 4,464 | 351 / 441 | 59 / 55 |
-| Settler | 1 / 3 | 8,940 / 34,482 | 2,987 / 4,473 | 293 / 387 | 85 / 50 |
-| Worker | 1 / 2 | 6,561 / 17,062 | 2,988 / 4,482 | 213 / 295 | 80 / 67 |
-| Scout | 2 / 2 | 14,764 / 16,368 | 4,476 / 4,484 | 247 / 279 | 62 / 67 |
-| Archer | 3 / 3 | 22,518 / 23,688 | 4,464 / 4,476 | 259 / 280 | 47 / 50 |
-| Spearman | 3 / 3 | 30,276 / 35,769 | 4,473 / 4,473 | 363 / 421 | 60 / 61 |
-| Swordsman | 3 / 3 | 30,693 / 31,035 | 4,476 / 4,473 | 381 / 369 | 51 / 56 |
-| Horseman | 2 / 2 | 24,638 / 27,264 | 4,480 / 4,480 | 430 / 462 | 74 / 82 |
-| Catapult | 1 / 1 | 12,094 / 20,236 | 2,988 / 2,988 | 395 / 849 | 88 / 100 |
-| Trireme | 1 / 1 | 17,579 / 30,206 | 3,037 / 2,505 | 683 / 1141 | 117 / 87 |
+| Unit | People | Close | From afar, shown | In the crowd, shown | Close mesh, KB | Far mesh, KB |
+|---|---|---|---|---|---|---|
+| Warrior | 3 / 3 | 28,848 / 37,065 | 3,444 / 3,837 | 1,755 / 2,172 | 351 / 441 | 59 / 57 |
+| Settler | 1 / 3 | 8,940 / 34,482 | 2,987 / 4,461 | 1,292 / 2,574 | 293 / 387 | 85 / 65 |
+| Worker | 1 / 2 | 6,561 / 17,062 | 2,988 / 3,962 | 1,212 / 2,034 | 213 / 295 | 80 / 67 |
+| Scout | 2 / 2 | 14,764 / 16,368 | 4,476 / 4,470 | 2,202 / 2,232 | 247 / 279 | 62 / 67 |
+| Archer | 3 / 3 | 22,518 / 23,688 | 4,464 / 4,476 | 2,433 / 2,652 | 259 / 280 | 47 / 50 |
+| Spearman | 3 / 3 | 30,276 / 35,769 | 3,459 / 3,828 | 1,737 / 2,010 | 363 / 421 | 60 / 60 |
+| Swordsman | 3 / 3 | 30,693 / 31,035 | 3,984 / 3,681 | 2,154 / 2,088 | 381 / 369 | 51 / 56 |
+| Horseman | 2 / 2 | 24,638 / 27,264 | 4,452 / 4,408 | 2,650 / 2,738 | 430 / 462 | 74 / 82 |
+| Catapult | 1 / 1 | 12,094 / 20,236 | 2,988 / 2,988 | 1,640 / 1,675 | 395 / 849 | 88 / 100 |
+| Trireme | 1 / 1 | 17,579 / 30,206 | 3,037 / 2,505 | 1,290 / 770 | 683 / 1141 | 117 / 87 |
 
-- **Textures: nothing new.** `Surface.png` keeps its size on the GPU. Model files: 33,226 KB before, 33,447 KB now.
+- **Textures: nothing new.** `Surface.png` keeps its size on the GPU. Model files: 33,226 KB before, 33,493 KB now.
 - **Draw calls:** settlers and workers are two or three people now, and each person drawn alone is a call. In the largest new game (`stress`, Balanced, landscape, four or five runs each) that took the worst view from 133 to 137 up to 154 to 158, over the limit of 153. So at the usual zoom more than 32 people in view now share one call (`GATHERED_PEOPLE`; it was more than 28 units): 133 to 134. Whoever is drawn in detail stays so.
-- The sum of detailed triangles per frame is capped as before (120,000 in Full, 60,000 in Balanced, times the zoom), and the mesh for afar keeps its 4,500 per unit. So richer models change who is drawn in detail, not how much is drawn.
+- The sum of detailed triangles per frame is capped as before (120,000 in Full, 60,000 in Balanced, times the zoom), and a unit still shows at most 4,500 from afar. That limit used to count the clothes nobody wears, too. The three settlers have so little in common that each was left with as few as 267 triangles in the crowd, and had holes; now what is shown counts (at most 4,500), and what is stored has a limit of its own (7,200). `Map3DTests` checks both. So richer models change who is drawn in detail, not how much is drawn.
 
 ## Strong and weak, unit by unit
 

@@ -266,7 +266,7 @@ def hide_shield(f, radius=0.345):
     """Raw hide laced into a hoop, with a painted sign: a ring and four rays"""
     at = kit._on_left_arm(0.0)
     f.hold('foreL', plate(ring_points(radius, radius, 20), 0.020, 0.045), scale(kit.WHITE, 0.88), NATION1, at=at)
-    f.hold('foreL', moved(plate(ring_points(radius * 0.97, radius * 0.97, 20), 0.012), translation((0, 0, -0.016))), Leather((0.62, 0.45, 0.28)), at=at)
+    f.back_of(lambda: f.hold('foreL', moved(plate(ring_points(radius * 0.97, radius * 0.97, 20), 0.012), translation((0, 0, -0.016))), Leather((0.62, 0.45, 0.28)), at=at))
     for i in range(20):
         a, b = 2 * pi * i / 20, 2 * pi * (i + 1) / 20
         f.hold('foreL', tube((radius * cos(a), radius * sin(a), 0.004), (radius * cos(b), radius * sin(b), 0.004), 0.019, 0.019, 6, caps=False), Leather((0.50, 0.34, 0.19)), at=at)
@@ -372,7 +372,7 @@ def long_scutum(f):
     def ring(k, out): return [(x, y, z(x) + out) for x, y in rim(k)]
     def face(inner, outer, out, color, team=PLAIN): f.hold('foreL', _front(skin([ring(outer, out), ring(inner, out)], caps=False)), color, team, at=at)
     face(0.02, 0.99, 0.008, scale(kit.WHITE, 0.88), NATION1)
-    f.hold('foreL', _front(skin([ring(0.98, -0.010), ring(0.02, -0.010)], caps=False), -1), TIMBER, at=at)
+    f.back_of(lambda: f.hold('foreL', _front(skin([ring(0.98, -0.010), ring(0.02, -0.010)], caps=False), -1), TIMBER, at=at))
     edge = ring(1.0, 0.0)
     for a, b in zip(edge, edge[1:] + edge[:1]): f.hold('foreL', tube(a, b, 0.016, 0.016, 6, caps=False), BRASS, at=at)
     face(0.80, 0.87, 0.014, scale(kit.WHITE, 0.94), NATION2)

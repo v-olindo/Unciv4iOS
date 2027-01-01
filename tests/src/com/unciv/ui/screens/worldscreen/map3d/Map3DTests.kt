@@ -323,7 +323,15 @@ class Map3DTests {
         for (file in models) {
             val data = PackedModel.load(file)
             val figures = data.nodes.count { it.id.startsWith("slot") }
-            assertTrue(file.name(), figures * data.meshes[0].parts.single().indices.size / 3 <= 4500)
+            // What its people show, each in an outfit of their own; what is stored has the others, too
+            val far = data.meshes[0]
+            val indices = far.parts.single().indices
+            val shown = (0..2).maxOf { k -> (indices.indices step 3).count { t ->
+                val mask = (java.lang.Float.floatToRawIntBits(far.vertices[(indices[t].toInt() and 0xFFFF) * 7 + 5]) ushr 24) shr 3
+                mask == 0 || mask shr k and 1 != 0
+            } }
+            assertTrue(file.name(), figures * shown <= 4500)
+            assertTrue(file.name(), figures * indices.size / 3 <= 7200)
             if (PackedModel.hasDetail(file)) {
                 val detail = PackedModel.loadDetail(file)
                 assertTrue(file.name(), figures * detail.parts.single().indices.size / 3 <= 45000)
