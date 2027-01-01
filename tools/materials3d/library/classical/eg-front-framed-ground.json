@@ -1,0 +1,107 @@
+{
+ "id": "eg-front-framed-ground",
+ "name": "Red brick infill in raw concrete frame",
+ "cultures": [
+  "Egypt"
+ ],
+ "eras": [
+  6,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.296,
+   0.15,
+   0.093
+  ],
+  "srgb": "#946C56"
+ },
+ "roughness": 0.92,
+ "metallic": 0,
+ "ior": 1.5,
+ "reference": "Brick",
+ "pattern": {
+  "generator": "front_framed_ground",
+  "params": {},
+  "enlarge": 1.0,
+  "smallest": null
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.323,
+     0.22,
+     0.125
+    ],
+    "srgb": "#9A8163"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "streaks",
+   "amount": 0.2,
+   "color": {
+    "linear": [
+     0.352,
+     0.254,
+     0.15
+    ],
+    "srgb": "#A08A6C"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "wall_ground"
+ ],
+ "sources": [
+  "https://journals.ekb.eg/article_445032.html",
+  "https://doaj.org/article/26fabccabab844df9dddade9a4082030",
+  "https://infoscience.epfl.ch/record/297692/files/2022_091_nabky_nasreldin_enonce_enonce_01.pdf?version=1",
+  "https://www.al-monitor.com/pulse/originals/2019/01/egypt-painting-building-scheme-unified-color-urbanization.html",
+  "https://commons.wikimedia.org/wiki/File:2005-03-30_(047)_Houses_in_Cairo,_Egypt.jpg",
+  "https://commons.wikimedia.org/wiki/File:Dovecote-Desouk.JPG"
+ ],
+ "buildUp": {
+  "unitsMm": "215 x 60 x 105",
+  "range": "commercial Egyptian red clay bricks measured: mean lengths by maker 162 to 220; nominal 250 x 120 x 60 is the usual textbook size but unconfirmed. Infill 120 thick (HBRC test series) or 100 (Ain Shams paper)",
+  "laying": "Half-brick running bond, careless: courses dip, perpends wander, frequent cut pieces and gaps; frame grid about 4 x 4 m; columns and slab edges (ext_concrete, c. 250 wide columns, 150-250 deep edges, estimate) flush with or 20 mm proud of the brick; starter bars 0.8-1.2 m above the roof; 3-12 storeys; party walls blank",
+  "joints": "15 mm wide, 0 mm deep, grey-brown cement or sand mortar, squeezed out and smeared over 30-60% of the face",
+  "overlapMm": null,
+  "surface": "wire-cut or pressed, chipped arrises; mortar lumps 5-10 mm proud",
+  "fixing": "cement mortar",
+  "wear": "spalls in salt zone; patches of render round windows and in balconies"
+ },
+ "measured": [
+  {
+   "srgb": "#997460",
+   "file": "File:2005-03-30 (047) Houses in Cairo, Egypt.jpg",
+   "light": "full sun through a bus window, hazy, slightly pink"
+  },
+  {
+   "srgb": "#8D6F56",
+   "file": "File:2005-03-30 (047) Houses in Cairo, Egypt.jpg",
+   "light": "full sun through a bus window, hazy, slightly pink"
+  },
+  {
+   "srgb": "#936650",
+   "file": "File:2005-03-30 (047) Houses in Cairo, Egypt.jpg",
+   "light": "full sun through a bus window, hazy, slightly pink"
+  },
+  {
+   "srgb": "#886355",
+   "file": "File:2005-03-30 (047) Houses in Cairo, Egypt.jpg",
+   "light": "full sun through a bus window, hazy, slightly pink"
+  }
+ ],
+ "confidence": "measured on 1 photographs, corrected for exposure",
+ "notes": "whole-wall average of brick, mortar smear and dust, Y 0.18; exposure fairly normal, slight pink cast removed porous brick and cement dust Research: docs/ios-port/materials/classical/egypt.md, `brick_red_cairo_infill`."
+}

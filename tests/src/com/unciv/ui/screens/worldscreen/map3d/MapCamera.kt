@@ -23,6 +23,7 @@ import kotlin.system.exitProcess
  *  Reads its orders from a file, one per line, places as in [ShowcaseMaker]:
  *
  *      quality Full
+ *      materials off                 (buildings as before there were PBR materials, or on)
  *      bare                          (from now on without the panels around the map)
  *      scenery                       (bare, and without names, flags and borders either: a picture of the land)
  *      reveal                        (the whole map, without fog: for saved games)
@@ -42,7 +43,7 @@ import kotlin.system.exitProcess
  *      time 0 -1 1.0 shadows         (the same while the shadow map is drawn anew for every frame)
  *      film out.gif 6 600 200 500 300 460 0 -1 3.0
  *                                    (seconds, the part of the window to keep as x y width height, width of the GIF, column, row, zoom; needs ffmpeg and "ambient". One more number: out to that zoom and back meanwhile.
- *                                    `pan`: the map moves on to the right at an even speed. `orbit`: the camera goes around the tile, as when a city is founded or taken)
+ *                                    `pan`: the map moves on to the right at an even speed. `orbit`: the camera goes around the tile, as when a city is founded or taken. `turn`: all the way around it)
  *      fly out.gif 6 600 200 500 300 460 3.0 0,-1 1,-1 2,0
  *                                    (like film, along these tiles at an even speed)
  *      march out.gif 4 600 200 500 300 460 0 -1 3.0 -1,-1>0,-1>1,-1 2,0>3,0
@@ -100,6 +101,7 @@ object MapCamera {
                     world().shouldUpdate = true
                     isBare = true
                 }
+                "materials" -> onGlThread { UncivGame.Current.settings.map3dMaterials = words[1] == "on" }
                 "quality" -> onGlThread { UncivGame.Current.settings.map3dQuality = Map3DQuality.valueOf(words[1]) }
                 "shot" -> {
                     goTo(words[2].toInt(), words[3].toInt(), words[4].toFloat(), "marked" in words)
@@ -201,6 +203,21 @@ object MapCamera {
                         val tile = world().gameInfo.tileMap.values.first { it.getColumn() == words[8].toInt() && it.getRow() == words[9].toInt() }.position.let { place -> world().mapHolder.tileGroups.values.first { it.tileView.position() == place }.tileView }
                         val start = view().javaClass.methods.first { it.name.startsWith("startCloseUp") && !it.name.contains("default") }
                         start.invoke(view(), tile, null, 0f, 0f)
+                    }
+                    // `turn`: all the way around at an even speed, from the usual height. The camera's own way around is bent to that.
+                    if ("turn" in words) {
+                        onGlThread {
+                            val tile = world().gameInfo.tileMap.values.first { it.getColumn() == words[8].toInt() && it.getRow() == words[9].toInt() }.position.let { place -> world().mapHolder.tileGroups.values.first { it.tileView.position() == place }.tileView }
+                            view().javaClass.methods.first { it.name.startsWith("startCloseUp") && !it.name.contains("default") }.invoke(view(), tile, null, 0f, 0f)
+                        }
+                        val closeUp = view().javaClass.getDeclaredField("closeUp").apply { isAccessible = true }.get(view())
+                        fun set(name: String, value: Any) = closeUp.javaClass.getDeclaredField(name).apply { isAccessible = true }.set(closeUp, value)
+                        var frame = 0
+                        while (recordOrder.exists()) onGlThread {
+                            set("amount", 1f); set("seconds", 0f)
+                            set("direction", (2 * Math.PI * frame++ / (words[2].toInt() * 25)).toFloat())
+                            Gdx.graphics.requestRendering()
+                        }
                     }
                     if ("pan" in words) while (recordOrder.exists()) onGlThread {
                         world().mapHolder.scrollX += world().mapHolder.width * 0.012f

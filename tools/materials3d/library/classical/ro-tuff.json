@@ -1,0 +1,103 @@
+{
+ "id": "ro-tuff",
+ "name": "Opus quadratum in tuff and peperino",
+ "cultures": [
+  "Mediterranean"
+ ],
+ "eras": [
+  0,
+  2
+ ],
+ "baseColor": {
+  "linear": [
+   0.323,
+   0.235,
+   0.138
+  ],
+  "srgb": "#9A8568"
+ },
+ "roughness": 0.94,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "ashlar",
+  "params": {
+   "course": 0.59,
+   "length": 1.2,
+   "lengthJitter": 0.12,
+   "joint": 0.008,
+   "jointDepth": 0.03,
+   "chamfer": 0.03,
+   "tooling": 0.6
+  },
+  "enlarge": 1.0,
+  "smallest": 0.59
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.195,
+     0.144,
+     0.091
+    ],
+    "srgb": "#7A6A55"
+   }
+  },
+  {
+   "kind": "soot",
+   "where": "streaks",
+   "amount": 0.25,
+   "color": {
+    "linear": [
+     0.107,
+     0.091,
+     0.07
+    ],
+    "srgb": "#5C554B"
+   }
+  },
+  {
+   "kind": "lichen",
+   "where": "up",
+   "amount": 0.15
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "fortification",
+  "wall"
+ ],
+ "sources": [
+  "https://www.worldhistory.org/article/942/roman-walls",
+  "https://core.ac.uk/download/224054448.pdf",
+  "https://en.wikipedia.org/wiki/Servian_Wall",
+  "https://commons.wikimedia.org/wiki/File:Calles_de_Pompella_(2).jpg"
+ ],
+ "buildUp": {
+  "unitsMm": "1200 x 590 x 590",
+  "range": "Two-foot module 590 high is the common textbook value but UNCONFIRMED in sources seen; one sampled Roman building block was 270 x 460 x 720; cappellaccio work is lower, ~250-300 (from memory)",
+  "laying": "Alternate courses of headers and stretchers, dry joints; walls 3.6 m thick at the base and up to 10 m high (Servian). Rustication with 20-60 mm bosses and 20-30 mm drafted edges on aqueducts (estimate).",
+  "joints": "2 mm wide, 1 mm deep, Dry; iron clamps in lead inside",
+  "overlapMm": null,
+  "surface": "Pick or claw chisel dressed, strokes 5-10 mm wide, 1-2 mm deep",
+  "fixing": "Gravity, iron/lead or wooden dovetail clamps, hidden",
+  "wear": "Arrises rounded 10-30 mm, face hollowing 10-40 mm, clamp robbing holes 60-100 mm at joints (medieval: omit in a living city)"
+ },
+ "measured": [
+  {
+   "srgb": "#A08C6A",
+   "file": "File:Calles de Pompella (2).jpg",
+   "light": "direct sun; Pompeii pier of brick and tuff, mixed patch"
+  }
+ ],
+ "confidence": "measured on 1 photographs, corrected for exposure",
+ "notes": "Yellow-brown tuff agrees with the cubilia measured at Pompeii (#A98E69). Porous tuff; peperino .88 Research: docs/ios-port/materials/classical/med_roman.md, `tuff_ashlar`."
+}

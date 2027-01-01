@@ -1,0 +1,153 @@
+{
+ "id": "mo-polykatoikia-upper",
+ "name": "Painted cement render of apartment blocks",
+ "cultures": [
+  "Mediterranean"
+ ],
+ "eras": [
+  6,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.723,
+   0.687,
+   0.604
+  ],
+  "srgb": "#DDD8CC"
+ },
+ "roughness": 0.9,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "front_render_upper",
+  "params": {},
+  "enlarge": 1.0,
+  "smallest": null
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.45,
+   "color": {
+    "linear": [
+     0.258,
+     0.191,
+     0.12
+    ],
+    "srgb": "#8B7961"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "streaks",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.238,
+     0.202,
+     0.15
+    ],
+    "srgb": "#867C6C"
+   }
+  },
+  {
+   "kind": "limewashWear",
+   "where": "patches",
+   "amount": 0.25,
+   "color": {
+    "linear": [
+     0.451,
+     0.342,
+     0.22
+    ],
+    "srgb": "#B39E81"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "palette": [
+   {
+    "linear": [
+     0.723,
+     0.687,
+     0.604
+    ],
+    "srgb": "#DDD8CC"
+   },
+   {
+    "linear": [
+     0.665,
+     0.565,
+     0.381
+    ],
+    "srgb": "#D5C6A6"
+   },
+   {
+    "linear": [
+     0.597,
+     0.451,
+     0.352
+    ],
+    "srgb": "#CBB3A0"
+   },
+   {
+    "linear": [
+     0.584,
+     0.584,
+     0.552
+    ],
+    "srgb": "#C9C9C4"
+   },
+   {
+    "linear": [
+     0.761,
+     0.738,
+     0.687
+    ],
+    "srgb": "#E2DFD8"
+   }
+  ]
+ },
+ "uses": [
+  "wall"
+ ],
+ "sources": [
+  "https://commons.wikimedia.org/wiki/File:NeosKosmos1.JPG",
+  "https://ribaj.com/culture/builders-housewives-culture-pamela-buxton",
+  "https://www.tovima.gr/print/society/i-gennisi-tis-athinaikis-polykatoikias/amp/"
+ ],
+ "buildUp": {
+  "unitsMm": "- x - x 20",
+  "range": "coat ~20 mm, ESTIMATE (no source found for this number)",
+  "laying": "plain coat over concrete frame and hollow brick; balcony slab edges painted white ~150-200 mm high; 5-7 storeys with set-back top floors",
+  "joints": "0 mm wide, 0 mm deep, none",
+  "overlapMm": null,
+  "surface": "fine sand grain 0.5 mm; 1930s type: coloured cement render (artificiel) scored or bush-hammered",
+  "fixing": "cement render",
+  "wear": "cracks along frame/infill line"
+ },
+ "measured": [
+  {
+   "srgb": "#C6BEA6",
+   "file": "File:NeosKosmos1.JPG",
+   "light": "dusk light, soft: cream block"
+  },
+  {
+   "srgb": "#B9AFB8",
+   "file": "File:NeosKosmos1.JPG",
+   "light": "shade, blue cast: white block"
+  },
+  {
+   "srgb": "#3A2E27",
+   "file": "File:NeosKosmos1.JPG",
+   "light": "unlit facade, record only"
+  }
+ ],
+ "confidence": "measured on 1 photographs, corrected for exposure",
+ "notes": "cream reading Y 0.51 at dusk raised to Y 0.69 minus dirt, white paint matt masonry paint Research: docs/ios-port/materials/classical/med_modern.md, `render_polykatoikia`."
+}

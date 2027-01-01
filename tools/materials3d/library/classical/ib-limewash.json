@@ -1,0 +1,111 @@
+{
+ "id": "ib-limewash",
+ "name": "White limewash (cal) on rubble, brick or tapial",
+ "cultures": [
+  "Mediterranean"
+ ],
+ "eras": [
+  2,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.791,
+   0.761,
+   0.687
+  ],
+  "srgb": "#E6E2D8"
+ },
+ "roughness": 0.93,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "plaster",
+  "params": {
+   "trowel": 0.5,
+   "cracks": 0.15,
+   "patches": 0.3
+  },
+  "enlarge": 1.0,
+  "smallest": null
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.45,
+   "color": {
+    "linear": [
+     0.258,
+     0.191,
+     0.12
+    ],
+    "srgb": "#8B7961"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "streaks",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.238,
+     0.202,
+     0.15
+    ],
+    "srgb": "#867C6C"
+   }
+  },
+  {
+   "kind": "limewashWear",
+   "where": "patches",
+   "amount": 0.25,
+   "color": {
+    "linear": [
+     0.451,
+     0.342,
+     0.22
+    ],
+    "srgb": "#B39E81"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "wall",
+  "wall_ground"
+ ],
+ "sources": [
+  "https://commons.wikimedia.org/wiki/File:Albaicin-granada.JPG",
+  "https://www.nationalgeographic.com/travel/article/andalusia-white-towns-were-forged-by-past-epidemics",
+  "https://en.wikipedia.org/wiki/White_Towns_of_Andalusia"
+ ],
+ "buildUp": {
+  "unitsMm": "0 x 0 x 3",
+  "range": "many coats, 2-10 thick in all (est.)",
+  "laying": "No units. Wall undulates 10-30 mm over 1-2 m, corners rounded 20-40 mm radius",
+  "joints": "0 mm wide, 0 mm deep, none",
+  "overlapMm": null,
+  "surface": "brush texture, flakes 20-60 wide",
+  "fixing": "brushed on yearly",
+  "wear": "layers peel"
+ },
+ "measured": [
+  {
+   "srgb": "#959BAD",
+   "file": "File:Albaicin-granada.JPG",
+   "light": "wall in shade: exposure only"
+  },
+  {
+   "srgb": "#918F8D",
+   "file": "File:Albaicin-granada.JPG",
+   "light": "mixed sun and shade, hazy"
+  }
+ ],
+ "confidence": "measured on 1 photographs, corrected for exposure",
+ "notes": "Sunlit walls clip in the photograph; fresh lime taken at Y 0.76 matt lime Research: docs/ios-port/materials/classical/med_later.md, `limewash_white`."
+}

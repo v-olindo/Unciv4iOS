@@ -1,0 +1,83 @@
+{
+ "id": "ne-cobbles",
+ "name": "River cobbles and rubble paving",
+ "cultures": [
+  "NearEast"
+ ],
+ "eras": [
+  2,
+  5
+ ],
+ "baseColor": {
+  "linear": [
+   0.347,
+   0.309,
+   0.258
+  ],
+  "srgb": "#9F978B"
+ },
+ "roughness": 0.7,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "cobbles",
+  "params": {
+   "size": 0.14,
+   "sizeJitter": 1.0,
+   "joint": 0.02
+  },
+  "enlarge": 1.7,
+  "smallest": 0.14
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "cavity",
+   "amount": 0.5,
+   "color": {
+    "linear": [
+     0.195,
+     0.144,
+     0.091
+    ],
+    "srgb": "#7A6A55"
+   }
+  },
+  {
+   "kind": "wetness",
+   "where": "patches",
+   "amount": 0.1
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "street",
+  "paving"
+ ],
+ "sources": [
+  "https://commons.wikimedia.org/wiki/File:Khaju_Bridge_Isfahan_Aarash_(32).jpg"
+ ],
+ "buildUp": {
+  "unitsMm": "180 x 120 x 120",
+  "range": "100-300 (estimate from photo)",
+  "laying": "Flat-topped irregular cobbles fitted without courses, long axis across the traffic, larger stones on the crown or a central gutter of slabs.",
+  "joints": "20 mm wide, 12 mm deep, earth or lime; cement in restored parts",
+  "overlapMm": null,
+  "surface": "crown 10-20 high, worn smooth",
+  "fixing": "hammered in sand",
+  "wear": "sunken lanes"
+ },
+ "measured": [
+  {
+   "srgb": "#EFF0F1",
+   "file": "File:Khaju Bridge Isfahan Aarash (32).jpg",
+   "light": "direct sun, badly overexposed (20% clipped): pattern only"
+  }
+ ],
+ "confidence": "measured on 1 photographs, corrected for exposure",
+ "notes": "Lum. about 0.31, estimate; grey with buff and rose stones. Worn stone; 0.85 for joints. Research: docs/ios-port/materials/classical/ne_islamic.md, `cobbles_river`."
+}

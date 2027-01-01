@@ -1,0 +1,113 @@
+{
+ "id": "gr-poros-bare",
+ "name": "Poros / oolitic limestone, bare",
+ "cultures": [
+  "Mediterranean"
+ ],
+ "eras": [
+  0,
+  1
+ ],
+ "baseColor": {
+  "linear": [
+   0.479,
+   0.371,
+   0.254
+  ],
+  "srgb": "#B8A48A"
+ },
+ "roughness": 0.92,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "ashlar",
+  "params": {
+   "course": 0.45,
+   "length": 0.95,
+   "joint": 0.004,
+   "jointDepth": 0.012,
+   "chamfer": 0.008,
+   "tooling": 0.25
+  },
+  "enlarge": 1.3,
+  "smallest": 0.45
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.195,
+     0.144,
+     0.091
+    ],
+    "srgb": "#7A6A55"
+   }
+  },
+  {
+   "kind": "soot",
+   "where": "streaks",
+   "amount": 0.25,
+   "color": {
+    "linear": [
+     0.107,
+     0.091,
+     0.07
+    ],
+    "srgb": "#5C554B"
+   }
+  },
+  {
+   "kind": "lichen",
+   "where": "up",
+   "amount": 0.15
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "wall",
+  "plinth",
+  "harbour"
+ ],
+ "sources": [
+  "https://commons.wikimedia.org/wiki/File:The_Temple_of_Apollo_(6th_century_B.C.)_in_Corinth_on_3_June_2018.jpg",
+  "https://commons.wikimedia.org/wiki/File:Temple_Apollon_Ancienne_Corinthe_-_Corinthe_(GR15)_-_2022-03-24_-_7.jpg",
+  "https://comptes-rendus.academie-sciences.fr/geoscience/articles/10.5802/crgeos.96/",
+  "https://ancientportsantiques.com/wp-content/uploads/Documents/PLACES/GreecePeloponnesus/Lechaion-Rothaus1995.pdf"
+ ],
+ "buildUp": {
+  "unitsMm": "1200 x 450 x 600",
+  "range": "1000-1500 x 400-600 (estimate)",
+  "laying": "Isodomic or pseudo-isodomic headers and stretchers, half-bond",
+  "joints": "2 mm wide, 2 mm deep, dry",
+  "overlapMm": null,
+  "surface": "porous, shell and ooid pits 2-8 mm deep; adze/point strokes 3-5 mm (estimate)",
+  "fixing": "butterfly clamp cuttings known at Lechaion",
+  "wear": "corners rounded 20-40 mm; faces pitted"
+ },
+ "measured": [
+  {
+   "srgb": "#7A695F",
+   "file": "File:The Temple of Apollo (6th century B.C.) in Corinth on 3 June 2018.jpg",
+   "light": "half shade, hazy sun"
+  },
+  {
+   "srgb": "#68584F",
+   "file": "File:The Temple of Apollo (6th century B.C.) in Corinth on 3 June 2018.jpg",
+   "light": "shaded side"
+  },
+  {
+   "srgb": "#76716C",
+   "file": "File:The Temple of Apollo (6th century B.C.) in Corinth on 3 June 2018.jpg",
+   "light": "architrave with grey biofilm"
+  }
+ ],
+ "confidence": "measured on 1 photographs, corrected for exposure",
+ "notes": "All patches are on shaded sides; lifted to linear ~0.39, mid range for porous limestone, hue kept warmer than the reading because blue sky fills the shade open porous stone Research: docs/ios-port/materials/classical/med_greek.md, `limestone_poros_bare`."
+}

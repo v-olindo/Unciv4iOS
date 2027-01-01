@@ -1,0 +1,71 @@
+{
+ "id": "am-street-brick",
+ "name": "Brick street",
+ "cultures": [
+  "America"
+ ],
+ "eras": [
+  4,
+  6
+ ],
+ "baseColor": {
+  "linear": [
+   0.13,
+   0.092,
+   0.092
+  ],
+  "srgb": "#655656"
+ },
+ "secondColor": {
+  "linear": [
+   0.11,
+   0.095,
+   0.08
+  ],
+  "srgb": "#5D5750"
+ },
+ "roughness": 0.75,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "brick_paving",
+  "params": {
+   "width": 0.06,
+   "laying": "running"
+  },
+  "enlarge": 4.0,
+  "smallest": 0.06
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "cavity",
+   "amount": 0.5,
+   "color": {
+    "linear": [
+     0.1,
+     0.075,
+     0.05
+    ],
+    "srgb": "#594D3F"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05
+ },
+ "uses": [
+  "street",
+  "paving"
+ ],
+ "sources": [
+  "https://www.historicalbricks.com/?p=29",
+  "https://lawrenceks.gov/wp-content/uploads/2026/02/Section_1900_Brick_Sidewalk_Brick_Streets.pdf",
+  "https://search.library.wisc.edu/digital/AHKSNW7VXT7CM38T/text/ASD7PENBUQJ2OP86",
+  "https://commons.wikimedia.org/wiki/File:Brick_paved_section_of_Robb_Street_in_Baltimore.jpg"
+ ],
+ "notes": "Base colour: Hue: mean of the measured medians, each scaled to equal luminance. Luminance set to 0.100: estimate like the Dutch clinkers, hard-burnt and traffic-dark; the picture gives 0.04 (underexposed road). The light/dark spread is an estimate guided by the 20% lightest and darkest pixels, which also contain shadow, gaps and noise."
+}

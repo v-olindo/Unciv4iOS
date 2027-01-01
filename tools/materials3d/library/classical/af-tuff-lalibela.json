@@ -1,0 +1,98 @@
+{
+ "id": "af-tuff-lalibela",
+ "name": "Lalibela red basaltic scoria, rock-hewn",
+ "cultures": [
+  "SubSaharan"
+ ],
+ "eras": [
+  2,
+  3
+ ],
+ "baseColor": {
+  "linear": [
+   0.266,
+   0.114,
+   0.087
+  ],
+  "srgb": "#8D5F53"
+ },
+ "roughness": 0.9,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "tile_roof_flat_earth",
+  "params": {},
+  "enlarge": 1.0,
+  "smallest": null
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.195,
+     0.144,
+     0.091
+    ],
+    "srgb": "#7A6A55"
+   }
+  },
+  {
+   "kind": "soot",
+   "where": "streaks",
+   "amount": 0.25,
+   "color": {
+    "linear": [
+     0.107,
+     0.091,
+     0.07
+    ],
+    "srgb": "#5C554B"
+   }
+  },
+  {
+   "kind": "lichen",
+   "where": "up",
+   "amount": 0.15
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "wall"
+ ],
+ "sources": [
+  "https://iugs-geoheritage.org/geoheritage_stones/lalibela-basaltic-scoria/",
+  "https://whc.unesco.org/es/actividades/160",
+  "https://commons.wikimedia.org/wiki/File:Bete_Giyorgis_03.jpg"
+ ],
+ "buildUp": {
+  "unitsMm": "",
+  "range": "monolith about 12 m high (ESTIMATE for Bete Giyorgis, generally quoted)",
+  "laying": "Carved from one mass: no joints. String courses 100-150 mm every 2-2.5 m, stepped podium, beam-heads at openings as carved blocks (ESTIMATE)",
+  "joints": "0 mm wide, 0 mm deep, none",
+  "overlapMm": null,
+  "surface": "fine chisel, vesicles 2-10 mm, adze marks in trenches",
+  "fixing": "none",
+  "wear": "corners worn"
+ },
+ "measured": [
+  {
+   "srgb": "#77544D",
+   "file": "File:Bete Giyorgis 03.jpg",
+   "light": "open shade / grazing light"
+  },
+  {
+   "srgb": "#B19F8D",
+   "file": "File:Bete Giyorgis 03.jpg",
+   "light": "full sun, mixed with grey lichen"
+  }
+ ],
+ "confidence": "measured on 1 photographs, corrected for exposure",
+ "notes": "Clean red only in shade; lifted to 0.14 linear, slightly dark for stone as expected for hematite scoria vesicular stone Research: docs/ios-port/materials/classical/subsaharan.md, `tuff_lalibela`."
+}

@@ -1,0 +1,90 @@
+{
+ "id": "it-door-oak",
+ "name": "Studded chestnut/pine/oak door",
+ "cultures": [
+  "Mediterranean"
+ ],
+ "eras": [
+  2,
+  5
+ ],
+ "baseColor": {
+  "linear": [
+   0.147,
+   0.078,
+   0.04
+  ],
+  "srgb": "#6B4F38"
+ },
+ "roughness": 0.75,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "planks",
+  "params": {
+   "width": 0.18,
+   "direction": "vertical"
+  },
+  "enlarge": 1.6,
+  "smallest": 0.18
+ },
+ "weathering": [
+  {
+   "kind": "bleaching",
+   "where": "patches",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.323,
+     0.279,
+     0.231
+    ],
+    "srgb": "#9A9084"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.147,
+     0.089,
+     0.047
+    ],
+    "srgb": "#6B543D"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "door",
+  "beam"
+ ],
+ "sources": [
+  "https://commons.wikimedia.org/wiki/File:Convento_de_San_Esteban_(Salamanca)._Fachada.jpg"
+ ],
+ "buildUp": {
+  "unitsMm": "2600 x 200 x 60",
+  "range": "planks 180-300 wide, 50-80 thick (est.); church door at San Esteban about 2 leaves with a diamond lattice",
+  "laying": "Vertical planks on ledges; Spain: rows of iron domed studs 30-60 mm every 150-250 mm (est.); Italy: panelled leaves in stone frame",
+  "joints": "2 mm wide, 3 mm deep, none",
+  "overlapMm": null,
+  "surface": "grain relief 1-2 mm",
+  "fixing": "iron nails, strap hinges",
+  "wear": "grey foot, polished handle zone"
+ },
+ "measured": [
+  {
+   "srgb": "#514D4D",
+   "file": "File:Convento de San Esteban (Salamanca). Fachada.jpg",
+   "light": "overcast, wood and iron mixed"
+  }
+ ],
+ "confidence": "measured on 1 photographs, corrected for exposure",
+ "notes": "ESTIMATE: oiled chestnut; measured patch mixes iron and shadow weathered oiled wood Research: docs/ios-port/materials/classical/med_later.md, `door_studded`."
+}

@@ -1,0 +1,99 @@
+{
+ "id": "gr-rubble-socle",
+ "name": "Fieldstone socle in clay",
+ "cultures": [
+  "Mediterranean"
+ ],
+ "eras": [
+  0,
+  1
+ ],
+ "baseColor": {
+  "linear": [
+   0.423,
+   0.356,
+   0.262
+  ],
+  "srgb": "#AEA18C"
+ },
+ "roughness": 0.9,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "coursed_rubble",
+  "params": {},
+  "enlarge": 1.6,
+  "smallest": 0.2
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.195,
+     0.144,
+     0.091
+    ],
+    "srgb": "#7A6A55"
+   }
+  },
+  {
+   "kind": "soot",
+   "where": "streaks",
+   "amount": 0.25,
+   "color": {
+    "linear": [
+     0.107,
+     0.091,
+     0.07
+    ],
+    "srgb": "#5C554B"
+   }
+  },
+  {
+   "kind": "lichen",
+   "where": "up",
+   "amount": 0.15
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "plinth",
+  "wall_ground"
+ ],
+ "sources": [
+  "https://commons.wikimedia.org/wiki/File:20231210_030_Kerkouane.jpg",
+  "https://archiv.ub.uni-heidelberg.de/propylaeumdok/id/eprint/6299/contents",
+  "https://tpsalomonreinach.mom.fr/files/original/6b68b59f8378cb6835fa6d3edc8f33fd40205cb8.pdf"
+ ],
+ "buildUp": {
+  "unitsMm": "250 x 130 x 200",
+  "range": "100-450 (estimate); socle height: Lefkandi 1150-1300 sourced; classical town houses ~400-1000, estimate",
+  "laying": "Two faces of roughly flat-sided stones in clay with small chinking, level top; straight vertical ends at doors in larger squared blocks",
+  "joints": "20 mm wide, 15 mm deep, clay/mud",
+  "overlapMm": null,
+  "surface": "natural faces, relief 15-30 mm",
+  "fixing": "clay",
+  "wear": "clay washed out of outer joints"
+ },
+ "measured": [
+  {
+   "srgb": "#B6AC9D",
+   "file": "File:20231210 030 Kerkouane.jpg",
+   "light": "Punic rubble, sun/thin cloud"
+  },
+  {
+   "srgb": "#ECE0CB",
+   "file": "File:20231210 030 Kerkouane.jpg",
+   "light": "sunlit, 16% clipped: too bright"
+  }
+ ],
+ "confidence": "measured on 1 photographs, corrected for exposure",
+ "notes": "Sun readings lowered to linear 0.36 because whites clip fieldstone Research: docs/ios-port/materials/classical/med_greek.md, `rubble_socle`."
+}

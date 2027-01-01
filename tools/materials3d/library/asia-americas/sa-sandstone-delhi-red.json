@@ -1,0 +1,74 @@
+{
+ "id": "sa-sandstone-delhi-red",
+ "name": "New Delhi red sandstone",
+ "cultures": [
+  "SouthAsia"
+ ],
+ "eras": [
+  4,
+  7
+ ],
+ "baseColor": {
+  "linear": [
+   0.29,
+   0.105,
+   0.062
+  ],
+  "srgb": "#935B46"
+ },
+ "roughness": 0.85,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "ashlar",
+  "params": {
+   "course": 0.45,
+   "length": 0.95,
+   "joint": 0.004,
+   "jointDepth": 0.012,
+   "chamfer": 0.008,
+   "tooling": 0.25
+  },
+  "enlarge": 1.3,
+  "smallest": 0.45
+ },
+ "weathering": [
+  {
+   "kind": "moss",
+   "where": "streaks",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.078,
+     0.033,
+     0.023
+    ],
+    "srgb": "#4F332A"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.07
+ },
+ "uses": [
+  "wall",
+  "trim",
+  "plinth"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Secretariat_Building,_New_Delhi",
+  "https://www.victorianweb.org/art/architecture/lutyens/10.html"
+ ],
+ "buildUp": {
+  "units": "0.6-1.2 x 0.3-0.45 x 0.15-0.3 (UNVERIFIED), sawn or finely tooled, arris sharp",
+  "laying": "ashlar facing over brick or rubble",
+  "joints": "2-4 mm, flush, near invisible",
+  "profile": "plain plinth, torus and cavetto mouldings",
+  "wear": "scaling 5-15 mm deep in the first 2 m",
+  "realGeometry": "Ground storey/base only, with a red chhajja (thin sunshade) up to 2.4 m deep (8 ft, documented), jalis as real cut-outs"
+ },
+ "confidence": "low",
+ "notes": "Measured again from photographs that arrived after the notes of the cell were written. Ratio red to green 3.35 in low sun and 1.65 in haze; taken: 2.8. Lightness: proposed Y about 0.125; no New Delhi photo measured NO PHOTO MEASURED: Wikimedia queue starved; colour is a proposal from general knowledge, check before release. Same stone family as Fatehpur Sikri (documented), so the early/high cell's Agra red sandstone may be reused."
+}

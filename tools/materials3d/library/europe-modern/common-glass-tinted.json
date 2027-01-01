@@ -1,0 +1,70 @@
+{
+ "id": "common-glass-tinted",
+ "name": "Bronze-tinted glass",
+ "cultures": [
+  "common"
+ ],
+ "eras": [
+  6,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.034,
+   0.027,
+   0.02
+  ],
+  "srgb": "#342E27"
+ },
+ "secondColor": {
+  "linear": [
+   0.06,
+   0.05,
+   0.042
+  ],
+  "srgb": "#453F3A"
+ },
+ "roughness": 0.08,
+ "metallic": 0,
+ "ior": 1.5,
+ "reference": "Glass",
+ "pattern": {
+  "generator": "glass",
+  "params": {},
+  "enlarge": 1.0
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "streaks",
+   "amount": 0.1,
+   "color": {
+    "linear": [
+     0.1,
+     0.075,
+     0.05
+    ],
+    "srgb": "#594D3F"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05
+ },
+ "uses": [
+  "window",
+  "cladding"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Seagram_Building",
+  "https://en.wikipedia.org/wiki/Lever_House",
+  "https://www.copper.org/applications/architecture/arch_dhb/arch-details/wall_cladding/curtainwall.php (search summary)",
+  "https://camdocs.camden.gov.uk/CMWebDrawer/Record/5272377/file/document (search summary)",
+  "https://commons.wikimedia.org/wiki/File:Edif%C3%ADcio_seagram_(16162995259).jpg",
+  "https://commons.wikimedia.org/wiki/File:Lever_House_Curtain_wall.jpg"
+ ],
+ "notes": "Opaque stand-in for glass: dark, and as bright as what it mirrors. At right angles real panes reflect 0.05 to 0.06, the shader 0.04. Base colour: Base stands for dark interior seen through bronze glass (estimate). Body-tinted 6 mm glass: reflectance 0.05-0.06, transmittance 0.44-0.50 (Pilkington, search summary; colours of the rows not certain) gives ior 1.61 for one opaque surface. Whole facade averages .227 .227 .212 (Seagram) because of blinds and lit ceilings; Lever House .031 .065 .070."
+}

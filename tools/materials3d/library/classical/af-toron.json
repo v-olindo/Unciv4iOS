@@ -1,0 +1,92 @@
+{
+ "id": "af-toron",
+ "name": "Toron: split rônier (Borassus) palm beams",
+ "cultures": [
+  "SubSaharan"
+ ],
+ "eras": [
+  0,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.076,
+   0.051,
+   0.037
+  ],
+  "srgb": "#4E4036"
+ },
+ "roughness": 0.85,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "planks",
+  "params": {
+   "width": 0.18,
+   "direction": "vertical"
+  },
+  "enlarge": 1.6,
+  "smallest": 0.18
+ },
+ "weathering": [
+  {
+   "kind": "bleaching",
+   "where": "patches",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.323,
+     0.279,
+     0.231
+    ],
+    "srgb": "#9A9084"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.147,
+     0.089,
+     0.047
+    ],
+    "srgb": "#6B543D"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "beam",
+  "door"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Great_Mosque_of_Djenn%C3%A9",
+  "https://commons.wikimedia.org/wiki/File:Detail_of_Grand_Mosque,_Djenne_(6863672).jpg",
+  "https://commons.wikimedia.org/wiki/File:Djingareiber_cour.jpg"
+ ],
+ "buildUp": {
+  "unitsMm": "600 x 80 x 80",
+  "range": "projection about 600 (sourced); stick section 60-100 ESTIMATE",
+  "laying": "Bundles of 2-4 split sticks side by side. Grid on Djenné towers about 0.8-0.9 m across and 1.1-1.2 m up, scaled from the 16 m tower in the photo (ESTIMATE). Timbuktu: pairs, 300-400 mm projection, more irregular",
+  "joints": "0 mm wide, 0 mm deep, set in the mud wall",
+  "overlapMm": null,
+  "surface": "fibrous split face, grooves 2-3 mm",
+  "fixing": "built in at least half the wall thickness (ESTIMATE)",
+  "wear": "ends splintered"
+ },
+ "measured": [
+  {
+   "srgb": "#453031",
+   "file": "File:Detail of Grand Mosque, Djenne (6863672).jpg",
+   "light": "partly shaded, warm film"
+  }
+ ],
+ "confidence": "measured on 1 photographs, corrected for exposure",
+ "notes": "Weathered palm in half shade raised to 0.05 linear fibrous dry wood Research: docs/ios-port/materials/classical/subsaharan.md, `toron_palm`."
+}

@@ -13,6 +13,7 @@ import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Clearing
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.CulturalModels
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.GroundBatch
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Prefab
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Materials
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Prefabs
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Tints
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.TownRing
@@ -194,17 +195,19 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         fun shifted(paint: Paint, shift: FloatArray) = Paint(paint.r * shift[0], paint.g * shift[1], paint.b * shift[2])
         val roofs = style.roofs.indices.map { shifted(style.roofs[(it + character.mainColour) % style.roofs.size], character.roofShift) }
         val wallPaints = style.walls.indices.map { shifted(style.walls[(it + character.mainColour) % style.walls.size], character.wallShift) }
-        val plain = Tints(wallPaints[0], roofs[0], first, second)
+        val usualWall = style.walls[0]
+        val usualRoof = style.roofs[0]
+        val plain = Tints(wallPaints[0], roofs[0], first, second, usualWall = usualWall, usualRoof = usualRoof)
         // What is there already and what is on its way: x, z and height
         val tops = (wonders.map { Wonders.model(it)!! } + listOfNotNull(newWonder)).mapIndexed { i, model -> wonderSites[i].let { floatArrayOf(it[0], it[1], model.height * it[2] * Wonders.SCALE * Wonders.loft(model)) } }
         for ((model, at, scale) in landmarks.placed) put(model, at[0], at[1], at[2], plain, scale, scale * (skyline(tops, at[0], at[1]) / (model.height * scale)).coerceIn(0.6f, 1f))
         for (canal in landmarks.canals) canal(canal)
         if (hasSquare) {
-            if (!isFirst) square(character, centreZ)    // else trodden earth
+            if (!isFirst) square(character, centreZ, culture, era)    // else trodden earth
             val back = centreZ - character.squareDepth / 2 + centre.depth * centreScale / 2 + 0.01f
             put(centre, back * sin(turn) - centreZ * sin(turn), centreZ + (back - centreZ) * cos(turn), turn, plain, centreScale, centreScale * 1.10f)
         } else if (hasPrecinct) {
-            if (!isEarly) precinct(precinct, centreZ, turn, first, second, plan.isAvenueBent)
+            if (!isEarly) precinct(precinct, centreZ, turn, first, second, Materials.of(culture, era, "plaza") ?: Prefabs.strip("paving"), plan.isAvenueBent)
             val x = palaceV * sin(turn)
             val z = centreZ + palaceV * cos(turn)
             val steps = if (podium == null) null else if (isFirst) put(podium, x, z, turn, plain, centreScale) else put(podium, x, z, turn, plain, (palaceWidth + PODIUM_RIM) / podium.width, PODIUM_HEIGHT / podium.height, (palaceDepth + PODIUM_RIM) / podium.depth)
@@ -258,7 +261,7 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
             val isTower = lot.house.name.startsWith("common/")
             val walls = if (isTower) MODERN_WALLS else if (era in 4..5 && style.brick.isNotEmpty()) style.brick else wallPaints
             val wall = if (own.nextFloat() < 0.45f) walls[character.mainColour % walls.size] else walls.random(own)
-            val tints = Tints(wall.shade(between(0.88f, 1.08f)), roof.shade(between(0.86f, 1.08f)), first, second)
+            val tints = Tints(wall.shade(between(0.88f, 1.08f)), roof.shade(between(0.86f, 1.08f)), first, second, usualWall = usualWall, usualRoof = usualRoof)
             // Towers rise towards the middle, the higher the larger the city is
             val height = (if (isTower) between(0.62f, 0.86f) + (0.45f + min(population, 40) * 0.012f) * (1 - lot.rank) else between(0.88f, 1.06f) + 0.10f * (1 - lot.rank)) *
                 // Nothing stands in the way of who looks at the palace, and nobody builds as high as the ruler
@@ -353,11 +356,11 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
     }
 
     /** Paving of the main square, in a colour of its own */
-    private fun square(character: CityCharacter, centreZ: Float) {
+    private fun square(character: CityCharacter, centreZ: Float, culture: String, era: Int) {
         val s = sin(character.turn)
         val c = cos(character.turn)
         val half = character.squareWidth / 2
-        val strip = Prefabs.strip(if (character.squareColour % 2 == 0) "paving" else "cobbles")
+        val strip = Materials.of(culture, era, "plaza") ?: Prefabs.strip(if (character.squareColour % 2 == 0) "paving" else "cobbles")
         // In lanes side by side, as wide as the material is meant to be
         val lanes = max(2, (character.squareWidth / 0.14f + 0.5f).toInt())
         val paint = SQUARES[character.squareColour % SQUARES.size]
@@ -409,11 +412,10 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
     }
 
     /** Pale stone around the palace with an edge in the nation's colours, which also run along the main street */
-    private fun precinct(size: CityPlan.Size, centreZ: Float, turn: Float, first: Paint, second: Paint, isStreetBent: Boolean) {
+    private fun precinct(size: CityPlan.Size, centreZ: Float, turn: Float, first: Paint, second: Paint, stone: Prefabs.Strip, isStreetBent: Boolean) {
         val s = sin(turn)
         val c = cos(turn)
         fun at(u: Float, v: Float) = floatArrayOf(u * c + v * s, centreZ - u * s + v * c)
-        val stone = Prefabs.strip("paving")
         // Trodden, bleached and full of dust
         val firstCloth = first.towards(WEATHERED, 0.30f)
         val secondCloth = second.towards(WEATHERED, 0.34f)
@@ -626,7 +628,9 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         val level = levelFor(localX, localZ, prefab.width * scaleX * 0.4f, prefab.depth * scaleZ * 0.4f, turn)
         buildings.rise = built
         // The colours of roof tiles are none for thatch
-        val own = if (CulturalModels.isOfOneEra(prefab)) tints.under(straw[((localX * 37 + localZ * 53) * 10).toInt().absoluteValue % straw.size]) else tints
+        val chance = ((localX * 37 + localZ * 53) * 10).toInt().absoluteValue
+        val under = if (CulturalModels.isOfOneEra(prefab)) tints.under(straw[chance % straw.size]) else tints
+        val own = under.colored(Materials.colorOf(prefab.name, "wall", chance), Materials.colorOf(prefab.name, "roof", chance / 7))
         buildings.add(prefab, site.x + localX, level + lift, site.z + localZ, turn, own, scaleX, scaleY, scaleZ, standIn = standIn)
         buildings.rise = 1f
         return BuildingPlace.Part(prefab, site.x + localX, level + lift, site.z + localZ, turn, scaleX, scaleY, scaleZ).also { life?.solids?.add(it) }
@@ -703,7 +707,7 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
             else max(smoothStep(0.125f, 0.015f, near + 0.05f * (noise - 0.5f)) * (if (isGreen) 0.10f + 0.42f * smoothStep(0.40f, 0.70f, noise) else 0.94f), (0.40f + 0.44f * noise) * smoothStep(reach, 0.72f, distance) - 0.07f)
         })
         yield(null)
-        if (hasStones) layer(turn, PAVING_COLUMNS, 1f, Prefabs.strip(style.floor), style.floorPaint.shade(0.84f).towards(COBBLES.shade(0.84f), 0.35f), 0.002f) { x, z ->
+        if (hasStones) layer(turn, PAVING_COLUMNS, 1f, Materials.of(culture, era, "street") ?: Prefabs.strip(style.floor), style.floorPaint.shade(0.84f).towards(COBBLES.shade(0.84f), 0.35f), 0.002f) { x, z ->
             val distance = lengthOf(x, z)
             if (distance > 0.99f) 0f
             else stones((if (isWalled) insideDistance(walls, x, z) else plan.awayFromPeople(x, z)) + 0.05f * (Noise3D.value((site.x + x) * 9f, (site.z + z) * 9f, 51) - 0.5f), distance)
@@ -711,7 +715,9 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         yield(null)
         // The avenue, and the road beyond the gate
         val isTrack = era == 0 || isClassical && culture in SIMPLE_TOWNS
-        val street = Prefabs.strip(if (hasLogStreets) "planks" else if (isTrack) "dirt" else if (hasStones) style.floor else "paving")
+        // Early streets are trodden earth or logs, whatever there is later
+        fun strip(isTrodden: Boolean, role: String, old: String) = if (hasLogStreets) Prefabs.strip("planks") else if (isTrodden) Prefabs.strip("dirt") else Materials.of(culture, era, role) ?: Prefabs.strip(old)
+        val street = strip(isTrack, "street", if (hasStones) style.floor else "paving")
         // Of the stones around it, but worn bright
         val worn = if (hasLogStreets) LOGS else if (isTrack) dust.shade(0.84f) else if (hasStones) style.floorPaint.shade(0.92f).towards(COBBLES.shade(0.92f), 0.35f) else WHITE
         // Without a road that goes on from there it is lost in the grass before the houses end, or right behind the gate
@@ -731,7 +737,7 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
             if (near < Ways.RAIL_END - 0.05f) ground.lane(site.tile, listOf(near, Ways.RAIL_END - 0.01f).map { floatArrayOf(HexGrid3D.NEIGHBOR_X[side] / HexGrid3D.SQRT3 * it, HexGrid3D.NEIGHBOR_Z[side] / HexGrid3D.SQRT3 * it) }, street, 0.056f, worn, 1f, 0.3f)
         }
         if (isWalled) beforeTheWalls(plan.ring, if (era == 0 || isClassical) dust.shade(0.90f) else TRODDEN)
-        for (lane in plan.paths) ground.lane(site.tile, lane, Prefabs.strip(if (hasLogStreets) "planks" else if (areLanesTrodden) "dirt" else "road"), CityPlan.LANE / 2, if (hasLogStreets) LOGS else if (areLanesTrodden) dust.shade(0.84f) else WHITE, 0f, if (lane.size == 9) 0.6f else 0f)
+        for (lane in plan.paths) ground.lane(site.tile, lane, strip(areLanesTrodden, "road", "road"), CityPlan.LANE / 2, if (hasLogStreets) LOGS else if (areLanesTrodden) dust.shade(0.84f) else WHITE, 0f, if (lane.size == 9) 0.6f else 0f)
     }
 
     /** Nobody builds or sows right before a wall, so that is where people walk around the town: a path that joins all gates, and whatever comes from the fields */

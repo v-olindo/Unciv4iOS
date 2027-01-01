@@ -1,0 +1,98 @@
+{
+ "id": "an-clay-plaster",
+ "name": "Inca clay plaster and slip: yellow, red, white",
+ "cultures": [
+  "Andes"
+ ],
+ "eras": [
+  1,
+  3
+ ],
+ "baseColor": {
+  "linear": [
+   0.468,
+   0.319,
+   0.15
+  ],
+  "srgb": "#B6996C"
+ },
+ "roughness": 0.88,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "plaster",
+  "params": {
+   "trowel": 0.5,
+   "cracks": 0.15,
+   "patches": 0.3
+  },
+  "enlarge": 1.0,
+  "smallest": null
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.45,
+   "color": {
+    "linear": [
+     0.301,
+     0.165,
+     0.109
+    ],
+    "srgb": "#95715D"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.07,
+  "palette": [
+   {
+    "linear": [
+     0.468,
+     0.319,
+     0.15
+    ],
+    "srgb": "#B6996C"
+   },
+   {
+    "linear": [
+     0.361,
+     0.1,
+     0.07
+    ],
+    "srgb": "#A2594B"
+   },
+   {
+    "linear": [
+     0.617,
+     0.591,
+     0.527
+    ],
+    "srgb": "#CECAC0"
+   }
+  ]
+ },
+ "uses": [
+  "wall"
+ ],
+ "sources": [
+  "https://artsandculture.google.com/story/_gUhqXjypwLoLw",
+  "https://en.wikipedia.org/wiki/Inca_architecture",
+  "https://scielo.br/j/rmat/a/WPh88fZRm74NQj4cnQmnVSN/abstract/?lang=en",
+  "https://commons.wikimedia.org/wiki/File:Cyark_Tambo_Colorado_Rm42_3.jpg",
+  "https://commons.wikimedia.org/wiki/File:Casa_de_Sayri_T%C3%BApac_(Interior).jpg"
+ ],
+ "buildUp": {
+  "units": "20-40 mm base coat with straw, 2-5 mm fine slip (estimated)",
+  "laying": "two coats by hand over pirka or adobe; bands painted level round the room",
+  "joints": "none; soft edge between bands",
+  "profile": "corners rounded at 20-40 mm radius",
+  "wear": "foot, corners, sills; then sheets fall off",
+  "realGeometry": "trapezoid niches about 0.3 m deep, band steps, door reveals"
+ },
+ "confidence": "medium",
+ "notes": "Lightness: Ochre placed between raw highland clay and limewash; yellow earth slip luminance about 0.34 assumed Band order and colours are sourced; the exact tones are assumed from ochre pigments on the Moche mural. Most Inca houses wore plaster: bare stone everywhere is the ruin, not the city."
+}

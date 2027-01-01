@@ -1,0 +1,2371 @@
+[
+ {
+  "id": "rail-head-polished",
+  "name": "Rail head, running surface polished by wheels",
+  "cultures": [
+   "shared"
+  ],
+  "eras": [
+   4,
+   5,
+   6,
+   7
+  ],
+  "uses": [
+   "rail"
+  ],
+  "baseColor": [
+   0.53,
+   0.513,
+   0.494
+  ],
+  "light": [
+   0.58,
+   0.565,
+   0.55
+  ],
+  "dark": [
+   0.3,
+   0.27,
+   0.245
+  ],
+  "roughness": 0.25,
+  "metallic": 1,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "continuous strip along the rail",
+   "metres": {
+    "gauge": 1.435,
+    "gaugeMeasured": "between inner faces of the heads",
+    "UIC60_60E1_Europe": {
+     "height": 0.172,
+     "foot": 0.15,
+     "head": 0.072,
+     "web": 0.0165
+    },
+    "BS113A_UK_flatbottom": {
+     "height": 0.15875,
+     "foot": 0.1397,
+     "head": 0.06985,
+     "web": 0.02
+    },
+    "BS95RBH_UK_bullhead": {
+     "height": 0.14526,
+     "foot": 0.06985,
+     "head": 0.06985,
+     "web": 0.01905
+    },
+    "136RE_US": {
+     "height": 0.18574,
+     "foot": 0.1524,
+     "head": 0.0746
+    },
+    "polishedBandWidth": 0.05
+   },
+   "irregularity": "even; faint lengthwise streaks; edge to the brown head side is sharp",
+   "relief": "none (estimate: crown radius, no visible height step)"
+  },
+  "weathering": "bright only where wheels run; the outer third of the head and the whole side stay brown-black. On a siding or disused line the head rusts over like the side (seen in the La Barthe-Avezac photograph): use rail-side-rust for it.",
+  "basis": "physicallybased entry Iron (.53 .513 .494, metal). Photographs only confirm that it is a nearly neutral mirror of the sky (medians equal the sky's brightness, slightly blue), so they give no reflectance. light/dark and roughness .25 (.2 busy main line to .4 little used) are estimates.",
+  "measured": [
+   {
+    "file": "File:First day of Soham railway station - rail joint.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:First_day_of_Soham_railway_station_-_rail_joint.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Chris McKenna",
+    "part": [
+     0.1,
+     0.299,
+     0.3,
+     0.305
+    ],
+    "linear": [
+     0.672,
+     0.723,
+     0.787
+    ],
+    "light": "overcast, mirrors the sky"
+   },
+   {
+    "file": "File:Friedrichshafen-railway tracks-split ring terminals and cable-01ASD.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Friedrichshafen-railway_tracks-split_ring_terminals_and_cable-01ASD.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Asurnipal",
+    "part": [
+     0.1,
+     0.655,
+     0.5,
+     0.662
+    ],
+    "linear": [
+     0.871,
+     0.871,
+     0.922
+    ],
+    "light": "overcast, mirrors the sky"
+   }
+  ],
+  "sources": [
+   "https://api.physicallybased.info/materials",
+   "https://www.cranerailclips.com/rail-dimensions/dimensions-of-railroad-tracks/ (search summary)",
+   "https://www.britishsteel.co.uk/wp-content/uploads/2026/02/british-steel-rail-profiles-and-grades-datasheet.pdf (search summary)",
+   "https://www.cranerailclips.com/136-lb-rail/ (search summary)"
+  ],
+  "confidence": "high",
+  "notes": "metallic = 1: bare steel kept free of oxide by the wheels. The only railway part that is metal. The polished band of about 50 mm is an estimate from photographs (roughly two thirds of the 70-75 mm head). At game scale the two bright lines are what makes a railway readable: widen them if needed, do not colour them.",
+  "buildUp": {
+   "units": "rail sections given in pattern.metres (from sources). Rolled lengths 45 ft (13.7 m) and 60 ft (18.3 m) in LMS practice of 1928 (source); later welded without joints",
+   "laying": "two parallel rails, 1.435 m between heads",
+   "fixing": "see rail-side-rust",
+   "joints": "expansion gap 6 mm (45 ft rails) or 8 mm (60 ft), source LMS 1928; none in welded rail",
+   "profile": "head: flat crown 0.07-0.075 wide, estimate about 0.04 deep with rounded upper edges; web; foot",
+   "wear": "crown flattens and widens; side wear on curves (estimate)",
+   "realGeometry": "the rail itself: a box 0.07 wide standing 0.15-0.19 above the sleeper is enough, top face with this material, sides with rail-side-rust"
+  }
+ },
+ {
+  "id": "rail-side-rust",
+  "name": "Rail web and foot, fishplates, chairs, clips: brown rust with track dirt",
+  "cultures": [
+   "shared"
+  ],
+  "eras": [
+   4,
+   5,
+   6,
+   7
+  ],
+  "uses": [
+   "rail",
+   "fastening"
+  ],
+  "baseColor": [
+   0.107,
+   0.074,
+   0.052
+  ],
+  "light": [
+   0.2,
+   0.125,
+   0.085
+  ],
+  "dark": [
+   0.045,
+   0.036,
+   0.027
+  ],
+  "roughness": 0.9,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "plain rolled steel, details at sleepers and joints",
+   "metres": {
+    "railHeight": 0.1588,
+    "chairLength": 0.37,
+    "chairWidth": 0.19,
+    "chairHeight": 0.13,
+    "boltHead": 0.03
+   },
+   "irregularity": "streaky, darker and greasy at joints and points, more orange on rarely used track",
+   "relief": "raised rolling marks about 0.001 (estimate); nuts of fishplates about 0.03"
+  },
+  "weathering": "new rail leaves the mill blue-grey and browns within weeks (estimate). Running lines: dark brown, almost black with brake dust and grease. Sidings and disused lines: lighter red-brown over the head as well.",
+  "basis": "hue from medians of three photographs (r/g 1.31, 1.50, 1.58; b/g .69-.71). Brightness put into the range .05-.15 for oxidised steel; the sunlit Swedish patch gives the light end, the shaded US patch the dark end.",
+  "measured": [
+   {
+    "file": "File:20050518 trasliper heyback skarv.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:20050518_trasliper_heyback_skarv.JPG",
+    "licence": "CC BY-SA 2.5",
+    "author": "Per Erik Strandberg sv:User:PER9000",
+    "part": [
+     0.6,
+     0.78,
+     0.8,
+     0.84
+    ],
+    "linear": [
+     0.323,
+     0.205,
+     0.141
+    ],
+    "light": "sun"
+   },
+   {
+    "file": "File:J20 711 Stuhlschienenoberbau auf Betonschwellen.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:J20_711_Stuhlschienenoberbau_auf_Betonschwellen.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Falk2",
+    "part": [
+     0.2,
+     0.87,
+     0.3,
+     0.93
+    ],
+    "linear": [
+     0.147,
+     0.098,
+     0.07
+    ],
+    "light": "sun, low"
+   },
+   {
+    "file": "File:2014-0428-IMG 5141-Jct Points and Switch Arm linkage (1st SW in prev pic).JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:2014-0428-IMG_5141-Jct_Points_and_Switch_Arm_linkage_(1st_SW_in_prev_pic).JPG",
+    "licence": "CC BY-SA 3.0",
+    "author": "Fabartus",
+    "part": [
+     0.6,
+     0.845,
+     0.66,
+     0.875
+    ],
+    "linear": [
+     0.047,
+     0.036,
+     0.025
+    ],
+    "light": "overcast"
+   }
+  ],
+  "sources": [
+   "https://en.wikipedia.org/wiki/Rail_fastening_system",
+   "https://en.wikipedia.org/wiki/Rail_profile",
+   "https://commons.wikimedia.org/wiki/File:EB1911_Railways_-_Bull-Headed_Rail_and_Chair.jpg",
+   "https://www.britishsteel.co.uk/wp-content/uploads/2026/02/british-steel-rail-profiles-and-grades-datasheet.pdf (search summary)"
+  ],
+  "confidence": "high",
+  "notes": "metallic = 0: what one sees is iron oxide and dirt, both dielectric; only the wheel-polished crown is metal. British bullhead rail in chairs: mid-19th to mid-20th century; flat-bottom elsewhere from the 1830s, UK from the 1950s on.",
+  "buildUp": {
+   "units": "UK cast-iron chair about 14.5 x 7.75 in (0.37 x 0.19 m) on plan, 5 to 5.5 in high, drawing of 1911 (small lettering, fractions uncertain); rail 5.75 in (0.146 m) high, 2.75 in (0.07 m) head in the same drawing. US tie plate and modern baseplate: flat plate, estimate 0.35 x 0.19 x 0.02 m",
+   "laying": "one fastening per rail and sleeper",
+   "fixing": "bullhead: oak or steel key driven between web and chair jaw, chair screwed with two or four screws of about 0.15 m x under 0.025 m; flat-bottom: spikes (US), screws (Continent from 1860), spring clips (from the 1950s-60s, estimate)",
+   "joints": "fishplates: pair of bars bolted to the web with 4 bolts (UK, Sweden in the photographs) or 6 (US, estimate), about 0.45-0.9 long (estimate); sleepers closer at the joint",
+   "profile": "see rail-head-polished; web 16.5-20 mm",
+   "wear": "foot rusts fastest where ballast touches it; grease black at joints and points",
+   "realGeometry": "rail as a raised bar; chairs 0.37 x 0.19 x 0.13 only in close view"
+  }
+ },
+ {
+  "id": "sleeper-timber-creosoted",
+  "name": "Timber sleeper, creosoted, new to some ten years",
+  "cultures": [
+   "shared"
+  ],
+  "eras": [
+   4,
+   5,
+   6,
+   7
+  ],
+  "uses": [
+   "sleeper"
+  ],
+  "baseColor": [
+   0.052,
+   0.045,
+   0.038
+  ],
+  "light": [
+   0.09,
+   0.078,
+   0.064
+  ],
+  "dark": [
+   0.028,
+   0.024,
+   0.02
+  ],
+  "roughness": 0.75,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "cross-sleepers",
+   "metres": {
+    "UK_length": 2.59,
+    "UK_width": 0.254,
+    "UK_depth": 0.127,
+    "UK_spacing": 0.787,
+    "UK_spacingAtJoint": 0.617,
+    "UK_perMile": 2112,
+    "US_spacingMin": 0.48,
+    "US_spacingMax": 0.5,
+    "US_perMile": 3250,
+    "US_length": 2.59,
+    "US_width": 0.229,
+    "US_depth": 0.178
+   },
+   "irregularity": "saw-cut, sharp-edged, one or two long cracks along the grain, slightly skewed",
+   "relief": "top 0-0.03 above the ballast; cracks up to 0.01 wide"
+  },
+  "weathering": "starts black and slightly shiny (roughness .6), bleeds tar in heat, then turns to sleeper-timber-weathered; rust stain and oil around each fastening.",
+  "basis": "hue: medians of two patches of one Swedish and one patch of a British(?) photograph, r/g .94-1.11; the blue cast of the sunlit patches is skylight on a dark surface and was removed by hand towards the third (r/g 1.11, b/g .82). Brightness .045 kept near the measured .05-.06.",
+  "measured": [
+   {
+    "file": "File:20050518 trasliper heyback skarv.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:20050518_trasliper_heyback_skarv.JPG",
+    "licence": "CC BY-SA 2.5",
+    "author": "Per Erik Strandberg sv:User:PER9000",
+    "part": [
+     0.77,
+     0.42,
+     0.85,
+     0.6
+    ],
+    "linear": [
+     0.072,
+     0.065,
+     0.078
+    ],
+    "light": "sun"
+   },
+   {
+    "file": "File:20050518 trasliper heyback skarv.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:20050518_trasliper_heyback_skarv.JPG",
+    "licence": "CC BY-SA 2.5",
+    "author": "Per Erik Strandberg sv:User:PER9000",
+    "part": [
+     0.2,
+     0.82,
+     0.3,
+     0.88
+    ],
+    "linear": [
+     0.048,
+     0.051,
+     0.068
+    ],
+    "light": "sun"
+   },
+   {
+    "file": "File:Hinge of a train track.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Hinge_of_a_train_track.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Leon Sidhushan",
+    "part": [
+     0.2,
+     0.05,
+     0.45,
+     0.25
+    ],
+    "linear": [
+     0.068,
+     0.061,
+     0.05
+    ],
+    "light": "overcast, graded photograph"
+   }
+  ],
+  "sources": [
+   "https://en.wikipedia.org/wiki/Railroad_tie",
+   "https://www.railwaysleepers.com/railway-sleepers/railway-sleeper-info (search summary)"
+  ],
+  "confidence": "high",
+  "notes": "US tie length 8 ft 6 in, 9 x 7 in section is the common size from general knowledge, NOT found in a source: estimate. Creosote from the 1830s-40s on; the earliest lines used stone blocks or untreated wood.",
+  "buildUp": {
+   "units": "UK 2.59 x 0.254 x 0.127 m (source, LMS 1928); US 2.59 x 0.229 x 0.178 (estimate). Square arrises, sawn face",
+   "laying": "square to the rails, UK 2 ft 7 in (0.787) centre to centre, narrowing 0.737, 0.699 to 0.617 at each fishplated joint (source, 45 ft rails); US 19-19.5 in (0.48-0.50) (source)",
+   "fixing": "lies in ballast; chairs or plates on top",
+   "joints": "gaps filled with ballast to just below the top, 0.53 m (UK) or 0.26 m (US) clear",
+   "wear": "splits from the ends, rots and dishes under the plates",
+   "realGeometry": "sleepers standing 0.02-0.03 out of the ballast and ends reaching 0.50-0.55 beyond the rail; enough as boxes at close zoom, otherwise in the normal map"
+  }
+ },
+ {
+  "id": "sleeper-timber-weathered",
+  "name": "Timber sleeper, weathered grey-brown",
+  "cultures": [
+   "shared"
+  ],
+  "eras": [
+   4,
+   5,
+   6,
+   7
+  ],
+  "uses": [
+   "sleeper"
+  ],
+  "baseColor": [
+   0.23,
+   0.195,
+   0.165
+  ],
+  "light": [
+   0.36,
+   0.31,
+   0.27
+  ],
+  "dark": [
+   0.068,
+   0.061,
+   0.05
+  ],
+  "roughness": 0.95,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "cross-sleepers",
+   "metres": {
+    "UK_length": 2.59,
+    "UK_width": 0.254,
+    "UK_depth": 0.127,
+    "UK_spacing": 0.787,
+    "US_spacing": 0.495
+   },
+   "irregularity": "strong: every sleeper another tone, mixed with black replacements (estimate 1 in 5), ends split and rounded",
+   "relief": "grain cracks 0.005-0.015 wide, 0.01-0.03 deep (estimate)"
+  },
+  "weathering": "sun bleaches the creosote to silver-brown in ten to twenty years (estimate); black remains in cracks and sides; moss green on disused lines.",
+  "basis": "hue from four patches in two photographs (r/g 1.04-1.19, b/g .81-.95); brightness taken down from the measured .24-.37 to .20 because bare weathered softwood with tar remains lies below fresh concrete in the same scenes (estimate).",
+  "measured": [
+   {
+    "file": "File:First day of Soham railway station - rail joint.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:First_day_of_Soham_railway_station_-_rail_joint.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Chris McKenna",
+    "part": [
+     0.61,
+     0.5,
+     0.66,
+     0.7
+    ],
+    "linear": [
+     0.109,
+     0.105,
+     0.1
+    ],
+    "light": "overcast"
+   },
+   {
+    "file": "File:First day of Soham railway station - rail joint.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:First_day_of_Soham_railway_station_-_rail_joint.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Chris McKenna",
+    "part": [
+     0.15,
+     0.65,
+     0.2,
+     0.74
+    ],
+    "linear": [
+     0.279,
+     0.235,
+     0.191
+    ],
+    "light": "overcast"
+   },
+   {
+    "file": "File:2014-0428-IMG 5141-Jct Points and Switch Arm linkage (1st SW in prev pic).JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:2014-0428-IMG_5141-Jct_Points_and_Switch_Arm_linkage_(1st_SW_in_prev_pic).JPG",
+    "licence": "CC BY-SA 3.0",
+    "author": "Fabartus",
+    "part": [
+     0.9,
+     0.93,
+     0.96,
+     0.97
+    ],
+    "linear": [
+     0.361,
+     0.319,
+     0.292
+    ],
+    "light": "overcast"
+   },
+   {
+    "file": "File:2014-0428-IMG 5141-Jct Points and Switch Arm linkage (1st SW in prev pic).JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:2014-0428-IMG_5141-Jct_Points_and_Switch_Arm_linkage_(1st_SW_in_prev_pic).JPG",
+    "licence": "CC BY-SA 3.0",
+    "author": "Fabartus",
+    "part": [
+     0.28,
+     0.2,
+     0.34,
+     0.24
+    ],
+    "linear": [
+     0.423,
+     0.356,
+     0.309
+    ],
+    "light": "overcast"
+   }
+  ],
+  "sources": [
+   "https://en.wikipedia.org/wiki/Railroad_tie"
+  ],
+  "confidence": "high",
+  "notes": "Default for lines of eras 4-5 away from stations. From 2 m distance sleepers and dirty ballast almost merge in brown.",
+  "buildUp": {
+   "units": "as sleeper-timber-creosoted",
+   "laying": "as sleeper-timber-creosoted",
+   "fixing": "as sleeper-timber-creosoted",
+   "joints": "ballast filled, often higher than the sleeper",
+   "wear": "ends split, top dished, corners round to about 0.02 (estimate)",
+   "realGeometry": "as sleeper-timber-creosoted"
+  }
+ },
+ {
+  "id": "sleeper-concrete",
+  "name": "Prestressed concrete sleeper",
+  "cultures": [
+   "shared"
+  ],
+  "eras": [
+   6,
+   7
+  ],
+  "uses": [
+   "sleeper"
+  ],
+  "baseColor": [
+   0.4,
+   0.395,
+   0.37
+  ],
+  "light": [
+   0.51,
+   0.51,
+   0.5
+  ],
+  "dark": [
+   0.25,
+   0.245,
+   0.205
+  ],
+  "roughness": 0.85,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "cross-sleepers",
+   "metres": {
+    "B70_length": 2.6,
+    "B70_width": 0.3,
+    "B70_heightOverall": 0.234,
+    "B70_heightRailSeat": 0.214,
+    "B70_heightCentre": 0.175,
+    "G44_length": 2.5,
+    "G44_width": 0.285,
+    "G44_heightRailSeat": 0.2,
+    "G44_heightCentre": 0.175,
+    "spacing_Europe": 0.6,
+    "spacing_UK": 0.65,
+    "spacing_US": 0.61
+   },
+   "irregularity": "very regular, all alike; waisted in the middle; cast numbers near the rail",
+   "relief": "tops slope down to the ends and dip in the middle by about 0.04 (source: B70 heights)"
+  },
+  "weathering": "new: pale warm-free grey; rust runs below the fastenings; brown with brake dust between the rails on busy lines, grey-green lichen outside; aggregate shows after decades.",
+  "basis": "hue from five patches in three photographs: new r/g .95-1.0, b/g 1.01; aged r/g .99-1.02, b/g .83-.84. Brightness: physicallybased Concrete .51 as the light end, base .39 for track some years old (estimate).",
+  "measured": [
+   {
+    "file": "File:2009-0607-bahnbild-by-RalfR-15.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:2009-0607-bahnbild-by-RalfR-15.jpg",
+    "licence": "CC BY-NC-ND 3.0 / GFDL",
+    "author": "Ralf Roletschek ( talk )",
+    "part": [
+     0.35,
+     0.1,
+     0.6,
+     0.2
+    ],
+    "linear": [
+     0.716,
+     0.753,
+     0.761
+    ],
+    "light": "overcast"
+   },
+   {
+    "file": "File:Friedrichshafen-railway tracks-split ring terminals and cable-01ASD.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Friedrichshafen-railway_tracks-split_ring_terminals_and_cable-01ASD.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Asurnipal",
+    "part": [
+     0.47,
+     0.48,
+     0.5,
+     0.6
+    ],
+    "linear": [
+     0.791,
+     0.807,
+     0.823
+    ],
+    "light": "overcast, overexposed"
+   },
+   {
+    "file": "File:J20 711 Stuhlschienenoberbau auf Betonschwellen.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:J20_711_Stuhlschienenoberbau_auf_Betonschwellen.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Falk2",
+    "part": [
+     0.22,
+     0.63,
+     0.28,
+     0.72
+    ],
+    "linear": [
+     0.275,
+     0.279,
+     0.231
+    ],
+    "light": "sun"
+   },
+   {
+    "file": "File:20050518 gammal betogsliper.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:20050518_gammal_betogsliper.JPG",
+    "licence": "CC BY-SA 2.5",
+    "author": "Per Erik Strandberg sv:User:PER9000",
+    "part": [
+     0.2,
+     0.8,
+     0.4,
+     0.95
+    ],
+    "linear": [
+     0.687,
+     0.672,
+     0.565
+    ],
+    "light": "sun"
+   }
+  ],
+  "sources": [
+   "https://api.physicallybased.info/materials",
+   "https://en.wikipedia.org/wiki/Concrete_sleeper",
+   "https://en.wikipedia.org/wiki/Railroad_tie",
+   "https://www.mmrs.co.uk/technical-articles/modern-permanent-way-3/ (search summary)",
+   "https://www.romicgroup.com/permanent-way/concrete-railway-sleepers/ (search summary)",
+   "https://www.researchgate.net/publication/361258456_Sleepers_Spacing_Analysis_in_Railway_Track_Infrastructure (search summary)"
+  ],
+  "confidence": "high",
+  "notes": "First trials 1884 (Alford and Sutton Tramway) and 1896 (Reading, US), general from the 1940s on: in eras 4-5 an exception. Spacing .60 m for Germany not found in a source: estimate; UK .65 (search summary); US 24 in (source). Steel Y-sleepers and French two-block sleepers exist as variants.",
+  "buildUp": {
+   "units": "2.60 x 0.30 x 0.234 m (B70, Germany), 2.50 x 0.285 x 0.200 (G44, UK), sources; section a trapezium, top about 0.17-0.20 wide (estimate), arrises chamfered about 0.01",
+   "laying": "square to the rails, equal spacing, no narrowing (welded rail)",
+   "fixing": "spring clips on a plastic or rubber pad",
+   "joints": "ballast flush with the top edge",
+   "wear": "corners chip in tamping; seats abrade",
+   "realGeometry": "trapezoid bars with a 0.04 dip in the middle; ends 0.5 m outside the rail"
+  }
+ },
+ {
+  "id": "sleeper-steel",
+  "name": "Steel sleeper, rusted",
+  "cultures": [
+   "shared"
+  ],
+  "eras": [
+   4,
+   5,
+   6,
+   7
+  ],
+  "uses": [
+   "sleeper"
+  ],
+  "baseColor": [
+   0.15,
+   0.085,
+   0.057
+  ],
+  "light": [
+   0.22,
+   0.13,
+   0.09
+  ],
+  "dark": [
+   0.06,
+   0.04,
+   0.03
+  ],
+  "roughness": 0.9,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "cross-sleepers, inverted trough",
+   "metres": {
+    "width": 0.26,
+    "length": 2.5,
+    "spacing": 0.65
+   },
+   "irregularity": "regular",
+   "relief": "only the flat top shows; Y-shaped type: two arms about 0.1 wide"
+  },
+  "weathering": "even red-brown; darker and browner with brake dust.",
+  "basis": "hue from one sunlit photograph (r/g 1.85, b/g .67) pulled slightly towards the other rust samples; brightness .10 in the range .05-.15 of oxidised steel.",
+  "measured": [
+   {
+    "file": "File:2023-04-04 Haltepunkt Tating Y-Stahlschwellen (2).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:2023-04-04_Haltepunkt_Tating_Y-Stahlschwellen_(2).jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Fantaglobe11",
+    "part": [
+     0.24,
+     0.87,
+     0.38,
+     0.895
+    ],
+    "linear": [
+     0.216,
+     0.117,
+     0.078
+    ],
+    "light": "sun"
+   }
+  ],
+  "sources": [
+   "https://en.wikipedia.org/wiki/Railroad_tie"
+  ],
+  "confidence": "medium",
+  "notes": "metallic = 0 (rust). Dimensions are estimates, no source found. Never a default: an accent for dry countries where termites eat timber (estimate) and for German branch lines.",
+  "buildUp": {
+   "units": "estimate: pressed trough 2.5 x 0.26 x 0.08-0.10 m, sheet 7-13 mm, ends bent down",
+   "laying": "as other sleepers",
+   "fixing": "clips or wedges on the top",
+   "joints": "ballast to the top",
+   "wear": "rusts through at the rail seat (estimate)",
+   "realGeometry": "none above the ballast"
+  }
+ },
+ {
+  "id": "ballast-granite-pale",
+  "name": "Ballast, granite and mixed crystalline stone, clean",
+  "cultures": [
+   "shared"
+  ],
+  "eras": [
+   5,
+   6,
+   7
+  ],
+  "uses": [
+   "trackbed"
+  ],
+  "baseColor": [
+   0.33,
+   0.315,
+   0.305
+  ],
+  "light": [
+   0.5,
+   0.46,
+   0.44
+  ],
+  "dark": [
+   0.12,
+   0.115,
+   0.115
+  ],
+  "roughness": 0.9,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "loose broken stone",
+   "metres": {
+    "stoneMin": 0.0315,
+    "stoneMax": 0.05,
+    "depthUnderSleeper": 0.3,
+    "depthMin": 0.15,
+    "shoulderMin": 0.15,
+    "shoulderUsual": 0.35,
+    "shoulderMax": 0.45
+   },
+   "irregularity": "stones of several colours side by side: white, pink, blue-grey, black",
+   "relief": "0.02-0.04 between stones"
+  },
+  "weathering": "clean only for some years after renewal and outside the rails; between the rails see ballast-brake-dust.",
+  "basis": "two photographs, four patches (r/g 1.02-1.13, b/g .93-1.06); medians .32-.48 in strong light brought to .32, grey granite being around .3-.4 dry (estimate) and shadow between stones included.",
+  "measured": [
+   {
+    "file": "File:First day of Soham railway station - rail joint.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:First_day_of_Soham_railway_station_-_rail_joint.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Chris McKenna",
+    "part": [
+     0.77,
+     0.2,
+     0.95,
+     0.26
+    ],
+    "linear": [
+     0.323,
+     0.314,
+     0.332
+    ],
+    "light": "overcast"
+   },
+   {
+    "file": "File:20050518 trasliper heyback skarv.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:20050518_trasliper_heyback_skarv.JPG",
+    "licence": "CC BY-SA 2.5",
+    "author": "Per Erik Strandberg sv:User:PER9000",
+    "part": [
+     0.5,
+     0.85,
+     0.6,
+     0.97
+    ],
+    "linear": [
+     0.434,
+     0.413,
+     0.402
+    ],
+    "light": "sun"
+   },
+   {
+    "file": "File:20050518 trasliper heyback skarv.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:20050518_trasliper_heyback_skarv.JPG",
+    "licence": "CC BY-SA 2.5",
+    "author": "Per Erik Strandberg sv:User:PER9000",
+    "part": [
+     0.55,
+     0.55,
+     0.7,
+     0.62
+    ],
+    "linear": [
+     0.527,
+     0.468,
+     0.437
+    ],
+    "light": "sun"
+   }
+  ],
+  "sources": [
+   "https://en.wikipedia.org/wiki/Track_ballast",
+   "https://pdfcoffee.com/bs-en-13450-2013-pdf-free.html (search summary)",
+   "https://www.scribd.com/document/671221895/PD-06682-8-2004 (search summary)",
+   "https://commons.wikimedia.org/wiki/File:EB1911_Railways_-_Half_of_English_Double_Track.jpg",
+   "https://en.wikipedia.org/wiki/Track_spacing",
+   "https://rmweb.co.uk/topic/118289-track-spacing/ (search summary)"
+  ],
+  "confidence": "high",
+  "notes": "Regional variant: Sweden red crystalline stone (r/g 1.68, b/g .92 in one sunlit photograph, File:20050518 korsning m bilvag o jarnvag m betongsliper m pandrol.jpg): base .26 .16 .145. Double track, centre to centre: UK 3.40 m, German high-speed lines 4.50-4.70 m (search summaries); English drawing 1911 half spacing 3 ft + half of 5 ft 2 in = 3.40 m, which agrees. US 13-14 ft (4.0-4.3 m): estimate, no source.",
+  "buildUp": {
+   "units": "broken stone 31.5-50 mm (EN 13450; older British 28-50 mm), sharp-edged, chunky, not flat; sources",
+   "laying": "tipped and tamped; level with the sleeper tops or 0.02-0.03 below, shoulder 0.30-0.40 wide beyond the sleeper end, then a slope of about 1 : 1.5 (estimate)",
+   "fixing": "none",
+   "joints": "open voids, dark",
+   "wear": "fills with dust, rounds off, weeds at the outer foot",
+   "realGeometry": "the bed: trapezoid 0.3-0.5 m high. English double track 1911: 1.5 m from rail to ballast foot, total 25 ft (7.6 m) wide for two tracks (0.91 + 1.575 + 1.37 m each side by the drawing), bed about 0.45-0.5 deep by the drawing's proportion"
+  }
+ },
+ {
+  "id": "ballast-grey",
+  "name": "Ballast, limestone and grey hard stone, clean",
+  "cultures": [
+   "shared"
+  ],
+  "eras": [
+   4,
+   5,
+   6,
+   7
+  ],
+  "uses": [
+   "trackbed"
+  ],
+  "baseColor": [
+   0.28,
+   0.28,
+   0.27
+  ],
+  "light": [
+   0.45,
+   0.45,
+   0.43
+  ],
+  "dark": [
+   0.13,
+   0.13,
+   0.125
+  ],
+  "roughness": 0.9,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "loose broken stone",
+   "metres": {
+    "stoneMin": 0.0315,
+    "stoneMax": 0.05,
+    "depthUnderSleeper": 0.3,
+    "depthMin": 0.15,
+    "shoulderMin": 0.15,
+    "shoulderUsual": 0.35,
+    "shoulderMax": 0.45
+   },
+   "irregularity": "nearly one colour",
+   "relief": "0.02-0.04 between stones"
+  },
+  "weathering": "pale when fresh, yellows and then browns; rust veil next to the rail.",
+  "basis": "two photographs: new ballast Bristol .27 (r/g .99, b/g .98), Veenendaal .32 (r/g 1.04, b/g .93). Used nearly as measured, within the stone range .2-.5.",
+  "measured": [
+   {
+    "file": "File:2018 at Lawrence Hill - relaying main line (01).JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:2018_at_Lawrence_Hill_-_relaying_main_line_(01).JPG",
+    "licence": "CC BY-SA 4.0 / GFDL",
+    "author": "Geof Sheppard",
+    "part": [
+     0.45,
+     0.6,
+     0.8,
+     0.95
+    ],
+    "linear": [
+     0.266,
+     0.27,
+     0.266
+    ],
+    "light": "overcast"
+   },
+   {
+    "file": "File:2023-04-23 Station Veenendaal West spoorwegborden.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:2023-04-23_Station_Veenendaal_West_spoorwegborden.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Fantaglobe11",
+    "part": [
+     0.5,
+     0.75,
+     0.7,
+     0.95
+    ],
+    "linear": [
+     0.332,
+     0.319,
+     0.296
+    ],
+    "light": "sun"
+   }
+  ],
+  "sources": [
+   "https://en.wikipedia.org/wiki/Track_ballast",
+   "https://pdfcoffee.com/bs-en-13450-2013-pdf-free.html (search summary)",
+   "https://www.scribd.com/document/671221895/PD-06682-8-2004 (search summary)",
+   "https://commons.wikimedia.org/wiki/File:EB1911_Railways_-_Half_of_English_Double_Track.jpg",
+   "https://en.wikipedia.org/wiki/Track_spacing",
+   "https://rmweb.co.uk/topic/118289-track-spacing/ (search summary)"
+  ],
+  "confidence": "medium",
+  "notes": "The sources do not name the stone in either photograph; limestone is given by general knowledge for many lines. Pure limestone is a little paler and warmer (estimate .38 .36 .32). Double track, centre to centre: UK 3.40 m, German high-speed lines 4.50-4.70 m (search summaries); English drawing 1911 half spacing 3 ft + half of 5 ft 2 in = 3.40 m, which agrees. US 13-14 ft (4.0-4.3 m): estimate, no source.",
+  "buildUp": {
+   "units": "broken stone 31.5-50 mm (EN 13450; older British 28-50 mm), sharp-edged, chunky, not flat; sources",
+   "laying": "tipped and tamped; level with the sleeper tops or 0.02-0.03 below, shoulder 0.30-0.40 wide beyond the sleeper end, then a slope of about 1 : 1.5 (estimate)",
+   "fixing": "none",
+   "joints": "open voids, dark",
+   "wear": "fills with dust, rounds off, weeds at the outer foot",
+   "realGeometry": "the bed: trapezoid 0.3-0.5 m high. English double track 1911: 1.5 m from rail to ballast foot, total 25 ft (7.6 m) wide for two tracks (0.91 + 1.575 + 1.37 m each side by the drawing), bed about 0.45-0.5 deep by the drawing's proportion"
+  }
+ },
+ {
+  "id": "ballast-basalt-slag",
+  "name": "Ballast, basalt, dark trap rock; furnace slag and cinders",
+  "cultures": [
+   "shared"
+  ],
+  "eras": [
+   4,
+   5,
+   6,
+   7
+  ],
+  "uses": [
+   "trackbed"
+  ],
+  "baseColor": [
+   0.1,
+   0.1,
+   0.105
+  ],
+  "light": [
+   0.22,
+   0.22,
+   0.225
+  ],
+  "dark": [
+   0.03,
+   0.03,
+   0.03
+  ],
+  "roughness": 0.85,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "loose broken stone",
+   "metres": {
+    "stoneMin": 0.0315,
+    "stoneMax": 0.05,
+    "depthUnderSleeper": 0.3,
+    "depthMin": 0.15,
+    "shoulderMin": 0.15,
+    "shoulderUsual": 0.35,
+    "shoulderMax": 0.45
+   },
+   "irregularity": "one colour, strong light and shadow, a few paler stones",
+   "relief": "0.02-0.04 between stones"
+  },
+  "weathering": "stays dark; rust makes it brown-black between the rails.",
+  "basis": "Friedrichshafen: two patches .12-.14 while the concrete sleepers in the same light read .80; scaled by concrete .45/.80 gives .07-.08 with the gaps, so the stone itself about .10. Slight blue (b/g 1.13-1.15) halved as skylight.",
+  "measured": [
+   {
+    "file": "File:Friedrichshafen-railway tracks-split ring terminals and cable-01ASD.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Friedrichshafen-railway_tracks-split_ring_terminals_and_cable-01ASD.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Asurnipal",
+    "part": [
+     0.32,
+     0.5,
+     0.44,
+     0.62
+    ],
+    "linear": [
+     0.122,
+     0.12,
+     0.136
+    ],
+    "light": "overcast"
+   },
+   {
+    "file": "File:Friedrichshafen-railway tracks-split ring terminals and cable-01ASD.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Friedrichshafen-railway_tracks-split_ring_terminals_and_cable-01ASD.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Asurnipal",
+    "part": [
+     0.55,
+     0.9,
+     0.64,
+     0.99
+    ],
+    "linear": [
+     0.13,
+     0.136,
+     0.156
+    ],
+    "light": "overcast"
+   }
+  ],
+  "sources": [
+   "https://en.wikipedia.org/wiki/Track_ballast",
+   "https://pdfcoffee.com/bs-en-13450-2013-pdf-free.html (search summary)",
+   "https://www.scribd.com/document/671221895/PD-06682-8-2004 (search summary)",
+   "https://commons.wikimedia.org/wiki/File:EB1911_Railways_-_Half_of_English_Double_Track.jpg",
+   "https://en.wikipedia.org/wiki/Track_spacing",
+   "https://rmweb.co.uk/topic/118289-track-spacing/ (search summary)",
+   "https://en.wikipedia.org/wiki/Concrete_sleeper"
+  ],
+  "confidence": "high",
+  "notes": "Common in Germany and along the Rhine (estimate). Slag and coal cinders are attested as ballast (Wikipedia, Track ballast) but not measured: cinders smaller (5-30 mm) and matt black-brown, era 4-5 sidings, yards and branch lines: estimate. Slag and cinders were not seen in a photograph.",
+  "buildUp": {
+   "units": "broken stone 31.5-50 mm (EN 13450; older British 28-50 mm), sharp-edged, chunky, not flat; sources",
+   "laying": "tipped and tamped; level with the sleeper tops or 0.02-0.03 below, shoulder 0.30-0.40 wide beyond the sleeper end, then a slope of about 1 : 1.5 (estimate)",
+   "fixing": "none",
+   "joints": "open voids, dark",
+   "wear": "fills with dust, rounds off, weeds at the outer foot",
+   "realGeometry": "the bed: trapezoid 0.3-0.5 m high. English double track 1911: 1.5 m from rail to ballast foot, total 25 ft (7.6 m) wide for two tracks (0.91 + 1.575 + 1.37 m each side by the drawing), bed about 0.45-0.5 deep by the drawing's proportion"
+  }
+ },
+ {
+  "id": "ballast-brake-dust",
+  "name": "Ballast in use: brown with rust and brake dust between and beside the rails",
+  "cultures": [
+   "shared"
+  ],
+  "eras": [
+   4,
+   5,
+   6,
+   7
+  ],
+  "uses": [
+   "trackbed"
+  ],
+  "baseColor": [
+   0.135,
+   0.112,
+   0.092
+  ],
+  "light": [
+   0.24,
+   0.2,
+   0.165
+  ],
+  "dark": [
+   0.05,
+   0.042,
+   0.035
+  ],
+  "roughness": 0.95,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "loose broken stone",
+   "metres": {
+    "stoneMin": 0.0315,
+    "stoneMax": 0.05,
+    "depthUnderSleeper": 0.3,
+    "depthMin": 0.15,
+    "shoulderMin": 0.15,
+    "shoulderUsual": 0.35,
+    "shoulderMax": 0.45
+   },
+   "irregularity": "fine dust evens out the stones' own colours",
+   "relief": "0.02-0.04 between stones"
+  },
+  "weathering": "strongest between the rails and up to about 0.5 m outside them, fading outward; strongest at stations and signals where trains brake. Blend: clean ballast at the shoulder to this between the rails within 1-3 years (estimate).",
+  "basis": "Tating: inside the rails .144 .109 .089 (sun); Soham: between the rails half as bright as outside (.163 against .317) without change of hue; old point hinge photograph .051 .045 .037 (graded). Base .115 with r/g 1.2, b/g .82.",
+  "measured": [
+   {
+    "file": "File:2023-04-04 Haltepunkt Tating Y-Stahlschwellen (2).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:2023-04-04_Haltepunkt_Tating_Y-Stahlschwellen_(2).jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Fantaglobe11",
+    "part": [
+     0.2,
+     0.76,
+     0.36,
+     0.83
+    ],
+    "linear": [
+     0.144,
+     0.109,
+     0.089
+    ],
+    "light": "sun"
+   },
+   {
+    "file": "File:First day of Soham railway station - rail joint.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:First_day_of_Soham_railway_station_-_rail_joint.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Chris McKenna",
+    "part": [
+     0.47,
+     0.65,
+     0.55,
+     0.74
+    ],
+    "linear": [
+     0.165,
+     0.162,
+     0.168
+    ],
+    "light": "overcast"
+   },
+   {
+    "file": "File:Hinge of a train track.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Hinge_of_a_train_track.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Leon Sidhushan",
+    "part": [
+     0.8,
+     0.7,
+     0.98,
+     0.95
+    ],
+    "linear": [
+     0.051,
+     0.045,
+     0.037
+    ],
+    "light": "overcast, graded photograph"
+   }
+  ],
+  "sources": [
+   "https://en.wikipedia.org/wiki/Track_ballast",
+   "https://pdfcoffee.com/bs-en-13450-2013-pdf-free.html (search summary)",
+   "https://www.scribd.com/document/671221895/PD-06682-8-2004 (search summary)",
+   "https://commons.wikimedia.org/wiki/File:EB1911_Railways_-_Half_of_English_Double_Track.jpg",
+   "https://en.wikipedia.org/wiki/Track_spacing",
+   "https://rmweb.co.uk/topic/118289-track-spacing/ (search summary)"
+  ],
+  "confidence": "high",
+  "notes": "This, not the clean stone, is the default colour between the rails. Steam-age track was darker still with ash, oil and soot (estimate). metallic = 0: the iron dust is oxidised.",
+  "buildUp": {
+   "units": "broken stone 31.5-50 mm (EN 13450; older British 28-50 mm), sharp-edged, chunky, not flat; sources",
+   "laying": "tipped and tamped; level with the sleeper tops or 0.02-0.03 below, shoulder 0.30-0.40 wide beyond the sleeper end, then a slope of about 1 : 1.5 (estimate)",
+   "fixing": "none",
+   "joints": "open voids, dark",
+   "wear": "fills with dust, rounds off, weeds at the outer foot",
+   "realGeometry": "the bed: trapezoid 0.3-0.5 m high. English double track 1911: 1.5 m from rail to ballast foot, total 25 ft (7.6 m) wide for two tracks (0.91 + 1.575 + 1.37 m each side by the drawing), bed about 0.45-0.5 deep by the drawing's proportion"
+  }
+ },
+ {
+  "id": "iron-paint-red-oxide",
+  "name": "Iron and steel painted red oxide (Forth Bridge red)",
+  "cultures": [
+   "shared"
+  ],
+  "eras": [
+   4,
+   5,
+   6,
+   7
+  ],
+  "uses": [
+   "bridge",
+   "girder",
+   "harbour",
+   "crane",
+   "shed"
+  ],
+  "baseColor": [
+   0.13,
+   0.056,
+   0.048
+  ],
+  "light": [
+   0.24,
+   0.1,
+   0.08
+  ],
+  "dark": [
+   0.06,
+   0.028,
+   0.025
+  ],
+  "roughness": 0.55,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "riveted plate and lattice",
+   "metres": {
+    "rivetHead": 0.032,
+    "rivetSpacing": 0.1,
+    "plateLength": 3.0
+   },
+   "irregularity": "uniform paint, blotched by touching up",
+   "relief": "rivets 0.012-0.02, laps 0.01-0.015 (estimates)"
+  },
+  "weathering": "chalks and fades to pinkish brown in 10-20 years, rust runs below joints (estimate).",
+  "basis": "hue: Forth Bridge girder in overcast light r/g 1.95, tubes 1.09-1.22 (haze lowers the saturation); sunlit Bulwer Bridge, Colenso, r/g 3.55. Base r/g 2.3, a middle value. Brightness .07: estimate for iron oxide red paint.",
+  "measured": [
+   {
+    "file": "File:'Maid of the Forth' at the Hawes Pier - geograph.org.uk - 3531182.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:'Maid_of_the_Forth'_at_the_Hawes_Pier_-_geograph.org.uk_-_3531182.jpg",
+    "licence": "CC BY-SA 2.0",
+    "author": "kim traynor",
+    "part": [
+     0.4,
+     0.165,
+     0.6,
+     0.178
+    ],
+    "linear": [
+     0.039,
+     0.02,
+     0.027
+    ],
+    "light": "overcast"
+   },
+   {
+    "file": "File:'Forth' heading down the Firth of Forth to go under the Forth Bridge - geograph.org.uk - 3522312.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:'Forth'_heading_down_the_Firth_of_Forth_to_go_under_the_Forth_Bridge_-_geograph.org.uk_-_3522312.jpg",
+    "licence": "CC BY-SA 2.0",
+    "author": "M J Richardson",
+    "part": [
+     0.41,
+     0.568,
+     0.45,
+     0.576
+    ],
+    "linear": [
+     0.106,
+     0.087,
+     0.095
+    ],
+    "light": "overcast, hazy"
+   },
+   {
+    "file": "File:Bulwer Bridge, Colenso.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:Bulwer_Bridge,_Colenso.JPG",
+    "licence": "CC BY-SA 4.0",
+    "author": "Nicolette de Lange",
+    "part": [
+     0.6,
+     0.51,
+     0.68,
+     0.58
+    ],
+    "linear": [
+     0.888,
+     0.25,
+     0.127
+    ],
+    "light": "sun, warm"
+   }
+  ],
+  "sources": [
+   "https://en.wikipedia.org/wiki/Forth_Bridge",
+   "https://www.theforthbridges.org/forth-bridge/history/restoration (search summary)",
+   "https://www.toureiffel.paris/en/news/130-years/what-colors-has-tower-sported-over-years (search summary)"
+  ],
+  "confidence": "medium",
+  "notes": "metallic = 0: the surface is paint, a dielectric; the metal is not visible. The Forth Bridge (1890) was first painted red oxide and the 2002-2011 topcoat imitates it. The Eiffel Tower was Venetian red in 1887-89, ochre from 1892, yellow-brown in 1907 (search summary).",
+  "buildUp": {
+   "units": "estimate: girder 0.6-3 m deep, flanges 0.2-0.5 wide; plates lapped; rivet heads about 0.03-0.035 across, domed, 0.012-0.02 high, 0.075-0.15 apart in one or two rows along each edge",
+   "laying": "rolled angles and plates built up; lattice bars crossing at 45 degrees",
+   "fixing": "rivets up to about 1950, then bolts and welds (estimate)",
+   "joints": "plate laps 0.01-0.015 high (estimate)",
+   "profile": "I, box or lattice",
+   "wear": "rust starts at rivets, lap edges and undersides and runs down",
+   "realGeometry": "girders, cross-bracing, portals, parapets; rivets only in the normal map"
+  }
+ },
+ {
+  "id": "iron-paint-dark",
+  "name": "Cast and wrought iron painted dark green or black",
+  "cultures": [
+   "shared"
+  ],
+  "eras": [
+   4,
+   5,
+   6
+  ],
+  "uses": [
+   "railing",
+   "column",
+   "station",
+   "lamp",
+   "bridge"
+  ],
+  "baseColor": [
+   0.03,
+   0.055,
+   0.043
+  ],
+  "light": [
+   0.076,
+   0.12,
+   0.1
+  ],
+  "dark": [
+   0.02,
+   0.022,
+   0.022
+  ],
+  "roughness": 0.45,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "cast columns, railings, brackets",
+   "metres": {
+    "rivetHead": 0.032,
+    "rivetSpacing": 0.1,
+    "plateLength": 3.0
+   },
+   "irregularity": "smooth, drips in the ornament",
+   "relief": "rivets 0.012-0.02, laps 0.01-0.015 (estimates)"
+  },
+  "weathering": "gloss goes in some years; flakes to rust at feet and joints.",
+  "basis": "green hue from the painted iron church at Brokerswood (wall .025 .050 .038, roof faded .076 .120 .105; r/g .5-.63, b/g .76-.88). Black variant .022 .022 .023: estimate. Stone-colour variant .45 .40 .30: estimate.",
+  "measured": [
+   {
+    "file": "File:All Saints Church, Brokerswood - geograph.org.uk - 1286075.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:All_Saints_Church,_Brokerswood_-_geograph.org.uk_-_1286075.jpg",
+    "licence": "CC BY-SA 2.0",
+    "author": "Trish Steel",
+    "part": [
+     0.26,
+     0.5,
+     0.34,
+     0.58
+    ],
+    "linear": [
+     0.025,
+     0.05,
+     0.038
+    ],
+    "light": "sun, side in shade"
+   },
+   {
+    "file": "File:All Saints Church, Brokerswood - geograph.org.uk - 1286075.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:All_Saints_Church,_Brokerswood_-_geograph.org.uk_-_1286075.jpg",
+    "licence": "CC BY-SA 2.0",
+    "author": "Trish Steel",
+    "part": [
+     0.33,
+     0.36,
+     0.42,
+     0.46
+    ],
+    "linear": [
+     0.076,
+     0.12,
+     0.105
+    ],
+    "light": "sun"
+   }
+  ],
+  "sources": [
+   "https://www.buildingconservation.com/articles/historicrailings/historicrailings.htm (search summary)",
+   "https://janeaustensworld.com/tag/regency-paint-colors/ (search summary)",
+   "https://tuscanfoundry.com/heritage-colours-cast-iron-gutters-by-period/ (search summary)"
+  ],
+  "confidence": "medium",
+  "notes": "metallic = 0: the surface is paint, a dielectric; the metal is not visible. Green: general in Bath from about 1850; Victorian railings green or stone colour; black railings as the universal habit are mostly 20th century (general knowledge, estimate). Before about 1830 a pale lead grey (.35 .36 .36, estimate).",
+  "buildUp": {
+   "units": "estimate: columns 0.15-0.30 diameter, 3-6 m high with capital and base; railing bars 0.02-0.025 thick, 0.11-0.13 apart, 1.0-1.2 high",
+   "laying": "bays 3-6 m",
+   "fixing": "bolted flanges, railings leaded into stone",
+   "joints": "fine, painted over",
+   "profile": "round hollow column, often fluted",
+   "wear": "rust at the foot",
+   "realGeometry": "columns, brackets, railing as alpha card, finials"
+  }
+ },
+ {
+  "id": "steel-paint-grey",
+  "name": "Structural steel painted grey, modern",
+  "cultures": [
+   "shared"
+  ],
+  "eras": [
+   5,
+   6,
+   7
+  ],
+  "uses": [
+   "bridge",
+   "girder",
+   "mast",
+   "crane"
+  ],
+  "baseColor": [
+   0.28,
+   0.29,
+   0.29
+  ],
+  "light": [
+   0.5,
+   0.51,
+   0.51
+  ],
+  "dark": [
+   0.14,
+   0.145,
+   0.15
+  ],
+  "roughness": 0.5,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "welded or bolted plate",
+   "metres": {
+    "rivetHead": 0.032,
+    "rivetSpacing": 0.1,
+    "plateLength": 3.0
+   },
+   "irregularity": "even",
+   "relief": "rivets 0.012-0.02, laps 0.01-0.015 (estimates)"
+  },
+  "weathering": "dirty streaks below joints, rust at bolts.",
+  "basis": "estimate: no photograph measured.",
+  "measured": [],
+  "sources": [],
+  "confidence": "low",
+  "notes": "metallic = 0: the surface is paint, a dielectric; the metal is not visible. Variants: pale green .22 .33 .27, pale blue .25 .34 .42, white .70 (all estimates). Riveted until about 1950, then smooth.",
+  "buildUp": {
+   "units": "estimate: girder 0.6-3 m deep, flanges 0.2-0.5 wide; plates lapped; rivet heads about 0.03-0.035 across, domed, 0.012-0.02 high, 0.075-0.15 apart in one or two rows along each edge",
+   "laying": "rolled angles and plates built up; lattice bars crossing at 45 degrees",
+   "fixing": "rivets up to about 1950, then bolts and welds (estimate)",
+   "joints": "plate laps 0.01-0.015 high (estimate)",
+   "profile": "I, box or lattice",
+   "wear": "rust starts at rivets, lap edges and undersides and runs down",
+   "realGeometry": "girders, cross-bracing, portals, parapets; rivets only in the normal map"
+  }
+ },
+ {
+  "id": "steel-corten",
+  "name": "Weathering steel, patinated",
+  "cultures": [
+   "shared"
+  ],
+  "eras": [
+   6,
+   7
+  ],
+  "uses": [
+   "facade",
+   "bridge",
+   "sculpture"
+  ],
+  "baseColor": [
+   0.19,
+   0.09,
+   0.055
+  ],
+  "light": [
+   0.33,
+   0.13,
+   0.075
+  ],
+  "dark": [
+   0.09,
+   0.047,
+   0.028
+  ],
+  "roughness": 0.9,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "large plates",
+   "metres": {
+    "plateWidth": 1.5,
+    "plateHeight": 3.0,
+    "joint": 0.015
+   },
+   "irregularity": "fine mottling, vertical run-off streaks",
+   "relief": "almost none"
+  },
+  "weathering": "orange in the first year or two, then red-brown to dark violet-brown (estimate of times); stains concrete and paving below it brown (source).",
+  "basis": "hue from two sites: r/g 2.56 and 1.89 on a fence at Den Helder in sun, 3.85 on new girders at Hunslet; base between, brightness .11 within .05-.15.",
+  "measured": [
+   {
+    "file": "File:Den Helder - Brug Duinpark detail.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Den_Helder_-_Brug_Duinpark_detail.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Lars van der Heide",
+    "part": [
+     0.2,
+     0.435,
+     0.5,
+     0.46
+    ],
+    "linear": [
+     0.376,
+     0.147,
+     0.098
+    ],
+    "light": "sun"
+   },
+   {
+    "file": "File:Den Helder - Brug Duinpark detail.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Den_Helder_-_Brug_Duinpark_detail.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Lars van der Heide",
+    "part": [
+     0.8,
+     0.95,
+     0.86,
+     0.965
+    ],
+    "linear": [
+     0.168,
+     0.089,
+     0.048
+    ],
+    "light": "sun"
+   },
+   {
+    "file": "File:Hunslet Viaduct under construction - geograph.org.uk - 629410.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Hunslet_Viaduct_under_construction_-_geograph.org.uk_-_629410.jpg",
+    "licence": "CC BY-SA 2.0",
+    "author": "Richard Kay",
+    "part": [
+     0.62,
+     0.78,
+     0.66,
+     0.83
+    ],
+    "linear": [
+     0.366,
+     0.095,
+     0.054
+    ],
+    "light": "overcast, new steel"
+   }
+  ],
+  "sources": [
+   "https://en.wikipedia.org/wiki/Weathering_steel"
+  ],
+  "confidence": "high",
+  "notes": "metallic = 0: the surface is a dense rust layer, a dielectric; the metal is not visible. Introduced 1933 for railway wagons; first building 1964 (John Deere, Moline), first highway bridge 1964. Before 1960 on a building: anachronism.",
+  "buildUp": {
+   "units": "plates estimate 1.0-1.5 x 2-3 m, 3-6 mm thick",
+   "laying": "vertical or horizontal panels",
+   "fixing": "hidden brackets, or welded",
+   "joints": "10-20 mm open, dark",
+   "wear": "streaks",
+   "realGeometry": "none"
+  }
+ },
+ {
+  "id": "corrugated-galvanised",
+  "name": "Corrugated galvanised iron, dulled",
+  "cultures": [
+   "shared"
+  ],
+  "eras": [
+   4,
+   5,
+   6,
+   7
+  ],
+  "uses": [
+   "roof",
+   "wall",
+   "fence"
+  ],
+  "baseColor": [
+   0.25,
+   0.25,
+   0.25
+  ],
+  "light": [
+   0.55,
+   0.56,
+   0.57
+  ],
+  "dark": [
+   0.1,
+   0.1,
+   0.09
+  ],
+  "roughness": 0.65,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "corrugated sheet, ridges down the slope",
+   "metres": {
+    "pitch": 0.076,
+    "pitchMin": 0.025,
+    "pitchMax": 0.125,
+    "depth": 0.019,
+    "sheetWidth": 0.61,
+    "sheetLengthMin": 1.5,
+    "sheetLengthMax": 3.0,
+    "endLap": 0.15
+   },
+   "irregularity": "sheets differ in tone and age, slightly bent edges",
+   "relief": "0.019 crest to trough"
+  },
+  "weathering": "bright with crystal flowers for one or two years, then matt grey, then rust from laps and nails: see corrugated-rusted. Mix single rusty or new sheets into every roof.",
+  "basis": "neutral grey: Nuthurst .227 .223 .223 (r/g 1.02), clean barn roof in Chile .246 .287 .319 (mirrors the blue sky), Poly Haven scan albedo .098 .098 .084 (a dark, old sheet: the dark end). Base .25, near the overcast photograph.",
+  "measured": [
+   {
+    "file": "File:Church of St Andrew, Nuthurst, West Sussex - chancel restoration.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Church_of_St_Andrew,_Nuthurst,_West_Sussex_-_chancel_restoration.jpg",
+    "licence": "CC BY-SA 4.0 / CC BY 4.0",
+    "author": "Acabashi",
+    "part": [
+     0.55,
+     0.45,
+     0.68,
+     0.55
+    ],
+    "linear": [
+     0.227,
+     0.223,
+     0.223
+    ],
+    "light": "overcast or open shade"
+   },
+   {
+    "file": "File:Galpón de madera y zinc en Quinched.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Galp%C3%B3n_de_madera_y_zinc_en_Quinched.jpg",
+    "licence": "CC BY-SA 3.0",
+    "author": "Lin linao",
+    "part": [
+     0.3,
+     0.38,
+     0.5,
+     0.4
+    ],
+    "linear": [
+     0.246,
+     0.287,
+     0.319
+    ],
+    "light": "sun, mirrors the sky"
+   },
+   {
+    "file": "File:Corrugated iron 02 diff 16k (Jandre van Heerden via Poly Haven).png",
+    "page": "https://commons.wikimedia.org/wiki/File:Corrugated_iron_02_diff_16k_(Jandre_van_Heerden_via_Poly_Haven).png",
+    "licence": "CC0",
+    "author": "Jandre van Heerden ( https://polyhaven.com/all?a=Jandre%20van%20Heerden )",
+    "part": [
+     0.05,
+     0.05,
+     0.95,
+     0.95
+    ],
+    "linear": [
+     0.098,
+     0.098,
+     0.084
+    ],
+    "light": "scan, calibrated base colour map"
+   }
+  ],
+  "sources": [
+   "https://en.wikipedia.org/wiki/Corrugated_galvanised_iron",
+   "https://www.buildingconservation.com/articles/corrugated-iron-architecture/corrugated-iron-architecture.htm (search summary)",
+   "https://www.researchgate.net/publication/282176199_Techniques_in_Historic_Preservation_Recording_Corrugated_Iron (search summary)",
+   "Poly Haven scan 'Corrugated iron 02' (CC0), https://commons.wikimedia.org/wiki/Category:Corrugated_Iron_02_(Poly_Haven)",
+   "https://api.physicallybased.info/materials"
+  ],
+  "confidence": "high",
+  "notes": "metallic: dulled = 0, because the zinc is covered by a matt carbonate layer; the Poly Haven scan also has an all but zero metal channel. New sheet: metallic 1, baseColor .808 .844 .865 (physicallybased Zinc), roughness .35. Patent 1829 (Palmer); wrought iron until about the 1890s, then mild steel. Not before 1830.",
+  "buildUp": {
+   "units": "sheet 24 in (0.61 m) wide with eight corrugations at 3 in pitch and 3/4 in depth, 5 to 10 ft (1.5-3.0 m) long, about 1.2 mm thick for roofs in the 19th century (search summaries)",
+   "laying": "side lap one and a half corrugations, end lap 0.15 m (source), so about 0.50 m visible width (estimate)",
+   "fixing": "nails or screws with washers through the crests, in rows at each purlin, 0.9-1.5 m apart (estimate)",
+   "joints": "end laps show as a horizontal shadow line of one sheet thickness",
+   "profile": "sine: z = 0.0095 sin(2 pi x / 0.076)",
+   "wear": "rust starts at the lower sheet edges, laps and nail holes",
+   "realGeometry": "rolled ridge cap about 0.30-0.45 wide (estimate), thin eaves 0.05-0.15 beyond the wall, curved sheets for Nissen-type barrels"
+  }
+ },
+ {
+  "id": "corrugated-rusted",
+  "name": "Corrugated iron, rusted",
+  "cultures": [
+   "shared"
+  ],
+  "eras": [
+   4,
+   5,
+   6,
+   7
+  ],
+  "uses": [
+   "roof",
+   "wall",
+   "fence"
+  ],
+  "baseColor": [
+   0.17,
+   0.1,
+   0.077
+  ],
+  "light": [
+   0.34,
+   0.215,
+   0.165
+  ],
+  "dark": [
+   0.07,
+   0.045,
+   0.037
+  ],
+  "roughness": 0.95,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "corrugated sheet, ridges down the slope",
+   "metres": {
+    "pitch": 0.076,
+    "pitchMin": 0.025,
+    "pitchMax": 0.125,
+    "depth": 0.019,
+    "sheetWidth": 0.61,
+    "sheetLengthMin": 1.5,
+    "sheetLengthMax": 3.0,
+    "endLap": 0.15
+   },
+   "irregularity": "sheets differ in tone and age, slightly bent edges",
+   "relief": "0.019 crest to trough"
+  },
+  "weathering": "mixed on one roof: whole sheets brown, others grey with orange streaks; edges eaten into holes.",
+  "basis": "three photographs: Humberstone r/g 1.79 b/g .68 (sun, desert), Bali 1.45/.86, Simplon 1.71 (blue snow light). Base 1.7/.77 at brightness .11.",
+  "measured": [
+   {
+    "file": "File:2005.11.14 26 Humberstone Chile.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:2005.11.14_26_Humberstone_Chile.jpg",
+    "licence": "CC BY-SA 3.0 / GFDL",
+    "author": "Hermann Luyken",
+    "part": [
+     0.55,
+     0.345,
+     0.7,
+     0.38
+    ],
+    "linear": [
+     0.462,
+     0.258,
+     0.175
+    ],
+    "light": "sun"
+   },
+   {
+    "file": "File:Bali, cultivos 1998 01.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Bali,_cultivos_1998_01.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "LBM1948",
+    "part": [
+     0.35,
+     0.43,
+     0.6,
+     0.48
+    ],
+    "linear": [
+     0.184,
+     0.127,
+     0.109
+    ],
+    "light": "hazy sun"
+   },
+   {
+    "file": "File:Bali, cultivos 1998 01.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Bali,_cultivos_1998_01.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "LBM1948",
+    "part": [
+     0.35,
+     0.52,
+     0.7,
+     0.56
+    ],
+    "linear": [
+     0.235,
+     0.162,
+     0.138
+    ],
+    "light": "hazy sun"
+   },
+   {
+    "file": "File:Alphütte in Rotels, Simplonpass (Schweiz).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Alph%C3%BCtte_in_Rotels,_Simplonpass_(Schweiz).jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Olga Ernst",
+    "part": [
+     0.45,
+     0.21,
+     0.6,
+     0.28
+    ],
+    "linear": [
+     0.171,
+     0.1,
+     0.112
+    ],
+    "light": "sun, snow light"
+   }
+  ],
+  "sources": [
+   "https://en.wikipedia.org/wiki/Corrugated_galvanised_iron"
+  ],
+  "confidence": "high",
+  "notes": "metallic = 0: the surface is rust, a dielectric; the metal is not visible. It doubles as the material for any rusty iron plate, tank or wreck.",
+  "buildUp": {
+   "units": "sheet 24 in (0.61 m) wide with eight corrugations at 3 in pitch and 3/4 in depth, 5 to 10 ft (1.5-3.0 m) long, about 1.2 mm thick for roofs in the 19th century (search summaries)",
+   "laying": "side lap one and a half corrugations, end lap 0.15 m (source), so about 0.50 m visible width (estimate)",
+   "fixing": "nails or screws with washers through the crests, in rows at each purlin, 0.9-1.5 m apart (estimate)",
+   "joints": "end laps show as a horizontal shadow line of one sheet thickness",
+   "profile": "sine: z = 0.0095 sin(2 pi x / 0.076)",
+   "wear": "rust starts at the lower sheet edges, laps and nail holes",
+   "realGeometry": "rolled ridge cap about 0.30-0.45 wide (estimate), thin eaves 0.05-0.15 beyond the wall, curved sheets for Nissen-type barrels"
+  }
+ },
+ {
+  "id": "corrugated-painted",
+  "name": "Corrugated iron, painted dark green or red oxide",
+  "cultures": [
+   "shared"
+  ],
+  "eras": [
+   4,
+   5,
+   6
+  ],
+  "uses": [
+   "roof",
+   "wall",
+   "church",
+   "station"
+  ],
+  "baseColor": [
+   0.045,
+   0.085,
+   0.066
+  ],
+  "light": [
+   0.1,
+   0.155,
+   0.135
+  ],
+  "dark": [
+   0.025,
+   0.05,
+   0.038
+  ],
+  "roughness": 0.6,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "corrugated sheet, ridges down the slope",
+   "metres": {
+    "pitch": 0.076,
+    "pitchMin": 0.025,
+    "pitchMax": 0.125,
+    "depth": 0.019,
+    "sheetWidth": 0.61,
+    "sheetLengthMin": 1.5,
+    "sheetLengthMax": 3.0,
+    "endLap": 0.15
+   },
+   "irregularity": "sheets differ in tone and age, slightly bent edges",
+   "relief": "0.019 crest to trough"
+  },
+  "weathering": "roof fades paler than the walls (Brokerswood: .110 against .044); rust at laps.",
+  "basis": "green: one photograph, wall and roof. Red variant .15 .065 .05: estimate after iron-paint-red-oxide. Also cream walls with red roof (.60 .54 .40, estimate).",
+  "measured": [
+   {
+    "file": "File:All Saints Church, Brokerswood - geograph.org.uk - 1286075.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:All_Saints_Church,_Brokerswood_-_geograph.org.uk_-_1286075.jpg",
+    "licence": "CC BY-SA 2.0",
+    "author": "Trish Steel",
+    "part": [
+     0.26,
+     0.5,
+     0.34,
+     0.58
+    ],
+    "linear": [
+     0.025,
+     0.05,
+     0.038
+    ],
+    "light": "sun, side in shade"
+   },
+   {
+    "file": "File:All Saints Church, Brokerswood - geograph.org.uk - 1286075.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:All_Saints_Church,_Brokerswood_-_geograph.org.uk_-_1286075.jpg",
+    "licence": "CC BY-SA 2.0",
+    "author": "Trish Steel",
+    "part": [
+     0.33,
+     0.36,
+     0.42,
+     0.46
+    ],
+    "linear": [
+     0.076,
+     0.12,
+     0.105
+    ],
+    "light": "sun"
+   }
+  ],
+  "sources": [
+   "https://www.buildingconservation.com/articles/corrugated-iron-architecture/corrugated-iron-architecture.htm (search summary)",
+   "https://en.wikipedia.org/wiki/Corrugated_galvanised_iron"
+  ],
+  "confidence": "medium",
+  "notes": "metallic = 0: the surface is paint, a dielectric; the metal is not visible. Prefabricated churches, halls, station sheds. Sheets were often painted with red lead paint until the 1920s (search summary).",
+  "buildUp": {
+   "units": "sheet 24 in (0.61 m) wide with eight corrugations at 3 in pitch and 3/4 in depth, 5 to 10 ft (1.5-3.0 m) long, about 1.2 mm thick for roofs in the 19th century (search summaries)",
+   "laying": "side lap one and a half corrugations, end lap 0.15 m (source), so about 0.50 m visible width (estimate)",
+   "fixing": "nails or screws with washers through the crests, in rows at each purlin, 0.9-1.5 m apart (estimate)",
+   "joints": "end laps show as a horizontal shadow line of one sheet thickness",
+   "profile": "sine: z = 0.0095 sin(2 pi x / 0.076)",
+   "wear": "rust starts at the lower sheet edges, laps and nail holes",
+   "realGeometry": "rolled ridge cap about 0.30-0.45 wide (estimate), thin eaves 0.05-0.15 beyond the wall, curved sheets for Nissen-type barrels"
+  }
+ },
+ {
+  "id": "cladding-profiled-coated",
+  "name": "Profiled steel sheet, factory coated",
+  "cultures": [
+   "shared"
+  ],
+  "eras": [
+   6,
+   7
+  ],
+  "uses": [
+   "wall",
+   "roof",
+   "factory"
+  ],
+  "baseColor": [
+   0.48,
+   0.49,
+   0.49
+  ],
+  "light": [
+   0.72,
+   0.72,
+   0.7
+  ],
+  "dark": [
+   0.16,
+   0.19,
+   0.24
+  ],
+  "roughness": 0.45,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "trapezoidal ribs, vertical",
+   "metres": {
+    "pitch": 0.2,
+    "depth": 0.032,
+    "coverWidth": 1.0,
+    "sheetLength": 6.0,
+    "ribTop": 0.03
+   },
+   "irregularity": "none; only colour bands per building",
+   "relief": "0.032"
+  },
+  "weathering": "colour chalks slightly, green algae to the north, rust only at cut edges.",
+  "basis": "estimate: no photograph measured. Common colours light grey, white, goosewing grey, blue (.06 .12 .28), dark green (.04 .09 .06), all estimates.",
+  "measured": [],
+  "sources": [
+   "https://source.thenbs.com/product/tpp-1000-32/ (search summary)",
+   "https://www.cladco.co.uk/media/pdf/32_1000_Galvanised_Datasheet.pdf (search summary)"
+  ],
+  "confidence": "low",
+  "notes": "metallic = 0: the surface is plastic coating or paint, a dielectric; the metal is not visible. General from the 1970s on (estimate).",
+  "buildUp": {
+   "units": "sheet 1.00 m cover width, 0.5-0.7 mm thick, six ribs at 0.20 m (search summaries)",
+   "laying": "side lap one rib",
+   "fixing": "self-tapping screws with coloured caps",
+   "joints": "invisible side laps",
+   "profile": "trapeze from (0,0) (0.10,0) (0.13,0.032) (0.17,0.032) (0.20,0): depth and pitch from source, widths of flats estimated",
+   "wear": "dents at the foot",
+   "realGeometry": "flat folded trims at corners and eaves 0.15-0.30 wide, shallow roof from 4 degrees"
+  }
+ },
+ {
+  "id": "copper-verdigris",
+  "name": "Sheet copper roof, green patina",
+  "cultures": [
+   "shared"
+  ],
+  "eras": [
+   3,
+   4,
+   5,
+   6,
+   7
+  ],
+  "uses": [
+   "roof",
+   "dome",
+   "spire"
+  ],
+  "baseColor": [
+   0.2,
+   0.31,
+   0.26
+  ],
+  "light": [
+   0.4,
+   0.48,
+   0.44
+  ],
+  "dark": [
+   0.1,
+   0.14,
+   0.12
+  ],
+  "roughness": 0.85,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "standing seam",
+   "metres": {
+    "bayWidth": 0.45,
+    "seamHeight": 0.038
+   },
+   "irregularity": "streaks down the slope, paler under ledges, brown where rain does not reach",
+   "relief": "seams 0.038"
+  },
+  "weathering": "bright copper for months, brown to black-brown for decades, green after about 20-100 years according to air (estimate). Brown stage: .10 .060 .042, roughness .6 (estimate).",
+  "basis": "three sites: Bologna r/g .65 b/g .66; Buda Castle .85/.92; Bagrati .36/1.07 (new roof in strong blue light, probably coated or prepatinated: not used). Base .65/.84, brightness .28.",
+  "measured": [
+   {
+    "file": "File:Bologna roofs.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Bologna_roofs.jpg",
+    "licence": "CC BY-SA 2.0",
+    "author": "wit",
+    "part": [
+     0.66,
+     0.43,
+     0.74,
+     0.46
+    ],
+    "linear": [
+     0.168,
+     0.258,
+     0.171
+    ],
+    "light": "overcast, warm"
+   },
+   {
+    "file": "File:Buda--Castles01.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Buda--Castles01.jpg",
+    "licence": "CC BY-SA 2.5",
+    "author": "Civertan ( talk · contribs )",
+    "part": [
+     0.2,
+     0.385,
+     0.3,
+     0.4
+    ],
+    "linear": [
+     0.413,
+     0.485,
+     0.445
+    ],
+    "light": "low sun, aerial"
+   },
+   {
+    "file": "File:Buda--Castles01.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Buda--Castles01.jpg",
+    "licence": "CC BY-SA 2.5",
+    "author": "Civertan ( talk · contribs )",
+    "part": [
+     0.49,
+     0.27,
+     0.51,
+     0.3
+    ],
+    "linear": [
+     0.096,
+     0.121,
+     0.122
+    ],
+    "light": "low sun, aerial"
+   },
+   {
+    "file": "File:2014 Kutaisi, Katedra Bagrati (04).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:2014_Kutaisi,_Katedra_Bagrati_(04).jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Marcin Konsek",
+    "part": [
+     0.66,
+     0.16,
+     0.74,
+     0.2
+    ],
+    "linear": [
+     0.114,
+     0.321,
+     0.342
+    ],
+    "light": "sun"
+   }
+  ],
+  "sources": [
+   "https://en.wikipedia.org/wiki/Metal_roof (search summary)",
+   "https://api.physicallybased.info/materials"
+  ],
+  "confidence": "high",
+  "notes": "metallic = 0: the green and the brown are copper salts and oxides. New copper: metallic 1, .932 .623 .522 (physicallybased), roughness .3. Eras before 3 possible for great churches in the north; not researched here. Bronze: no entry in physicallybased and none measured; estimate for statues .12 .085 .055, metallic 0, streaked with this green; polished bronze metallic 1, about .85 .65 .45 (estimate).",
+  "buildUp": {
+   "units": "lead bays 0.50-0.675 m between rolls; copper and zinc trays about 0.40-0.50 m between seams (search summaries)",
+   "laying": "strips down the slope, cross laps or welts staggered",
+   "fixing": "clips hidden in the seam; lead dressed over wooden rolls",
+   "joints": "standing seam 0.025-0.044 high, lead roll about 0.045 (estimate)",
+   "profile": "flat with a rib at every seam",
+   "wear": "lead creeps and splits, zinc dulls, streaks below",
+   "realGeometry": "ridge roll, seams on domes, gutter edge 0.1-0.15"
+  }
+ },
+ {
+  "id": "lead-zinc-sheet",
+  "name": "Sheet lead and sheet zinc roof, weathered",
+  "cultures": [
+   "shared"
+  ],
+  "eras": [
+   2,
+   3,
+   4,
+   5,
+   6,
+   7
+  ],
+  "uses": [
+   "roof",
+   "dome",
+   "spire",
+   "gutter"
+  ],
+  "baseColor": [
+   0.24,
+   0.245,
+   0.245
+  ],
+  "light": [
+   0.45,
+   0.445,
+   0.42
+  ],
+  "dark": [
+   0.088,
+   0.087,
+   0.082
+  ],
+  "roughness": 0.7,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "rolls or standing seams",
+   "metres": {
+    "bayWidthLead": 0.6,
+    "bayWidthZinc": 0.41,
+    "rollDiameter": 0.045,
+    "seamHeight": 0.03
+   },
+   "irregularity": "lead: cloudy white patches and dark wet marks; zinc: even",
+   "relief": "rolls 0.045, seams 0.025-0.038"
+  },
+  "weathering": "lead turns from shiny grey to dark grey to whitish grey; zinc to an even blue-grey (.30 .315 .33, estimate).",
+  "basis": "lead: Dalkeith Palace (stamped 1740s) .202 .212 .220; Amsterdam bare patches .089 .087 .078, white patina .78 in an overexposed picture, taken down to .45.",
+  "measured": [
+   {
+    "file": "File:Dalkeith Palace lead roof stamp.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Dalkeith_Palace_lead_roof_stamp.jpg",
+    "licence": "CC BY-SA 3.0 / GFDL",
+    "author": "Ben Bilgri at English Wikipedia",
+    "part": [
+     0.3,
+     0.65,
+     0.6,
+     0.8
+    ],
+    "linear": [
+     0.202,
+     0.212,
+     0.22
+    ],
+    "light": "overcast"
+   },
+   {
+    "file": "File:Exterieur LOODBEDEKKING, DETAIL - Amsterdam - 20260331 - RCE.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Exterieur_LOODBEDEKKING,_DETAIL_-_Amsterdam_-_20260331_-_RCE.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Gerard Dukker (1937–)",
+    "part": [
+     0.3,
+     0.3,
+     0.8,
+     0.8
+    ],
+    "linear": [
+     0.799,
+     0.784,
+     0.73
+    ],
+    "light": "overcast, overexposed"
+   },
+   {
+    "file": "File:Exterieur LOODBEDEKKING, DETAIL - Amsterdam - 20260331 - RCE.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Exterieur_LOODBEDEKKING,_DETAIL_-_Amsterdam_-_20260331_-_RCE.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Gerard Dukker (1937–)",
+    "part": [
+     0.1,
+     0.3,
+     0.16,
+     0.6
+    ],
+    "linear": [
+     0.089,
+     0.087,
+     0.078
+    ],
+    "light": "overcast"
+   }
+  ],
+  "sources": [
+   "https://theleadlads.co.uk/lead-hollow-rolls-wood-rolls-geometry-centres/ (search summary)",
+   "https://www.rheinzink.us/ standing seam manual (search summary)",
+   "https://api.physicallybased.info/materials"
+  ],
+  "confidence": "high",
+  "notes": "metallic = 0: carbonate patina. New: metallic 1, lead .626 .64 .693, zinc .808 .844 .865, roughness .4. Zinc only in eras 4-7 (Paris roofs, 19th century; no zinc photograph of Paris measured); lead from era 2.",
+  "buildUp": {
+   "units": "lead bays 0.50-0.675 m between rolls; copper and zinc trays about 0.40-0.50 m between seams (search summaries)",
+   "laying": "strips down the slope, cross laps or welts staggered",
+   "fixing": "clips hidden in the seam; lead dressed over wooden rolls",
+   "joints": "standing seam 0.025-0.044 high, lead roll about 0.045 (estimate)",
+   "profile": "flat with a rib at every seam",
+   "wear": "lead creeps and splits, zinc dulls, streaks below",
+   "realGeometry": "ridge roll, seams on domes, gutter edge 0.1-0.15"
+  }
+ },
+ {
+  "id": "metal-aluminium-stainless",
+  "name": "Aluminium and stainless steel facade panels",
+  "cultures": [
+   "shared"
+  ],
+  "eras": [
+   6,
+   7
+  ],
+  "uses": [
+   "facade",
+   "window",
+   "trim"
+  ],
+  "baseColor": [
+   0.8,
+   0.81,
+   0.81
+  ],
+  "light": [
+   0.916,
+   0.923,
+   0.924
+  ],
+  "dark": [
+   0.669,
+   0.639,
+   0.598
+  ],
+  "roughness": 0.38,
+  "metallic": 1,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "panels or vertical fins",
+   "metres": {
+    "panelWidth": 1.2,
+    "panelHeight": 3.0,
+    "joint": 0.012
+   },
+   "irregularity": "slight differences in tilt make the panels flash one by one",
+   "relief": "joints 0.02-0.03 deep (estimate)"
+  },
+  "weathering": "aluminium turns slightly matt; dirt streaks below joints.",
+  "basis": "physicallybased Aluminum (light end) and Stainless Steel (dark end); base = anodised aluminium, estimate. The photograph only confirms a neutral sky-coloured surface.",
+  "measured": [
+   {
+    "file": "File:Torvehuset (vestfacade).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Torvehuset_(vestfacade).jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "RhinoMind",
+    "part": [
+     0.84,
+     0.3,
+     0.9,
+     0.6
+    ],
+    "linear": [
+     0.462,
+     0.515,
+     0.584
+    ],
+    "light": "sun"
+   }
+  ],
+  "sources": [
+   "https://api.physicallybased.info/materials"
+  ],
+  "confidence": "medium",
+  "notes": "metallic = 1: bare or anodised metal, its oxide film is clear and very thin. For stainless use .669 .639 .598, roughness .3. Painted aluminium panels: metallic 0, use cladding-profiled-coated colours. Art Deco towers in the United States used stainless trim already about 1930 (general knowledge).",
+  "buildUp": {
+   "units": "estimate 1.0-1.5 x 1.5-3.0 m, 2-4 mm",
+   "laying": "grid aligned with floors and windows",
+   "fixing": "hidden brackets",
+   "joints": "open, 10-20 mm, dark",
+   "wear": "dents at street level",
+   "realGeometry": "projecting fins and window frames if over 0.10"
+  }
+ }
+]

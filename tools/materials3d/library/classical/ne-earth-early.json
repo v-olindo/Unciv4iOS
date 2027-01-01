@@ -1,0 +1,86 @@
+{
+ "id": "ne-earth-early",
+ "name": "Trodden earth street",
+ "cultures": [
+  "NearEast"
+ ],
+ "eras": [
+  0,
+  1
+ ],
+ "baseColor": {
+  "linear": [
+   0.462,
+   0.347,
+   0.216
+  ],
+  "srgb": "#B59F80"
+ },
+ "roughness": 0.97,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "packed_earth",
+  "params": {},
+  "enlarge": 1.0,
+  "smallest": null
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "cavity",
+   "amount": 0.5,
+   "color": {
+    "linear": [
+     0.195,
+     0.144,
+     0.091
+    ],
+    "srgb": "#7A6A55"
+   }
+  },
+  {
+   "kind": "wetness",
+   "where": "patches",
+   "amount": 0.1
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "street",
+  "paving"
+ ],
+ "sources": [
+  "https://commons.wikimedia.org/wiki/File:Ctesiphon_01.jpg",
+  "https://commons.wikimedia.org/wiki/File:Processional_Way_(30573694965).jpg",
+  "https://en.wikipedia.org/wiki/Architecture_of_Mesopotamia"
+ ],
+ "buildUp": {
+  "unitsMm": "0 x 0 x 0",
+  "range": "Lane width 1.5-3 m, main streets 4-8 m: ESTIMATED",
+  "laying": "Continuous, shallow dish to the middle, level rises over the house sills; sherds and straw in the surface",
+  "joints": "0 mm wide, 0 mm deep, n/a",
+  "overlapMm": null,
+  "surface": "Footprints, 10-20 mm relief; cart ruts on roads 1.2-1.5 m gauge ESTIMATED",
+  "fixing": "none",
+  "wear": "Dust in summer, mud in winter"
+ },
+ "measured": [
+  {
+   "srgb": "#CFC0AE",
+   "file": "File:Ctesiphon 01.jpg",
+   "light": "overcast, pale dust at Ctesiphon"
+  },
+  {
+   "srgb": "#CABEB0",
+   "file": "File:Processional Way (30573694965).jpg",
+   "light": "hazy sun, bare ground at Babylon"
+  }
+ ],
+ "confidence": "measured on 2 photographs, corrected for exposure",
+ "notes": "Photographs Y 0.52-0.54 (dry saline silt, bright); set to Y 0.35, top of the mud range Loose dust Research: docs/ios-port/materials/classical/ne_ancient.md, `earth_packed`."
+}

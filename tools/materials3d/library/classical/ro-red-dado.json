@@ -1,0 +1,98 @@
+{
+ "id": "ro-red-dado",
+ "name": "Red dado (zoccolo) in lime paint; Pompeian red fresco inside",
+ "cultures": [
+  "Mediterranean"
+ ],
+ "eras": [
+  1,
+  1
+ ],
+ "baseColor": {
+  "linear": [
+   0.262,
+   0.033,
+   0.019
+  ],
+  "srgb": "#8C3326"
+ },
+ "roughness": 0.7,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "plaster",
+  "params": {
+   "trowel": 0.5,
+   "cracks": 0.15,
+   "patches": 0.3
+  },
+  "enlarge": 1.0,
+  "smallest": null
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.45,
+   "color": {
+    "linear": [
+     0.258,
+     0.191,
+     0.12
+    ],
+    "srgb": "#8B7961"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "streaks",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.238,
+     0.202,
+     0.15
+    ],
+    "srgb": "#867C6C"
+   }
+  },
+  {
+   "kind": "limewashWear",
+   "where": "patches",
+   "amount": 0.25,
+   "color": {
+    "linear": [
+     0.451,
+     0.342,
+     0.22
+    ],
+    "srgb": "#B39E81"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "wall_ground"
+ ],
+ "sources": [
+  "https://ora.ox.ac.uk/objects/uuid:cf13b1d9-adda-4fd9-b0be-8a96ab85d53d/files/rgt54kn816",
+  "https://en.wikipedia.org/wiki/Pompeian_red"
+ ],
+ "buildUp": {
+  "unitsMm": "0 x 0 x 35",
+  "range": "Dado height ~1.2-1.8 m on facades (ESTIMATE; no measured source seen)",
+  "laying": "Plain red band from pavement to about door mid-height, hard straight top edge, often a 20-50 mm darker or white line; white above. Inside: dado, large middle fields with thin borders, light upper zone.",
+  "joints": "0 mm wide, 0 mm deep, none",
+  "overlapMm": null,
+  "surface": "Burnished smooth inside; brushed and matt outside",
+  "fixing": "Fresco, pigment in wet lime",
+  "wear": "Scuffed, chipped; fades to pink; painted notices over it"
+ },
+ "measured": [],
+ "confidence": "colour estimated, no photograph measured",
+ "notes": "No photograph measured (Commons queue rate-limited). ESTIMATE: red ochre (hematite) in lime, Y~0.07-0.09; cinnabar was for rich interiors. Lime-bound paint; .35-.45 burnished interior Research: docs/ios-port/materials/classical/med_roman.md, `fresco_red_dado`."
+}

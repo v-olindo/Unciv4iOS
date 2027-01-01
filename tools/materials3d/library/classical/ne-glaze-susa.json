@@ -1,0 +1,103 @@
+{
+ "id": "ne-glaze-susa",
+ "name": "Achaemenid glazed siliceous brick (Susa)",
+ "cultures": [
+  "NearEast"
+ ],
+ "eras": [
+  1,
+  1
+ ],
+ "baseColor": {
+  "linear": [
+   0.078,
+   0.227,
+   0.188
+  ],
+  "srgb": "#4F8378"
+ },
+ "roughness": 0.3,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "glazed_tile_wall",
+  "params": {
+   "width": 0.22,
+   "height": 0.22
+  },
+  "enlarge": 1.0,
+  "smallest": 0.22
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "cavity",
+   "amount": 0.5,
+   "color": {
+    "linear": [
+     0.27,
+     0.198,
+     0.122
+    ],
+    "srgb": "#8E7B62"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "streaks",
+   "amount": 0.15,
+   "color": {
+    "linear": [
+     0.352,
+     0.254,
+     0.15
+    ],
+    "srgb": "#A08A6C"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "cladding",
+  "ornament"
+ ],
+ "sources": [
+  "https://www.iranicaonline.org/articles/achaemenid-glazed-brick-decoration/",
+  "https://isaw.nyu.edu/exhibitions/ishtar-gate/objects/bricks-archer",
+  "https://link.springer.com/10.1186/s40494-016-0072-7",
+  "https://commons.wikimedia.org/wiki/File:Archers_frieze_Darius_palace_Louvre_AOD487.jpg"
+ ],
+ "buildUp": {
+  "unitsMm": "330 x 82 x 165",
+  "range": "Achaemenid brick standard 330-350 x 330-350 x 80-90; in the Louvre photograph face about 205 x 53 px = the same 4:1, mixed with half faces 165",
+  "laying": "Running bond with many half bricks; figure of an archer spans about 17-18 courses; bands of rosettes, palmettes and triangles in ochre, white and green above and below",
+  "joints": "9 mm wide, 2 mm deep, Pale plaster-like joint in the museum reassembly, 5-10 mm wide; original joint not verified",
+  "overlapMm": null,
+  "surface": "Relief moulded, 20-40 mm ESTIMATED; colours separated by thin raised glaze lines (cloisonne)",
+  "fixing": "Mortar",
+  "wear": "As the Babylonian glaze; matt and blotchy after burial"
+ },
+ "measured": [
+  {
+   "srgb": "#5C7971",
+   "file": "File:Archers frieze Darius palace Louvre AOD487.jpg",
+   "light": "museum light, green pixels only"
+  },
+  {
+   "srgb": "#3C605C",
+   "file": "File:Archers frieze Darius palace Louvre AOD487.jpg",
+   "light": "one well-preserved dark brick"
+  },
+  {
+   "srgb": "#B4A990",
+   "file": "File:Archers frieze Darius palace Louvre AOD487.jpg",
+   "light": "worn white-buff brick"
+  }
+ ],
+ "confidence": "measured on 1 photographs, corrected for exposure",
+ "notes": "Saturation restored from the best-preserved bricks; Y 0.19 Glaze on gritty siliceous body, less smooth than Babylon Research: docs/ios-port/materials/classical/ne_ancient.md, `glazed_brick_susa`."
+}

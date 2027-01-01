@@ -1,0 +1,112 @@
+{
+ "id": "sa-painted-concrete",
+ "name": "Painted plaster houses on concrete frame",
+ "cultures": [
+  "SouthAsia"
+ ],
+ "eras": [
+  6,
+  7
+ ],
+ "baseColor": {
+  "linear": [
+   0.624,
+   0.275,
+   0.188
+  ],
+  "srgb": "#CF8F78"
+ },
+ "roughness": 0.8,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "plaster",
+  "params": {
+   "trowel": 0.5,
+   "cracks": 0.15,
+   "patches": 0.3
+  },
+  "enlarge": 1.0,
+  "smallest": null
+ },
+ "weathering": [
+  {
+   "kind": "moss",
+   "where": "streaks",
+   "amount": 0.45,
+   "color": {
+    "linear": [
+     0.05,
+     0.045,
+     0.036
+    ],
+    "srgb": "#3F3C35"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.07,
+  "palette": [
+   {
+    "linear": [
+     0.624,
+     0.275,
+     0.188
+    ],
+    "srgb": "#CF8F78"
+   },
+   {
+    "linear": [
+     0.687,
+     0.527,
+     0.254
+    ],
+    "srgb": "#D8C08A"
+   },
+   {
+    "linear": [
+     0.275,
+     0.423,
+     0.332
+    ],
+    "srgb": "#8FAE9C"
+   },
+   {
+    "linear": [
+     0.708,
+     0.451,
+     0.361
+    ],
+    "srgb": "#DBB3A2"
+   },
+   {
+    "linear": [
+     0.262,
+     0.366,
+     0.479
+    ],
+    "srgb": "#8CA3B8"
+   }
+  ]
+ },
+ "uses": [
+  "wall"
+ ],
+ "sources": [
+  "https://www.bergerpaints.com/blogs/prevent-algae-growth-on-walls",
+  "https://mci.si.edu/node/1290643",
+  "https://commons.wikimedia.org/wiki/File:Mangalore_tiled_roof_20071228.jpg"
+ ],
+ "buildUp": {
+  "units": "cement plaster 12-20 mm on 0.115-0.23 m brick infill in a concrete frame (estimated)",
+  "laying": "frame columns 0.23 x 0.3 m often flush and plastered over",
+  "joints": "none; hairline cracks along frame",
+  "profile": "flat",
+  "wear": "parapet tops and hood edges blacken and spall, rust lines",
+  "realGeometry": "Flat roof with parapet 0.9 m, water tank (black plastic), window hoods projecting 0.45-0.6 m x 0.075 thick, steel bars standing up for the next storey, balconies with grilles, roof stair room"
+ },
+ "confidence": "medium",
+ "notes": "Lightness: acrylic wall paints, Y 0.3-0.5 after fading; palette not measured Palette is a proposal from general knowledge; the Mangalore photo only confirms pale peach/white walls, flat hoods and bare cement block sides."
+}

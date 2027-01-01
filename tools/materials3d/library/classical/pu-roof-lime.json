@@ -1,0 +1,67 @@
+{
+ "id": "pu-roof-lime",
+ "name": "Punic lime-mortar terrace roof",
+ "cultures": [
+  "Mediterranean"
+ ],
+ "eras": [
+  1,
+  1
+ ],
+ "baseColor": {
+  "linear": [
+   0.624,
+   0.565,
+   0.456
+  ],
+  "srgb": "#CFC6B4"
+ },
+ "roughness": 0.85,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "tile_roof_flat_earth",
+  "params": {},
+  "enlarge": 1.0,
+  "smallest": null
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "patches",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.521,
+     0.397,
+     0.254
+    ],
+    "srgb": "#BFA98A"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "roof"
+ ],
+ "sources": [
+  "https://historyandarchaeologyonline.com/the-houses-of-punic-carthage"
+ ],
+ "buildUp": {
+  "unitsMm": "",
+  "range": "40-60 mm lime mortar on clay (estimate)",
+  "laying": "Flat walkable terrace draining to a downpipe into the cistern under the court; parapet ~600-900 (estimate)",
+  "joints": "0 mm wide, 0 mm deep, ",
+  "overlapMm": null,
+  "surface": "trowelled",
+  "fixing": "",
+  "wear": "fine cracks, patched"
+ },
+ "measured": [],
+ "confidence": "colour estimated, no photograph measured",
+ "notes": "Estimate: weathered lime mortar with crushed pottery, linear 0.57 lime screed Research: docs/ios-port/materials/classical/med_greek.md, `roof_lime_flat`."
+}

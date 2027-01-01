@@ -1,0 +1,142 @@
+{
+ "id": "it-front-ground",
+ "name": "Lime intonaco, yellow ochre / raw sienna wash",
+ "cultures": [
+  "Mediterranean"
+ ],
+ "eras": [
+  2,
+  3
+ ],
+ "baseColor": {
+  "linear": [
+   0.597,
+   0.423,
+   0.216
+  ],
+  "srgb": "#CBAE80"
+ },
+ "roughness": 0.92,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "front_italian_ground",
+  "params": {},
+  "enlarge": 1.0,
+  "smallest": null
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.45,
+   "color": {
+    "linear": [
+     0.258,
+     0.191,
+     0.12
+    ],
+    "srgb": "#8B7961"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "streaks",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.238,
+     0.202,
+     0.15
+    ],
+    "srgb": "#867C6C"
+   }
+  },
+  {
+   "kind": "limewashWear",
+   "where": "patches",
+   "amount": 0.25,
+   "color": {
+    "linear": [
+     0.451,
+     0.342,
+     0.22
+    ],
+    "srgb": "#B39E81"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "palette": [
+   {
+    "linear": [
+     0.597,
+     0.423,
+     0.216
+    ],
+    "srgb": "#CBAE80"
+   },
+   {
+    "linear": [
+     0.515,
+     0.279,
+     0.188
+    ],
+    "srgb": "#BE9078"
+   },
+   {
+    "linear": [
+     0.716,
+     0.584,
+     0.381
+    ],
+    "srgb": "#DCC9A6"
+   },
+   {
+    "linear": [
+     0.687,
+     0.631,
+     0.527
+    ],
+    "srgb": "#D8D0C0"
+   },
+   {
+    "linear": [
+     0.571,
+     0.323,
+     0.202
+    ],
+    "srgb": "#C79A7C"
+   }
+  ]
+ },
+ "uses": [
+  "wall_ground"
+ ],
+ "sources": [
+  "https://commons.wikimedia.org/wiki/File:01_Santa_Maria_in_Trastevere_Facade.jpg",
+  "https://portici.comune.bologna.it/en/node/268"
+ ],
+ "buildUp": {
+  "unitsMm": "0 x 0 x 20",
+  "range": "continuous coat, 15-30 thick in 2-3 coats (est.)",
+  "laying": "No units. Large soft trowel waves 0.5-2 m wide, 2-5 mm deep; wash uneven and cloudy; false ashlar lines or painted frames on better houses",
+  "joints": "0 mm wide, 0 mm deep, none",
+  "overlapMm": null,
+  "surface": "floated lime and sand, grain 0.5-1 mm, brush marks vertical and crossed",
+  "fixing": "keyed on brick or rubble",
+  "wear": "patches fall and show brick, mostly low and under eaves"
+ },
+ "measured": [
+  {
+   "srgb": "#B1A598",
+   "file": "File:01 Santa Maria in Trastevere Facade.jpg",
+   "light": "overcast, pale straw facade with cool cast"
+  }
+ ],
+ "confidence": "measured on 1 photographs, corrected for exposure",
+ "notes": "ESTIMATE for hue: earth pigment in lime; the measured pale facade gives Y 0.39 under overcast, raised to 0.45 matt lime Research: docs/ios-port/materials/classical/med_later.md, `stucco_ochre`."
+}

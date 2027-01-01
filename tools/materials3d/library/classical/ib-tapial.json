@@ -1,0 +1,110 @@
+{
+ "id": "ib-tapial",
+ "name": "Tapial calicastrado (lime-crusted rammed earth)",
+ "cultures": [
+  "Mediterranean"
+ ],
+ "eras": [
+  2,
+  3
+ ],
+ "baseColor": {
+  "linear": [
+   0.407,
+   0.238,
+   0.147
+  ],
+  "srgb": "#AB866B"
+ },
+ "roughness": 0.95,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "rammed_earth",
+  "params": {
+   "lift": 0.12,
+   "formHeight": 0.82,
+   "formLength": 2.0
+  },
+  "enlarge": 1.0,
+  "smallest": 0.82
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.4,
+   "color": {
+    "linear": [
+     0.147,
+     0.089,
+     0.047
+    ],
+    "srgb": "#6B543D"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "streaks",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.195,
+     0.117,
+     0.065
+    ],
+    "srgb": "#7A6048"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "fortification",
+  "wall"
+ ],
+ "sources": [
+  "https://commons.wikimedia.org/wiki/File:Alcazaba_in_Alhambra,_Granada_(7076755831).jpg",
+  "https://en.wikipedia.org/wiki/Alhambra",
+  "https://www.alhambra-patronato.es/ria/bitstream/handle/10514/141/A%20study%20of%20the%20wall%20material%20in%20the%20Alhambra.pdf?sequence=3",
+  "https://isprs-archives.copernicus.org/articles/XLIV-M-1-2020/1103/2020/isprs-archives-XLIV-M-1-2020-1103-2020.pdf",
+  "https://informesdelaconstruccion.revistas.csic.es/index.php/informesdelaconstruccion/article/download/1255/1340/1794"
+ ],
+ "buildUp": {
+  "unitsMm": "2000 x 820 x 1000",
+  "range": "lift height 800-850 typical (Seville 800-950; general Spanish range 600-900; one wall 850 with putlogs every 900); box length 1800-2500 ESTIMATE; fortress walls 1-2 m thick, garden walls 500-550",
+  "laying": "Continuous horizontal lifts, lines every 800-850 mm as thin recessed or eroded seams, often a brick course between lifts; rows of square putlog holes 60-90 mm (est.) at each seam, spaced about 900; vertical box joints staggered. Brick or brick-and-cobble corners.",
+  "joints": "10 mm wide, 15 mm deep, lime-rich wedge at each lift",
+  "overlapMm": null,
+  "surface": "where the crust lives: smooth pale skin 10-40 mm with board lines; where lost: red core with pebbles 20-80 mm standing out 5-20 mm",
+  "fixing": "rammed in boxes; brick quoins",
+  "wear": "seams erode first, crust falls in sheets"
+ },
+ "measured": [
+  {
+   "srgb": "#B18C72",
+   "file": "File:Alcazaba in Alhambra, Granada (7076755831).jpg",
+   "light": "overcast daylight"
+  },
+  {
+   "srgb": "#9A816E",
+   "file": "File:Alcazaba in Alhambra, Granada (7076755831).jpg",
+   "light": "overcast, crusted face"
+  },
+  {
+   "srgb": "#93735D",
+   "file": "File:Alcazaba in Alhambra, Granada (7076755831).jpg",
+   "light": "overcast daylight"
+  },
+  {
+   "srgb": "#6A4838",
+   "file": "File:Alcazaba in Alhambra, Granada (7076755831).jpg",
+   "light": "overcast, eroded core"
+  }
+ ],
+ "confidence": "measured on 1 photographs, corrected for exposure",
+ "notes": "Overcast, balanced picture; crusted-to-mean patches Y 0.19-0.29, base set at about 0.27 earth and lime Research: docs/ios-port/materials/classical/med_later.md, `tapial_alhambra`."
+}

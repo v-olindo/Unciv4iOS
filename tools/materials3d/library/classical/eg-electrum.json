@@ -1,0 +1,55 @@
+{
+ "id": "eg-electrum",
+ "name": "Electrum/gold sheet on pyramidions, mast tips, door fittings",
+ "cultures": [
+  "Egypt"
+ ],
+ "eras": [
+  0,
+  1
+ ],
+ "baseColor": {
+  "linear": [
+   0.99,
+   0.84,
+   0.51
+  ],
+  "srgb": "#FEECBD"
+ },
+ "roughness": 0.3,
+ "metallic": 1,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "metal_plain",
+  "params": {},
+  "enlarge": 1.0,
+  "smallest": null
+ },
+ "weathering": [],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "metalwork",
+  "ornament"
+ ],
+ "sources": [
+  "https://pharaoh.se/ancient-egypt/hatshepsut-obelisk",
+  "https://www.nationalgeographic.com/history/article/ancient-egypt-obelisks-monuments"
+ ],
+ "buildUp": {
+  "unitsMm": "- x - x 0.5",
+  "range": "sheet 0.2-1 mm (estimate)",
+  "laying": "Sheets lapped 10-20 mm and hammered over the stone; only the pyramidion is certain as a full cover; inscription speaks of much electrum, one translation says the upper side",
+  "joints": "0.5 mm wide, 0 mm deep, none",
+  "overlapMm": 15,
+  "surface": "hammered, facets 10-30 mm, 0.3 mm relief",
+  "fixing": "nailed or tucked into grooves",
+  "wear": "stripped in antiquity"
+ },
+ "measured": [],
+ "confidence": "colour estimated, no photograph measured",
+ "notes": "ESTIMATE: pale gold-silver alloy reflectance, no photograph hammered and burnished Research: docs/ios-port/materials/classical/egypt.md, `electrum_sheet`. The colour of metal is its clean reflectance, gold and silver of physicallybased.info mixed 7 to 3."
+}

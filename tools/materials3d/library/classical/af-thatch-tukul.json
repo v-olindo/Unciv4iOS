@@ -1,0 +1,74 @@
+{
+ "id": "af-thatch-tukul",
+ "name": "Ethiopian tukul thatch",
+ "cultures": [
+  "SubSaharan"
+ ],
+ "eras": [
+  0,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.283,
+   0.231,
+   0.165
+  ],
+  "srgb": "#918471"
+ },
+ "roughness": 0.92,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "thatch_coat",
+  "params": {
+   "course": 0.5,
+   "step": 0.03,
+   "stem": 0.008,
+   "raggedness": 0.5
+  },
+  "enlarge": 1.5,
+  "smallest": 0.2
+ },
+ "weathering": [],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "roof",
+  "ridge"
+ ],
+ "sources": [
+  "https://www.fao.org/4/s1250e/S1250E0l.htm",
+  "https://mail.shelterprojects.org/shelterprojects2011-2012/A08-Ethiopia-Assosa-2011.pdf",
+  "https://www.slideshare.net/slideshow/lecture3ppt/262805280",
+  "https://commons.wikimedia.org/wiki/File:ET_Addis_asv2018-01_img20_Entoto.jpg",
+  "https://commons.wikimedia.org/wiki/File:Along_The_Trail_(2210448349).jpg"
+ ],
+ "buildUp": {
+  "unitsMm": "800 x 150 x -",
+  "range": "150-200 mm thick new (sourced: FAO 150-200; 150 in Benishangul-Gumuz)",
+  "laying": "Grass in continuous close coat, no visible rings or only 2-3 faint steps; pitch 45 deg minimum; eave overhang at least 300 mm; clay pot or cap at the apex. Underside: split-wood laths edge to edge, tied by ring purlins every 60-100 mm (ESTIMATE from photo)",
+  "joints": "0 mm wide, 0 mm deep, bark cord",
+  "overlapMm": 600,
+  "surface": "combed stalk, 10-20 mm shag",
+  "fixing": "tied to eucalyptus rafters on a centre post",
+  "wear": "thins with age"
+ },
+ "measured": [
+  {
+   "srgb": "#9D9080",
+   "file": "File:Along The Trail (2210448349).jpg",
+   "light": "high sun, blue sky, neutral"
+  },
+  {
+   "srgb": "#807261",
+   "file": "File:Along The Trail (2210448349).jpg",
+   "light": "sun grazing the eave"
+  }
+ ],
+ "confidence": "measured on 1 photographs, corrected for exposure",
+ "notes": "Mean of the two sunlit patches, 0.23 linear matte dry grass Research: docs/ios-port/materials/classical/subsaharan.md, `thatch_tukul`."
+}

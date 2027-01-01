@@ -1,0 +1,140 @@
+{
+ "id": "ro-brick",
+ "name": "Brick-faced concrete (opus testaceum), Rome and Ostia",
+ "cultures": [
+  "Mediterranean"
+ ],
+ "eras": [
+  1,
+  2
+ ],
+ "baseColor": {
+  "linear": [
+   0.418,
+   0.162,
+   0.08
+  ],
+  "srgb": "#AD7050"
+ },
+ "secondColor": {
+  "linear": [
+   0.552,
+   0.462,
+   0.328
+  ],
+  "srgb": "#C4B59B"
+ },
+ "roughness": 0.88,
+ "metallic": 0,
+ "ior": 1.5,
+ "reference": "Brick",
+ "pattern": {
+  "generator": "brick",
+  "params": {
+   "length": 0.25,
+   "height": 0.038,
+   "joint": 0.018,
+   "jointDepth": 0.004,
+   "bond": "running",
+   "chipping": 0.3,
+   "warp": 0.2
+  },
+  "enlarge": 1.0,
+  "smallest": 0.038
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.195,
+     0.144,
+     0.091
+    ],
+    "srgb": "#7A6A55"
+   }
+  },
+  {
+   "kind": "soot",
+   "where": "streaks",
+   "amount": 0.25,
+   "color": {
+    "linear": [
+     0.107,
+     0.091,
+     0.07
+    ],
+    "srgb": "#5C554B"
+   }
+  },
+  {
+   "kind": "lichen",
+   "where": "up",
+   "amount": 0.15
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "wall",
+  "fortification"
+ ],
+ "sources": [
+  "https://www.ingenio-web.it/articoli/alle-origini-del-mattone-i-mattoni-romani/",
+  "https://catalogo.beniculturali.it/detail/ArchaeologicalProperty/1201363005",
+  "https://catalogo.beniculturali.it/detail/ArchaeologicalProperty/1200129197",
+  "https://arqarqt.revistas.csic.es/index.php/arqarqt/article/download/205/307/2186",
+  "https://digi.ub.uni-heidelberg.de/diglit/anderson1927/0069",
+  "https://commons.wikimedia.org/wiki/File:Opus_Reticulatum_Pompeii.jpg",
+  "https://commons.wikimedia.org/wiki/File:Ostia_antica_-_Giardino_delle_domus_02.JPG"
+ ],
+ "buildUp": {
+  "unitsMm": "250 x 38 x 100",
+  "range": "Whole bricks: bessalis 197 sq (2/3 RF), sesquipedalis 444 sq (1.5 RF), bipedalis 592 sq (2 RF); thickness 35-45, exceptionally 60-70. Visible stretcher 150-300 (bessales and larger bricks sawn or broken to triangles, long edge outside).",
+  "laying": "Level courses, no fixed bond: random lengths, perpends avoid aligning with the course below. One bonding course of whole bipedales through the wall every 4-5 RF (1.20-1.50 m), seen as longer, slightly thicker bricks. Flat or segmental relieving arches of bipedales/sesquipedales on edge above each opening.",
+  "joints": "18 mm wide, 3 mm deep, Lime-pozzolana mortar, grey-buff to purplish with dark grit. Width by date, ESTIMATE from memory of Lugli-type chronologies and not confirmed in a source seen: Julio-Claudian to Flavian 5-12 mm, Trajan-Hadrian 12-18, Antonine-Severan 15-25, late 3rd-4th c. 25-35 with more reused brick. Seen source only gives the direction: earlier = thicker bricks, thinner and more regular joints.",
+  "overlapMm": null,
+  "surface": "Outer face often rubbed flat; edges chipped 2-5 mm. Square putlog holes 80-120 mm every ~1.2-1.5 m (estimate; visible in the Ostia photograph).",
+  "fixing": "Bonded into the concrete core by the triangular tails",
+  "wear": "Bricks spall 5-20 mm deep near the ground; joints then stand proud"
+ },
+ "measured": [
+  {
+   "srgb": "#B4734E",
+   "file": "File:Opus Reticulatum Pompeii.jpg",
+   "light": "direct sun, Pompeii forum; white limestone column and blue sky in view, neutral"
+  },
+  {
+   "srgb": "#975F43",
+   "file": "File:Opus Reticulatum Pompeii.jpg",
+   "light": "same, slightly dusty brick"
+  },
+  {
+   "srgb": "#4D3B2F",
+   "file": "File:Ostia antica - Giardino delle domus 02.JPG",
+   "light": "open shade with lens flare, underexposed: hue only"
+  },
+  {
+   "srgb": "#625448",
+   "file": "File:Porta Maggiore (\"Larger Gate\").jpg",
+   "light": "even overcast, neutral; weathered Aurelian brick with joints"
+  },
+  {
+   "srgb": "#675A50",
+   "file": "File:Porta Maggiore (\"Larger Gate\").jpg",
+   "light": "same"
+  },
+  {
+   "srgb": "#593E2C",
+   "file": "File:Roman Appian Way.jpg",
+   "light": "overcast, underexposed tomb wall: hue only"
+  }
+ ],
+ "confidence": "measured on 4 photographs, corrected for exposure",
+ "notes": "Sunlit brick alone has Y 0.15-0.23; the single bricks are trusted over the shaded wide shots. Porous fired clay, rubbed but unglazed Research: docs/ios-port/materials/classical/med_roman.md, `opus_latericium`."
+}

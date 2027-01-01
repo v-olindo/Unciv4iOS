@@ -67,6 +67,7 @@ To list them again: `git diff 311f658 -- android/assets/jsons/translations/templ
 
 - `3D map`
 - `Animate waves and trees on the 3D map`
+- `PBR materials (not in Economy)`
 - `3D map quality`
 - `The game closed by itself twice. The 3D map is now simpler, so that it needs less memory.`
 - `This can be changed in Options, under Display.`

@@ -1,0 +1,77 @@
+{
+ "id": "oc-carved-kokowai",
+ "name": "Carved timber reddened with kokowai (red ochre)",
+ "cultures": [
+  "Oceania"
+ ],
+ "eras": [
+  2,
+  7
+ ],
+ "baseColor": {
+  "linear": [
+   0.171,
+   0.048,
+   0.028
+  ],
+  "srgb": "#733E2F"
+ },
+ "roughness": 0.75,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "planks",
+  "params": {
+   "width": 0.18,
+   "direction": "vertical"
+  },
+  "enlarge": 1.6,
+  "smallest": 0.18
+ },
+ "weathering": [
+  {
+   "kind": "bleaching",
+   "where": "patches",
+   "amount": 0.25,
+   "color": {
+    "linear": [
+     0.171,
+     0.1,
+     0.054
+    ],
+    "srgb": "#735942"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.07
+ },
+ "uses": [
+  "ornament",
+  "beam",
+  "trim",
+  "door"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Wharenui",
+  "https://teara.govt.nz/en/node/227729",
+  "https://www.theprow.org.nz/maori/kokowai/",
+  "https://commons.wikimedia.org/wiki/File:Maori_meeting_house_carvings_in_Wellington.jpg",
+  "https://commons.wikimedia.org/wiki/File:00_1563_Rotorua,_NZ_-_Maori_Versammlungshaus_Rotowhio-Marae.jpg",
+  "https://commons.wikimedia.org/wiki/File:2018-12-30_161730_Whakarewarewa_Thermal_Village_anagoria.jpg",
+  "https://commons.wikimedia.org/wiki/File:Tanenuiarangi.jpg",
+  "https://commons.wikimedia.org/wiki/File:Maori_Meeting_House,_Ruatepupuke_II_-_Field_Museum_of_Natural_History_-_by_Joy_of_Museums.jpg"
+ ],
+ "buildUp": {
+  "units": "bargeboard (maihi) 0.4-0.6 m deep, 0.06-0.10 m thick; posts (amo) 0.4-0.6 m wide (estimated from photo); wall posts 0.08-0.23 m thick (3-9 in, search excerpt)",
+  "laying": "single slabs, lashed, later bolted",
+  "joints": "butt joints, dark",
+  "profile": "spirals about 0.10-0.30 m across with fine parallel grooves 1-2 cm wide, relief 2-6 cm (estimated from photo)",
+  "wear": "paint worn on noses, tongues, sills",
+  "realGeometry": "maihi, koruru head, tekoteko figure, amo, paepae sill, centre post: all model geometry; spirals as normal/height map"
+ },
+ "confidence": "medium",
+ "notes": "Lightness: hue: Wellington ceiling (ratio 5.5:1:0.32 under warm lamps) and Rotorua paint (5.5:1:0.72 in sun) averaged; lightness ESTIMATED for iron-oxide paint, dull oil-bound Kokowai = haematite earth ground and mixed with shark or other oil. Colours ran from red to orange and brown by source."
+}

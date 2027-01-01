@@ -1,0 +1,57 @@
+{
+ "id": "an-rope-bridge",
+ "name": "Grass rope of the q'eswachaka",
+ "cultures": [
+  "Andes"
+ ],
+ "eras": [
+  2,
+  4
+ ],
+ "baseColor": {
+  "linear": [
+   0.418,
+   0.319,
+   0.223
+  ],
+  "srgb": "#AD9982"
+ },
+ "roughness": 0.92,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "thatch_coat",
+  "params": {
+   "course": 0.5,
+   "step": 0.03,
+   "stem": 0.008,
+   "raggedness": 0.5
+  },
+  "enlarge": 1.5,
+  "smallest": 0.2
+ },
+ "weathering": [],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.07
+ },
+ "uses": [
+  "bridge"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Inca_rope_bridge",
+  "https://structurae.net/en/structures/queshuachaca",
+  "https://commons.wikimedia.org/wiki/File:Inka_suspension_bridge_Qeswachaka_DSC_2730.jpg"
+ ],
+ "buildUp": {
+  "units": "cords 10-15 mm, ropes 50 mm, cables 0.15-0.2 m (diameters estimated)",
+  "laying": "about 30 cords to a rope, 3 ropes braided to a cable; side lashing in zigzag every 0.15-0.25 m",
+  "joints": "-",
+  "profile": "catenary with sag about 1/10 of the span (estimated)",
+  "wear": "deck mat first, then side lashing; whole bridge sags",
+  "realGeometry": "cables, hand ropes, lashing, twig deck mat, stone abutments 2-3 m high"
+ },
+ "confidence": "high",
+ "notes": "Lightness: Measured 1.3 : 1 : 0.8; lightness 0.33 as dry straw (assumed) Six great cables: four under the floor, two as hand rails (search extract)."
+}

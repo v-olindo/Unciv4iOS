@@ -1,0 +1,88 @@
+{
+ "id": "sa-sandstone-sanchi",
+ "name": "Sanchi sandstone (local, purple-grey to buff)",
+ "cultures": [
+  "SouthAsia"
+ ],
+ "eras": [
+  1,
+  2
+ ],
+ "baseColor": {
+  "linear": [
+   0.283,
+   0.184,
+   0.125
+  ],
+  "srgb": "#917763"
+ },
+ "roughness": 0.92,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "ashlar",
+  "params": {
+   "course": 0.45,
+   "length": 0.95,
+   "joint": 0.004,
+   "jointDepth": 0.012,
+   "chamfer": 0.008,
+   "tooling": 0.25
+  },
+  "enlarge": 1.3,
+  "smallest": 0.45
+ },
+ "weathering": [
+  {
+   "kind": "lichen",
+   "where": "patches",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.266,
+     0.246,
+     0.191
+    ],
+    "srgb": "#8D8879"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "cavity",
+   "amount": 0.4,
+   "color": {
+    "linear": [
+     0.041,
+     0.024,
+     0.012
+    ],
+    "srgb": "#392B1D"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.07
+ },
+ "uses": [
+  "wall",
+  "fortification",
+  "trim",
+  "plinth"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Sanchi",
+  "https://commons.wikimedia.org/wiki/File:Great_Sanchi_Stup_masonry_work.jpg"
+ ],
+ "buildUp": {
+  "units": "0.15-0.9 x 0.06-0.18 x 0.2-0.4 m (estimated from photo); face split, bulging 10-25 mm; arrises broken",
+  "laying": "level courses, heights change per course, joints shifted by a third or more",
+  "joints": "0.005-0.03 m, recessed 20-40 mm, dark (estimated from photo)",
+  "profile": "railing: square or octagonal posts with three lens-section cross-bars and a round-topped coping",
+  "wear": "arrises and thin beds spall; plants root in joints",
+  "realGeometry": "railings, gateways, harmika, parasol, terrace, stairs; each railing bar thicker than 0.3 m"
+ },
+ "confidence": "high",
+ "notes": "Lightness: Luminance 0.20: matt weathered sandstone, judgement (half of Sand 0.39 because of patina). Hue from two large areas 1.54-1.58:1:0.67-0.68 Ruin state. In use the dome was plastered with lime, so use sa-stupa-limewash on a living stupa. Nagauri hill is the named quarry."
+}

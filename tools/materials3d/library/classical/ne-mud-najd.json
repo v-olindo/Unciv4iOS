@@ -1,0 +1,99 @@
+{
+ "id": "ne-mud-najd",
+ "name": "Najdi mud house with gypsum trim",
+ "cultures": [
+  "NearEast"
+ ],
+ "eras": [
+  2,
+  6
+ ],
+ "baseColor": {
+  "linear": [
+   0.413,
+   0.242,
+   0.133
+  ],
+  "srgb": "#AC8766"
+ },
+ "roughness": 0.95,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "hand_render",
+  "params": {},
+  "enlarge": 1.0,
+  "smallest": 0.12
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.4,
+   "color": {
+    "linear": [
+     0.147,
+     0.089,
+     0.047
+    ],
+    "srgb": "#6B543D"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "streaks",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.195,
+     0.117,
+     0.065
+    ],
+    "srgb": "#7A6048"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "wall",
+  "fortification"
+ ],
+ "sources": [
+  "https://whc.unesco.org/document/168964",
+  "https://en.wikipedia.org/wiki/Najdi_architecture",
+  "https://commons.wikimedia.org/wiki/File:At-Turaif_District.jpg"
+ ],
+ "buildUp": {
+  "unitsMm": "400 x 100 x 200",
+  "range": "hidden mud brick or mud courses; size is an estimate",
+  "laying": "Smooth battered mud skin. Horizontal bands of raised triangles (each about 100-150 mm) at floor levels; clusters of small triangular vents; parapet with stepped or triangular merlons 300-500 mm high, tips whitewashed with gypsum (sizes estimated). Palm or tamarisk beam ends and long wooden or stone spouts throw rain clear of the wall. Few small windows, doors of tamarisk planks painted with red, black and yellow geometry.",
+  "joints": "0 mm wide, 0 mm deep, none",
+  "overlapMm": null,
+  "surface": "hand-smoothed, arm-length arcs, straw flecks",
+  "fixing": "mud coats 20-40 mm over brick (estimate)",
+  "wear": "ruins (At-Turaif photo): render gone in sheets, showing level courses 80-120 high in the lower 1-2 m; restored tops have a smooth pale cap 200-300 wide"
+ },
+ "measured": [
+  {
+   "srgb": "#A37E5D",
+   "file": "File:At-Turaif District.jpg",
+   "light": "high sun, rough weathered mud wall with small shadows"
+  },
+  {
+   "srgb": "#987558",
+   "file": "File:At-Turaif District.jpg",
+   "light": "same, other wall"
+  },
+  {
+   "srgb": "#C6A991",
+   "file": "File:At-Turaif District.jpg",
+   "light": "same, new smooth mud capping"
+  }
+ ],
+ "confidence": "measured on 1 photographs, corrected for exposure",
+ "notes": "Lum. about 0.27: measured 0.20-0.24 in sun includes the shadows of a rough face. Earth. Research: docs/ios-port/materials/classical/ne_islamic.md, `mud_render_najd`."
+}

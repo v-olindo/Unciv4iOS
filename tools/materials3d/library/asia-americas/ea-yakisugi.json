@@ -1,0 +1,72 @@
+{
+ "id": "ea-yakisugi",
+ "name": "Charred cedar boards",
+ "cultures": [
+  "EastAsia"
+ ],
+ "eras": [
+  3,
+  7
+ ],
+ "baseColor": {
+  "linear": [
+   0.027,
+   0.024,
+   0.022
+  ],
+  "srgb": "#2E2B29"
+ },
+ "roughness": 0.7,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "planks",
+  "params": {
+   "width": 0.18,
+   "direction": "vertical"
+  },
+  "enlarge": 1.6,
+  "smallest": 0.18
+ },
+ "weathering": [
+  {
+   "kind": "bleaching",
+   "where": "patches",
+   "amount": 0.25,
+   "color": {
+    "linear": [
+     0.202,
+     0.084,
+     0.056
+    ],
+    "srgb": "#7C5243"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.07
+ },
+ "uses": [
+  "wall",
+  "cladding"
+ ],
+ "sources": [
+  "https://www.cainz.com/g/4938314020321.html",
+  "https://item.rakuten.co.jp/yoshiwa-minka/dyy20412/",
+  "https://bioresources.cnr.ncsu.edu/wp-content/uploads/2022/02/BioRes_17_2_2031_Ebner_GBC_Surface_Charring_Silver_Fir_Wood_Cladding_Enhanc_Yakisugi_Method_19564.pdf",
+  "https://commons.wikimedia.org/wiki/File:Setouchi_Yakisugi.jpg",
+  "https://commons.wikimedia.org/wiki/File:D%C3%A9tail_yakisugi.jpg"
+ ],
+ "buildUp": {
+  "units": "sold as 1.82 x 0.09 x 0.014, and 0.15 wide (0.135 exposed) x 0.010 (trade documents)",
+  "laying": "upright, face nailed in pairs every 0.45 m (pairs seen in photo, spacing estimated)",
+  "joints": "rebated joint 2-5 mm, pale board edge visible (estimated from photo)",
+  "profile": "char plates: cracked cells 10-25 mm long across the grain, 5-15 mm wide, relief 2-4 mm; char layer about 2.7 mm measured (modern fir)",
+  "wear": "first metre above ground loses char; weathered grain ridges 1-2 mm high every 4-8 mm",
+  "realGeometry": "cover strips and sill 0.1 m; eaves"
+ },
+ "confidence": "high",
+ "notes": "Measured #1f1d1b; raised to that of charcoal, the darkest thing of wood. Lightness: char taken as Y about 0.012-0.02 (photo p10 in even light); the median includes sheen Silver sheen on char: keep roughness 0.55-0.75 and metallic 0. Ground-floor wall with white or ochre plaster above is the usual pairing."
+}

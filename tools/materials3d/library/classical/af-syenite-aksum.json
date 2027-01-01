@@ -1,0 +1,115 @@
+{
+ "id": "af-syenite-aksum",
+ "name": "Nepheline syenite, dressed (stelae, plinths, thrones); 'Aksum granite'",
+ "cultures": [
+  "SubSaharan"
+ ],
+ "eras": [
+  1,
+  2
+ ],
+ "baseColor": {
+  "linear": [
+   0.279,
+   0.292,
+   0.254
+  ],
+  "srgb": "#90938A"
+ },
+ "roughness": 0.7,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "ashlar",
+  "params": {
+   "course": 0.59,
+   "length": 1.2,
+   "lengthJitter": 0.12,
+   "joint": 0.008,
+   "jointDepth": 0.03,
+   "chamfer": 0.03,
+   "tooling": 0.6
+  },
+  "enlarge": 1.0,
+  "smallest": 0.59
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.323,
+     0.22,
+     0.125
+    ],
+    "srgb": "#9A8163"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "up",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.521,
+     0.397,
+     0.254
+    ],
+    "srgb": "#BFA98A"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "streaks",
+   "amount": 0.15,
+   "color": {
+    "linear": [
+     0.352,
+     0.254,
+     0.15
+    ],
+    "srgb": "#A08A6C"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "wall",
+  "ornament"
+ ],
+ "sources": [
+  "https://www.metmuseum.org/essays/monumental-architecture-and-stelae-of-the-aksumite-empire",
+  "https://www.thebritishacademy.ac.uk/documents/2486/111p023.pdf",
+  "https://commons.wikimedia.org/wiki/File:ET_Axum_asv2018-01_img37_Stelae_Park.jpg"
+ ],
+ "buildUp": {
+  "unitsMm": "1500 x 500 x 700",
+  "range": "plinth corner blocks 1-2 m ESTIMATE; stelae are monoliths, Stela 1 32-33 m and over 500 t",
+  "laying": "Monolith carved as a multi-storey house: recessed bays, rows of round beam-heads, windows, false door with ring handle; relief 50-100 mm (ESTIMATE). Plinths: stepped courses of long blocks",
+  "joints": "3 mm wide, 0 mm deep, dry or mud",
+  "overlapMm": null,
+  "surface": "fine pecked, 1-3 mm",
+  "fixing": "gravity; metal clamps in some tombs (from memory, unsourced)",
+  "wear": "crisp"
+ },
+ "measured": [
+  {
+   "srgb": "#A2A79A",
+   "file": "File:ET Axum asv2018-01 img37 Stelae Park.jpg",
+   "light": "low sun, blue sky, clean exposure"
+  },
+  {
+   "srgb": "#999C8F",
+   "file": "File:ET Axum asv2018-01 img37 Stelae Park.jpg",
+   "light": "low sun, second face"
+  }
+ ],
+ "confidence": "measured on 1 photographs, corrected for exposure",
+ "notes": "Two faces agree; taken down a little for warm sun and exposure, 0.29 linear; faint green-grey cast is real pecked crystalline stone Research: docs/ios-port/materials/classical/subsaharan.md, `syenite_aksum`."
+}

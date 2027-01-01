@@ -1,0 +1,102 @@
+{
+ "id": "ib-toledano",
+ "name": "Toledan banded masonry (rubble boxes between brick bands)",
+ "cultures": [
+  "Mediterranean"
+ ],
+ "eras": [
+  2,
+  3
+ ],
+ "baseColor": {
+  "linear": [
+   0.361,
+   0.283,
+   0.195
+  ],
+  "srgb": "#A2917A"
+ },
+ "roughness": 0.92,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "banded",
+  "params": {
+   "stones": 2,
+   "course": 0.25,
+   "length": 0.35,
+   "bricks": 2,
+   "brick": 0.07,
+   "brickLength": 0.3,
+   "joint": 0.02,
+   "clay": "buff"
+  },
+  "enlarge": 1.0,
+  "smallest": 0.25
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.195,
+     0.144,
+     0.091
+    ],
+    "srgb": "#7A6A55"
+   }
+  },
+  {
+   "kind": "soot",
+   "where": "streaks",
+   "amount": 0.25,
+   "color": {
+    "linear": [
+     0.107,
+     0.091,
+     0.07
+    ],
+    "srgb": "#5C554B"
+   }
+  },
+  {
+   "kind": "lichen",
+   "where": "up",
+   "amount": 0.15
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "fortification",
+  "wall"
+ ],
+ "sources": [
+  "https://es.hispanopedia.com/wiki/Aparejo_toledano",
+  "https://commons.wikimedia.org/wiki/File:Alcazaba_in_Alhambra,_Granada_(7076755831).jpg"
+ ],
+ "buildUp": {
+  "unitsMm": "1200 x 500 x 600",
+  "range": "box height 300-700, brick bands of 1-3 courses, rubble 100-300: ESTIMATE (bands of three courses reported on one facade; walls about 600 thick on one Toledo tower)",
+  "laying": "Rubble panels about 500 high framed by horizontal brick bands (verdugadas) of 1-3 courses and toothed brick piers at corners and openings; panels often plastered and limewashed, bricks left bare",
+  "joints": "20 mm wide, 5 mm deep, lime",
+  "overlapMm": null,
+  "surface": "rubble relief 10-40 mm",
+  "fixing": "lime",
+  "wear": "render falls from boxes first"
+ },
+ "measured": [
+  {
+   "srgb": "#3F2819",
+   "file": "File:Alcazaba in Alhambra, Granada (7076755831).jpg",
+   "light": "overcast, underexposed mixed brick and cobble: not albedo"
+  }
+ ],
+ "confidence": "measured on 1 photographs, corrected for exposure",
+ "notes": "ESTIMATE: mix of grey-tan rubble #97897A (70 percent) and brick #AE8465 (30 percent) rubble and lime Research: docs/ios-port/materials/classical/med_later.md, `aparejo_toledano`."
+}

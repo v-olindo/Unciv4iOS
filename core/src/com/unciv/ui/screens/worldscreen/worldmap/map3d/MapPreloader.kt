@@ -9,6 +9,7 @@ import com.badlogic.gdx.graphics.glutils.FileTextureData
 import com.unciv.UncivGame
 import com.unciv.logic.GameInfo
 import com.unciv.models.metadata.GameSettings
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Materials
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Prefabs
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.PackedModel
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.UnitModelNames
@@ -32,7 +33,9 @@ object MapPreloader {
         if (!settings.map3d || Map3DScene.isThere || pictures.isNotEmpty()) return
         val names = ArrayList<String>()
         if (settings.map3dQuality != GameSettings.Map3DQuality.Economy) names.addAll(listOf(GROUND, WATER))
-        names.addAll(listOf(TREES, BuildingShader.ATLAS, "${UnitModels.FOLDER}/Surface.png"))
+        names.addAll(listOf(TREES, "${UnitModels.FOLDER}/Surface.png"))
+        // Else its place is taken by the materials, or if the device refuses those it is read when it is needed
+        if (!settings.map3dMaterials || settings.map3dQuality == GameSettings.Map3DQuality.Economy) names.add(BuildingShader.ATLAS)
         for (name in names) pictures[name] = FutureTask {
             try {
                 Gdx.files.internal(name).takeIf { it.exists() }?.let { Pixmap(it) }
@@ -46,6 +49,7 @@ object MapPreloader {
             for (task in tasks) task.run()
             try {
                 Prefabs.load()
+                Materials.load()
             } catch (ex: Throwable) {
                 Log.error("Cannot read the buildings ahead of time", ex)
             }

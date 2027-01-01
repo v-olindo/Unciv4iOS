@@ -14,7 +14,7 @@ import com.unciv.utils.DebugUtils
  *  @param isEconomical Leave out what costs many texture reads per pixel
  *  @param hasShadowMap Take shadows from a [ShadowMap] instead of the baked [ShadowMask]
  */
-class Map3DShaders(val isEconomical: Boolean, val hasShadowMap: Boolean) : Disposable {
+class Map3DShaders(val isEconomical: Boolean, val hasShadowMap: Boolean, val hasMaterials: Boolean = false) : Disposable {
     private val compiled = ArrayList<ShaderProgram>()
     private val terrains = arrayOfNulls<ShaderProgram>(TerrainField.Ground.entries.size * 2)
 
@@ -48,16 +48,22 @@ class Map3DShaders(val isEconomical: Boolean, val hasShadowMap: Boolean) : Dispo
     val range = compile("range", RANGE_VERTEX, RANGE_FRAGMENT)
     val outline = compile("outline", OUTLINE_VERTEX, OUTLINE_FRAGMENT)
     val billboard = compile("billboard", BILLBOARD_VERTEX, BILLBOARD_FRAGMENT)
-    val model = compile("model", MODEL_VERTEX, MODEL_FRAGMENT)
+    private val unitMaterial = if (hasMaterials) "#define MATERIAL\n" else ""
+    val model = compile("model", unitMaterial + MODEL_VERTEX, unitMaterial + MODEL_FRAGMENT)
     /** Many of them in one mesh, see models.Crowd */
-    val crowd = compile("crowd", CROWD_VERTEX, "#define CROWD\n$MODEL_FRAGMENT")
-    val building = compile("building", BuildingShader.VERTEX, BuildingShader.FRAGMENT)
+    val crowd = compile("crowd", unitMaterial + CROWD_VERTEX, "$unitMaterial#define CROWD\n$MODEL_FRAGMENT")
+    private val buildingVertex = if (hasMaterials) MaterialShader.VERTEX else BuildingShader.VERTEX
+    private val buildingFragment = if (hasMaterials) MaterialShader.FRAGMENT else BuildingShader.FRAGMENT
+    val building = compile("building", buildingVertex, buildingFragment)
     /** While one kind of buildings takes the place of the other. By itself, as a shader that leaves out pixels is slower for all of them on a phone. Economy shows only one kind. */
-    val buildingFading = if (isEconomical) null else compile("fading building", BuildingShader.VERTEX, "#define FADING\n" + BuildingShader.FRAGMENT)
+    val buildingFading = if (isEconomical) null else compile("fading building", buildingVertex, "#define FADING\n$buildingFragment")
     /** Natural wonders, see [Landmarks] */
     val landmark by lazy { compile("landmark", LandmarkShader.VERTEX, LandmarkShader.FRAGMENT) }
     val smoothing = compile("smoothing", SMOOTHING_VERTEX, SMOOTHING_FRAGMENT)
-    val pavement = compile("pavement", "#define GROUND\n" + BuildingShader.VERTEX, "#define GROUND\n" + BuildingShader.FRAGMENT)
+    val pavement = compile("pavement", "#define GROUND\n$buildingVertex", "#define GROUND\n$buildingFragment")
+    /** From high above, and for [DrawStages.Stage.Materials]: the same colours without relief and reflections */
+    val plainBuilding = if (hasMaterials) compile("plain building", buildingVertex, "#define PLAIN\n$buildingFragment") else building
+    val plainPavement = if (hasMaterials) compile("plain pavement", "#define GROUND\n$buildingVertex", "#define PLAIN\n#define GROUND\n$buildingFragment") else pavement
     // Seen from the sun, for the shadow map
     val groundDepth = if (hasShadowMap) compile("ground depth", GROUND_DEPTH_VERTEX, DEPTH_FRAGMENT) else null
     val propDepth = if (hasShadowMap) compile("prop depth", PROP_DEPTH_VERTEX, PROP_DEPTH_FRAGMENT) else null
@@ -81,7 +87,7 @@ class Map3DShaders(val isEconomical: Boolean, val hasShadowMap: Boolean) : Dispo
     /** They can use everything in [SCENE], and in fragment shaders [LIGHT] and [VIGNETTE] */
     private fun compile(name: String, vertex: String, fragment: String): ShaderProgram {
         val defines = (if (isEconomical) "#define ECONOMY\n" else "") + (if (hasShadowMap) "#define SHADOW_MAP\n" else "")
-        val shader = ShaderProgram(defines + PRECISION_VERTEX + SCENE + vertex, defines + PRECISION_FRAGMENT + SCENE + LIGHT + VIGNETTE + fragment + (if (DebugUtils.BREAK_3D_MAP) "#error broken on purpose" else ""))
+        val shader = ShaderProgram(defines + PRECISION_VERTEX + SCENE + vertex, (if (hasMaterials) MaterialShader.EXTENSION else "") + defines + PRECISION_FRAGMENT + SCENE + LIGHT + VIGNETTE + fragment + (if (DebugUtils.BREAK_3D_MAP) "#error broken on purpose" else ""))
         compiled.add(shader)
         if (shader.isCompiled) return shader
         val log = shader.log
@@ -1214,7 +1220,7 @@ float foldOf(vec2 at, float size, float phase) { return 1.0 - sign(size) * 0.20 
 """
         private const val MODEL_VERTEX = """
 attribute vec3 a_position;
-attribute vec3 a_normal;
+attribute vec4 a_normal;      // w: what it is made of, see UnitMaterials
 attribute vec4 a_color;       // a: 1 plain, 0.5 first nation colour, 0 second nation colour
 attribute vec4 a_boneWeight0; // two bones, and the material + 8 * outfits, all / 255; z: weight of the first bone. See PackedModel.
 attribute vec2 a_texCoord0;   // / 128
@@ -1227,7 +1233,7 @@ uniform vec3 u_skin;         // what sets this person apart, see Individual
 uniform vec3 u_hair;
 uniform vec2 u_cloth;         // depth of the dye, how much of it has faded: 0 to 1
 uniform vec4 u_flag;         // see FlagTexture
-${OUTFIT}${FLAGS}${WIND}varying vec3 v_color;
+${OUTFIT}${FLAGS}${WIND}${UnitMaterials.VERTEX}varying vec3 v_color;
 varying vec3 v_normal;
 varying vec3 v_world;
 
@@ -1245,12 +1251,15 @@ void main() {
     int first = int(a_boneWeight0.x * 255.0 + 0.5);
     int second = int(a_boneWeight0.y * 255.0 + 0.5);
     vec3 at = mix((u_bones[second] * vec4(a_position, 1.0)).xyz, (u_bones[first] * vec4(a_position, 1.0)).xyz, a_boneWeight0.z);
-    vec3 turned = mix((u_bones[second] * vec4(a_normal, 0.0)).xyz, (u_bones[first] * vec4(a_normal, 0.0)).xyz, a_boneWeight0.z);
+    vec3 turned = mix((u_bones[second] * vec4(a_normal.xyz, 0.0)).xyz, (u_bones[first] * vec4(a_normal.xyz, 0.0)).xyz, a_boneWeight0.z);
     vec3 normal = normalize((u_world * vec4(turned, 0.0)).xyz);
     vec3 nation = a_color.a > 0.25 ? u_nation1 : u_nation2;
     v_color = a_color.a > 0.75 ? a_color.rgb : a_color.rgb * dyed(nation);
     v_color *= material < 0.5 ? vec3(u_cloth.x) : material < 1.5 ? u_skin : material > 3.5 && material < 4.5 ? u_hair : vec3(1.0);
     v_normal = normal;
+#ifdef MATERIAL
+    v_matter = matterOf(material, floor(a_normal.w * 127.0 + 0.5));
+#endif
     v_surface = vec3(isFlag ? u_flag.xy + onFlag.xy * u_flag.zw : a_texCoord0 * 128.0, material);
     if (isFlag) v_color = vec3(foldOf(onFlag.xy, size, u_world[3].x));
     vec4 placed = u_world * vec4(at, 1.0);
@@ -1277,7 +1286,7 @@ varying vec3 v_normal;
 varying vec3 v_world;
 varying vec3 v_state;
 varying vec3 v_surface;
-${FLAGS}
+${FLAGS}${UnitMaterials.VERTEX}
 void main() {
     float material = a_looks.x * 255.0;
     bool isFlag = material > 5.5;
@@ -1286,6 +1295,9 @@ void main() {
     vec3 place = isFlag ? a_position + a_normal * waveOf(onFlag.xy, size * 0.8, a_position.x - onFlag.x) : a_position;
     v_color = a_color.rgb * ${1 / Crowd.COLOR_SCALE};
     v_normal = a_normal;
+#ifdef MATERIAL
+    v_matter = matterOf(material, 0.0);
+#endif
     v_world = place;
     v_state = vec3(a_looks.y, a_looks.z, min(a_color.a * 1.004, 1.0));
     v_surface = vec3(isFlag ? a_texCoord0 : a_texCoord0 * 128.0, material);
@@ -1326,6 +1338,8 @@ void main() {
     gl_FragColor = finished(lit(color, normalize(v_normal), u_sunlit, 1.0, 0.06, u_toEye));
 }
 #else
+#ifdef MATERIAL
+${MaterialShader.LIGHT}${UnitMaterials.FUNCTIONS}#endif
 uniform sampler2D u_surface; // pattern of each material: r cloth, g leather, b metal, a fur
 void main() {
     vec3 flag = texture2D(u_flags, v_surface.xy, -1.0).rgb;
@@ -1357,16 +1371,21 @@ void main() {
     base *= 1.0 - 0.18 * is.y;
     // Weathered: less pink than paint makes it
     base *= mix(vec3(1.0), vec3(0.90, 0.83, 0.74), isSkin);
+#ifdef MATERIAL
+${UnitMaterials.LIGHT}#else
     vec3 light = lit(base, normal, sunlit, 1.0, dot(is, vec4(0.0, 0.26, 0.30, 0.05)) + isSkin * 0.16 + isPaint * 0.22, u_toEye);
+#endif
     // Light goes a little way into skin: soft and reddish where it turns away from the sun
     float toSun = dot(normal, SUN);
     light += isSkin * base * base * vec3(0.95, 0.40, 0.24) * (clamp((toSun + 0.5) / 1.5, 0.0, 1.0) - max(toSun, 0.0)) * (0.35 + 0.65 * sunlit);
+#ifndef MATERIAL
     // Metal mirrors a bright sky above dark ground, and the sun: a broad sheen and a glint in it
     float sky = dot(reflect(-u_toEye, normal), vec3(0.0, 1.0, 0.0)) + grain * 0.7 + relief;
     float facing = max(dot(normal, normalize(SUN + u_toEye)), 0.0);
     vec3 glint = vec3(1.0, 0.92, 0.76) * (1.6 * pow(facing, 12.0) + 9.0 * pow(facing, 70.0)) * sunlit;
     vec3 mirror = base * base * (mix(vec3(0.20, 0.17, 0.13), vec3(1.90, 2.05, 2.25), smoothstep(-0.30, 1.05, sky)) + glint);
     light = mix(light, mirror, is.z * 0.85);
+#endif
     // Light from behind picks figures out from the ground
     float rim = 1.0 - clamp(dot(normal, u_toEye), 0.0, 1.0);
     light += (base * base * 0.8 + 0.05) * rim * rim * rim * (0.5 + 0.5 * normal.y);

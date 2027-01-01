@@ -1,0 +1,107 @@
+{
+ "id": "ne-front-iwan",
+ "name": "Persian fired brick (ajor), buff",
+ "cultures": [
+  "NearEast"
+ ],
+ "eras": [
+  2,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.418,
+   0.296,
+   0.188
+  ],
+  "srgb": "#AD9478"
+ },
+ "roughness": 0.88,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "front_iwan",
+  "params": {
+   "glazed": true
+  },
+  "enlarge": 1.0,
+  "smallest": null
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.323,
+     0.22,
+     0.125
+    ],
+    "srgb": "#9A8163"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "streaks",
+   "amount": 0.2,
+   "color": {
+    "linear": [
+     0.352,
+     0.254,
+     0.15
+    ],
+    "srgb": "#A08A6C"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "wall",
+  "wall_ground"
+ ],
+ "sources": [
+  "https://www.iranicaonline.org/articles/brick-blocks-of-tempered-mud",
+  "https://commons.wikimedia.org/wiki/File:Khaju_Bridge_Isfahan_Aarash_(32).jpg",
+  "https://commons.wikimedia.org/wiki/File:Wall_details.jpg",
+  "https://commons.wikimedia.org/wiki/File:Bricks,_pillars,_and_vaults_(2966769898).jpg"
+ ],
+ "buildUp": {
+  "unitsMm": "220 x 50 x 220",
+  "range": "180-310 square x 40-70 thick (Mongol period, Iranica). Use 220 sq x 50 as the working size (estimate inside that range)",
+  "laying": "Square bricks laid flat. Face shows 220 mm stretchers and cut halves (110 mm) in running bond with half-lap; square brick has no header, so the wall face is long thin strips, ratio about 4.5:1 and 2.2:1. Arches: one ring of bricks on edge outlining the pointed arch. Parapets and sills: a soldier/rowlock course (bricks upright, 50 mm wide, 220 mm high), visible on Khaju Bridge. Bazaar vault (photo): square or compound piers 1-1.5 m wide (estimate), pointed cross arches, and over each bay a shallow dome whose brick courses lie in concentric polygons changing direction at the diagonals, round a small light hole; joints there are thick and pale against dark brick.",
+  "joints": "12 mm wide, 3 mm deep, gypsum (gach), lime or clay-lime mortar, pale grey-buff",
+  "overlapMm": null,
+  "surface": "Hand moulded: edges rounded 2-4 mm, faces wavy by 1-2 mm, drag marks from wire or strike; faces rubbed smooth on monuments.",
+  "fixing": "solid bonded masonry",
+  "wear": "arrises chipped, odd bricks replaced with yellower new ones"
+ },
+ "measured": [
+  {
+   "srgb": "#BDAFA0",
+   "file": "File:Khaju Bridge Isfahan Aarash (32).jpg",
+   "light": "direct sun, slightly overexposed; brick plus joints"
+  },
+  {
+   "srgb": "#B19B81",
+   "file": "File:Khaju Bridge Isfahan Aarash (32).jpg",
+   "light": "bright open shade, warm bounce from paving"
+  },
+  {
+   "srgb": "#A8937C",
+   "file": "File:Khaju Bridge Isfahan Aarash (32).jpg",
+   "light": "bright shade"
+  },
+  {
+   "srgb": "#D7953C",
+   "file": "File:Wall details.jpg",
+   "light": "artificial warm lamp: shape reference only, NOT a colour source"
+  }
+ ],
+ "confidence": "measured on 2 photographs, corrected for exposure",
+ "notes": "Linear lum. about 0.31. Sunlit patch is overexposed (white stone plinth in same frame clips), shade patches carry warm bounce; average hue, lowered about 20%. Porous matt earthenware, no gloss visible even in raking sun. Research: docs/ios-port/materials/classical/ne_islamic.md, `brick_persian`."
+}

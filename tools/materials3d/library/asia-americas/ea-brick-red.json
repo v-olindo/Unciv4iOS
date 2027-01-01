@@ -1,0 +1,95 @@
+{
+ "id": "ea-brick-red",
+ "name": "Japanese red facing brick, white stone bands",
+ "cultures": [
+  "EastAsia"
+ ],
+ "eras": [
+  4,
+  7
+ ],
+ "baseColor": {
+  "linear": [
+   0.262,
+   0.065,
+   0.04
+  ],
+  "srgb": "#8C4838"
+ },
+ "secondColor": {
+  "linear": [
+   0.386,
+   0.347,
+   0.296
+  ],
+  "srgb": "#A79F94"
+ },
+ "roughness": 0.8,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "brick",
+  "params": {
+   "length": 0.37,
+   "height": 0.09,
+   "joint": 0.012,
+   "jointDepth": 0.006,
+   "bond": "running",
+   "chipping": 0.4
+  },
+  "enlarge": 3.0,
+  "smallest": 0.09
+ },
+ "weathering": [
+  {
+   "kind": "soot",
+   "where": "streaks",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.089,
+     0.033,
+     0.024
+    ],
+    "srgb": "#54332B"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.258,
+     0.191,
+     0.12
+    ],
+    "srgb": "#8B7961"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.07
+ },
+ "uses": [
+  "wall"
+ ],
+ "sources": [
+  "https://online.bunka.go.jp/heritages/detail/584567",
+  "https://www.city.yokohama.lg.jp/kanko-bunka/minato/taikan/asobu/spot/red-renga/hozon/renga.html",
+  "https://www.tobunken.go.jp/image-gallery/conservation/17e/HTML/index21.html",
+  "https://commons.wikimedia.org/wiki/File:The_Wall_of_a_Shikumen_Building.JPG"
+ ],
+ "buildUp": {
+  "units": "Body brick 0.228 x 0.113 x 0.057 (Tokyo Station, documented); 0.225 x 0.109 x 0.0616 (Yokohama warehouse, documented); face flat within 1-2 mm, arrises sharp, 1 mm radius (estimated)",
+  "laying": "Tokyo Station: body Dutch bond, outer face German (header) bond, so headers 0.11 m wide everywhere, half a header shift per course. Yokohama outer walls about 0.70 m, inner 0.58 m",
+  "joints": "about 9 mm (3 bu, documented for the Tokyo module; 0.25 sun = 7.6 mm measured elsewhere); rounded or flush pointing, depth 1-3 mm (estimated)",
+  "profile": "plain",
+  "wear": "Corners of window piers chip; otherwise little relief",
+  "realGeometry": "Walls 0.6-0.7 m thick, so window reveals 0.3 m and more; stone string courses 0.3 m high standing 0.03-0.08 m proud; cornices, slate roof (slate belongs to shared/Europe)"
+ },
+ "confidence": "medium",
+ "notes": "The hue is between Shanghai (ratio red to green 2.2) and the red brick warehouse of Yokohama (5.3, a strongly processed picture). Lightness: hue: red brick in the Shanghai photo; lightness Y about 0.10-0.12 chosen for hard-fired red brick, not measured on a Japanese building Sizes solid, colour weaker: no Japanese brick photo arrived. Tokyo Station outer face is selected facing brick, so more even than the body brick."
+}

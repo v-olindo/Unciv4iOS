@@ -1,0 +1,91 @@
+{
+ "id": "eg-granite",
+ "name": "Aswan rose (monumental red) granite",
+ "cultures": [
+  "Egypt"
+ ],
+ "eras": [
+  0,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.376,
+   0.212,
+   0.162
+  ],
+  "srgb": "#A57F70"
+ },
+ "roughness": 0.25,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "marble_polished",
+  "params": {
+   "veins": 0.25
+  },
+  "enlarge": 1.0,
+  "smallest": null
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "patches",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.521,
+     0.397,
+     0.254
+    ],
+    "srgb": "#BFA98A"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "ornament",
+  "trim",
+  "column"
+ ],
+ "sources": [
+  "https://pmc.ncbi.nlm.nih.gov/articles/PMC10293192",
+  "https://wikipedia.com/wiki/Egyptian_obelisk",
+  "https://pharaoh.se/ancient-egypt/hatshepsut-obelisk",
+  "https://commons.wikimedia.org/wiki/File:Assuan_Unvollendeter_Obelisk_05.JPG",
+  "https://commons.wikimedia.org/wiki/File:Karnak_Temple_%D9%85%D8%B9%D8%A8%D8%AF_%D8%A7%D9%84%D9%83%D8%B1%D9%86%D9%83.jpg"
+ ],
+ "buildUp": {
+  "unitsMm": "- x - x -",
+  "range": "monolith. Hatshepsut's Karnak obelisk 29.56 m; unfinished obelisk about 42 m, 1200 t",
+  "laying": "Obelisk: square shaft, side about 1/10 of height at foot tapering to about 0.65 of that, pyramidion at 60-70 degrees (proportions estimated), one to three columns of sunk signs per face",
+  "joints": "0 mm wide, 0 mm deep, none",
+  "overlapMm": null,
+  "surface": "quarry state: rows of dished pounding marks 200-300 mm wide, 20-40 mm deep; finished: ground and polished flat; signs sunk 10-30 mm with matt beds",
+  "fixing": "set on a square base block",
+  "wear": "polish lost first on top and windward faces; spalls at base"
+ },
+ "measured": [
+  {
+   "srgb": "#C0B3A8",
+   "file": "File:Assuan Unvollendeter Obelisk 05.JPG",
+   "light": "direct sun, dusty pounded quarry face"
+  },
+  {
+   "srgb": "#AB9E94",
+   "file": "File:Assuan Unvollendeter Obelisk 05.JPG",
+   "light": "same, dished part"
+  },
+  {
+   "srgb": "#B99F8F",
+   "file": "File:Karnak Temple معبد الكرنك.jpg",
+   "light": "obelisk shaft in sun, haze; warm edit"
+  }
+ ],
+ "confidence": "measured on 2 photographs, corrected for exposure",
+ "notes": "pounded dust-white face measures Y 0.35-0.46; polished stone is darker and pinker, taken at Y 0.25 0.25 polished, 0.8 pounded or weathered Research: docs/ios-port/materials/classical/egypt.md, `granite_aswan`."
+}

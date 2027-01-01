@@ -1,0 +1,106 @@
+{
+ "id": "am-asphalt-shingles",
+ "name": "Asphalt shingles",
+ "cultures": [
+  "America",
+  "NorthAmerica"
+ ],
+ "eras": [
+  5,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.125,
+   0.122,
+   0.125
+  ],
+  "srgb": "#636263"
+ },
+ "secondColor": {
+  "linear": [
+   0.025,
+   0.025,
+   0.025
+  ],
+  "srgb": "#2C2C2C"
+ },
+ "roughness": 0.95,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "tile_plain",
+  "params": {},
+  "enlarge": 3.0,
+  "smallest": 0.1
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "streaks",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.1,
+     0.075,
+     0.05
+    ],
+    "srgb": "#594D3F"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05,
+  "palette": [
+   {
+    "linear": [
+     0.125,
+     0.122,
+     0.125
+    ],
+    "srgb": "#636263"
+   },
+   {
+    "linear": [
+     0.13,
+     0.08,
+     0.062
+    ],
+    "srgb": "#655046"
+   },
+   {
+    "linear": [
+     0.095,
+     0.082,
+     0.073
+    ],
+    "srgb": "#57514C"
+   },
+   {
+    "linear": [
+     0.06,
+     0.1,
+     0.075
+    ],
+    "srgb": "#45594D"
+   }
+  ]
+ },
+ "uses": [
+  "roof"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Asphalt_shingle",
+  "https://www.iko.com/blog/iko-shingle-dimensions/ (search summary)",
+  "https://webarchive.library.unt.edu/web/20120916152733/http://www.eere.energy.gov/femp/pdfs/coolroofguide.pdf (search summary)",
+  "https://www.nps.gov/crps/tps/roofingexhibit/asphalt.htm (search summary)",
+  "https://www.gaf.com/en-us/products/royal-sovereign (search summary)",
+  "https://commons.wikimedia.org/wiki/File:Damaged_shingles.jpg",
+  "https://commons.wikimedia.org/wiki/File:Bitumenschindeln_sj_01.jpg",
+  "https://commons.wikimedia.org/wiki/File:UIUC_Arboretum_20070923_img_1927.jpg"
+ ],
+ "notes": "Three tabs of 30 cm, 13 cm showing. Base colour: Grey: .195 .188 .209 and .209 .223 .246; brown: .195 .112 .089 in warm light. Brightness lowered because most dark roofing reflects only 5-20% (FEMP guide, search summary)."
+}

@@ -1,0 +1,82 @@
+{
+ "id": "ea-shopfront-timber",
+ "name": "Machiya and merchant-town timber, lattice, bengara red",
+ "cultures": [
+  "EastAsia"
+ ],
+ "eras": [
+  3,
+  7
+ ],
+ "baseColor": {
+  "linear": [
+   0.068,
+   0.032,
+   0.019
+  ],
+  "srgb": "#4A3226"
+ },
+ "roughness": 0.72,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "planks",
+  "params": {
+   "width": 0.18,
+   "direction": "vertical"
+  },
+  "enlarge": 1.6,
+  "smallest": 0.18
+ },
+ "weathering": [],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.07,
+  "palette": [
+   {
+    "linear": [
+     0.068,
+     0.032,
+     0.019
+    ],
+    "srgb": "#4A3226"
+   },
+   {
+    "linear": [
+     0.15,
+     0.053,
+     0.037
+    ],
+    "srgb": "#6C4136"
+   },
+   {
+    "linear": [
+     0.266,
+     0.238,
+     0.202
+    ],
+    "srgb": "#8D867C"
+   }
+  ]
+ },
+ "uses": [
+  "wall",
+  "door",
+  "trim"
+ ],
+ "sources": [
+  "https://www.nippon.com/en/guide-to-japan/gu900011/",
+  "https://www.city.takahashi.lg.jp/site/explore-takahashi/fukiya-en.html"
+ ],
+ "buildUp": {
+  "units": "slats 0.02-0.035 wide x 0.03-0.045 deep, gaps equal to slat (estimated (general knowledge, no photo or document opened))",
+  "laying": "slats tenoned through 2-4 horizontal rails; sliding panels about 0.9 m wide x 1.8 m",
+  "joints": "open gaps, not grooves: dark interior must show",
+  "profile": "square section, 2 mm chamfer",
+  "wear": "lower 0.3 m splits and greys; rails rot at ends",
+  "realGeometry": "Lattice bays, 0.6-0.9 m lower eave, upper insect-cage window (mushiko-mado) of plaster bars, frontage 5-6 m (UNVERIFIED)"
+ },
+ "confidence": "low",
+ "notes": "Measured again from photographs that arrived after the notes of the cell were written. Tsuruga town house: red-washed boards #6c4136. Lightness: general knowledge of aged, oiled softwood, Y about 0.04; no photo measured NO PHOTO MEASURED: Wikimedia queue starved; colour is a proposal from general knowledge, check before release. Fukiya's walls and lattices are painted with iron-oxide bengara. The early cell owns the plain timber frame; reuse it if present."
+}

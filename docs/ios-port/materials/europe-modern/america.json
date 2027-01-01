@@ -1,0 +1,3045 @@
+[
+ {
+  "id": "hewn-log-chinked",
+  "name": "Hewn log wall with daubed chinks",
+  "cultures": [
+   "America"
+  ],
+  "eras": [
+   0,
+   4
+  ],
+  "uses": [
+   "wall"
+  ],
+  "baseColor": [
+   0.16,
+   0.11,
+   0.065
+  ],
+  "light": [
+   0.3,
+   0.22,
+   0.14
+  ],
+  "dark": [
+   0.05,
+   0.035,
+   0.02
+  ],
+  "roughness": 0.92,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "hewn-logs-horizontal",
+   "metres": {
+    "courseHeight": 0.3,
+    "logFace": 0.2,
+    "chink": 0.1
+   },
+   "irregularity": "logs taper and swap butt and tip, so chinks are wedge-shaped, closing to nothing at places; log colours go from orange-brown to near black within one wall",
+   "relief": "daub recessed 0.02-0.04 behind the log face (estimate)"
+  },
+  "joint": {
+   "what": "clay or lime daubing over wood/stone chinks",
+   "baseColor": [
+    0.45,
+    0.36,
+    0.25
+   ]
+  },
+  "weathering": "bare log silvers to grey and blackens on wet lower halves and at the bottom log; daub cracks and falls out; repairs are paler",
+  "basis": "Two boxes on the logs of one cabin in sun (lower one darker, upper one orange), taken down to weathered-wood albedo 0.10-0.15 and slightly less saturated because the light is warm. Only one photograph, a symbolic/replica cabin.",
+  "measured": [
+   {
+    "file": "File:Abraham Lincoln Birthplace National Historic Site.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Abraham_Lincoln_Birthplace_National_Historic_Site.jpg",
+    "licence": "public domain",
+    "author": "National Park Service",
+    "part": [
+     0.22,
+     0.55,
+     0.48,
+     0.8
+    ],
+    "linear": [
+     0.262,
+     0.156,
+     0.072
+    ],
+    "darkest20": [
+     0.069,
+     0.04,
+     0.017
+    ],
+    "lightest20": [
+     0.628,
+     0.457,
+     0.29
+    ],
+    "light": "sun, whole wall incl. daub"
+   },
+   {
+    "file": "File:Abraham Lincoln Birthplace National Historic Site.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Abraham_Lincoln_Birthplace_National_Historic_Site.jpg",
+    "licence": "public domain",
+    "author": "National Park Service",
+    "part": [
+     0.3,
+     0.655,
+     0.45,
+     0.675
+    ],
+    "linear": [
+     0.223,
+     0.125,
+     0.048
+    ],
+    "darkest20": [
+     0.093,
+     0.047,
+     0.015
+    ],
+    "lightest20": [
+     0.38,
+     0.227,
+     0.107
+    ],
+    "light": "sun, one log"
+   },
+   {
+    "file": "File:Abraham Lincoln Birthplace National Historic Site.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Abraham_Lincoln_Birthplace_National_Historic_Site.jpg",
+    "licence": "public domain",
+    "author": "National Park Service",
+    "part": [
+     0.3,
+     0.6,
+     0.45,
+     0.63
+    ],
+    "linear": [
+     0.098,
+     0.063,
+     0.032
+    ],
+    "darkest20": [
+     0.04,
+     0.023,
+     0.009
+    ],
+    "lightest20": [
+     0.311,
+     0.224,
+     0.136
+    ],
+    "light": "sun, one log"
+   }
+  ],
+  "sources": [
+   "https://ophelia.sdsu.edu:8443/henryford_org/03-25-2015/research/caring/log.aspx.html (search summary)",
+   "https://en.wikipedia.org/wiki/Log_cabin"
+  ],
+  "confidence": "medium",
+  "notes": "Chink = about 1/3 of the course height was read off the Lincoln photograph; metres are estimates from that ratio. Dark/pale stripes are THE readable feature at phone size. Log cabins were not the first houses of the English colonies (see daub-timber-jamestown).",
+  "buildUp": {
+   "units": "estimate: 4-6 x 0.15-0.30 x 0.15 m, faces hewn flat with axe marks, top and bottom left round or waney",
+   "laying": "one log per course, butt and tip ends alternate; notched and lapped at the corners",
+   "fixing": "corner notches, no nails; wood or stone chinks wedged between logs (source), daub over them",
+   "joints": "0.03-0.15 m wide, sloping outwards, recessed (estimate)",
+   "profile": "none found in a source",
+   "wear": "daub drops out first, then the sill log and projecting ends rot",
+   "realGeometry": "projecting log ends at corners, sill stones, stone or brick chimney at gable, board/shingle roof with 0.3 m eaves"
+  }
+ },
+ {
+  "id": "daub-timber-jamestown",
+  "name": "Mud-and-stud / clay daub between dark timbers",
+  "cultures": [
+   "America"
+  ],
+  "eras": [
+   0,
+   3
+  ],
+  "uses": [
+   "wall"
+  ],
+  "baseColor": [
+   0.46,
+   0.34,
+   0.19
+  ],
+  "light": [
+   0.6,
+   0.47,
+   0.3
+  ],
+  "dark": [
+   0.28,
+   0.19,
+   0.1
+  ],
+  "roughness": 0.95,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "timber-frame-panels",
+   "metres": {
+    "postSpacing": 1.0,
+    "postWidth": 0.18,
+    "railWidth": 0.12
+   },
+   "irregularity": "hand-smeared, slightly bulging panels; posts not straight",
+   "relief": "timber proud of or flush with daub by 0-0.03 (estimate)"
+  },
+  "joint": {
+   "what": "exposed posts and rails, dark",
+   "baseColor": [
+    0.09,
+    0.065,
+    0.045
+   ]
+  },
+  "weathering": "rain washes clay off the lower 0.5 m and exposes studs; straw shows; patches in another clay colour",
+  "basis": "Two boxes on a museum reconstruction: one in hard sun (hue 1 : .75 : .36), one in shade incl. timber; brightness set to 0.35 (reasoned: dry clay 0.25-0.45) and saturation reduced to below both",
+  "measured": [
+   {
+    "file": "File:Jamestown Settlement (48813195).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Jamestown_Settlement_(48813195).jpg",
+    "licence": "CC BY 2.0",
+    "author": "David from Washington, DC",
+    "part": [
+     0.44,
+     0.6,
+     0.5,
+     0.85
+    ],
+    "linear": [
+     0.888,
+     0.665,
+     0.323
+    ],
+    "darkest20": [
+     0.217,
+     0.157,
+     0.098
+    ],
+    "lightest20": [
+     0.941,
+     0.763,
+     0.413
+    ],
+    "light": "hard warm sun"
+   },
+   {
+    "file": "File:Fort at Jamestown settlement, Virginia.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Fort_at_Jamestown_settlement,_Virginia.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "MPSharwood",
+    "part": [
+     0.33,
+     0.35,
+     0.42,
+     0.4
+    ],
+    "linear": [
+     0.153,
+     0.099,
+     0.053
+    ],
+    "darkest20": [
+     0.026,
+     0.015,
+     0.013
+    ],
+    "lightest20": [
+     0.392,
+     0.35,
+     0.237
+    ],
+    "light": "shade, daub with timber"
+   }
+  ],
+  "sources": [
+   "https://historicjamestowne.org/archaeology/map-of-discoveries/the-barracks/ (search summary)",
+   "https://historicjamestowne.org/archaeology/map-of-discoveries/palisades/ (search summary)",
+   "https://historicjamestowne.org/archaeology/projects/reconstructing-james-fort/ (search summary)",
+   "https://commons.wikimedia.org/wiki/File:Jamestown_Settlement_(48813195).jpg"
+  ],
+  "confidence": "medium",
+  "notes": "Construction (large posts, small studs, mud plaster, thatch) is archaeology; the yellow colour is the museum's. Historic Jamestowne describes walls of thick solid mud, so panels with the whole frame covered are equally right: offer a variant without timbers.",
+  "buildUp": {
+   "units": "posts estimate 0.15-0.20 m square; clay with marsh grass (source) 0.10-0.15 m thick (estimate)",
+   "laying": "studs/wattles between posts, clay pressed on from both sides",
+   "fixing": "earthfast posts in the ground; no sill (posthole evidence)",
+   "joints": "shrinkage cracks along the posts 0.002-0.01 m (estimate)",
+   "profile": "none found in a source",
+   "wear": "bottom of wall and post feet rot first",
+   "realGeometry": "steep hipped or gabled thatch with 0.4-0.5 m eaves, door and shutter openings, posts"
+  }
+ },
+ {
+  "id": "palisade-upright-logs",
+  "name": "Upright log palisade",
+  "cultures": [
+   "America"
+  ],
+  "eras": [
+   0,
+   4
+  ],
+  "uses": [
+   "wall",
+   "fortification"
+  ],
+  "baseColor": [
+   0.13,
+   0.1,
+   0.08
+  ],
+  "light": [
+   0.24,
+   0.19,
+   0.15
+  ],
+  "dark": [
+   0.05,
+   0.04,
+   0.033
+  ],
+  "roughness": 0.93,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "vertical-logs",
+   "metres": {
+    "logDiameter": 0.18,
+    "height": 3.0,
+    "buttressSpacing": 6.1
+   },
+   "irregularity": "uneven tops, diameters vary by a third, gaps of 0-0.04",
+   "relief": "half-round logs, relief 0.05-0.09"
+  },
+  "joint": {
+   "what": "open gaps, black",
+   "baseColor": [
+    0.01,
+    0.01,
+    0.01
+   ]
+  },
+  "weathering": "greys within a few years, green and dark at the foot, rot at ground line",
+  "basis": "One box on a shaded palisade in a reconstruction; raised only slightly for grey weathered wood (reasoned)",
+  "measured": [
+   {
+    "file": "File:Fort at Jamestown settlement, Virginia.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Fort_at_Jamestown_settlement,_Virginia.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "MPSharwood",
+    "part": [
+     0.6,
+     0.33,
+     0.7,
+     0.4
+    ],
+    "linear": [
+     0.133,
+     0.095,
+     0.084
+    ],
+    "darkest20": [
+     0.083,
+     0.056,
+     0.05
+    ],
+    "lightest20": [
+     0.327,
+     0.185,
+     0.126
+    ],
+    "light": "open shade"
+   }
+  ],
+  "sources": [
+   "https://historicjamestowne.org/archaeology/map-of-discoveries/the-barracks/ (search summary)",
+   "https://historicjamestowne.org/archaeology/map-of-discoveries/palisades/ (search summary)",
+   "https://historicjamestowne.org/archaeology/projects/reconstructing-james-fort/ (search summary)"
+  ],
+  "confidence": "medium",
+  "notes": "James Fort 1607: logs upright in a narrow slot trench, a larger buttress post every 20 ft (6.1 m). Original log diameter and height not found; 0.18 and 3.0 m are estimates.",
+  "buildUp": {
+   "units": "estimate 3.5-4 x diameter 0.15-0.23 m, bark off or on, pointed or sawn tops",
+   "laying": "side by side",
+   "fixing": "set in a slot trench (source), rails nailed or pegged behind (estimate)",
+   "joints": "open 0-0.04 m (estimate)",
+   "profile": "none found in a source",
+   "wear": "leaning single posts, rotten feet",
+   "realGeometry": "every log top shows in the outline; buttress posts every 6.1 m; gate posts"
+  }
+ },
+ {
+  "id": "prairie-sod-wall",
+  "name": "Nebraska sod wall",
+  "cultures": [
+   "America"
+  ],
+  "eras": [
+   0,
+   4
+  ],
+  "uses": [
+   "wall"
+  ],
+  "baseColor": [
+   0.15,
+   0.12,
+   0.085
+  ],
+  "light": [
+   0.28,
+   0.22,
+   0.15
+  ],
+  "dark": [
+   0.04,
+   0.033,
+   0.024
+  ],
+  "roughness": 0.97,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "sod-courses",
+   "metres": {
+    "unitWidth": 0.61,
+    "unitHeight": 0.09,
+    "unitDepth": 0.41,
+    "joint": 0.005
+   },
+   "irregularity": "ragged lumpy courses, corners rounded, roots and grass blades hanging out; headers every 2nd-4th course",
+   "relief": "0.02-0.06"
+  },
+  "joint": {
+   "what": "no mortar; dark seams with dead grass",
+   "baseColor": [
+    0.03,
+    0.025,
+    0.018
+   ]
+  },
+  "weathering": "slumps and rounds at corners and under eaves drip, pale and dusty when dry, nearly black when wet; lower wall often plastered or cemented later",
+  "basis": "Two sod houses: dry pale blocks in sun .40 .31 .21, dark wall in shade .033 .032 .026 (dark prairie loam). Base between them at dry-soil albedo 0.12 (reasoned).",
+  "measured": [
+   {
+    "file": "File:Dowse sod house N wall upper detail.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:Dowse_sod_house_N_wall_upper_detail.JPG",
+    "licence": "public domain",
+    "author": "Ammodramus",
+    "part": [
+     0.05,
+     0.55,
+     0.6,
+     0.78
+    ],
+    "linear": [
+     0.397,
+     0.309,
+     0.205
+    ],
+    "darkest20": [
+     0.118,
+     0.081,
+     0.049
+    ],
+    "lightest20": [
+     0.674,
+     0.573,
+     0.443
+    ],
+    "light": "sun, dry blocks"
+   },
+   {
+    "file": "File:Anselmo, Nebraska sod house.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:Anselmo,_Nebraska_sod_house.JPG",
+    "licence": "public domain",
+    "author": "Ammodramus",
+    "part": [
+     0.7,
+     0.5,
+     0.88,
+     0.75
+    ],
+    "linear": [
+     0.033,
+     0.032,
+     0.026
+    ],
+    "darkest20": [
+     0.019,
+     0.019,
+     0.015
+    ],
+    "lightest20": [
+     0.049,
+     0.048,
+     0.04
+    ],
+    "light": "shade, other house"
+   },
+   {
+    "file": "File:Anselmo, Nebraska sod house.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:Anselmo,_Nebraska_sod_house.JPG",
+    "licence": "public domain",
+    "author": "Ammodramus",
+    "part": [
+     0.08,
+     0.25,
+     0.35,
+     0.45
+    ],
+    "linear": [
+     0.694,
+     0.552,
+     0.407
+    ],
+    "darkest20": [
+     0.12,
+     0.097,
+     0.047
+    ],
+    "lightest20": [
+     0.956,
+     0.812,
+     0.634
+    ],
+    "light": "sun, dry grass on sod roof"
+   }
+  ],
+  "sources": [
+   "https://en.wikipedia.org/wiki/Dowse_Sod_House",
+   "https://nebraskastudies.org/en/1850-1874/the-challenges-of-the-plains/building-a-sod-house/ (search summary)",
+   "https://usgennet.org/usa/ne/topic/resources/NSHS/EDLFT/edlft03.html (search summary)"
+  ],
+  "confidence": "high",
+  "notes": "Belongs to the Great Plains after the Homestead Act of 1862, so historically era 4; for eras 0-3 it is the game's licence. Sod roof: grass colour about [.30,.24,.15] dry, green in spring.",
+  "buildUp": {
+   "units": "Dowse house 24 x 16 x 3-4 in = 0.61 x 0.41 x 0.08-0.10 m; elsewhere strips 12 in wide, 4 in thick, cut to 3 ft = 0.91 x 0.30 x 0.10 m (sources)",
+   "laying": "grass side down, 2-3 wythes, joints staggered, every 2nd-4th course crosswise (source)",
+   "fixing": "none; own weight and roots",
+   "joints": "tight, irregular (seen)",
+   "profile": "wall battered: 27 in (0.69 m) at ground to 20 in (0.51 m) at top, Dowse house (source)",
+   "wear": "corners and window reveals crumble, lower courses erode",
+   "realGeometry": "deep splayed window reveals, batter, slumped corners, sod or shingle roof with low pitch and 0.3 m eave"
+  }
+ },
+ {
+  "id": "wood-shingle-weathered",
+  "name": "Split/sawn wood shingles, weathered (roof and shingled wall)",
+  "cultures": [
+   "America"
+  ],
+  "eras": [
+   0,
+   7
+  ],
+  "uses": [
+   "roof",
+   "wall"
+  ],
+  "baseColor": [
+   0.17,
+   0.165,
+   0.15
+  ],
+  "light": [
+   0.34,
+   0.33,
+   0.31
+  ],
+  "dark": [
+   0.06,
+   0.058,
+   0.05
+  ],
+  "roughness": 0.93,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "wood-shingles",
+   "metres": {
+    "unitWidth": 0.13,
+    "exposure": 0.14,
+    "length": 0.41,
+    "thickness": 0.012,
+    "joint": 0.005
+   },
+   "irregularity": "random widths 0.075-0.20; butts slightly uneven; colour differs shingle to shingle",
+   "relief": "butt step 0.01-0.02"
+  },
+  "joint": {
+   "what": "open gap, dark",
+   "baseColor": [
+    0.02,
+    0.02,
+    0.018
+   ]
+  },
+  "weathering": "new cedar is orange-brown (estimate [.36,.22,.12]), silvers in a few years; dark streaks, moss on north slopes, curled and missing shingles",
+  "basis": "Roof and wall of the Isaac Bell House are neutral grey in two photographs; a small bridge roof is warmer (.47 .42 .30 in sun); two other roofs .12-.13 neutral. Base neutral-warm grey at weathered-wood albedo 0.16.",
+  "measured": [
+   {
+    "file": "File:Isaac Bell House east facade detail at leader box.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Isaac_Bell_House_east_facade_detail_at_leader_box.jpg",
+    "licence": "CC0",
+    "author": "Reddeleon",
+    "part": [
+     0.8,
+     0.6,
+     0.97,
+     0.8
+    ],
+    "linear": [
+     0.44,
+     0.44,
+     0.451
+    ],
+    "darkest20": [
+     0.008,
+     0.008,
+     0.009
+    ],
+    "lightest20": [
+     0.809,
+     0.809,
+     0.822
+    ],
+    "light": "sun, roof"
+   },
+   {
+    "file": "File:Isaac Bell House 2018-06-13.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Isaac_Bell_House_2018-06-13.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Dms1788",
+    "part": [
+     0.45,
+     0.3,
+     0.52,
+     0.34
+    ],
+    "linear": [
+     0.413,
+     0.413,
+     0.451
+    ],
+    "darkest20": [
+     0.042,
+     0.042,
+     0.051
+    ],
+    "lightest20": [
+     0.765,
+     0.777,
+     0.825
+    ],
+    "light": "sun, gable wall"
+   },
+   {
+    "file": "File:BeebeBridge.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:BeebeBridge.JPG",
+    "licence": "public domain",
+    "author": "Steven Bergeron Srbergeron ( talk )",
+    "part": [
+     0.3,
+     0.43,
+     0.7,
+     0.48
+    ],
+    "linear": [
+     0.468,
+     0.423,
+     0.301
+    ],
+    "darkest20": [
+     0.013,
+     0.015,
+     0.015
+    ],
+    "lightest20": [
+     0.877,
+     0.813,
+     0.666
+    ],
+    "light": "sun, roof"
+   },
+   {
+    "file": "File:114 E Francis.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:114_E_Francis.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "ProfReader",
+    "part": [
+     0.4,
+     0.19,
+     0.6,
+     0.22
+    ],
+    "linear": [
+     0.109,
+     0.122,
+     0.144
+    ],
+    "darkest20": [
+     0.042,
+     0.049,
+     0.063
+    ],
+    "lightest20": [
+     0.207,
+     0.224,
+     0.256
+    ],
+    "light": "overcast, roof, sky tint"
+   },
+   {
+    "file": "File:Zalmon Read Barn back view.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Zalmon_Read_Barn_back_view.jpg",
+    "licence": "CC BY-SA 3.0",
+    "author": "Swroche",
+    "part": [
+     0.25,
+     0.3,
+     0.55,
+     0.36
+    ],
+    "linear": [
+     0.122,
+     0.12,
+     0.125
+    ],
+    "darkest20": [
+     0.007,
+     0.005,
+     0.004
+    ],
+    "lightest20": [
+     0.676,
+     0.675,
+     0.682
+    ],
+    "light": "sun, roof"
+   },
+   {
+    "file": "File:Abraham Lincoln Birthplace National Historic Site.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Abraham_Lincoln_Birthplace_National_Historic_Site.jpg",
+    "licence": "public domain",
+    "author": "National Park Service",
+    "part": [
+     0.4,
+     0.3,
+     0.6,
+     0.38
+    ],
+    "linear": [
+     0.13,
+     0.125,
+     0.102
+    ],
+    "darkest20": [
+     0.01,
+     0.007,
+     0.004
+    ],
+    "lightest20": [
+     0.395,
+     0.345,
+     0.289
+    ],
+    "light": "sun, board roof"
+   }
+  ],
+  "sources": [
+   "https://en.wikipedia.org/wiki/Wood_shingle",
+   "https://www.nps.gov/orgs/1739/upload/preservation-brief-19-wood-shingle-roofs.pdf (search summary)",
+   "https://wisconsinhistory.org/Records/Article/CS4261 (search summary)",
+   "https://emuseum.colonialwilliamsburg.org/objects/100913/clapboard-roof (search summary)",
+   "https://finehomebuilding.com/forum/cedar-shingle-siding-4 (search summary)",
+   "https://en.wikipedia.org/wiki/Shingle_style_architecture"
+  ],
+  "confidence": "high",
+  "notes": "Cheapest early roof: riven clapboards about 5 ft long with 6 in exposed (Benjamin Waller House, Williamsburg): use exposure 0.15 and unit length 1.5 m across the slope for log cabins and outbuildings. Shingle Style houses (c.1875-1900) carry shingles over walls and roof in one skin, some courses wavy or fish-scale; on new coastal walls about 5 in exposure.",
+  "buildUp": {
+   "units": "historic 14-36 in (0.36-0.91 m) long, 3-8 in (0.075-0.20 m) wide, 3/8-3/4 in (0.010-0.019 m) thick (source); planed smooth, not rough shakes",
+   "laying": "coursed, side joints offset; exposure at most 1/3 of length (source) = 0.12-0.20 m",
+   "fixing": "2 nails each on boards or battens (estimate)",
+   "joints": "0.003-0.006 m open (estimate)",
+   "profile": "wedge: 0.41 long, 0.012 thick at butt to 0.003 at top (16 in length sourced, top estimate)",
+   "wear": "butts erode, shingles cup, split and slip at eaves and valleys",
+   "realGeometry": "thin roof edge 0.03-0.05 m, raised ridge boards, eaves 0.2-0.4 m"
+  }
+ },
+ {
+  "id": "weatherboard-painted",
+  "name": "Painted weatherboard (clapboard)",
+  "cultures": [
+   "America"
+  ],
+  "eras": [
+   3,
+   7
+  ],
+  "uses": [
+   "wall",
+   "trim"
+  ],
+  "baseColor": [
+   0.72,
+   0.7,
+   0.64
+  ],
+  "light": [
+   0.82,
+   0.8,
+   0.75
+  ],
+  "dark": [
+   0.5,
+   0.48,
+   0.42
+  ],
+  "roughness": 0.55,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "weatherboard",
+   "metres": {
+    "exposure": 0.12,
+    "boardLength": 3.6,
+    "thickness": 0.016,
+    "joint": 0
+   },
+   "irregularity": "18th century: exposures wander by 0.01, butt joints anywhere; 19th century machine-sawn: regular",
+   "relief": "each butt casts a 0.012-0.016 shadow line"
+  },
+  "joint": {
+   "what": "shadow under the butt",
+   "baseColor": [
+    0.15,
+    0.15,
+    0.14
+   ]
+  },
+  "weathering": "chalks and thins on south side, peels from butts and sills to grey wood; green film on north side; fresh coat every 5-10 years (estimate)",
+  "basis": "Two white walls measure neutral (.39 .40 .39 and .445 each channel) but brightness is the camera's; albedo of aged lead/oil white 0.70 and slight yellowing are reasoned. Palette values are estimates from pigment names, not measured.",
+  "measured": [
+   {
+    "file": "File:20220430 at wythe's (1).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:20220430_at_wythe's_(1).jpg",
+    "licence": "CC BY 2.0",
+    "author": "schizoform",
+    "part": [
+     0.55,
+     0.15,
+     0.67,
+     0.3
+    ],
+    "linear": [
+     0.392,
+     0.397,
+     0.392
+    ],
+    "darkest20": [
+     0.174,
+     0.158,
+     0.135
+    ],
+    "lightest20": [
+     0.445,
+     0.457,
+     0.46
+    ],
+    "light": "overcast, white wall incl. shadow lines"
+   },
+   {
+    "file": "File:After Picture 2.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:After_Picture_2.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Saferwiki",
+    "part": [
+     0.25,
+     0.45,
+     0.31,
+     0.55
+    ],
+    "linear": [
+     0.445,
+     0.445,
+     0.445
+    ],
+    "darkest20": [
+     0.093,
+     0.099,
+     0.101
+    ],
+    "lightest20": [
+     0.578,
+     0.578,
+     0.578
+    ],
+    "light": "overcast"
+   },
+   {
+    "file": "File:20220430 at wythe's (1).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:20220430_at_wythe's_(1).jpg",
+    "licence": "CC BY 2.0",
+    "author": "schizoform",
+    "part": [
+     0.455,
+     0.25,
+     0.55,
+     0.38
+    ],
+    "linear": [
+     0.038,
+     0.036,
+     0.033
+    ],
+    "darkest20": [
+     0.021,
+     0.018,
+     0.016
+    ],
+    "lightest20": [
+     0.084,
+     0.08,
+     0.077
+    ],
+    "light": "overcast, dark brown door"
+   }
+  ],
+  "sources": [
+   "https://wisconsinhistory.org/Records/Article/CS4286 (search summary)",
+   "https://en.wikipedia.org/wiki/Clapboard",
+   "https://www.colonialwilliamsburg.org/trend-tradition-magazine/summer-2016/paint-town/ (search summary)",
+   "https://livesandlegaciesblog.org/2017/04/12/why-red-how-we-picked-the-paint/ (search summary)",
+   "https://niagaranow.com/?p=108850 (search summary)",
+   "https://clickamericana.com/topics/home-garden/shades-past-victorian-house-paint-color-cards (search summary)"
+  ],
+  "confidence": "medium",
+  "notes": "Bare boards (poorest and earliest, e.g. oak of 1683): measured .205 .209 .191, use [.19,.18,.155]. White dominates only from Federal/Greek Revival to c.1842, when Downing argued for fawn, drab, grey and brown; 1885 trade card adds olives and terra cotta. Victorian houses use 3 or more colours: body, darker trim, sash.",
+  "buildUp": {
+   "units": "New England riven oak boards, short; radially sawn clapboards cut 4.5-6.5 in (0.114-0.165 m) wide (source); butt 0.012-0.016 m thick (estimate)",
+   "laying": "horizontal, lap 0.025-0.03 m (estimate); exposures 5-5 3/8 in, 3-3 3/8 in, some historic only 2.5 in (source) = 0.064-0.137 m; about 0.12 m read off a Williamsburg photo assuming a 1.1 m sash",
+   "fixing": "face-nailed to studs or sheathing",
+   "joints": "vertical butts tight; horizontals lapped",
+   "profile": "wedge: about (0,0.003) at top to (0.15,0.015) at butt (estimate)",
+   "wear": "paint at butts, sills and bottom two boards",
+   "realGeometry": "corner boards 0.10-0.15 m, window casings 0.12 m, water table, cornice, shutters"
+  },
+  "palette": [
+   {
+    "name": "lead white, aged",
+    "baseColor": [
+     0.72,
+     0.7,
+     0.64
+    ]
+   },
+   {
+    "name": "Spanish brown (iron oxide; cheap, 18th c.)",
+    "baseColor": [
+     0.15,
+     0.055,
+     0.035
+    ]
+   },
+   {
+    "name": "yellow ochre / cream",
+    "baseColor": [
+     0.52,
+     0.38,
+     0.17
+    ]
+   },
+   {
+    "name": "drab / fawn (from 1842)",
+    "baseColor": [
+     0.3,
+     0.25,
+     0.17
+    ]
+   },
+   {
+    "name": "stone grey (from 1842)",
+    "baseColor": [
+     0.28,
+     0.28,
+     0.25
+    ]
+   },
+   {
+    "name": "olive (1880s)",
+    "baseColor": [
+     0.12,
+     0.12,
+     0.06
+    ]
+   },
+   {
+    "name": "terra cotta (1880s)",
+    "baseColor": [
+     0.3,
+     0.11,
+     0.06
+    ]
+   },
+   {
+    "name": "dark shutter green",
+    "baseColor": [
+     0.02,
+     0.045,
+     0.03
+    ]
+   }
+  ],
+  "paletteBasis": "estimates from pigment and colour-card names"
+ },
+ {
+  "id": "barn-red-boards",
+  "name": "Red barn, vertical boards, iron oxide paint",
+  "cultures": [
+   "America"
+  ],
+  "eras": [
+   4,
+   7
+  ],
+  "uses": [
+   "wall"
+  ],
+  "baseColor": [
+   0.22,
+   0.05,
+   0.034
+  ],
+  "light": [
+   0.36,
+   0.12,
+   0.09
+  ],
+  "dark": [
+   0.09,
+   0.018,
+   0.015
+  ],
+  "roughness": 0.85,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "vertical-boards",
+   "metres": {
+    "unitWidth": 0.25,
+    "joint": 0.006,
+    "height": 4.0
+   },
+   "irregularity": "random widths 0.15-0.35; single boards replaced",
+   "relief": "flat; gaps or 0.02 battens"
+  },
+  "joint": {
+   "what": "open dark gap",
+   "baseColor": [
+    0.02,
+    0.01,
+    0.008
+   ]
+  },
+  "weathering": "fades to pink-red and wears to grey wood, from the weather side and the foot of the boards up; grey and red boards side by side",
+  "basis": "Four barns: .22 .042 .019; .26 .045 .033; .093 .013 .017; two sides of a fourth, sun-bleached, .43 .11 .09 and .56 .18 .16. Base = the first two; light toward the bleached one; dark = the third.",
+  "measured": [
+   {
+    "file": "File:2009-0810-NorthOaks-HillFarm.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:2009-0810-NorthOaks-HillFarm.jpg",
+    "licence": "CC BY 3.0",
+    "author": "Bobak Ha'Eri",
+    "part": [
+     0.57,
+     0.5,
+     0.63,
+     0.62
+    ],
+    "linear": [
+     0.22,
+     0.042,
+     0.019
+    ],
+    "darkest20": [
+     0.161,
+     0.026,
+     0.01
+    ],
+    "lightest20": [
+     0.241,
+     0.055,
+     0.028
+    ],
+    "light": "cloudy bright"
+   },
+   {
+    "file": "File:Armstrong Farm barns.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Armstrong_Farm_barns.jpg",
+    "licence": "public domain",
+    "author": "Nyttend",
+    "part": [
+     0.4,
+     0.5,
+     0.55,
+     0.58
+    ],
+    "linear": [
+     0.262,
+     0.045,
+     0.033
+    ],
+    "darkest20": [
+     0.185,
+     0.031,
+     0.022
+    ],
+    "lightest20": [
+     0.465,
+     0.249,
+     0.209
+    ],
+    "light": "soft evening light"
+   },
+   {
+    "file": "File:Amish Country Byway - Red Barn with Tractor - NARA - 7716998.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Amish_Country_Byway_-_Red_Barn_with_Tractor_-_NARA_-_7716998.jpg",
+    "licence": "public domain",
+    "author": "Unknown author Unknown author or not provided",
+    "part": [
+     0.82,
+     0.25,
+     0.9,
+     0.6
+    ],
+    "linear": [
+     0.093,
+     0.013,
+     0.017
+    ],
+    "darkest20": [
+     0.056,
+     0.005,
+     0.007
+    ],
+    "lightest20": [
+     0.309,
+     0.215,
+     0.154
+    ],
+    "light": "shade"
+   },
+   {
+    "file": "File:Zalmon Read Barn back view.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Zalmon_Read_Barn_back_view.jpg",
+    "licence": "CC BY-SA 3.0",
+    "author": "Swroche",
+    "part": [
+     0.15,
+     0.5,
+     0.25,
+     0.7
+    ],
+    "linear": [
+     0.434,
+     0.114,
+     0.091
+    ],
+    "darkest20": [
+     0.23,
+     0.062,
+     0.039
+    ],
+    "lightest20": [
+     0.495,
+     0.213,
+     0.14
+    ],
+    "light": "sun"
+   },
+   {
+    "file": "File:Zalmon Read Barn back view.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Zalmon_Read_Barn_back_view.jpg",
+    "licence": "CC BY-SA 3.0",
+    "author": "Swroche",
+    "part": [
+     0.63,
+     0.5,
+     0.73,
+     0.7
+    ],
+    "linear": [
+     0.558,
+     0.178,
+     0.156
+    ],
+    "darkest20": [
+     0.464,
+     0.147,
+     0.128
+    ],
+    "lightest20": [
+     0.614,
+     0.214,
+     0.188
+    ],
+    "light": "strong sun, bleached"
+   },
+   {
+    "file": "File:Amish Country Byway - Red Barn with Tractor - NARA - 7716998.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Amish_Country_Byway_-_Red_Barn_with_Tractor_-_NARA_-_7716998.jpg",
+    "licence": "public domain",
+    "author": "Unknown author Unknown author or not provided",
+    "part": [
+     0.16,
+     0.33,
+     0.26,
+     0.4
+    ],
+    "linear": [
+     0.133,
+     0.125,
+     0.125
+    ],
+    "darkest20": [
+     0.044,
+     0.045,
+     0.055
+    ],
+    "lightest20": [
+     0.184,
+     0.172,
+     0.169
+    ],
+    "light": "bare grey boards"
+   },
+   {
+    "file": "File:GrainElevatorEsthervilleIA2006-05-20.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:GrainElevatorEsthervilleIA2006-05-20.JPG",
+    "licence": "CC BY-SA 3.0 / CC BY-SA 2.5 / CC BY-SA 2.0 / CC BY-SA 1.0 / GFDL",
+    "author": "No machine-readable author provided. Jonathunder assumed (based on copyright cla",
+    "part": [
+     0.3,
+     0.37,
+     0.48,
+     0.44
+    ],
+    "linear": [
+     0.352,
+     0.098,
+     0.063
+    ],
+    "darkest20": [
+     0.177,
+     0.045,
+     0.029
+    ],
+    "lightest20": [
+     0.385,
+     0.187,
+     0.156
+    ],
+    "light": "bright, red wooden elevator"
+   }
+  ],
+  "sources": [
+   "https://en.wikipedia.org/wiki/Barn",
+   "https://en.wikipedia.org/wiki/Grain_elevator"
+  ],
+  "confidence": "high",
+  "notes": "White trim at doors and corners is common, not universal. Same paint on timber grain elevators (Estherville: horizontal boards). Bare board grey: [.13,.125,.12]. Early barns unpainted.",
+  "buildUp": {
+   "units": "estimate 3-5 x 0.15-0.35 x 0.025 m, sawn",
+   "laying": "vertical, side by side, two lifts on tall walls; battens 25-50 mm wide where used (Wikipedia Siding)",
+   "fixing": "nailed to horizontal girts of the timber frame (estimate)",
+   "joints": "0.003-0.012 m open, widen as boards dry (estimate)",
+   "profile": "none found in a source",
+   "wear": "board feet rot, paint goes on sun side",
+   "realGeometry": "fieldstone foundation 0.5-2.5 m high on the downhill side (bank barn, seen), sliding doors, gable or gambrel roof, cupola"
+  },
+  "sheen": "flat"
+ },
+ {
+  "id": "brick-flemish-glazed",
+  "name": "Colonial brick, Flemish bond with glazed headers",
+  "cultures": [
+   "America"
+  ],
+  "eras": [
+   3,
+   4
+  ],
+  "uses": [
+   "wall"
+  ],
+  "baseColor": [
+   0.23,
+   0.105,
+   0.085
+  ],
+  "light": [
+   0.33,
+   0.17,
+   0.145
+  ],
+  "dark": [
+   0.1,
+   0.05,
+   0.042
+  ],
+  "roughness": 0.88,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "flemish-bond",
+   "metres": {
+    "unitWidth": 0.215,
+    "unitHeight": 0.065,
+    "unitDepth": 0.102,
+    "joint": 0.011
+   },
+   "irregularity": "hand-made: lengths and heights vary by 0.005, arrises chipped; headers glazed only partly and unevenly",
+   "relief": "joint recess 0.003-0.008"
+  },
+  "joint": {
+   "what": "pale lime mortar",
+   "baseColor": [
+    0.46,
+    0.44,
+    0.4
+   ]
+  },
+  "weathering": "dark soot and damp at foot; mortar whitens; repointing patches; brick faces spall at the base course",
+  "basis": "Three walls: .25 .13 .12 (Virginia, brick faces), .26 .12 .13 (Philadelphia), .19 .11 .10 (Williamsburg, incl. headers and joints); physicallybased Brick .262 .095 .061 a little more saturated. Blue cast in the first two slightly removed.",
+  "measured": [
+   {
+    "file": "File:FrancisLandHouseFlemishBond.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:FrancisLandHouseFlemishBond.jpg",
+    "licence": "CC BY-SA 3.0",
+    "author": "Rlevse",
+    "part": [
+     0.4,
+     0.62,
+     0.86,
+     0.72
+    ],
+    "linear": [
+     0.254,
+     0.13,
+     0.117
+    ],
+    "darkest20": [
+     0.153,
+     0.076,
+     0.068
+    ],
+    "lightest20": [
+     0.335,
+     0.201,
+     0.19
+    ],
+    "light": "overcast"
+   },
+   {
+    "file": "File:120 Elfreth's Alley.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:120_Elfreth's_Alley.jpg",
+    "licence": "CC BY-SA 4.0 / CC BY-SA 3.0 / CC BY-SA 2.5 / CC BY-SA 2.0 / CC BY-SA 1.0 / GFDL",
+    "author": "Beyond My Ken",
+    "part": [
+     0.75,
+     0.8,
+     0.82,
+     0.88
+    ],
+    "linear": [
+     0.258,
+     0.12,
+     0.133
+    ],
+    "darkest20": [
+     0.079,
+     0.045,
+     0.051
+    ],
+    "lightest20": [
+     0.482,
+     0.285,
+     0.3
+    ],
+    "light": "open shade"
+   },
+   {
+    "file": "File:114 E Francis.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:114_E_Francis.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "ProfReader",
+    "part": [
+     0.27,
+     0.3,
+     0.32,
+     0.42
+    ],
+    "linear": [
+     0.191,
+     0.112,
+     0.098
+    ],
+    "darkest20": [
+     0.075,
+     0.032,
+     0.027
+    ],
+    "lightest20": [
+     0.554,
+     0.423,
+     0.389
+    ],
+    "light": "overcast, wall with glazed headers"
+   }
+  ],
+  "sources": [
+   "https://www.buffaloah.com/a/DCTNRY/f/flemBond.html (search summary)",
+   "https://celebration.tcnj.edu/wp-content/uploads/sites/115/2020/05/Erin-Meyer.pdf (search summary)",
+   "https://www.slaveryandremembrance.org/Foundation/journal/Winter05-06/bricks.cfm (search summary)",
+   "https://api.physicallybased.info/materials (value as given in the brief)"
+  ],
+  "confidence": "medium",
+  "notes": "Glazed header: estimate [.15,.145,.135], roughness 0.35 (pale grey glints in the Williamsburg photograph, near black in others). English bond was the other bond of Williamsburg. Brick size in metres is an estimate; only the ratio stretcher : course = 2.6-2.9 was read off the Francis Land House picture; no sourced Virginia dimensions.",
+  "buildUp": {
+   "units": "estimate 0.215 x 0.102 x 0.065 m, +-0.005, soft chipped arrises",
+   "laying": "each course alternates stretcher and header, header centred over stretcher (source)",
+   "fixing": "lime mortar",
+   "joints": "0.008-0.015 m, near flush, some struck (seen)",
+   "profile": "n/a",
+   "wear": "arrises and base courses",
+   "realGeometry": "water table and belt course project 0.05 m, big end chimneys, flat rubbed arches, white wooden cornice, 0.4 m stoop"
+  },
+  "glazedHeader": {
+   "baseColor": [
+    0.15,
+    0.145,
+    0.135
+   ],
+   "roughness": 0.35,
+   "share": 0.35
+  }
+ },
+ {
+  "id": "brick-red-american",
+  "name": "Red brick, Federal to ranch house (and dark fort brick)",
+  "cultures": [
+   "America"
+  ],
+  "eras": [
+   4,
+   7
+  ],
+  "uses": [
+   "wall",
+   "fortification",
+   "pavement"
+  ],
+  "baseColor": [
+   0.26,
+   0.098,
+   0.062
+  ],
+  "light": [
+   0.42,
+   0.18,
+   0.11
+  ],
+  "dark": [
+   0.1,
+   0.038,
+   0.027
+  ],
+  "roughness": 0.87,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "flemish-bond|common-bond|running-bond",
+   "metres": {
+    "unitWidth": 0.194,
+    "unitHeight": 0.057,
+    "unitDepth": 0.092,
+    "joint": 0.0095
+   },
+   "irregularity": "pressed front brick very even; later wire-cut mixes of red, plum and black in one wall",
+   "relief": "joint recess 0.002-0.006"
+  },
+  "joint": {
+   "what": "thin, lime white before 1900; grey cement after",
+   "baseColor": [
+    0.4,
+    0.39,
+    0.36
+   ]
+  },
+  "weathering": "soot on cornices and under sills, white efflorescence near ground, painted or cleaned fronts alternate in a street",
+  "basis": "Salem .52 .17 .07 (low warm sun), Poplar Forest .107 .040 .025, Ohio ranch .53 .24 .13 (orange, sun), Rochester Indiana .30 .14 .13 with dark units .11 .037 .035; base = physicallybased Brick .262 .095 .061, which lies between them.",
+  "measured": [
+   {
+    "file": "File:Salem Town Hall in Old Town Hall Historic District.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Salem_Town_Hall_in_Old_Town_Hall_Historic_District.jpg",
+    "licence": "CC BY-SA 3.0 / GFDL",
+    "author": "Fletcher6",
+    "part": [
+     0.25,
+     0.46,
+     0.45,
+     0.5
+    ],
+    "linear": [
+     0.515,
+     0.171,
+     0.067
+    ],
+    "darkest20": [
+     0.312,
+     0.072,
+     0.019
+    ],
+    "lightest20": [
+     0.75,
+     0.31,
+     0.158
+    ],
+    "light": "low sun"
+   },
+   {
+    "file": "File:Poplar Forest front.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Poplar_Forest_front.jpg",
+    "licence": "CC0",
+    "author": "Calstanhope",
+    "part": [
+     0.72,
+     0.66,
+     0.87,
+     0.72
+    ],
+    "linear": [
+     0.107,
+     0.04,
+     0.025
+    ],
+    "darkest20": [
+     0.032,
+     0.006,
+     0.003
+    ],
+    "lightest20": [
+     0.391,
+     0.241,
+     0.195
+    ],
+    "light": "overcast"
+   },
+   {
+    "file": "File:Lake Drive ranches in Bailey Lakes.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Lake_Drive_ranches_in_Bailey_Lakes.jpg",
+    "licence": "public domain",
+    "author": "Nyttend",
+    "part": [
+     0.1,
+     0.58,
+     0.22,
+     0.7
+    ],
+    "linear": [
+     0.527,
+     0.242,
+     0.127
+    ],
+    "darkest20": [
+     0.135,
+     0.071,
+     0.046
+    ],
+    "lightest20": [
+     0.74,
+     0.675,
+     0.618
+    ],
+    "light": "sun"
+   },
+   {
+    "file": "File:Flemish Bond 3389.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Flemish_Bond_3389.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Chris Light",
+    "part": [
+     0.05,
+     0.05,
+     0.95,
+     0.95
+    ],
+    "linear": [
+     0.296,
+     0.141,
+     0.13
+    ],
+    "darkest20": [
+     0.111,
+     0.037,
+     0.035
+    ],
+    "lightest20": [
+     0.64,
+     0.636,
+     0.634
+    ],
+    "light": "overcast, incl. joints"
+   },
+   {
+    "file": "File:RamblerHouse.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:RamblerHouse.JPG",
+    "licence": "CC BY-SA 3.0 / GFDL",
+    "author": "TrustTruth at English Wikipedia",
+    "part": [
+     0.2,
+     0.46,
+     0.3,
+     0.56
+    ],
+    "linear": [
+     0.117,
+     0.063,
+     0.028
+    ],
+    "darkest20": [
+     0.071,
+     0.033,
+     0.014
+    ],
+    "lightest20": [
+     0.192,
+     0.13,
+     0.079
+    ],
+    "light": "snow dusk, warm cast"
+   },
+   {
+    "file": "File:470 Fort Sumter, Charleston, South Carolina9.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:470_Fort_Sumter,_Charleston,_South_Carolina9.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "XeresNelro",
+    "part": [
+     0.14,
+     0.55,
+     0.27,
+     0.75
+    ],
+    "linear": [
+     0.017,
+     0.01,
+     0.008
+    ],
+    "darkest20": [
+     0.003,
+     0.002,
+     0.002
+    ],
+    "lightest20": [
+     0.273,
+     0.241,
+     0.182
+    ],
+    "light": "deep shade; only hue usable"
+   }
+  ],
+  "sources": [
+   "https://en.wikipedia.org/wiki/Brick",
+   "https://en.wikipedia.org/wiki/Brickwork",
+   "https://en.wikipedia.org/wiki/Federal_architecture",
+   "https://en.wikipedia.org/wiki/Fort_Sumter",
+   "https://forgottenbooks.com/de/books/ForensicAnalysisofBuildingMaterialsObtainedbyCoreDrillingFortSumterNationalMonum_11235589 (search summary)",
+   "https://api.physicallybased.info/materials (value as given in the brief)"
+  ],
+  "confidence": "high",
+  "notes": "Fronts: Flemish bond to c.1830s (estimate), then American/common bond: 3-9 stretcher courses, mostly 6, per header course (source); veneer of ranch houses running bond. FORT: Fort Sumter brick 'Charleston Grey', with Charleston Browns: use base [.14,.085,.065]; walls 5 ft (1.5 m) thick, 50 ft (15.2 m) above low water, on New England granite. Philadelphia trim = white marble (use physicallybased Marble .83 .79 .75 dulled to about .6).",
+  "buildUp": {
+   "units": "modern modular 7 5/8 x 3 5/8 x 2 1/4 in = 0.194 x 0.092 x 0.057 m with 3/8 in joint (source); 19th c. sizes a little larger (estimate)",
+   "laying": "see notes",
+   "fixing": "lime, later Portland cement mortar; veneer tied to a wood frame",
+   "joints": "0.005 m on pressed fronts (estimate), 0.0095 m modern (source)",
+   "profile": "n/a",
+   "wear": "parapets, chimney tops, steps",
+   "realGeometry": "corbelled or wooden white cornice, stone lintels and sills, marble steps 3-5 high, chimneys; fort: casemate arches, parapet"
+  },
+  "fortVariant": [
+   0.14,
+   0.085,
+   0.065
+  ]
+ },
+ {
+  "id": "fieldstone-pennsylvania",
+  "name": "Pennsylvania fieldstone rubble",
+  "cultures": [
+   "America"
+  ],
+  "eras": [
+   3,
+   5
+  ],
+  "uses": [
+   "wall"
+  ],
+  "baseColor": [
+   0.26,
+   0.23,
+   0.18
+  ],
+  "light": [
+   0.45,
+   0.41,
+   0.33
+  ],
+  "dark": [
+   0.09,
+   0.072,
+   0.058
+  ],
+  "roughness": 0.92,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "coursed-rubble",
+   "metres": {
+    "unitWidth": 0.35,
+    "unitHeight": 0.17,
+    "joint": 0.03
+   },
+   "irregularity": "mixed brown, grey, buff; stones 0.1-0.6 long, roughly levelled courses, big squared quoins",
+   "relief": "face 0.02-0.05, joint flush"
+  },
+  "joint": {
+   "what": "wide pale lime pointing",
+   "baseColor": [
+    0.5,
+    0.47,
+    0.39
+   ]
+  },
+  "weathering": "lichen grey on the north, dark below sills and at the foot; repointing turns the wall paler; some whitewashed",
+  "basis": "Three houses: .28 .24 .19, .33 .30 .24 (pale, Lancaster Co.); third nearly black in shade, unusable for brightness. Medians contain the pointing, so stones were taken slightly darker.",
+  "measured": [
+   {
+    "file": "File:1129 W Strasburg Road.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:1129_W_Strasburg_Road.jpg",
+    "licence": "CC BY-SA 3.0",
+    "author": "Timothy Colgan",
+    "part": [
+     0.5,
+     0.5,
+     0.62,
+     0.7
+    ],
+    "linear": [
+     0.279,
+     0.242,
+     0.188
+    ],
+    "darkest20": [
+     0.076,
+     0.05,
+     0.044
+    ],
+    "lightest20": [
+     0.737,
+     0.689,
+     0.598
+    ],
+    "light": "sun"
+   },
+   {
+    "file": "File:1402 Trout Run Byers Muma PA (cropped).JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:1402_Trout_Run_Byers_Muma_PA_(cropped).JPG",
+    "licence": "CC BY-SA 3.0",
+    "author": "Smallbones",
+    "part": [
+     0.62,
+     0.5,
+     0.88,
+     0.65
+    ],
+    "linear": [
+     0.328,
+     0.296,
+     0.235
+    ],
+    "darkest20": [
+     0.086,
+     0.075,
+     0.055
+    ],
+    "lightest20": [
+     0.712,
+     0.667,
+     0.557
+    ],
+    "light": "cloudy"
+   },
+   {
+    "file": "File:10th Street stone house, Catasauqua, PA, July 2025.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:10th_Street_stone_house,_Catasauqua,_PA,_July_2025.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Mr. Matté (if there is an issue with this image, contact me using this image's C",
+    "part": [
+     0.58,
+     0.5,
+     0.78,
+     0.7
+    ],
+    "linear": [
+     0.016,
+     0.018,
+     0.017
+    ],
+    "darkest20": [
+     0.002,
+     0.002,
+     0.002
+    ],
+    "lightest20": [
+     0.167,
+     0.167,
+     0.148
+    ],
+    "light": "deep shade"
+   }
+  ],
+  "sources": [
+   "https://en.wikipedia.org/wiki/Barn",
+   "https://commons.wikimedia.org/wiki/Category:Stone_houses_in_Pennsylvania"
+  ],
+  "confidence": "medium",
+  "notes": "From pictures only; no text source for sizes. Houses are 2 storeys, 3-5 bays, end chimneys, white windows, coloured shutters. Same stone as foundation of barns.",
+  "buildUp": {
+   "units": "estimate from photos 0.15-0.6 x 0.1-0.25 m, rough faces",
+   "laying": "roughly coursed, long quoins alternate at corners (seen)",
+   "fixing": "lime mortar",
+   "joints": "0.02-0.05 m, flush or ribbon (seen)",
+   "profile": "n/a",
+   "wear": "mortar washes out at foot and under eaves",
+   "realGeometry": "quoins, 0.45-0.6 m thick walls = deep reveals (estimate), brick chimneys, cellar hatch"
+  }
+ },
+ {
+  "id": "brownstone",
+  "name": "Brownstone (Triassic-Jurassic sandstone) row house front",
+  "cultures": [
+   "America"
+  ],
+  "eras": [
+   4,
+   7
+  ],
+  "uses": [
+   "wall",
+   "trim"
+  ],
+  "baseColor": [
+   0.2,
+   0.125,
+   0.095
+  ],
+  "light": [
+   0.33,
+   0.21,
+   0.165
+  ],
+  "dark": [
+   0.07,
+   0.045,
+   0.037
+  ],
+  "roughness": 0.9,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "ashlar-thin-joint",
+   "metres": {
+    "unitWidth": 0.9,
+    "unitHeight": 0.35,
+    "joint": 0.004
+   },
+   "irregularity": "almost seamless, each house in a slightly different brown: pinkish to chocolate; basement storey rusticated",
+   "relief": "mouldings 0.1-0.2; joints hardly visible"
+  },
+  "joint": {
+   "what": "tight, same brown",
+   "baseColor": [
+    0.13,
+    0.085,
+    0.065
+   ]
+  },
+  "weathering": "scales and rounds off at sills and stoops; soot-dark under cornices; patched with brown cement or painted (pink, cream, grey)",
+  "basis": "Five fronts: .31 .19 .16; .16 .11 .095; .28 .20 .14 (incl. windows); ashlar Old Queens .35 .20 .14 in sun; painted neighbour .64 .41 .38 excluded. Base at albedo 0.14, hue of the mean.",
+  "measured": [
+   {
+    "file": "File:116-120 East 38th Street.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:116-120_East_38th_Street.jpg",
+    "licence": "CC BY-SA 4.0 / CC BY-SA 3.0 / CC BY-SA 2.5 / CC BY-SA 2.0 / CC BY-SA 1.0 / GFDL",
+    "author": "Beyond My Ken",
+    "part": [
+     0.51,
+     0.28,
+     0.53,
+     0.5
+    ],
+    "linear": [
+     0.314,
+     0.191,
+     0.156
+    ],
+    "darkest20": [
+     0.206,
+     0.125,
+     0.102
+    ],
+    "lightest20": [
+     0.428,
+     0.271,
+     0.231
+    ],
+    "light": "even"
+   },
+   {
+    "file": "File:1175-77 Dean Street Crown Heights.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:1175-77_Dean_Street_Crown_Heights.jpg",
+    "licence": "CC BY-SA 4.0 / CC BY-SA 3.0 / CC BY-SA 2.5 / CC BY-SA 2.0 / CC BY-SA 1.0 / GFDL",
+    "author": "Beyond My Ken",
+    "part": [
+     0.49,
+     0.2,
+     0.54,
+     0.5
+    ],
+    "linear": [
+     0.159,
+     0.112,
+     0.095
+    ],
+    "darkest20": [
+     0.046,
+     0.033,
+     0.031
+    ],
+    "lightest20": [
+     0.251,
+     0.188,
+     0.177
+    ],
+    "light": "overcast"
+   },
+   {
+    "file": "File:138-162 St. John's Place Park Slope.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:138-162_St._John's_Place_Park_Slope.jpg",
+    "licence": "CC BY-SA 4.0 / CC BY-SA 3.0 / CC BY-SA 2.5 / CC BY-SA 2.0 / CC BY-SA 1.0 / GFDL",
+    "author": "Beyond My Ken",
+    "part": [
+     0.66,
+     0.4,
+     0.69,
+     0.6
+    ],
+    "linear": [
+     0.279,
+     0.198,
+     0.138
+    ],
+    "darkest20": [
+     0.011,
+     0.007,
+     0.004
+    ],
+    "lightest20": [
+     0.569,
+     0.574,
+     0.563
+    ],
+    "light": "overcast, includes reveals"
+   },
+   {
+    "file": "File:Old Queens, New Brunswick, NJ - looking north, 2014.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Old_Queens,_New_Brunswick,_NJ_-_looking_north,_2014.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Zeete",
+    "part": [
+     0.11,
+     0.42,
+     0.17,
+     0.68
+    ],
+    "linear": [
+     0.347,
+     0.198,
+     0.136
+    ],
+    "darkest20": [
+     0.043,
+     0.026,
+     0.037
+    ],
+    "lightest20": [
+     0.664,
+     0.442,
+     0.337
+    ],
+    "light": "sun"
+   },
+   {
+    "file": "File:116-120 East 38th Street.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:116-120_East_38th_Street.jpg",
+    "licence": "CC BY-SA 4.0 / CC BY-SA 3.0 / CC BY-SA 2.5 / CC BY-SA 2.0 / CC BY-SA 1.0 / GFDL",
+    "author": "Beyond My Ken",
+    "part": [
+     0.63,
+     0.28,
+     0.65,
+     0.5
+    ],
+    "linear": [
+     0.638,
+     0.413,
+     0.381
+    ],
+    "darkest20": [
+     0.504,
+     0.326,
+     0.297
+    ],
+    "lightest20": [
+     0.687,
+     0.449,
+     0.413
+    ],
+    "light": "painted/renewed front, not used"
+   }
+  ],
+  "sources": [
+   "https://en.wikipedia.org/wiki/Brownstone"
+  ],
+  "confidence": "high",
+  "notes": "Stone from the Passaic Formation of New Jersey and Portland, Connecticut. Facing only: side and back walls are brick (estimate, usual practice). Old Queens (1809-23) shows coursed brownstone blocks with visible pale joints.",
+  "buildUp": {
+   "units": "large facing slabs, estimate 0.6-1.2 x 0.3-0.45 x 0.1-0.2 m, sharp when new",
+   "laying": "smooth ashlar, rusticated base",
+   "fixing": "lime mortar, anchored to brick",
+   "joints": "0.003-0.005 m flush (estimate)",
+   "profile": "n/a",
+   "wear": "soft stone: face scales off parallel to bedding, sills and steps round first",
+   "realGeometry": "high stoop 8-12 steps, bracketed dark cornice 0.5-0.8 m projection, window hoods, bay fronts, iron railings"
+  }
+ },
+ {
+  "id": "sandstone-painted-white",
+  "name": "Civic white: painted Aquia sandstone / white marble",
+  "cultures": [
+   "America"
+  ],
+  "eras": [
+   4,
+   7
+  ],
+  "uses": [
+   "wall",
+   "trim",
+   "column"
+  ],
+  "baseColor": [
+   0.74,
+   0.735,
+   0.68
+  ],
+  "light": [
+   0.82,
+   0.81,
+   0.77
+  ],
+  "dark": [
+   0.6,
+   0.59,
+   0.54
+  ],
+  "roughness": 0.6,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "ashlar-painted",
+   "metres": {
+    "unitWidth": 0.9,
+    "unitHeight": 0.35,
+    "joint": 0.003
+   },
+   "irregularity": "very even; paint hides joints",
+   "relief": "rusticated basement grooves 0.02-0.03"
+  },
+  "joint": {
+   "what": "painted over",
+   "baseColor": [
+    0.62,
+    0.61,
+    0.57
+   ]
+  },
+  "weathering": "grime on ledges and below sills; kept freshly painted",
+  "basis": "White House .70 .71 .64 measured in even light, no reference in the picture; set a little higher for paint (reasoned 0.7-0.8). Marble: physicallybased .83 .791 .753, for the Capitol weather it to about [.68,.66,.62].",
+  "measured": [
+   {
+    "file": "File:1122-WAS-The White House.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:1122-WAS-The_White_House.JPG",
+    "licence": "CC BY-SA 3.0",
+    "author": "Ingfbruno",
+    "part": [
+     0.64,
+     0.53,
+     0.67,
+     0.6
+    ],
+    "linear": [
+     0.701,
+     0.708,
+     0.644
+    ],
+    "darkest20": [
+     0.677,
+     0.692,
+     0.615
+    ],
+    "lightest20": [
+     0.726,
+     0.739,
+     0.656
+    ],
+    "light": "bright haze"
+   },
+   {
+    "file": "File:Poplar Forest front.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Poplar_Forest_front.jpg",
+    "licence": "CC0",
+    "author": "Calstanhope",
+    "part": [
+     0.35,
+     0.5,
+     0.37,
+     0.65
+    ],
+    "linear": [
+     0.515,
+     0.292,
+     0.147
+    ],
+    "darkest20": [
+     0.03,
+     0.018,
+     0.01
+    ],
+    "lightest20": [
+     0.573,
+     0.407,
+     0.265
+    ],
+    "light": "stuccoed columns, buff"
+   }
+  ],
+  "sources": [
+   "https://en.wikipedia.org/wiki/White_House",
+   "https://api.physicallybased.info/materials (value as given in the brief)"
+  ],
+  "confidence": "high",
+  "notes": "White House 1792-1800: Aquia Creek sandstone whitewashed with lime, rice glue, casein and lead, later painted; brick lines the stone. Before paint the stone is buff [.45,.36,.25] (estimate).",
+  "buildUp": {
+   "units": "estimate blocks 0.6-1.2 x 0.3-0.45 m",
+   "laying": "coursed ashlar, ground floor rusticated (source)",
+   "fixing": "lime mortar, brick backing (source)",
+   "joints": "hairline, painted",
+   "profile": "n/a",
+   "wear": "carved ornaments fill up with paint",
+   "realGeometry": "portico columns 0.9-1 m thick, pediment, balustrade along the roof edge, 0.8 m cornice"
+  }
+ },
+ {
+  "id": "chicago-common-brick",
+  "name": "Chicago common brick (sides, rear, alleys)",
+  "cultures": [
+   "America"
+  ],
+  "eras": [
+   4,
+   6
+  ],
+  "uses": [
+   "wall"
+  ],
+  "baseColor": [
+   0.33,
+   0.275,
+   0.2
+  ],
+  "light": [
+   0.52,
+   0.46,
+   0.36
+  ],
+  "dark": [
+   0.13,
+   0.115,
+   0.09
+  ],
+  "roughness": 0.92,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "common-bond",
+   "metres": {
+    "unitWidth": 0.2,
+    "unitHeight": 0.057,
+    "joint": 0.012
+   },
+   "irregularity": "the most mottled brick of the country: buff, cream, salmon, red, charred black units at random",
+   "relief": "rough, joints irregular 0.005"
+  },
+  "joint": {
+   "what": "smeared grey-white lime/cement",
+   "baseColor": [
+    0.42,
+    0.4,
+    0.36
+   ]
+  },
+  "weathering": "black coal soot, tuck-pointing patches, ghost signs",
+  "basis": "One rear wall: .445 .423 .347 (incl. mortar); its yellow face brick .53 .42 .25 and a tan neighbour .34 .26 .18. Hue between; albedo 0.28 (reasoned for used brick).",
+  "measured": [
+   {
+    "file": "File:Lincoln Avenue and Eastwood Avenue, Lincoln Square, Chicago, IL.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Lincoln_Avenue_and_Eastwood_Avenue,_Lincoln_Square,_Chicago,_IL.jpg",
+    "licence": "CC BY-SA 2.0",
+    "author": "w_lemay",
+    "part": [
+     0.71,
+     0.5,
+     0.78,
+     0.72
+    ],
+    "linear": [
+     0.445,
+     0.423,
+     0.347
+    ],
+    "darkest20": [
+     0.146,
+     0.137,
+     0.106
+    ],
+    "lightest20": [
+     0.724,
+     0.698,
+     0.608
+    ],
+    "light": "open shade"
+   },
+   {
+    "file": "File:Lincoln Avenue and Eastwood Avenue, Lincoln Square, Chicago, IL.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Lincoln_Avenue_and_Eastwood_Avenue,_Lincoln_Square,_Chicago,_IL.jpg",
+    "licence": "CC BY-SA 2.0",
+    "author": "w_lemay",
+    "part": [
+     0.9,
+     0.55,
+     0.98,
+     0.75
+    ],
+    "linear": [
+     0.533,
+     0.423,
+     0.254
+    ],
+    "darkest20": [
+     0.219,
+     0.163,
+     0.09
+    ],
+    "lightest20": [
+     0.781,
+     0.7,
+     0.553
+    ],
+    "light": "open shade, yellow face brick"
+   },
+   {
+    "file": "File:Lincoln Avenue and Eastwood Avenue, Lincoln Square, Chicago, IL.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Lincoln_Avenue_and_Eastwood_Avenue,_Lincoln_Square,_Chicago,_IL.jpg",
+    "licence": "CC BY-SA 2.0",
+    "author": "w_lemay",
+    "part": [
+     0.18,
+     0.15,
+     0.25,
+     0.6
+    ],
+    "linear": [
+     0.342,
+     0.258,
+     0.175
+    ],
+    "darkest20": [
+     0.159,
+     0.114,
+     0.073
+    ],
+    "lightest20": [
+     0.631,
+     0.511,
+     0.383
+    ],
+    "light": "sun, tan brick"
+   }
+  ],
+  "sources": [
+   "https://en.wikipedia.org/wiki/Chicago_common_brick",
+   "https://www.brickofchicago.com/chicagocommon (search summary)",
+   "https://news.wttw.com/2020/05/14/ask-geoffrey-chicago-history-common-brick (search summary)"
+  ],
+  "confidence": "medium",
+  "notes": "Single building measured. Salmon units estimate [.42,.22,.14], about 15 %. Not visible on street fronts: face brick in front, common brick on sides and back. Made until 1981, peak in the 1920s. Grey-painted wooden back porches belong to it (seen: raw/tan wood).",
+  "buildUp": {
+   "units": "US brick size about 0.20 x 0.095 x 0.057 m (estimate)",
+   "laying": "common bond, header course every 6-7 (bond range sourced, count estimate)",
+   "fixing": "lime-cement mortar",
+   "joints": "0.01-0.015 m, flush and smeared (seen)",
+   "profile": "n/a",
+   "wear": "mortar at parapets; soft units spall",
+   "realGeometry": "face brick returns 0.3-0.6 m round the corner, limestone/terracotta coping, back porches"
+  }
+ },
+ {
+  "id": "cast-iron-front-painted",
+  "name": "Painted cast iron front",
+  "cultures": [
+   "America"
+  ],
+  "eras": [
+   4,
+   5
+  ],
+  "uses": [
+   "wall",
+   "trim"
+  ],
+  "baseColor": [
+   0.36,
+   0.35,
+   0.32
+  ],
+  "light": [
+   0.55,
+   0.53,
+   0.47
+  ],
+  "dark": [
+   0.12,
+   0.12,
+   0.12
+  ],
+  "roughness": 0.5,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "repeated-bay",
+   "metres": {
+    "bayWidth": 1.8,
+    "storeyHeight": 4.0
+   },
+   "irregularity": "none: every bay the same casting",
+   "relief": "columns and arches 0.15-0.3 deep"
+  },
+  "joint": {
+   "what": "bolted plates, filled and painted",
+   "baseColor": [
+    0.2,
+    0.19,
+    0.18
+   ]
+  },
+  "weathering": "paint chips to dark primer, rust runs from bolt holes and ledges",
+  "basis": "One building, medium grey in shade, median .06 neutral with windows, lightest fifth .175 .177 .189; hue neutral, brightness set for a grey/stone paint (reasoned).",
+  "measured": [
+   {
+    "file": "File:Cast Iron Haughwout Building 2 (6240454304).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Cast_Iron_Haughwout_Building_2_(6240454304).jpg",
+    "licence": "CC BY 2.0",
+    "author": "Tony Hisgett from Birmingham, UK",
+    "part": [
+     0.25,
+     0.5,
+     0.45,
+     0.75
+    ],
+    "linear": [
+     0.06,
+     0.06,
+     0.06
+    ],
+    "darkest20": [
+     0.006,
+     0.005,
+     0.005
+    ],
+    "lightest20": [
+     0.175,
+     0.177,
+     0.189
+    ],
+    "light": "shade, includes windows"
+   }
+  ],
+  "sources": [
+   "https://en.wikipedia.org/wiki/Cast-iron_architecture"
+  ],
+  "confidence": "medium",
+  "notes": "Bogardus, New York, from 1848. Painted to look like stone, so original colours are stone, cream, drab. metallic stays 0 because paint covers it. Bay and storey sizes are estimates.",
+  "buildUp": {
+   "units": "whole columns, arches, spandrels as castings, estimate 1.5-2 m per bay",
+   "laying": "stacked orders, one per storey (seen)",
+   "fixing": "bolted together and to brick side walls",
+   "joints": "hairline",
+   "profile": "n/a",
+   "wear": "joints between plates rust first",
+   "realGeometry": "deep cornice 0.8-1 m, rows of arched windows, half columns; fire escapes"
+  }
+ },
+ {
+  "id": "limestone-indiana",
+  "name": "Indiana limestone (variant: cream glazed terracotta)",
+  "cultures": [
+   "America"
+  ],
+  "eras": [
+   4,
+   7
+  ],
+  "uses": [
+   "wall",
+   "trim",
+   "column"
+  ],
+  "baseColor": [
+   0.42,
+   0.395,
+   0.325
+  ],
+  "light": [
+   0.52,
+   0.5,
+   0.43
+  ],
+  "dark": [
+   0.25,
+   0.235,
+   0.195
+  ],
+  "roughness": 0.85,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "ashlar-thin-joint",
+   "metres": {
+    "unitWidth": 1.2,
+    "unitHeight": 0.6,
+    "joint": 0.006
+   },
+   "irregularity": "very uniform buff to grey, panels differ by 5-10 %",
+   "relief": "flat; flutes and spandrels 0.05-0.1"
+  },
+  "joint": {
+   "what": "grey-buff mortar",
+   "baseColor": [
+    0.33,
+    0.31,
+    0.26
+   ]
+  },
+  "weathering": "soot in hollows, pale where rain washes; dark streaks below ledges",
+  "basis": "Empire State Building in shade .114 .125 .098: greenish from sky and camera, used only for low saturation; colour and albedo reasoned (buff limestone 0.35-0.45).",
+  "measured": [
+   {
+    "file": "File:Art Deco landmark is New York's historic Empire State Building.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Art_Deco_landmark_is_New_York's_historic_Empire_State_Building.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Oleg Yunakov",
+    "part": [
+     0.35,
+     0.8,
+     0.45,
+     0.97
+    ],
+    "linear": [
+     0.114,
+     0.125,
+     0.098
+    ],
+    "darkest20": [
+     0.003,
+     0.005,
+     0.004
+    ],
+    "lightest20": [
+     0.366,
+     0.401,
+     0.375
+    ],
+    "light": "shade, half windows"
+   },
+   {
+    "file": "File:16 restaurant at Trump Hotel and Tower Chicago.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:16_restaurant_at_Trump_Hotel_and_Tower_Chicago.JPG",
+    "licence": "CC BY-SA 3.0",
+    "author": "Squirmy2013",
+    "part": [
+     0.51,
+     0.54,
+     0.63,
+     0.62
+    ],
+    "linear": [
+     0.125,
+     0.136,
+     0.095
+    ],
+    "darkest20": [
+     0.027,
+     0.033,
+     0.023
+    ],
+    "lightest20": [
+     0.297,
+     0.318,
+     0.228
+    ],
+    "light": "shade, Wrigley terracotta"
+   }
+  ],
+  "sources": [
+   "https://en.wikipedia.org/wiki/Indiana_limestone",
+   "https://en.wikipedia.org/wiki/Architectural_terracotta"
+  ],
+  "confidence": "low",
+  "notes": "35 of 50 state capitols, Empire State Building, Pentagon, National Cathedral. First quarry 1827, mass use late 19th century on. Terracotta variant (Chicago, c.1890-1930): estimate base [.70,.67,.58], roughness 0.3, blocks about 0.6 x 0.4 m.",
+  "buildUp": {
+   "units": "estimate slabs 0.9-1.5 x 0.6-0.9 x 0.1 m, sharp arrises",
+   "laying": "stack or running ashlar on steel frame or brick",
+   "fixing": "mortar and metal anchors",
+   "joints": "0.005-0.008 m flush (estimate)",
+   "profile": "n/a",
+   "wear": "ledges and cornices; terracotta: glaze crazes and spalls where anchors rust (source)",
+   "realGeometry": "cornice, setbacks, piers between windows; columns and steps on capitols and banks"
+  },
+  "terracottaVariant": {
+   "baseColor": [
+    0.7,
+    0.67,
+    0.58
+   ],
+   "roughness": 0.3
+  }
+ },
+ {
+  "id": "tin-roof-red",
+  "name": "Standing seam tin/terne roof, iron oxide paint",
+  "cultures": [
+   "America"
+  ],
+  "eras": [
+   4,
+   7
+  ],
+  "uses": [
+   "roof"
+  ],
+  "baseColor": [
+   0.19,
+   0.05,
+   0.034
+  ],
+  "light": [
+   0.3,
+   0.12,
+   0.09
+  ],
+  "dark": [
+   0.08,
+   0.03,
+   0.022
+  ],
+  "roughness": 0.6,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "standing-seam",
+   "metres": {
+    "seamSpacing": 0.45,
+    "seamHeight": 0.025,
+    "crossSeam": 0.6
+   },
+   "irregularity": "slightly wavy pans (oil-canning), seams not perfectly straight",
+   "relief": "seams 0.025"
+  },
+  "joint": {
+   "what": "folded seam, same paint",
+   "baseColor": [
+    0.15,
+    0.04,
+    0.028
+   ]
+  },
+  "weathering": "paint chalks to pink, wears to grey tin then brown rust along seams and eaves",
+  "basis": "No photograph measured: colour taken from barn iron oxide paint (same pigment), slightly darker. Estimate.",
+  "measured": [],
+  "sources": [
+   "https://www.gsa.gov/node/88134 (search summary)",
+   "https://gsa.gov/real-estate/historic-preservation/historic-preservation-policy-tools/preservation-tools-resources/technical-procedures/guidelines-for-installing-a-standing-seam-sheetmetal-roof (search summary)",
+   "https://wisconsinhistory.org/Records/Article/CS4265 (search summary)"
+  ],
+  "confidence": "low",
+  "notes": "Red iron oxide in linseed oil is the specified terne paint (GSA). Spacing and height are estimates. Variants: silver/grey paint [.35,.36,.36]; green. Modern barns: ribbed galvanised or green sheet.",
+  "buildUp": {
+   "units": "estimate pans 0.40-0.50 m wide, 0.0004 m sheet",
+   "laying": "pans run eave to ridge; seam = double-welted joint left standing (GSA)",
+   "fixing": "cleats nailed to boards, hidden in the seam",
+   "joints": "folded, closed",
+   "profile": "estimate seam (0,0) (0,.025) (.006,.025) (.006,0)",
+   "wear": "rust along seams, at eaves and round chimneys",
+   "realGeometry": "thin eave edge, ridge seam, snow guards, low porch roofs"
+  }
+ },
+ {
+  "id": "asphalt-shingle-3tab",
+  "name": "Three-tab asphalt shingle roof",
+  "cultures": [
+   "America"
+  ],
+  "eras": [
+   5,
+   7
+  ],
+  "uses": [
+   "roof"
+  ],
+  "baseColor": [
+   0.095,
+   0.082,
+   0.073
+  ],
+  "light": [
+   0.17,
+   0.15,
+   0.135
+  ],
+  "dark": [
+   0.035,
+   0.03,
+   0.028
+  ],
+  "roughness": 0.95,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "shingle-courses-half-offset",
+   "metres": {
+    "unitWidth": 0.305,
+    "exposure": 0.127,
+    "joint": 0.008,
+    "stripLength": 0.914
+   },
+   "irregularity": "machine regular; granule speckle; courses slightly wavy on old roofs",
+   "relief": "butt step 0.003-0.005"
+  },
+  "joint": {
+   "what": "cut-out slot, dark",
+   "baseColor": [
+    0.02,
+    0.018,
+    0.017
+   ]
+  },
+  "weathering": "granules lost along eaves, black algae streaks on north slopes, curled tabs, patches in another shade",
+  "basis": "Close-up of brown shingles .112 .070 .065 (low sun); less saturated for the average street, albedo 0.08 (reasoned).",
+  "measured": [
+   {
+    "file": "File:UIUC Arboretum 20070923 img 1927.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:UIUC_Arboretum_20070923_img_1927.jpg",
+    "licence": "CC BY 3.0 / GFDL",
+    "author": "Dori",
+    "part": [
+     0.55,
+     0.3,
+     0.78,
+     0.62
+    ],
+    "linear": [
+     0.112,
+     0.07,
+     0.065
+    ],
+    "darkest20": [
+     0.017,
+     0.007,
+     0.006
+    ],
+    "lightest20": [
+     0.502,
+     0.405,
+     0.382
+    ],
+    "light": "low sun, brown shingle"
+   }
+  ],
+  "sources": [
+   "https://en.wikipedia.org/wiki/Asphalt_shingle",
+   "https://www.nps.gov/crps/tps/roofingexhibit/asphalt.htm (search summary)",
+   "https://www.gaf.com/en-us/products/royal-sovereign (search summary)"
+  ],
+  "confidence": "high",
+  "notes": "Invented 1903; 12 x 36 in multi-tab strip standard by 1935. Palette (estimate values): grey [.10,.10,.10], brown [.095,.07,.058], tan [.20,.16,.11], green [.06,.08,.055], white [.45,.45,.43]. Photo ratio tab : exposure = 2.5, agrees with 12 in : 5 in.",
+  "buildUp": {
+   "units": "strip 0.914 x 0.305 m, 3 tabs of 0.305 m (source), 0.003 m thick (estimate)",
+   "laying": "courses of 5 in = 0.127 m, shifted half a tab",
+   "fixing": "roofing nails on felt and boards/plywood",
+   "joints": "slots 0.006-0.01 m (estimate)",
+   "profile": "flat",
+   "wear": "eave course loses granules first (photo in the article)",
+   "realGeometry": "ridge caps, gutters, eaves 0.3-0.6 m on ranch houses"
+  }
+ },
+ {
+  "id": "suburban-siding",
+  "name": "Aluminium, vinyl and asbestos-cement siding",
+  "cultures": [
+   "America"
+  ],
+  "eras": [
+   6,
+   7
+  ],
+  "uses": [
+   "wall"
+  ],
+  "baseColor": [
+   0.64,
+   0.62,
+   0.56
+  ],
+  "light": [
+   0.75,
+   0.74,
+   0.71
+  ],
+  "dark": [
+   0.42,
+   0.37,
+   0.28
+  ],
+  "roughness": 0.5,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "lap-siding-machine",
+   "metres": {
+    "exposure": 0.1,
+    "panelLength": 3.7,
+    "joint": 0,
+    "cornerPost": 0.09
+   },
+   "irregularity": "perfectly regular; panel joints every 3.7 m",
+   "relief": "0.010-0.013 shadow step"
+  },
+  "joint": {
+   "what": "shadow line",
+   "baseColor": [
+    0.12,
+    0.12,
+    0.11
+   ]
+  },
+  "weathering": "chalks and fades, green algae on the north side, dents (aluminium), cracks (vinyl); dirt at the foot",
+  "basis": "White row .36 .35 .33 and beige .40 .35 .26 in one street, both with shadow lines; raised to paint albedo 0.6 (reasoned).",
+  "measured": [
+   {
+    "file": "File:16-22 East Lee St Hagerstown MD1.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:16-22_East_Lee_St_Hagerstown_MD1.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Acroterion",
+    "part": [
+     0.12,
+     0.22,
+     0.2,
+     0.32
+    ],
+    "linear": [
+     0.356,
+     0.352,
+     0.332
+    ],
+    "darkest20": [
+     0.021,
+     0.02,
+     0.017
+    ],
+    "lightest20": [
+     0.801,
+     0.793,
+     0.767
+    ],
+    "light": "cloudy, white"
+   },
+   {
+    "file": "File:16-22 East Lee St Hagerstown MD1.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:16-22_East_Lee_St_Hagerstown_MD1.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Acroterion",
+    "part": [
+     0.0,
+     0.55,
+     0.06,
+     0.6
+    ],
+    "linear": [
+     0.397,
+     0.347,
+     0.262
+    ],
+    "darkest20": [
+     0.065,
+     0.054,
+     0.04
+    ],
+    "lightest20": [
+     0.569,
+     0.509,
+     0.415
+    ],
+    "light": "cloudy, beige"
+   },
+   {
+    "file": "File:After Picture 2.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:After_Picture_2.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Saferwiki",
+    "part": [
+     0.25,
+     0.45,
+     0.31,
+     0.55
+    ],
+    "linear": [
+     0.445,
+     0.445,
+     0.445
+    ],
+    "darkest20": [
+     0.093,
+     0.099,
+     0.101
+    ],
+    "lightest20": [
+     0.578,
+     0.578,
+     0.578
+    ],
+    "light": "overcast, white boards"
+   }
+  ],
+  "sources": [
+   "https://en.wikipedia.org/wiki/Siding_(construction)",
+   "https://en.wikipedia.org/wiki/Vinyl_siding",
+   "https://inspectapedia.com/exterior/Asbestos_Cement_Siding_Roofing_History.php (search summary)"
+  ],
+  "confidence": "medium",
+  "notes": "Aluminium from 1946-47, vinyl from the late 1950s. Exposures 0.10 (double 4) and 0.20 m (8 in aluminium) are estimates; my search did not confirm them. Asbestos-cement shingles 12 x 24 in (0.305 x 0.61 m, source), wavy lower edge (estimate), pale green, grey, pinkish. Palette estimates: white, cream [.60,.52,.37], beige [.45,.38,.28], pale blue [.35,.42,.47], sage [.33,.37,.28], barn red.",
+  "buildUp": {
+   "units": "vinyl 0.0009-0.0013 m thick (.035-.052 in, source), panel 3.7 m (estimate)",
+   "laying": "from the bottom up, interlocked; imitates clapboard",
+   "fixing": "nailed loose in slotted hems",
+   "joints": "panel ends overlap 0.025 m (estimate)",
+   "profile": "estimate per board (0,0.013) to (0.10,0)",
+   "wear": "corner posts and lower panels crack, panels blow off in storms",
+   "realGeometry": "white corner posts, window trim channels, shutters that do not close, attached garage door 4.9 x 2.1 m (estimate)"
+  }
+ },
+ {
+  "id": "grain-elevator-concrete",
+  "name": "Concrete grain elevator and silo (variant: galvanised bins)",
+  "cultures": [
+   "America"
+  ],
+  "eras": [
+   5,
+   7
+  ],
+  "uses": [
+   "wall"
+  ],
+  "baseColor": [
+   0.4,
+   0.385,
+   0.345
+  ],
+  "light": [
+   0.55,
+   0.54,
+   0.5
+  ],
+  "dark": [
+   0.18,
+   0.175,
+   0.16
+  ],
+  "roughness": 0.88,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "cylinders-slipform",
+   "metres": {
+    "cylinderDiameter": 7.0,
+    "height": 35.0,
+    "castLine": 1.2
+   },
+   "irregularity": "faint horizontal casting lines, vertical run marks",
+   "relief": "nearly smooth; 0.01"
+  },
+  "joint": {
+   "what": "casting line",
+   "baseColor": [
+    0.3,
+    0.29,
+    0.26
+   ]
+  },
+  "weathering": "dark vertical streaks from the top, flaking white paint, patches",
+  "basis": "Painted/bare elevator in shade .23 .25 .27 (blue), another .19 .13 .08 under a strong brown camera cast: hue not usable; neutral warm grey reasoned, below physicallybased Concrete .51.",
+  "measured": [
+   {
+    "file": "File:Abilene, KS (14177223038).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Abilene,_KS_(14177223038).jpg",
+    "licence": "CC BY-SA 2.0",
+    "author": "The All-Nite Images from NY, NY, USA",
+    "part": [
+     0.68,
+     0.4,
+     0.75,
+     0.7
+    ],
+    "linear": [
+     0.227,
+     0.25,
+     0.27
+    ],
+    "darkest20": [
+     0.078,
+     0.075,
+     0.074
+    ],
+    "lightest20": [
+     0.309,
+     0.336,
+     0.36
+    ],
+    "light": "shade, white paint worn"
+   },
+   {
+    "file": "File:2007-02-03 Salina Grain Elevator.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:2007-02-03_Salina_Grain_Elevator.jpg",
+    "licence": "public domain",
+    "author": "Aaron headly at English Wikipedia",
+    "part": [
+     0.3,
+     0.2,
+     0.6,
+     0.6
+    ],
+    "linear": [
+     0.188,
+     0.13,
+     0.08
+    ],
+    "darkest20": [
+     0.148,
+     0.098,
+     0.057
+    ],
+    "lightest20": [
+     0.237,
+     0.171,
+     0.113
+    ],
+    "light": "brown cast, not used for hue"
+   },
+   {
+    "file": "File:20250919-USDA-RD-KS-JRB-0012 (54823745480).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:20250919-USDA-RD-KS-JRB-0012_(54823745480).jpg",
+    "licence": "public domain",
+    "author": "USDAgov",
+    "part": [
+     0.4,
+     0.5,
+     0.5,
+     0.8
+    ],
+    "linear": [
+     0.065,
+     0.091,
+     0.136
+    ],
+    "darkest20": [
+     0.016,
+     0.025,
+     0.044
+    ],
+    "lightest20": [
+     0.239,
+     0.294,
+     0.374
+    ],
+    "light": "galvanised bins mirroring blue sky, not used"
+   }
+  ],
+  "sources": [
+   "https://en.wikipedia.org/wiki/Grain_elevator",
+   "https://api.physicallybased.info/materials (value as given in the brief)"
+  ],
+  "confidence": "medium",
+  "notes": "First cylindrical concrete elevator: Peavey-Haglin 1899, Minnesota. Before: cribbed timber with boards or sheet iron, often red (use barn-red-boards). Galvanised bins: metallic 1, physicallybased Zinc .808 .844 .865, roughness 0.45, horizontal corrugation about 0.07-0.10 m (estimate). Diameter and height are estimates.",
+  "buildUp": {
+   "units": "cylinders in rows, estimate 6-9 m wide, 30-40 m high",
+   "laying": "slip-formed or jump-formed (source)",
+   "fixing": "reinforced concrete",
+   "joints": "casting lines only",
+   "profile": "n/a",
+   "wear": "paint and surface at the top, rust stains",
+   "realGeometry": "scalloped outline of touching cylinders, headhouse tower above, rail siding"
+  },
+  "galvanisedVariant": {
+   "baseColor": [
+    0.808,
+    0.844,
+    0.865
+   ],
+   "metallic": 1,
+   "roughness": 0.45
+  }
+ }
+]

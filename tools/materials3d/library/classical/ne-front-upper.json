@@ -1,0 +1,133 @@
+{
+ "id": "ne-front-upper",
+ "name": "Kahgel mud-straw render",
+ "cultures": [
+  "NearEast"
+ ],
+ "eras": [
+  2,
+  3
+ ],
+ "baseColor": {
+  "linear": [
+   0.392,
+   0.266,
+   0.153
+  ],
+  "srgb": "#A88D6D"
+ },
+ "roughness": 0.95,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "front_persian_upper",
+  "params": {},
+  "enlarge": 1.0,
+  "smallest": null
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.4,
+   "color": {
+    "linear": [
+     0.147,
+     0.089,
+     0.047
+    ],
+    "srgb": "#6B543D"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "streaks",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.195,
+     0.117,
+     0.065
+    ],
+    "srgb": "#7A6048"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "palette": [
+   {
+    "linear": [
+     0.392,
+     0.266,
+     0.153
+    ],
+    "srgb": "#A88D6D"
+   },
+   {
+    "linear": [
+     0.462,
+     0.323,
+     0.188
+    ],
+    "srgb": "#B59A78"
+   },
+   {
+    "linear": [
+     0.332,
+     0.216,
+     0.122
+    ],
+    "srgb": "#9C8062"
+   },
+   {
+    "linear": [
+     0.497,
+     0.356,
+     0.216
+    ],
+    "srgb": "#BBA180"
+   }
+  ]
+ },
+ "uses": [
+  "wall"
+ ],
+ "sources": [
+  "https://commons.wikimedia.org/wiki/File:The_architecture_of_Yazd%27s_historic_houses_is_derived_from_clay_and_mud.jpg",
+  "https://doaj.org/article/ff1e86fed4d7459ab447cf96f7daa048",
+  "https://www.designingbuildings.co.uk/wiki/Mud_brick_in_Iran",
+  "https://commons.wikimedia.org/wiki/File:Bad_gir_yazd.jpg"
+ ],
+ "buildUp": {
+  "unitsMm": "2000 x 1000 x 30",
+  "range": "coat 20-40 thick (estimate)",
+  "laying": "Continuous skin without joints over mud brick; hand-and-trowel sweeps 300-500 mm long, rounded corners R 30-60; renewed coats lap with faint edges. Courtyard fronts outline panels and niches in white gypsum.",
+  "joints": "0 mm wide, 0 mm deep, none",
+  "overlapMm": null,
+  "surface": "straw 10-40 mm long, density about 5-10% of face, lying at all angles; shrinkage cracks 1-2 mm in 100-300 mm polygons (estimates)",
+  "fixing": "thrown and trowelled on wetted mud brick",
+  "wear": "erodes in rain, renewed often, best in October-November at Yazd"
+ },
+ "measured": [
+  {
+   "srgb": "#AD9274",
+   "file": "File:Bad gir yazd.jpg",
+   "light": "daylight sun, slightly soft and hazy, blue sky in frame; flat kahgel wall"
+  },
+  {
+   "srgb": "#B49A7D",
+   "file": "File:Bad gir yazd.jpg",
+   "light": "same, arched parapet wall"
+  },
+  {
+   "srgb": "#977D68",
+   "file": "File:Bad gir yazd.jpg",
+   "light": "same, tower base in half shade"
+  }
+ ],
+ "confidence": "measured on 1 photographs, corrected for exposure",
+ "notes": "Lum. about 0.28: sunlit walls measure 0.31-0.34, lowered about 12% for the bright sky and haze. Fibrous earth; straw glints tiny and sparse. Research: docs/ios-port/materials/classical/ne_islamic.md, `mud_render`."
+}

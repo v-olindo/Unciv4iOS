@@ -1,0 +1,2621 @@
+[
+ {
+  "id": "packed-earth",
+  "name": "Packed earth street, dry",
+  "cultures": [
+   "NorthEurope",
+   "EastEurope",
+   "Steppe",
+   "America",
+   "NorthAmerica"
+  ],
+  "eras": [
+   0,
+   4
+  ],
+  "uses": [
+   "street",
+   "plaza",
+   "yard"
+  ],
+  "baseColor": [
+   0.281,
+   0.208,
+   0.154
+  ],
+  "light": [
+   0.409,
+   0.303,
+   0.224
+  ],
+  "dark": [
+   0.153,
+   0.114,
+   0.084
+  ],
+  "roughness": 0.97,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "packed-earth",
+   "metres": {
+    "rutSpacing": 1.45,
+    "rutWidth": 0.15,
+    "rutDepth": 0.04,
+    "pebble": 0.02,
+    "streetWidth": 4
+   },
+   "irregularity": "smooth, lightly undulating, scattered pebbles; two darker wheel tracks; straw and dung at the edges",
+   "relief": "estimate: ruts 0.02-0.06 when dry, camber under 0.05"
+  },
+  "joint": {
+   "what": "none",
+   "baseColor": null
+  },
+  "weathering": "Pale and dusty when dry, about half as bright when wet (estimate). Grass at the edges and between the tracks where traffic is light (seen in the Belarus and Belgian pictures).",
+  "buildUp": {
+   "units": "no units; loam with pebbles 0.005-0.03 (estimate)",
+   "laying": "trodden and rolled by traffic; all numbers estimates",
+   "fixing": "none",
+   "joints": "none",
+   "profile": "not found",
+   "wear": "ruts first, then puddles in the low spots and at gates",
+   "realGeometry": "none; shallow side ditch 0.3-0.5 wide, 0.2-0.3 deep on better roads (estimate)"
+  },
+  "basis": "Hue: mean of the measured medians, each scaled to equal luminance. Luminance set to 0.220: estimate, dry trodden loam taken as 0.2-0.25 (pictures give 0.23-0.28 uncalibrated). The light/dark spread is an estimate guided by the 20% lightest and darkest pixels, which also contain shadow, gaps and noise.",
+  "measured": [
+   {
+    "file": "File:\"Drève des Comtes\" from \"Chemin des Cochons\" - panoramio.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:%22Dr%C3%A8ve_des_Comtes%22_from_%22Chemin_des_Cochons%22_-_panoramio.jpg",
+    "licence": "CC BY-SA 3.0",
+    "author": "FraKtus",
+    "part": [
+     0.45,
+     0.6,
+     0.8,
+     0.9
+    ],
+    "linear": [
+     0.342,
+     0.258,
+     0.171
+    ],
+    "dark": [
+     0.118,
+     0.086,
+     0.054
+    ],
+    "light_units": [
+     0.562,
+     0.445,
+     0.314
+    ],
+    "light": "low sun, slightly warm"
+   },
+   {
+    "file": "File:- panoramio (1883).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:-_panoramio_(1883).jpg",
+    "licence": "CC BY-SA 3.0",
+    "author": "rakong",
+    "part": [
+     0.75,
+     0.55,
+     0.88,
+     0.8
+    ],
+    "linear": [
+     0.323,
+     0.231,
+     0.184
+    ],
+    "dark": [
+     0.098,
+     0.061,
+     0.043
+    ],
+    "light_units": [
+     0.59,
+     0.456,
+     0.394
+    ],
+    "light": "overcast/haze"
+   },
+   {
+    "file": "File:!Лясны завулак Пільніцы (Менскі раён, 2021 год).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:%21%D0%9B%D1%8F%D1%81%D0%BD%D1%8B_%D0%B7%D0%B0%D0%B2%D1%83%D0%BB%D0%B0%D0%BA_%D0%9F%D1%96%D0%BB%D1%8C%D0%BD%D1%96%D1%86%D1%8B_(%D0%9C%D0%B5%D0%BD%D1%81%D0%BA%D1%96_%D1%80%D0%B0%D1%91%D0%BD,_2021_%D0%B3%D0%BE%D0%B4).jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "W",
+    "part": [
+     0.3,
+     0.7,
+     0.75,
+     0.97
+    ],
+    "linear": [
+     0.287,
+     0.216,
+     0.165
+    ],
+    "dark": [
+     0.12,
+     0.083,
+     0.052
+    ],
+    "light_units": [
+     0.493,
+     0.39,
+     0.316
+    ],
+    "light": "bright cloud"
+   }
+  ],
+  "sources": [
+   "https://en.wikipedia.org/wiki/Road_surface"
+  ],
+  "confidence": "medium",
+  "notes": "Default street for eras 0-1 everywhere, and for villages and poor quarters through era 4. Hue varies by region; estimate: greyer on clay and chalk, redder on iron-rich loam. Rut spacing 1.45 is an estimate for cart gauge. For NorthAmerica use it without ruts: no wheeled traffic before contact."
+ },
+ {
+  "id": "mud-rutted",
+  "name": "Rutted mud street, wet",
+  "cultures": [
+   "NorthEurope",
+   "EastEurope",
+   "Steppe",
+   "America"
+  ],
+  "eras": [
+   0,
+   4
+  ],
+  "uses": [
+   "street",
+   "yard"
+  ],
+  "baseColor": [
+   0.119,
+   0.097,
+   0.073
+  ],
+  "light": [
+   0.202,
+   0.165,
+   0.125
+  ],
+  "dark": [
+   0.053,
+   0.044,
+   0.033
+  ],
+  "roughness": 0.65,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "rutted-mud",
+   "metres": {
+    "rutSpacing": 1.45,
+    "rutWidth": 0.25,
+    "rutDepth": 0.15,
+    "puddleWidth": 0.4
+   },
+   "irregularity": "deep parallel and crossing ruts, clods at the edges, water in the ruts",
+   "relief": "ruts 0.1-0.25 (estimate from the pictures)"
+  },
+  "joint": {
+   "what": "standing water, roughness 0.05-0.1",
+   "baseColor": null
+  },
+  "weathering": "Autumn and spring state of packed earth (\"rasputitsa\"). Roughness 0.4 on wet clods, 0.85 drying.",
+  "buildUp": {
+   "units": "no units",
+   "laying": "same road as packed-earth, soaked",
+   "fixing": "none",
+   "joints": "none",
+   "profile": "not found",
+   "wear": "ruts deepen until wagons use new ones beside them, so the road widens",
+   "realGeometry": "ruts and clods only; below 0.3"
+  },
+  "basis": "Hue: mean of the measured medians, each scaled to equal luminance. Luminance set to 0.100: the wet patch in the third picture has 0.46 times the luminance of the dry road beside it; applied to 0.22. The light/dark spread is an estimate guided by the 20% lightest and darkest pixels, which also contain shadow, gaps and noise.",
+  "measured": [
+   {
+    "file": "File:Гать на дороге на Выю от Мамонихи.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:%D0%93%D0%B0%D1%82%D1%8C_%D0%BD%D0%B0_%D0%B4%D0%BE%D1%80%D0%BE%D0%B3%D0%B5_%D0%BD%D0%B0_%D0%92%D1%8B%D1%8E_%D0%BE%D1%82_%D0%9C%D0%B0%D0%BC%D0%BE%D0%BD%D0%B8%D1%85%D0%B8.jpg",
+    "licence": "CC BY 3.0",
+    "author": "serjserg",
+    "part": [
+     0.3,
+     0.8,
+     0.7,
+     0.97
+    ],
+    "linear": [
+     0.184,
+     0.138,
+     0.089
+    ],
+    "dark": [
+     0.066,
+     0.041,
+     0.022
+    ],
+    "light_units": [
+     0.381,
+     0.354,
+     0.303
+    ],
+    "light": "overcast"
+   },
+   {
+    "file": "File:Tomsky District, Tomsk Oblast, Russia - panoramio (175).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Tomsky_District,_Tomsk_Oblast,_Russia_-_panoramio_(175).jpg",
+    "licence": "CC BY-SA 3.0",
+    "author": "Михаил Соловьев",
+    "part": [
+     0.1,
+     0.7,
+     0.5,
+     0.95
+    ],
+    "linear": [
+     0.266,
+     0.235,
+     0.205
+    ],
+    "dark": [
+     0.078,
+     0.064,
+     0.055
+    ],
+    "light_units": [
+     0.483,
+     0.44,
+     0.392
+    ],
+    "light": "open shade"
+   },
+   {
+    "file": "File:\"Drève des Comtes\" from \"Chemin des Cochons\" - panoramio.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:%22Dr%C3%A8ve_des_Comtes%22_from_%22Chemin_des_Cochons%22_-_panoramio.jpg",
+    "licence": "CC BY-SA 3.0",
+    "author": "FraKtus",
+    "part": [
+     0.05,
+     0.8,
+     0.3,
+     0.95
+    ],
+    "linear": [
+     0.144,
+     0.12,
+     0.089
+    ],
+    "dark": [
+     0.017,
+     0.013,
+     0.008
+    ],
+    "light_units": [
+     0.338,
+     0.29,
+     0.23
+    ],
+    "light": "low sun, wet patch"
+   }
+  ],
+  "sources": [
+   "https://commons.wikimedia.org/wiki/Category:Rasputiza"
+  ],
+  "confidence": "medium",
+  "notes": "Use sparingly as patches in packed-earth, mainly EastEurope."
+ },
+ {
+  "id": "gravel-road",
+  "name": "Gravel / rammed pebble street",
+  "cultures": [
+   "NorthEurope",
+   "EastEurope",
+   "Steppe",
+   "America",
+   "shared"
+  ],
+  "eras": [
+   1,
+   7
+  ],
+  "uses": [
+   "street",
+   "plaza",
+   "park path",
+   "yard"
+  ],
+  "baseColor": [
+   0.311,
+   0.263,
+   0.223
+  ],
+  "light": [
+   0.484,
+   0.408,
+   0.346
+  ],
+  "dark": [
+   0.173,
+   0.146,
+   0.124
+  ],
+  "roughness": 0.95,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "gravel",
+   "metres": {
+    "stone": 0.03,
+    "stoneMin": 0.01,
+    "stoneMax": 0.06,
+    "streetWidth": 5
+   },
+   "irregularity": "loose stones thrown to the edges and the crown, two worn tracks with earth showing",
+   "relief": "0.01-0.02 (estimate)"
+  },
+  "joint": {
+   "what": "earth and fines",
+   "baseColor": [
+    0.245,
+    0.187,
+    0.14
+   ]
+  },
+  "weathering": "Tracks darker and smoother; grass on the crown with light use.",
+  "buildUp": {
+   "units": "rounded or broken stones 0.01-0.06, sizes estimated",
+   "laying": "spread and trodden; no bond",
+   "fixing": "clay and fines",
+   "joints": "filled with fines",
+   "profile": "not found",
+   "wear": "stones migrate sideways, potholes, washboarding",
+   "realGeometry": "none"
+  },
+  "basis": "Hue: mean of the measured medians, each scaled to equal luminance. Luminance set to 0.270: estimate, between dry earth (0.22) and weathered light stone; pictures range 0.11 to 0.61 uncalibrated, pale limestone or granite chips to dark basaltic gravel. The light/dark spread is an estimate guided by the 20% lightest and darkest pixels, which also contain shadow, gaps and noise.",
+  "measured": [
+   {
+    "file": "File:!Лясны завулак Пільніцы (Менскі раён, 2021 год).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:%21%D0%9B%D1%8F%D1%81%D0%BD%D1%8B_%D0%B7%D0%B0%D0%B2%D1%83%D0%BB%D0%B0%D0%BA_%D0%9F%D1%96%D0%BB%D1%8C%D0%BD%D1%96%D1%86%D1%8B_(%D0%9C%D0%B5%D0%BD%D1%81%D0%BA%D1%96_%D1%80%D0%B0%D1%91%D0%BD,_2021_%D0%B3%D0%BE%D0%B4).jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "W",
+    "part": [
+     0.3,
+     0.7,
+     0.75,
+     0.97
+    ],
+    "linear": [
+     0.287,
+     0.216,
+     0.165
+    ],
+    "dark": [
+     0.12,
+     0.083,
+     0.052
+    ],
+    "light_units": [
+     0.493,
+     0.39,
+     0.316
+    ],
+    "light": "bright cloud"
+   },
+   {
+    "file": "File:2025-08-21 Imedo Pkhakadze Street.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:2025-08-21_Imedo_Pkhakadze_Street.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Yuri Samoylov",
+    "part": [
+     0.3,
+     0.8,
+     0.6,
+     0.97
+    ],
+    "linear": [
+     0.125,
+     0.102,
+     0.089
+    ],
+    "dark": [
+     0.011,
+     0.007,
+     0.006
+    ],
+    "light_units": [
+     0.548,
+     0.493,
+     0.457
+    ],
+    "light": "low sun, road in its own shade"
+   },
+   {
+    "file": "File:2017 Droga szutrowa w Starej Morawie 2.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:2017_Droga_szutrowa_w_Starej_Morawie_2.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Jacek Halicki",
+    "part": [
+     0.15,
+     0.75,
+     0.5,
+     0.95
+    ],
+    "linear": [
+     0.617,
+     0.61,
+     0.552
+    ],
+    "dark": [
+     0.315,
+     0.311,
+     0.275
+    ],
+    "light_units": [
+     0.891,
+     0.886,
+     0.825
+    ],
+    "light": "sun"
+   }
+  ],
+  "sources": [
+   "https://en.wikipedia.org/wiki/Road_surface",
+   "https://www.intarch.ac.uk/journal/issue71/7/ia.71.7.pdf"
+  ],
+  "confidence": "medium",
+  "notes": "York Guildhall excavation: compacted gravel surface in the Roman phase, cobble surfaces set in clay later (search summary). Gravel metalling is known from the Bronze Age at Yarnton (Wikipedia)."
+ },
+ {
+  "id": "log-street",
+  "name": "Log / split-log street (gat, corduroy, Novgorod type)",
+  "cultures": [
+   "EastEurope",
+   "NorthEurope",
+   "America"
+  ],
+  "eras": [
+   0,
+   4
+  ],
+  "uses": [
+   "street",
+   "bridge deck",
+   "harbour"
+  ],
+  "baseColor": [
+   0.192,
+   0.168,
+   0.127
+  ],
+  "light": [
+   0.339,
+   0.296,
+   0.225
+  ],
+  "dark": [
+   0.079,
+   0.069,
+   0.052
+  ],
+  "roughness": 0.9,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "transverse-logs",
+   "metres": {
+    "logDiameter": 0.22,
+    "logDiameterNovgorodMax": 1.0,
+    "logLength": 4,
+    "joint": 0.02
+   },
+   "irregularity": "every log differs in thickness and length, ragged ends at both sides; Novgorod: flat split face up, regular",
+   "relief": "half-round 0.05-0.1 for round logs; 0.01-0.02 for split faces (estimate)"
+  },
+  "joint": {
+   "what": "mud in the gaps",
+   "baseColor": [
+    0.126,
+    0.094,
+    0.061
+   ]
+  },
+  "weathering": "Grey within a few years (estimate); mud covers the middle, bare silver-grey ends stay visible outside the tracks (seen in all three pictures).",
+  "buildUp": {
+   "units": "round logs 0.15-0.3 diameter, 3-5 m long (estimate from pictures); Novgorod: split logs \"up to a metre\" diameter (source)",
+   "laying": "laid across the direction of travel, side by side; Novgorod on cross-beams/sleepers laid beneath",
+   "fixing": "own weight; side rails (long logs) over the ends on some corduroy roads (drawing on Commons, 16th c. find at Oranienburg)",
+   "joints": "open 0.01-0.05, silted",
+   "profile": "not found",
+   "wear": "centre wears hollow and sinks; single logs roll or rot through; Novgorod relaid on top of the old deck every decade or so",
+   "realGeometry": "log ends at the street edge, side-rail logs 0.2-0.3 high; street deck stands a little above the yards"
+  },
+  "basis": "Hue: mean of the measured medians, each scaled to equal luminance. Luminance set to 0.170: estimate for grey weathered softwood with trodden mud; pictures give 0.11-0.24 uncalibrated. The light/dark spread is an estimate guided by the 20% lightest and darkest pixels, which also contain shadow, gaps and noise.",
+  "measured": [
+   {
+    "file": "File:Гать после моста через р. Томна. - panoramio.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:%D0%93%D0%B0%D1%82%D1%8C_%D0%BF%D0%BE%D1%81%D0%BB%D0%B5_%D0%BC%D0%BE%D1%81%D1%82%D0%B0_%D1%87%D0%B5%D1%80%D0%B5%D0%B7_%D1%80._%D0%A2%D0%BE%D0%BC%D0%BD%D0%B0._-_panoramio.jpg",
+    "licence": "CC BY-SA 3.0",
+    "author": "bob64",
+    "part": [
+     0.2,
+     0.6,
+     0.8,
+     0.95
+    ],
+    "linear": [
+     0.205,
+     0.195,
+     0.171
+    ],
+    "dark": [
+     0.098,
+     0.088,
+     0.078
+    ],
+    "light_units": [
+     0.394,
+     0.386,
+     0.373
+    ],
+    "light": "overcast"
+   },
+   {
+    "file": "File:2020-08-23 13-49-30 переход Малая Ласьва.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:2020-08-23_13-49-30_%D0%BF%D0%B5%D1%80%D0%B5%D1%85%D0%BE%D0%B4_%D0%9C%D0%B0%D0%BB%D0%B0%D1%8F_%D0%9B%D0%B0%D1%81%D1%8C%D0%B2%D0%B0.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Dmi2002",
+    "part": [
+     0.75,
+     0.6,
+     0.97,
+     0.95
+    ],
+    "linear": [
+     0.266,
+     0.242,
+     0.191
+    ],
+    "dark": [
+     0.044,
+     0.042,
+     0.028
+    ],
+    "light_units": [
+     0.627,
+     0.611,
+     0.543
+    ],
+    "light": "sun and shade"
+   },
+   {
+    "file": "File:Гать на нефтепроводе ^1 - panoramio.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:%D0%93%D0%B0%D1%82%D1%8C_%D0%BD%D0%B0_%D0%BD%D0%B5%D1%84%D1%82%D0%B5%D0%BF%D1%80%D0%BE%D0%B2%D0%BE%D0%B4%D0%B5_%5E1_-_panoramio.jpg",
+    "licence": "CC BY-SA 3.0",
+    "author": "Vladimir V. Nikulkin",
+    "part": [
+     0.25,
+     0.85,
+     0.9,
+     0.97
+    ],
+    "linear": [
+     0.138,
+     0.107,
+     0.065
+    ],
+    "dark": [
+     0.047,
+     0.034,
+     0.016
+    ],
+    "light_units": [
+     0.347,
+     0.298,
+     0.218
+    ],
+    "light": "overcast"
+   }
+  ],
+  "sources": [
+   "https://en.wikipedia.org/wiki/Corduroy_road",
+   "https://core-prod.cambridgecore.org/core/services/aop-cambridge-core/content/view/C12C9F43F537B9E5E15A17D186CF2AC1/S0392192100304564a.pdf/modern-methods-in-archeology-the-novgorod-excavations.pdf",
+   "https://archive.archaeology.org/0011/abstracts/russia.html",
+   "https://gulfnews.com/world/oceania/in-novgorod-history-grows-on-trees-1.1400773",
+   "https://archaeology.nsc.ru/en/publications/jr-aeae-en/09-37-1/annot-09/"
+  ],
+  "confidence": "medium",
+  "notes": "Novgorod facts are search summaries: nine streets dated from the 10th to the 15th century. Street width was not found; 3-4 m is an estimate. Main EastEurope town street in eras 2-3."
+ },
+ {
+  "id": "plank-road",
+  "name": "Plank road and boardwalk",
+  "cultures": [
+   "America",
+   "EastEurope",
+   "NorthEurope"
+  ],
+  "eras": [
+   2,
+   5
+  ],
+  "uses": [
+   "street",
+   "sidewalk",
+   "harbour",
+   "bridge deck"
+  ],
+  "baseColor": [
+   0.209,
+   0.199,
+   0.179
+  ],
+  "light": [
+   0.314,
+   0.299,
+   0.268
+  ],
+  "dark": [
+   0.105,
+   0.1,
+   0.089
+  ],
+  "roughness": 0.88,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "transverse-planks",
+   "metres": {
+    "plankWidth": 0.2,
+    "plankLength": 2.44,
+    "thickness": 0.09,
+    "joint": 0.01
+   },
+   "irregularity": "straight sawn planks, some lifted or replaced by newer, browner ones",
+   "relief": "0.005-0.01 between planks (estimate)"
+  },
+  "joint": {
+   "what": "open gap, dark",
+   "baseColor": [
+    0.03,
+    0.027,
+    0.022
+   ]
+  },
+  "weathering": "New: yellow-brown for a year or two, then silver-grey (estimate); centre worn pale, mud at the sides.",
+  "buildUp": {
+   "units": "planks 8 ft (2.44) long, 3-4 in (0.076-0.10) thick, 8 in (0.20) wide (sources)",
+   "laying": "across the road, side by side, ends flush",
+   "fixing": "American: held by own weight on two oak stringers, not fastened (sources). Boardwalks nailed (estimate)",
+   "joints": "open 0-0.02",
+   "profile": "not found",
+   "wear": "edges splinter, ends warp up, planks rot from below and break over the stringers",
+   "realGeometry": "boardwalk raised 0.2-0.4 on posts or sills before shops (estimate); stringer ends"
+  },
+  "basis": "Hue: mean of the measured medians, each scaled to equal luminance. Luminance set to 0.200: estimate for grey weathered softwood; the two pictures give 0.20 and 0.21. The light/dark spread is an estimate guided by the 20% lightest and darkest pixels, which also contain shadow, gaps and noise.",
+  "measured": [
+   {
+    "file": "File:In Paw Kone, varios 10.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:In_Paw_Kone,_varios_10.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "LBM1948",
+    "part": [
+     0.4,
+     0.82,
+     0.9,
+     0.97
+    ],
+    "linear": [
+     0.198,
+     0.216,
+     0.227
+    ],
+    "dark": [
+     0.098,
+     0.103,
+     0.1
+    ],
+    "light_units": [
+     0.246,
+     0.268,
+     0.283
+    ],
+    "light": "open shade, bluish"
+   },
+   {
+    "file": "File:Jesień w parku Bioróżorodności, Sosnowiec - 01-SharpenAI-Motion.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Jesie%C5%84_w_parku_Bior%C3%B3%C5%BCorodno%C5%9Bci,_Sosnowiec_-_01-SharpenAI-Motion.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Krzysztof Popławski",
+    "part": [
+     0.35,
+     0.8,
+     0.5,
+     0.97
+    ],
+    "linear": [
+     0.231,
+     0.195,
+     0.144
+    ],
+    "dark": [
+     0.08,
+     0.055,
+     0.034
+    ],
+    "light_units": [
+     0.541,
+     0.44,
+     0.306
+    ],
+    "light": "dappled sun, warm"
+   }
+  ],
+  "sources": [
+   "https://encyclopediadubuque.org/index.php/PLANK_ROAD",
+   "https://cortlandhistory.org/?p=3269",
+   "https://www.dncr.nc.gov/index%2Ephp/blog/2024/01/03/plank-road-j-24",
+   "https://highways.dot.gov/history/general-highway-history/back-time/plank-roads",
+   "https://en.wikipedia.org/wiki/Plank_road"
+  ],
+  "confidence": "high",
+  "notes": "Dimensions are from search summaries. US plank road boom mid-1840s to mid-1850s. Town use lasted: Alki Avenue, Seattle, still planked in 1913 (Commons photograph). A planked street belongs to era 4 America; before that, EastEurope."
+ },
+ {
+  "id": "fieldstone-cobbles",
+  "name": "Cobbles / fieldstone paving",
+  "cultures": [
+   "NorthEurope",
+   "EastEurope",
+   "America"
+  ],
+  "eras": [
+   1,
+   4
+  ],
+  "uses": [
+   "street",
+   "plaza",
+   "yard",
+   "castle court"
+  ],
+  "baseColor": [
+   0.262,
+   0.237,
+   0.206
+  ],
+  "light": [
+   0.415,
+   0.375,
+   0.326
+  ],
+  "dark": [
+   0.12,
+   0.109,
+   0.094
+  ],
+  "roughness": 0.8,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "cobbles",
+   "metres": {
+    "unitWidth": 0.14,
+    "unitMin": 0.08,
+    "unitMax": 0.25,
+    "joint": 0.03
+   },
+   "irregularity": "rounded, no two alike; colours mixed unit by unit: grey, pink granite, brown, greenish; sometimes a line of larger stones down the middle or along the gutter",
+   "relief": "tops 0.02-0.05 above the joints (estimate)"
+  },
+  "joint": {
+   "what": "sand or earth, often with moss",
+   "baseColor": [
+    0.16,
+    0.125,
+    0.09
+   ]
+  },
+  "weathering": "Tops polished (roughness 0.6), joints silt up, grass and moss where little used.",
+  "buildUp": {
+   "units": "rounded stones 0.08-0.25, egg-shaped, set on end (sizes estimated from pictures)",
+   "laying": "no courses, or loose rows across the street",
+   "fixing": "set in sand, sometimes mortar (Wikipedia)",
+   "joints": "0.02-0.05, recessed 0.02-0.04 (estimate)",
+   "profile": "not found",
+   "wear": "stones sink in the wheel tracks and leave holes; gutter scours",
+   "realGeometry": "central or side gutter; kerbless before era 4"
+  },
+  "basis": "Hue: mean of the measured medians, each scaled to equal luminance. Luminance set to 0.240: estimate, weathered mixed glacial stone 0.2-0.3; pictures 0.26 and 0.18. The light/dark spread is an estimate guided by the 20% lightest and darkest pixels, which also contain shadow, gaps and noise.",
+  "measured": [
+   {
+    "file": "File:Kullerstenar.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Kullerstenar.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Frankie Fouganthin",
+    "part": [
+     0.3,
+     0.3,
+     0.65,
+     0.65
+    ],
+    "linear": [
+     0.314,
+     0.254,
+     0.205
+    ],
+    "dark": [
+     0.058,
+     0.043,
+     0.034
+    ],
+    "light_units": [
+     0.601,
+     0.52,
+     0.445
+    ],
+    "light": "overcast"
+   },
+   {
+    "file": "File:Acorn Street, Boston, Massachusetts.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Acorn_Street,_Boston,_Massachusetts.jpg",
+    "licence": "CC BY-SA 3.0 / GFDL",
+    "author": "Das Nili",
+    "part": [
+     0.35,
+     0.8,
+     0.6,
+     0.97
+    ],
+    "linear": [
+     0.178,
+     0.181,
+     0.168
+    ],
+    "dark": [
+     0.074,
+     0.073,
+     0.069
+    ],
+    "light_units": [
+     0.54,
+     0.549,
+     0.576
+    ],
+    "light": "overcast, damp"
+   }
+  ],
+  "sources": [
+   "https://en.wikipedia.org/wiki/Cobblestone",
+   "https://www.intarch.ac.uk/journal/issue71/7/ia.71.7.pdf"
+  ],
+  "confidence": "medium",
+  "notes": "Common in European towns from the Middle Ages, replaced by setts in the 19th century (Wikipedia). York: clay-bonded cobble surface of the 16th-18th century. Glacial fieldstone (pink/grey granite) fits Sweden, Denmark, north Germany, Poland, Baltic; flint or limestone fits south England and France (estimate)."
+ },
+ {
+  "id": "slate-slab-street",
+  "name": "Rough-hewn slate slab street (Karakorum)",
+  "cultures": [
+   "Steppe"
+  ],
+  "eras": [
+   2,
+   3
+  ],
+  "uses": [
+   "street",
+   "plaza"
+  ],
+  "baseColor": [
+   0.146,
+   0.15,
+   0.159
+  ],
+  "light": [
+   0.224,
+   0.23,
+   0.244
+  ],
+  "dark": [
+   0.087,
+   0.09,
+   0.096
+  ],
+  "roughness": 0.75,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "irregular-slabs",
+   "metres": {
+    "unitWidth": 0.5,
+    "unitMin": 0.25,
+    "unitMax": 0.9,
+    "joint": 0.03
+   },
+   "irregularity": "irregular outlines fitted roughly together",
+   "relief": "0.01-0.03 (estimate)"
+  },
+  "joint": {
+   "what": "earth",
+   "baseColor": [
+    0.245,
+    0.187,
+    0.14
+   ]
+  },
+  "weathering": "Dust and silt cover much of it; estimate.",
+  "buildUp": {
+   "units": "irregularly hewn slate slabs (source); all sizes estimates",
+   "laying": "fitted roughly, no courses",
+   "fixing": "bedded in earth (estimate)",
+   "joints": "0.02-0.05, earth-filled",
+   "profile": "not found",
+   "wear": "slabs crack and tilt at the edges; silted over",
+   "realGeometry": "none"
+  },
+  "basis": "Hue: see notes. Luminance set to 0.150: estimate, weathered grey slate 0.1-0.2. The light/dark spread is an estimate guided by the 20% lightest and darkest pixels, which also contain shadow, gaps and noise.",
+  "measured": [],
+  "sources": [
+   "https://www.iak.uni-bonn.de/de/institut/abteilungen/vor-und-fruehgeschichtliche-archaeologie/projekte-1/karakorum",
+   "https://www.dainst.blog/handwerker-in-der-stadtmitte-funde"
+  ],
+  "confidence": "low",
+  "notes": "Only the main street of the craftsmen quarter; all other Steppe streets are packed earth. The stone and the hewing come from a search summary; colour and sizes do not."
+ },
+ {
+  "id": "granite-setts",
+  "name": "Granite setts in courses (Belgian block, Grosspflaster)",
+  "cultures": [
+   "shared",
+   "NorthEurope",
+   "EastEurope",
+   "America"
+  ],
+  "eras": [
+   3,
+   7
+  ],
+  "uses": [
+   "street",
+   "plaza",
+   "harbour",
+   "market"
+  ],
+  "baseColor": [
+   0.249,
+   0.251,
+   0.244
+  ],
+  "light": [
+   0.368,
+   0.372,
+   0.362
+  ],
+  "dark": [
+   0.139,
+   0.141,
+   0.137
+  ],
+  "roughness": 0.72,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "setts-coursed",
+   "metres": {
+    "unitWidth": 0.2,
+    "unitHeight": 0.14,
+    "depth": 0.15,
+    "joint": 0.015
+   },
+   "irregularity": "courses straight, lengths vary 0.12-0.30; unit colours grey, blue-grey, brownish, some pink",
+   "relief": "crowned tops, joint 0.01-0.02 deep"
+  },
+  "joint": {
+   "what": "sand and dirt, later bitumen or mortar",
+   "baseColor": [
+    0.1,
+    0.088,
+    0.07
+   ]
+  },
+  "weathering": "Tops polish in the wheel tracks (roughness 0.5) and shine when wet; oil darkens the centre of a lane; grass in the joints of side streets.",
+  "buildUp": {
+   "units": "Grosspflaster 0.12-0.22 x 0.12-0.16 x 0.13-0.16, common grade 0.15/0.17; British 0.10 wide x 0.20-0.30 long x 0.15 deep (sources); tolerance 0.005-0.015; split faces, arrises rounded to r 0.01 (estimate)",
+   "laying": "running bond, courses across the traffic, half-unit shift with irregular overlap; diagonal at crossings",
+   "fixing": "sand bed, hand-set and rammed",
+   "joints": "0.01-0.015 (UK specifications 0.01-0.015; 0.005-0.015), recessed 0.01",
+   "profile": "not found",
+   "wear": "arrises round off, units settle in ruts, patches of asphalt replace lost ones",
+   "realGeometry": "granite kerb; gutter of 2-3 rows along the kerb; tram rails"
+  },
+  "basis": "Hue: mean of the measured medians, each scaled to equal luminance. Luminance set to 0.250: weathered granite in traffic, estimate 0.2-0.3; pictures 0.24-0.47. The light/dark spread is an estimate guided by the 20% lightest and darkest pixels, which also contain shadow, gaps and noise.",
+  "measured": [
+   {
+    "file": "File:Granite Setts.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Granite_Setts.jpg",
+    "licence": "CC BY-SA 3.0 / GFDL",
+    "author": "see page",
+    "part": [
+     0.1,
+     0.3,
+     0.9,
+     0.95
+    ],
+    "linear": [
+     0.27,
+     0.283,
+     0.275
+    ],
+    "dark": [
+     0.119,
+     0.118,
+     0.104
+    ],
+    "light_units": [
+     0.375,
+     0.395,
+     0.386
+    ],
+    "light": "overcast"
+   },
+   {
+    "file": "File:Granite sett paving - geograph.org.uk - 1446361.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Granite_sett_paving_-_geograph.org.uk_-_1446361.jpg",
+    "licence": "CC BY-SA 2.0",
+    "author": "Rod Allday",
+    "part": [
+     0.1,
+     0.4,
+     0.9,
+     0.8
+    ],
+    "linear": [
+     0.474,
+     0.474,
+     0.434
+    ],
+    "dark": [
+     0.141,
+     0.143,
+     0.119
+    ],
+    "light_units": [
+     0.758,
+     0.766,
+     0.721
+    ],
+    "light": "overcast, pale"
+   },
+   {
+    "file": "File:Klosterneuburger Höhenstraße.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Klosterneuburger_H%C3%B6henstra%C3%9Fe.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Funke",
+    "part": [
+     0.2,
+     0.7,
+     0.6,
+     0.97
+    ],
+    "linear": [
+     0.246,
+     0.242,
+     0.25
+    ],
+    "dark": [
+     0.111,
+     0.108,
+     0.114
+    ],
+    "light_units": [
+     0.51,
+     0.504,
+     0.509
+    ],
+    "light": "overcast"
+   }
+  ],
+  "sources": [
+   "https://en.wikipedia.org/wiki/Sett_(paving)",
+   "https://www.bauprofessor.de/kopfsteinpflaster/",
+   "https://camdocs.camden.gov.uk/CMWebDrawer/Record/7198113/file/document",
+   "https://www.bradstone.com/natural-granite-setts/",
+   "https://www.clean-invoice.com/lexikon/granitpflaster"
+  ],
+  "confidence": "high",
+  "notes": "Main city street of era 4 and 5. Era 3: only main streets and squares, rougher and squarer, and in Paris sandstone: roughly square blocks about 0.20 thick were dug up near the Petit-Pont (search summary, garbled text). French sandstone is yellower (paris.fr)."
+ },
+ {
+  "id": "granite-setts-arc",
+  "name": "Small setts in segmental arcs (Kleinpflaster)",
+  "cultures": [
+   "shared",
+   "NorthEurope",
+   "EastEurope"
+  ],
+  "eras": [
+   4,
+   7
+  ],
+  "uses": [
+   "plaza",
+   "street",
+   "sidewalk"
+  ],
+  "baseColor": [
+   0.218,
+   0.22,
+   0.226
+  ],
+  "light": [
+   0.337,
+   0.34,
+   0.35
+  ],
+  "dark": [
+   0.109,
+   0.11,
+   0.113
+  ],
+  "roughness": 0.75,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "setts-segmental-arc",
+   "metres": {
+    "unitWidth": 0.09,
+    "unitHeight": 0.09,
+    "joint": 0.01,
+    "arcSpan": 1.3,
+    "arcRise": 0.25
+   },
+   "irregularity": "cubes of slightly different size let the arcs close; mixed grey, blue, pink units",
+   "relief": "0.005-0.01"
+  },
+  "joint": {
+   "what": "sand or stone grit",
+   "baseColor": [
+    0.16,
+    0.14,
+    0.115
+   ]
+  },
+  "weathering": "Joints green with moss in the shade; single stones missing.",
+  "buildUp": {
+   "units": "cubes 0.08-0.10 (Kleinpflaster 8/10), 0.04-0.06 (Mosaikpflaster 4/6) (sources); split faces",
+   "laying": "arcs side by side, small stones at the feet and large at the crown; also concentric rings (Palace Square); span and rise are estimates",
+   "fixing": "sand or grit bed",
+   "joints": "0.005-0.015, nearly flush",
+   "profile": "not found",
+   "wear": "settles in the wheel tracks, arcs deform",
+   "realGeometry": "kerb; bands of larger slabs between the fields (red granite at Palace Square)"
+  },
+  "basis": "Hue: mean of the measured medians, each scaled to equal luminance. Luminance set to 0.220: estimate: same stone as the coursed setts, more joint; pictures 0.37 and 0.21 (the St Petersburg stone is clearly darker). The light/dark spread is an estimate guided by the 20% lightest and darkest pixels, which also contain shadow, gaps and noise.",
+  "measured": [
+   {
+    "file": "File:Sett paving on Sankt Hansgatan, Gotland.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Sett_paving_on_Sankt_Hansgatan,_Gotland.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "W.carter",
+    "part": [
+     0.1,
+     0.1,
+     0.8,
+     0.95
+    ],
+    "linear": [
+     0.376,
+     0.366,
+     0.392
+    ],
+    "dark": [
+     0.067,
+     0.062,
+     0.065
+    ],
+    "light_units": [
+     0.753,
+     0.738,
+     0.755
+    ],
+    "light": "overcast"
+   },
+   {
+    "file": "File:Palace Square setts (SPb, Russia).JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:Palace_Square_setts_(SPb,_Russia).JPG",
+    "licence": "CC BY-SA 3.0",
+    "author": "IGW",
+    "part": [
+     0.1,
+     0.1,
+     0.9,
+     0.9
+    ],
+    "linear": [
+     0.202,
+     0.212,
+     0.209
+    ],
+    "dark": [
+     0.07,
+     0.072,
+     0.063
+    ],
+    "light_units": [
+     0.329,
+     0.339,
+     0.32
+    ],
+    "light": "sun, high"
+   }
+  ],
+  "sources": [
+   "https://www.bauprofessor.de/natursteinkleinpflaster/",
+   "https://www.bauprofessor.de/kopfsteinpflaster/",
+   "https://www.bauprofessor.de/naturpflaster/"
+  ],
+  "confidence": "high",
+  "notes": "From the distance of the game the arcs, not the single stones, make the look. Start in era 4 is an estimate."
+ },
+ {
+  "id": "sandstone-flags",
+  "name": "Stone flag footway (York stone type)",
+  "cultures": [
+   "NorthEurope",
+   "America",
+   "shared"
+  ],
+  "eras": [
+   2,
+   7
+  ],
+  "uses": [
+   "sidewalk",
+   "plaza",
+   "courtyard",
+   "church floor"
+  ],
+  "baseColor": [
+   0.268,
+   0.238,
+   0.177
+  ],
+  "light": [
+   0.403,
+   0.357,
+   0.266
+  ],
+  "dark": [
+   0.145,
+   0.129,
+   0.096
+  ],
+  "roughness": 0.85,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "flags-coursed",
+   "metres": {
+    "unitWidth": 0.9,
+    "unitHeight": 0.6,
+    "thickness": 0.063,
+    "joint": 0.008
+   },
+   "irregularity": "courses straight and at right angles to the kerb, slab lengths random 0.45-1.2; riven face",
+   "relief": "0.002-0.005, edges slightly chipped"
+  },
+  "joint": {
+   "what": "lime mortar or dirt",
+   "baseColor": [
+    0.13,
+    0.115,
+    0.09
+   ]
+  },
+  "weathering": "Buff when clean, grey-black with soot in eras 4-6; cracked slabs, darker damp joints, rocking corners; algae in the shade.",
+  "buildUp": {
+   "units": "0.60 wide courses, random lengths, 0.063 thick (Kensington and Chelsea, Camden, modern specifications); lengths 0.45-1.2 estimated; old slabs larger, over 1 m at Wakefield (seen)",
+   "laying": "courses at 90 degrees to the kerb, joints staggered",
+   "fixing": "sand or mortar bed",
+   "joints": "0.005-0.01, near flush (estimate)",
+   "profile": "not found",
+   "wear": "corners crack where carts mount the kerb; surface laminates",
+   "realGeometry": "granite kerb at the edge, footway 0.10-0.15 above the road"
+  },
+  "basis": "Hue: measured pictures no. 1, each scaled to equal luminance. Luminance set to 0.240: estimate for walked, town-grimed sandstone, 0.2-0.3; picture 1 (fairly clean) gives 0.36, picture 2 (in shade) 0.07. The light/dark spread is an estimate guided by the 20% lightest and darkest pixels, which also contain shadow, gaps and noise.",
+  "measured": [
+   {
+    "file": "File:Bollards Monument Square Pudding Lane City of London England.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Bollards_Monument_Square_Pudding_Lane_City_of_London_England.jpg",
+    "licence": "CC BY-SA 4.0 / CC BY 4.0",
+    "author": "Acabashi",
+    "part": [
+     0.72,
+     0.7,
+     0.95,
+     0.95
+    ],
+    "linear": [
+     0.397,
+     0.352,
+     0.262
+    ],
+    "dark": [
+     0.006,
+     0.005,
+     0.004
+    ],
+    "light_units": [
+     0.578,
+     0.527,
+     0.399
+    ],
+    "light": "overcast"
+   },
+   {
+    "file": "File:Large stone flags in front of Wakefield Town Hall, Wood Street - geograph.org.uk - 5838943.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Large_stone_flags_in_front_of_Wakefield_Town_Hall,_Wood_Street_-_geograph.org.uk_-_5838943.jpg",
+    "licence": "CC BY-SA 2.0",
+    "author": "Robin Stott",
+    "part": [
+     0.35,
+     0.55,
+     0.95,
+     0.95
+    ],
+    "linear": [
+     0.07,
+     0.074,
+     0.089
+    ],
+    "dark": [
+     0.049,
+     0.051,
+     0.062
+    ],
+    "light_units": [
+     0.11,
+     0.11,
+     0.123
+    ],
+    "light": "open shade, blue skylight"
+   }
+  ],
+  "sources": [
+   "https://webtest.rbkc.gov.uk/media/document/part-2---ground-surfaces",
+   "https://camdocs.camden.gov.uk/CMWebDrawer/Record/6440450/file/document",
+   "https://en.wikipedia.org/wiki/Flagstone"
+  ],
+  "confidence": "medium",
+  "notes": "For courts, churches and abbeys from era 2, raised street footways mainly from era 4 (estimate). American cities of the north-east used bluestone flags: shift the hue to blue-grey [0.19,0.20,0.215] (estimate, not measured)."
+ },
+ {
+  "id": "granite-kerb",
+  "name": "Granite kerb",
+  "cultures": [
+   "shared",
+   "NorthEurope",
+   "EastEurope",
+   "America"
+  ],
+  "eras": [
+   4,
+   7
+  ],
+  "uses": [
+   "kerb",
+   "steps",
+   "quay edge"
+  ],
+  "baseColor": [
+   0.34,
+   0.328,
+   0.32
+  ],
+  "light": [
+   0.464,
+   0.447,
+   0.436
+  ],
+  "dark": [
+   0.227,
+   0.219,
+   0.213
+  ],
+  "roughness": 0.75,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "kerb-line",
+   "metres": {
+    "unitWidth": 0.9,
+    "top": 0.3,
+    "height": 0.2,
+    "upstand": 0.12,
+    "joint": 0.006
+   },
+   "irregularity": "straight line of long stones, light speckle",
+   "relief": "upstand 0.10-0.15 (estimate)"
+  },
+  "joint": {
+   "what": "mortar",
+   "baseColor": [
+    0.3,
+    0.28,
+    0.25
+   ]
+  },
+  "weathering": "Dark rubbed face on the road side, rounded upper arris, black gutter line.",
+  "buildUp": {
+   "units": "0.30 wide x 0.20 high x 0.90 long; narrow type 0.15 wide (source)",
+   "laying": "end to end, tight curves from shorter stones",
+   "fixing": "concrete or sand bed",
+   "joints": "0.005, flush",
+   "profile": "not found",
+   "wear": "arris rounds to r 0.02-0.03 and chips",
+   "realGeometry": "the whole kerb: its shadow line separates street from footway"
+  },
+  "basis": "Hue: mean of the measured medians, each scaled to equal luminance. Luminance set to 0.330: estimate, granite little walked on, above the setts; picture 0.47. The light/dark spread is an estimate guided by the 20% lightest and darkest pixels, which also contain shadow, gaps and noise.",
+  "measured": [
+   {
+    "file": "File:Bollards Monument Square Pudding Lane City of London England.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Bollards_Monument_Square_Pudding_Lane_City_of_London_England.jpg",
+    "licence": "CC BY-SA 4.0 / CC BY 4.0",
+    "author": "Acabashi",
+    "part": [
+     0.35,
+     0.5,
+     0.44,
+     0.62
+    ],
+    "linear": [
+     0.485,
+     0.468,
+     0.456
+    ],
+    "dark": [
+     0.137,
+     0.121,
+     0.11
+    ],
+    "light_units": [
+     0.739,
+     0.721,
+     0.699
+    ],
+    "light": "overcast"
+   }
+  ],
+  "sources": [
+   "https://webtest.rbkc.gov.uk/media/document/part-2---ground-surfaces",
+   "https://richmond.gov.uk/media/11650/psdg_chpt4.pdf"
+  ],
+  "confidence": "high",
+  "notes": "From era 5 cheap streets use concrete kerbs: same shape 0.125-0.15 wide (estimate), colour of concrete-slab."
+ },
+ {
+  "id": "klinker-paving",
+  "name": "Brick paving, Dutch/north German clinkers",
+  "cultures": [
+   "NorthEurope"
+  ],
+  "eras": [
+   2,
+   7
+  ],
+  "uses": [
+   "street",
+   "sidewalk",
+   "market",
+   "quay"
+  ],
+  "baseColor": [
+   0.159,
+   0.097,
+   0.091
+  ],
+  "light": [
+   0.246,
+   0.15,
+   0.14
+  ],
+  "dark": [
+   0.087,
+   0.053,
+   0.049
+  ],
+  "roughness": 0.8,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "herringbone",
+   "metres": {
+    "unitWidth": 0.2,
+    "unitHeight": 0.05,
+    "depth": 0.085,
+    "joint": 0.003
+   },
+   "irregularity": "very even; units vary red-brown, purple, dark grey",
+   "relief": "0.002-0.004"
+  },
+  "joint": {
+   "what": "sand",
+   "baseColor": [
+    0.1,
+    0.08,
+    0.065
+   ]
+  },
+  "weathering": "Roads grey-purple and darker than footways; wheel tracks sink in long waves; sand and moss in the joints.",
+  "buildUp": {
+   "units": "waalformaat about 0.20 x 0.05 x 0.085, dikformaat 0.20 x 0.065-0.07 x 0.08, keiformaat 0.20 x 0.10 x 0.08 (sources differ by 0.01)",
+   "laying": "laid on edge; herringbone (keperverband) or stretcher rows across the road, a soldier row along the kerb",
+   "fixing": "sand bed, vibrated or rammed, no mortar",
+   "joints": "0.002-0.005, sand, flush (estimate)",
+   "profile": "not found",
+   "wear": "settles in waves rather than breaking; replaced in patches of a fresher red",
+   "realGeometry": "kerb of stone or concrete; gutter of 2-3 rows"
+  },
+  "basis": "Hue: mean of the measured medians, each scaled to equal luminance. Luminance set to 0.110: hue is the mean of the two used streets and the new brick; 0.11 is near the red Amsterdam footway (0.108) and the reference value for brick (0.126). The light/dark spread is an estimate guided by the 20% lightest and darkest pixels, which also contain shadow, gaps and noise.",
+  "measured": [
+   {
+    "file": "File:Borneostraat in Amsterdam-Oost with the train viaduct in the background and the Zeeburgerdijk on the right - free photo of the Indische Buurt in street photography by Fons Heijnsbroek, photo, March 2015.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Borneostraat_in_Amsterdam-Oost_with_the_train_viaduct_in_the_background_and_the_Zeeburgerdijk_on_the_right_-_free_photo_of_the_Indische_Buurt_in_street_photography_by_Fons_Heijnsbroek,_photo,_March_2015.jpg",
+    "licence": "CC0",
+    "author": "Fons Heijnsbroek",
+    "part": [
+     0.05,
+     0.65,
+     0.4,
+     0.95
+    ],
+    "linear": [
+     0.141,
+     0.1,
+     0.107
+    ],
+    "dark": [
+     0.112,
+     0.077,
+     0.082
+    ],
+    "light_units": [
+     0.164,
+     0.125,
+     0.133
+    ],
+    "light": "overcast"
+   },
+   {
+    "file": "File:Street corner of Javastraat and Gorontalostraat with residential blocks of the 1970-80s in the neighbourhood Indische buurt, Amsterdam - free photo by Fons Heijnsbroek, March 2015.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Street_corner_of_Javastraat_and_Gorontalostraat_with_residential_blocks_of_the_1970-80s_in_the_neighbourhood_Indische_buurt,_Amsterdam_-_free_photo_by_Fons_Heijnsbroek,_March_2015.jpg",
+    "licence": "CC0",
+    "author": "Fons Heijnsbroek",
+    "part": [
+     0.1,
+     0.85,
+     0.9,
+     0.97
+    ],
+    "linear": [
+     0.047,
+     0.042,
+     0.045
+    ],
+    "dark": [
+     0.03,
+     0.027,
+     0.029
+    ],
+    "light_units": [
+     0.069,
+     0.063,
+     0.066
+    ],
+    "light": "overcast, road darker than footway"
+   },
+   {
+    "file": "File:Een straatbaksteen van 80 mm naast een straatbaksteen van 70 mm.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Een_straatbaksteen_van_80_mm_naast_een_straatbaksteen_van_70_mm.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Bouwkeramiek",
+    "part": [
+     0.34,
+     0.58,
+     0.45,
+     0.7
+    ],
+    "linear": [
+     0.138,
+     0.054,
+     0.032
+    ],
+    "dark": [
+     0.039,
+     0.007,
+     0.002
+    ],
+    "light_units": [
+     0.329,
+     0.182,
+     0.131
+    ],
+    "light": "studio, new brick, side in shade"
+   }
+  ],
+  "sources": [
+   "https://www.knb-keramiek.nl/media/265991/in-verband-met-straatbaksteen.pdf",
+   "https://maken.wikiwijs.nl/bestanden/723605/KOMO keur.pdf",
+   "https://www.homedeal.nl/?p=14353",
+   "https://en.wikipedia.org/wiki/Clinker_brick"
+  ],
+  "confidence": "high",
+  "notes": "Netherlands, Flanders and north-west Germany only. Era 2 start and the bonds are estimates from general knowledge; the formats are sourced."
+ },
+ {
+  "id": "street-brick-american",
+  "name": "American street brick",
+  "cultures": [
+   "America"
+  ],
+  "eras": [
+   4,
+   6
+  ],
+  "uses": [
+   "street",
+   "sidewalk"
+  ],
+  "baseColor": [
+   0.13,
+   0.092,
+   0.092
+  ],
+  "light": [
+   0.209,
+   0.147,
+   0.147
+  ],
+  "dark": [
+   0.065,
+   0.046,
+   0.046
+  ],
+  "roughness": 0.75,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "running-bond-across",
+   "metres": {
+    "unitWidth": 0.216,
+    "unitHeight": 0.09,
+    "depth": 0.095,
+    "joint": 0.005
+   },
+   "irregularity": "straight rows from kerb to kerb; units red, maroon, some almost black",
+   "relief": "0.003-0.005, rounded arrises"
+  },
+  "joint": {
+   "what": "sand or cement grout",
+   "baseColor": [
+    0.11,
+    0.095,
+    0.08
+   ]
+  },
+  "weathering": "Polished in the tracks; asphalt patches and later overlays that wear through and show the brick (St. Cloud, Florida).",
+  "buildUp": {
+   "units": "8.5 x 3.75 x 3.5 in = 0.216 x 0.095 x 0.089 (Purington paver, dealer)",
+   "laying": "rows at right angles to the kerb, half-brick shift",
+   "fixing": "sand cushion 1.5-2 in (0.04-0.05) (source), on gravel or concrete",
+   "joints": "0.003-0.006 (estimate)",
+   "profile": "not found",
+   "wear": "heaves over roots, sinks at trenches",
+   "realGeometry": "stone or concrete kerb"
+  },
+  "basis": "Hue: mean of the measured medians, each scaled to equal luminance. Luminance set to 0.100: estimate like the Dutch clinkers, hard-burnt and traffic-dark; the picture gives 0.04 (underexposed road). The light/dark spread is an estimate guided by the 20% lightest and darkest pixels, which also contain shadow, gaps and noise.",
+  "measured": [
+   {
+    "file": "File:Brick paved section of Robb Street in Baltimore.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Brick_paved_section_of_Robb_Street_in_Baltimore.jpg",
+    "licence": "CC0",
+    "author": "Elliott R. Plack",
+    "part": [
+     0.4,
+     0.68,
+     0.62,
+     0.78
+    ],
+    "linear": [
+     0.054,
+     0.038,
+     0.038
+    ],
+    "dark": [
+     0.025,
+     0.017,
+     0.016
+    ],
+    "light_units": [
+     0.09,
+     0.067,
+     0.065
+    ],
+    "light": "overcast"
+   }
+  ],
+  "sources": [
+   "https://www.historicalbricks.com/?p=29",
+   "https://lawrenceks.gov/wp-content/uploads/2026/02/Section_1900_Brick_Sidewalk_Brick_Streets.pdf",
+   "https://search.library.wisc.edu/digital/AHKSNW7VXT7CM38T/text/ASD7PENBUQJ2OP86"
+  ],
+  "confidence": "medium",
+  "notes": "Late era 4 (about 1870 on, estimate) to 5. Only one colour picture measured."
+ },
+ {
+  "id": "macadam",
+  "name": "Macadam / water-bound broken stone",
+  "cultures": [
+   "shared",
+   "NorthEurope",
+   "EastEurope",
+   "America"
+  ],
+  "eras": [
+   4,
+   5
+  ],
+  "uses": [
+   "street",
+   "highway",
+   "park path"
+  ],
+  "baseColor": [
+   0.291,
+   0.279,
+   0.262
+  ],
+  "light": [
+   0.415,
+   0.398,
+   0.374
+  ],
+  "dark": [
+   0.176,
+   0.169,
+   0.159
+  ],
+  "roughness": 0.93,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "broken-stone",
+   "metres": {
+    "stone": 0.02,
+    "stoneBelow": 0.075,
+    "streetWidth": 6,
+    "camber": 0.1
+   },
+   "irregularity": "even, fine-grained; no visible units at house scale",
+   "relief": "0.003-0.01"
+  },
+  "joint": {
+   "what": "stone dust",
+   "baseColor": [
+    0.3,
+    0.285,
+    0.26
+   ]
+  },
+  "weathering": "White dust when dry, grey slurry when wet; two smoother tracks, potholes in rows; horse dung in towns.",
+  "buildUp": {
+   "units": "top 0.05 of stones up to 0.02 over 0.20 of stones up to 0.075 (Wikipedia)",
+   "laying": "spread in layers and rolled; cambered to side ditches",
+   "fixing": "no binder but dust and water",
+   "joints": "none",
+   "profile": "not found",
+   "wear": "tracks, potholes, edges fray",
+   "realGeometry": "camber 0.1 over the half width (estimate), side ditches or stone gutter"
+  },
+  "basis": "Hue: measured pictures no. 1, each scaled to equal luminance. Luminance set to 0.280: estimate, crushed grey stone bound with its own dust; old photographs show it paler than the verge. Pictures 0.68 and 0.09. The light/dark spread is an estimate guided by the 20% lightest and darkest pixels, which also contain shadow, gaps and noise.",
+  "measured": [
+   {
+    "file": "File:Lautertal Engelrod SCI 555520798 Track SE.png",
+    "page": "https://commons.wikimedia.org/wiki/File:Lautertal_Engelrod_SCI_555520798_Track_SE.png",
+    "licence": "CC BY-SA 3.0 / CC BY-SA 2.5 / CC BY-SA 2.0 / CC BY-SA 1.0 / GFDL",
+    "author": "UuMUfQ",
+    "part": [
+     0.4,
+     0.88,
+     0.8,
+     0.98
+    ],
+    "linear": [
+     0.701,
+     0.672,
+     0.631
+    ],
+    "dark": [
+     0.405,
+     0.385,
+     0.355
+    ],
+    "light_units": [
+     0.853,
+     0.826,
+     0.788
+    ],
+    "light": "sun, overexposed"
+   },
+   {
+    "file": "File:Macadán cerca de Otíñar.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Macad%C3%A1n_cerca_de_Ot%C3%AD%C3%B1ar.jpg",
+    "licence": "CC BY-SA 3.0 / GFDL",
+    "author": "Kordas",
+    "part": [
+     0.05,
+     0.05,
+     0.95,
+     0.95
+    ],
+    "linear": [
+     0.107,
+     0.087,
+     0.061
+    ],
+    "dark": [
+     0.015,
+     0.009,
+     0.005
+    ],
+    "light_units": [
+     0.832,
+     0.787,
+     0.682
+    ],
+    "light": "sun, worn surface with dark soil between stones"
+   }
+  ],
+  "sources": [
+   "https://en.wikipedia.org/wiki/Macadam",
+   "https://en.wikipedia.org/wiki/Road_surface",
+   "https://commons.wikimedia.org/wiki/Category:Macadam_in_Germany"
+  ],
+  "confidence": "medium",
+  "notes": "McAdam about 1820; earlier French form by Tresaguet 1775. Country roads and better suburbs; busy city streets had setts. Tar-bound from about 1902: then use asphalt-aged."
+ },
+ {
+  "id": "asphalt-fresh",
+  "name": "Asphalt, fresh",
+  "cultures": [
+   "shared"
+  ],
+  "eras": [
+   5,
+   7
+  ],
+  "uses": [
+   "street",
+   "highway",
+   "car park"
+  ],
+  "baseColor": [
+   0.05,
+   0.05,
+   0.055
+  ],
+  "light": [
+   0.074,
+   0.074,
+   0.082
+  ],
+  "dark": [
+   0.035,
+   0.035,
+   0.038
+  ],
+  "roughness": 0.85,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "fine-grained",
+   "metres": {
+    "aggregate": 0.01,
+    "laneWidth": 3.3,
+    "rollerBand": 3
+   },
+   "irregularity": "uniform, faint lengthwise paving seams every lane width",
+   "relief": "0.001-0.002"
+  },
+  "joint": {
+   "what": "none",
+   "baseColor": null
+  },
+  "weathering": "Turns grey within a few years as the bitumen wears off the stones.",
+  "buildUp": {
+   "units": "no units; wearing course 0.04-0.05 thick (estimate)",
+   "laying": "laid in strips of one lane",
+   "fixing": "bitumen",
+   "joints": "one seam between strips, flush",
+   "profile": "not found",
+   "wear": "none when new",
+   "realGeometry": "crossfall 2-2.5 % to the gutter (estimate); kerb"
+  },
+  "basis": "Hue: measured pictures no. 1, each scaled to equal luminance. Luminance set to 0.050: published albedo of new asphalt 0.05-0.10 (ACPA table, Caltrans), 0.05 (LBNL); pictures 0.048 and 0.035. The light/dark spread is an estimate guided by the 20% lightest and darkest pixels, which also contain shadow, gaps and noise.",
+  "measured": [
+   {
+    "file": "File:Street asphalt and yellow lines in Australia.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Street_asphalt_and_yellow_lines_in_Australia.jpg",
+    "licence": "CC BY-SA 2.0",
+    "author": "s2art from Melbourne, Australia",
+    "part": [
+     0.5,
+     0.5,
+     0.95,
+     0.95
+    ],
+    "linear": [
+     0.048,
+     0.048,
+     0.053
+    ],
+    "dark": [
+     0.018,
+     0.019,
+     0.022
+    ],
+    "light_units": [
+     0.123,
+     0.123,
+     0.131
+    ],
+    "light": "even"
+   },
+   {
+    "file": "File:106 cunetas asfalto calle sucre (12523244613).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:106_cunetas_asfalto_calle_sucre_(12523244613).jpg",
+    "licence": "CC BY-SA 2.0",
+    "author": "MunicipioPinas from Piñas, Ecuador",
+    "part": [
+     0.2,
+     0.6,
+     0.8,
+     0.95
+    ],
+    "linear": [
+     0.026,
+     0.037,
+     0.047
+    ],
+    "dark": [
+     0.019,
+     0.026,
+     0.034
+    ],
+    "light_units": [
+     0.039,
+     0.054,
+     0.07
+    ],
+    "light": "overcast, sky sheen"
+   }
+  ],
+  "sources": [
+   "https://dot.ca.gov/-/media/dot-media/programs/research-innovation-system-information/documents/preliminary-investigations/cool-pavements-pi-a11y.pdf",
+   "https://eta-publications.lbl.gov/sites/default/files/lbnl-49283.pdf",
+   "https://en.wikipedia.org/wiki/Road_surface"
+  ],
+  "confidence": "high",
+  "notes": "Widely used since the 1920s (Wikipedia). Use as patches, trench strips and crack sealing (0.05-0.10 wide black lines, roughness 0.5, estimates) on asphalt-aged."
+ },
+ {
+  "id": "asphalt-aged",
+  "name": "Asphalt and tarmac, aged",
+  "cultures": [
+   "shared"
+  ],
+  "eras": [
+   5,
+   7
+  ],
+  "uses": [
+   "street",
+   "highway",
+   "sidewalk",
+   "car park"
+  ],
+  "baseColor": [
+   0.135,
+   0.129,
+   0.129
+  ],
+  "light": [
+   0.176,
+   0.168,
+   0.169
+  ],
+  "dark": [
+   0.093,
+   0.089,
+   0.089
+  ],
+  "roughness": 0.92,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "coarse-grained",
+   "metres": {
+    "aggregate": 0.012,
+    "laneWidth": 3.3,
+    "crackSpacing": 4,
+    "patchWidth": 1.2
+   },
+   "irregularity": "neutral grey; cracks across every few metres, darker rectangular patches, lighter tracks",
+   "relief": "0.002-0.004, cracks 0.005-0.01 wide"
+  },
+  "joint": {
+   "what": "black sealant in cracks",
+   "baseColor": [
+    0.03,
+    0.03,
+    0.031
+   ]
+  },
+  "weathering": "Dark oil band in the middle of each lane and at stops; net cracks and potholes in the tracks; patches in asphalt-fresh.",
+  "buildUp": {
+   "units": "no units",
+   "laying": "lane strips 3-3.6 m wide (estimate; US lanes 12 ft = 3.66 not confirmed)",
+   "fixing": "bitumen or tar",
+   "joints": "lengthwise seam opens first",
+   "profile": "not found",
+   "wear": "seams, then crossing cracks, then potholes; edges break without a kerb",
+   "realGeometry": "kerb 0.10-0.15, manhole covers 0.6 (estimates)"
+  },
+  "basis": "Hue: mean of the measured medians, each scaled to equal luminance. Luminance set to 0.130: published albedo of weathered asphalt 0.10-0.15 (ACPA table, Caltrans); pictures 0.16-0.42 uncalibrated. The light/dark spread is an estimate guided by the 20% lightest and darkest pixels, which also contain shadow, gaps and noise.",
+  "measured": [
+   {
+    "file": "File:Asphalt Close Up (24337981232).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Asphalt_Close_Up_(24337981232).jpg",
+    "licence": "CC0",
+    "author": "StockyPics",
+    "part": [
+     0.05,
+     0.05,
+     0.95,
+     0.95
+    ],
+    "linear": [
+     0.165,
+     0.153,
+     0.153
+    ],
+    "dark": [
+     0.038,
+     0.033,
+     0.037
+    ],
+    "light_units": [
+     0.594,
+     0.574,
+     0.553
+    ],
+    "light": "even"
+   },
+   {
+    "file": "File:Asphalt road texture.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Asphalt_road_texture.jpg",
+    "licence": "CC0",
+    "author": "Kurt Kaiser",
+    "part": [
+     0.3,
+     0.2,
+     0.95,
+     0.9
+    ],
+    "linear": [
+     0.301,
+     0.275,
+     0.283
+    ],
+    "dark": [
+     0.053,
+     0.044,
+     0.048
+    ],
+    "light_units": [
+     0.714,
+     0.665,
+     0.677
+    ],
+    "light": "even"
+   },
+   {
+    "file": "File:Asphalt (29792327115).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Asphalt_(29792327115).jpg",
+    "licence": "CC BY 2.0",
+    "author": "Alexey from Ekaterinburg, Russia",
+    "part": [
+     0.1,
+     0.25,
+     0.9,
+     0.95
+    ],
+    "linear": [
+     0.423,
+     0.423,
+     0.434
+    ],
+    "dark": [
+     0.132,
+     0.127,
+     0.136
+    ],
+    "light_units": [
+     0.689,
+     0.686,
+     0.7
+    ],
+    "light": "overcast, paler"
+   },
+   {
+    "file": "File:100 North, newly constructed road, curb, gutter.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:100_North,_newly_constructed_road,_curb,_gutter.jpg",
+    "licence": "CC BY-SA 3.0 / GFDL",
+    "author": "NataleeJo",
+    "part": [
+     0.2,
+     0.6,
+     0.9,
+     0.95
+    ],
+    "linear": [
+     0.227,
+     0.223,
+     0.212
+    ],
+    "dark": [
+     0.196,
+     0.192,
+     0.185
+    ],
+    "light_units": [
+     0.272,
+     0.265,
+     0.251
+    ],
+    "light": "sun and haze"
+   }
+  ],
+  "sources": [
+   "https://dot.ca.gov/-/media/dot-media/programs/research-innovation-system-information/documents/preliminary-investigations/cool-pavements-pi-a11y.pdf",
+   "https://arxiv.org/pdf/2409.12242",
+   "https://en.wikipedia.org/wiki/Macadam"
+  ],
+  "confidence": "high",
+  "notes": "Default street for the whole world in eras 6-7 and city centres of era 5. Tar-bound macadam from 1902 looks the same from above."
+ },
+ {
+  "id": "concrete-slab",
+  "name": "Concrete road, footway and kerb",
+  "cultures": [
+   "shared",
+   "America"
+  ],
+  "eras": [
+   5,
+   7
+  ],
+  "uses": [
+   "street",
+   "highway",
+   "sidewalk",
+   "plaza",
+   "kerb"
+  ],
+  "baseColor": [
+   0.282,
+   0.268,
+   0.26
+  ],
+  "light": [
+   0.396,
+   0.377,
+   0.365
+  ],
+  "dark": [
+   0.198,
+   0.188,
+   0.183
+  ],
+  "roughness": 0.9,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "slabs",
+   "metres": {
+    "unitLength": 4.5,
+    "unitWidth": 3.6,
+    "sidewalkUnit": 1.5,
+    "joint": 0.01,
+    "thickness": 0.2
+   },
+   "irregularity": "straight grid of joints; neighbouring slabs differ slightly in grey",
+   "relief": "0.001-0.003; broom lines across"
+  },
+  "joint": {
+   "what": "bitumen seal or dirt",
+   "baseColor": [
+    0.05,
+    0.048,
+    0.045
+   ]
+  },
+  "weathering": "Starts pale, darkens; black joints and rust-brown stains, tyre-dark tracks, corner cracks; lichen spots on old paths (New Jersey picture).",
+  "buildUp": {
+   "units": "road slabs up to 15 ft = 4.57 long, 8-9 in = 0.20-0.23 thick (FHWA, Texas, Washington state sources); one lane wide; sidewalk squares about 1.5 (estimate)",
+   "laying": "cast in place, joints sawn across at equal spacing",
+   "fixing": "cast on gravel",
+   "joints": "0.005-0.01, sealed black, flush",
+   "profile": "not found",
+   "wear": "corners crack, slabs step 0.005-0.02 at joints, roots lift sidewalks",
+   "realGeometry": "kerb cast with gutter 0.15 high (estimate)"
+  },
+  "basis": "Hue: mean of the measured medians, each scaled to equal luminance. Luminance set to 0.270: published albedo of grey cement concrete 0.35-0.40 new, 0.20-0.30 weathered (ACPA table, Caltrans); weathered used, 0.38 as light. The light/dark spread is an estimate guided by the 20% lightest and darkest pixels, which also contain shadow, gaps and noise.",
+  "measured": [
+   {
+    "file": "File:Everett, WA - 21st St pavement.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Everett,_WA_-_21st_St_pavement.jpg",
+    "licence": "CC BY-SA 3.0 / GFDL",
+    "author": "Joe Mabel",
+    "part": [
+     0.55,
+     0.1,
+     0.9,
+     0.35
+    ],
+    "linear": [
+     0.262,
+     0.262,
+     0.27
+    ],
+    "dark": [
+     0.106,
+     0.105,
+     0.112
+    ],
+    "light_units": [
+     0.549,
+     0.547,
+     0.558
+    ],
+    "light": "even, old sidewalk"
+   },
+   {
+    "file": "File:Illinois22Milwaukee 2010-06.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Illinois22Milwaukee_2010-06.jpg",
+    "licence": "CC BY-SA 3.0 / GFDL",
+    "author": "RoadView",
+    "part": [
+     0.1,
+     0.8,
+     0.5,
+     0.97
+    ],
+    "linear": [
+     0.347,
+     0.337,
+     0.366
+    ],
+    "dark": [
+     0.266,
+     0.261,
+     0.294
+    ],
+    "light_units": [
+     0.452,
+     0.436,
+     0.47
+    ],
+    "light": "cloudy, new road"
+   },
+   {
+    "file": "File:2017-09-05 18 22 55 Concrete driveway severely cracked and buckled by tree roots along Glen Mawr Drive in Ewing Township, Mercer County, New Jersey.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:2017-09-05_18_22_55_Concrete_driveway_severely_cracked_and_buckled_by_tree_roots_along_Glen_Mawr_Drive_in_Ewing_Township,_Mercer_County,_New_Jersey.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Famartin",
+    "part": [
+     0.2,
+     0.5,
+     0.9,
+     0.95
+    ],
+    "linear": [
+     0.539,
+     0.515,
+     0.468
+    ],
+    "dark": [
+     0.173,
+     0.169,
+     0.147
+    ],
+    "light_units": [
+     0.862,
+     0.846,
+     0.787
+    ],
+    "light": "sun, old driveway"
+   },
+   {
+    "file": "File:Concrete texture.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Concrete_texture.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Daniel Schwen",
+    "part": [
+     0.1,
+     0.1,
+     0.9,
+     0.9
+    ],
+    "linear": [
+     0.25,
+     0.22,
+     0.188
+    ],
+    "dark": [
+     0.074,
+     0.06,
+     0.046
+    ],
+    "light_units": [
+     0.505,
+     0.459,
+     0.418
+    ],
+    "light": "warm light"
+   }
+  ],
+  "sources": [
+   "https://webarchive.library.unt.edu/eot2008/20080916165106/http://www.fhwa.dot.gov/legsregs/directives/techadvs/t504030.htm",
+   "https://rosap.ntl.bts.gov/view/dot/22402/dot_22402_DS1.pdf",
+   "https://dot.ca.gov/-/media/dot-media/programs/research-innovation-system-information/documents/preliminary-investigations/cool-pavements-pi-a11y.pdf",
+   "https://en.wikipedia.org/wiki/Road_surface"
+  ],
+  "confidence": "high",
+  "notes": "First US concrete street 1893 (Bellefontaine, Ohio), first mile 1909 (Detroit). American sidewalks are almost always this; Soviet-type yards and roads used large precast panels (estimate)."
+ },
+ {
+  "id": "concrete-pavers",
+  "name": "Concrete block pavers and paving slabs",
+  "cultures": [
+   "shared"
+  ],
+  "eras": [
+   6,
+   7
+  ],
+  "uses": [
+   "sidewalk",
+   "plaza",
+   "car park",
+   "market"
+  ],
+  "baseColor": [
+   0.239,
+   0.239,
+   0.247
+  ],
+  "light": [
+   0.339,
+   0.339,
+   0.35
+  ],
+  "dark": [
+   0.15,
+   0.15,
+   0.154
+  ],
+  "roughness": 0.9,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "block-pavers",
+   "metres": {
+    "unitWidth": 0.2,
+    "unitHeight": 0.1,
+    "thickness": 0.06,
+    "joint": 0.004,
+    "slabUnit": 0.45
+   },
+   "irregularity": "perfectly regular; grey, or mixed with red and charcoal blocks",
+   "relief": "0.003, chamfered edges"
+  },
+  "joint": {
+   "what": "sand, moss",
+   "baseColor": [
+    0.07,
+    0.068,
+    0.055
+   ]
+  },
+  "weathering": "Red and charcoal pigments fade; moss and weeds in the joints; chewing-gum spots; sunken tracks.",
+  "buildUp": {
+   "units": "0.20 x 0.10 x 0.06 (also 0.21 x 0.105 x 0.06) (source); chamfer 0.005 (estimate); slabs 0.30 x 0.45 x 0.065 and up (Edinburgh minimum)",
+   "laying": "stretcher bond, herringbone under vehicles; slabs in courses across the footway",
+   "fixing": "sand bed",
+   "joints": "0.003-0.005, sand",
+   "profile": "not found",
+   "wear": "settles, slabs crack where vans park",
+   "realGeometry": "concrete kerb"
+  },
+  "basis": "Hue: measured pictures no. 2, each scaled to equal luminance. Luminance set to 0.240: weathered concrete 0.20-0.30 (ACPA table, Caltrans); picture 0.30. The light/dark spread is an estimate guided by the 20% lightest and darkest pixels, which also contain shadow, gaps and noise.",
+  "measured": [
+   {
+    "file": "File:Abstract Photography.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Abstract_Photography.jpg",
+    "licence": "CC BY-SA 3.0",
+    "author": "Melpacio",
+    "part": [
+     0.1,
+     0.3,
+     0.7,
+     0.9
+    ],
+    "linear": [
+     0.27,
+     0.309,
+     0.254
+    ],
+    "dark": [
+     0.068,
+     0.087,
+     0.064
+    ],
+    "light_units": [
+     0.554,
+     0.573,
+     0.491
+    ],
+    "light": "open shade, greenish from leaves"
+   },
+   {
+    "file": "File:Everett, WA - 21st St pavement.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Everett,_WA_-_21st_St_pavement.jpg",
+    "licence": "CC BY-SA 3.0 / GFDL",
+    "author": "Joe Mabel",
+    "part": [
+     0.55,
+     0.1,
+     0.9,
+     0.35
+    ],
+    "linear": [
+     0.262,
+     0.262,
+     0.27
+    ],
+    "dark": [
+     0.106,
+     0.105,
+     0.112
+    ],
+    "light_units": [
+     0.549,
+     0.547,
+     0.558
+    ],
+    "light": "even; cast concrete, for hue"
+   }
+  ],
+  "sources": [
+   "https://maken.wikiwijs.nl/bestanden/570005/Bestrating theorie hoofdstuk 4 Betonsteen.pdf",
+   "https://edinburgh.gov.uk/downloads/file/24972/m3-footway-paving"
+  ],
+  "confidence": "medium",
+  "notes": "Red variant [0.20,0.115,0.085], charcoal [0.07,0.07,0.072]: estimates. Small rectangular blocks are a post-war look (estimate, era 6)."
+ },
+ {
+  "id": "road-marking",
+  "name": "Road marking paint",
+  "cultures": [
+   "shared"
+  ],
+  "eras": [
+   5,
+   7
+  ],
+  "uses": [
+   "marking"
+  ],
+  "baseColor": [
+   0.602,
+   0.602,
+   0.572
+  ],
+  "light": [
+   0.803,
+   0.803,
+   0.763
+  ],
+  "dark": [
+   0.351,
+   0.351,
+   0.334
+  ],
+  "roughness": 0.6,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "lines",
+   "metres": {
+    "lineWidth": 0.12,
+    "lineWidthMin": 0.1,
+    "lineWidthMax": 0.15,
+    "usDash": 3.05,
+    "usGap": 9.14,
+    "crosswalkBar": 0.5,
+    "laneWidth": 3.3
+   },
+   "irregularity": "straight, edges slightly ragged, gaps where worn",
+   "relief": "0.001-0.003"
+  },
+  "joint": {
+   "what": "asphalt shows through",
+   "baseColor": [
+    0.13,
+    0.127,
+    0.128
+   ]
+  },
+  "weathering": "Worn first in the wheel tracks and at crossings.",
+  "buildUp": {
+   "units": "lines 4-6 in = 0.10-0.15 wide; broken line 10 ft mark, 30 ft gap = 3.05/9.14 (US MUTCD). UK lane lines 0.10 wide. Crosswalk bars 0.5 and gaps 0.5: estimate",
+   "laying": "US: yellow between opposing directions, white between lanes of one direction and at edges. Europe: white (estimate for the centre line)",
+   "fixing": "paint or thermoplastic",
+   "joints": "none",
+   "profile": "not found",
+   "wear": "wheel tracks",
+   "realGeometry": "none"
+  },
+  "basis": "Hue: see notes. Luminance set to 0.600: estimate for used white paint; new 0.8, worn 0.35. The light/dark spread is an estimate guided by the 20% lightest and darkest pixels, which also contain shadow, gaps and noise.",
+  "measured": [
+   {
+    "file": "File:Street asphalt and yellow lines in Australia.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Street_asphalt_and_yellow_lines_in_Australia.jpg",
+    "licence": "CC BY-SA 2.0",
+    "author": "s2art from Melbourne, Australia",
+    "part": [
+     0.05,
+     0.7,
+     0.35,
+     0.95
+    ],
+    "linear": [
+     0.823,
+     0.386,
+     0.109
+    ],
+    "dark": [
+     0.389,
+     0.159,
+     0.041
+    ],
+    "light_units": [
+     0.992,
+     0.544,
+     0.195
+    ],
+    "light": "even; yellow-orange arrow"
+   }
+  ],
+  "sources": [
+   "https://mutcd.fhwa.dot.gov/htm/2009r1r2r3/part3/part3a.htm",
+   "https://assets.publishing.service.gov.uk/media/5c4ace6ded915d38a0611abc/traffic-signs-manual-chapter-05.pdf"
+  ],
+  "confidence": "medium",
+  "notes": "White is baseColor. Yellow [0.66,0.31,0.09] (linear): the measured hue, more orange than most, brought to luminance 0.37 as an estimate for used paint. Rare before about 1920 (estimate)."
+ }
+]

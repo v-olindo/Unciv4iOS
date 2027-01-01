@@ -21,7 +21,7 @@ STRAWY = Paint("thatch", (0.95, 0.80, 0.52))
 ASH = Paint("plaster", (0.30, 0.28, 0.27))
 
 
-def tinted(paint, r, g, b): return Paint(paint.strip, (paint.color[0] * r, paint.color[1] * g, paint.color[2] * b), paint.slot, paint.scale)
+def tinted(paint, r, g, b): return paint.tinted(r, g, b)
 
 
 class Wobble:

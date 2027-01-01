@@ -1,0 +1,93 @@
+{
+ "id": "ne-tile-turquoise",
+ "name": "Turquoise dome tile",
+ "cultures": [
+  "NearEast"
+ ],
+ "eras": [
+  2,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.033,
+   0.279,
+   0.371
+  ],
+  "srgb": "#3390A4"
+ },
+ "roughness": 0.25,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "glazed_tile_wall",
+  "params": {
+   "width": 0.22,
+   "height": 0.22
+  },
+  "enlarge": 1.0,
+  "smallest": 0.22
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "cavity",
+   "amount": 0.5,
+   "color": {
+    "linear": [
+     0.27,
+     0.198,
+     0.122
+    ],
+    "srgb": "#8E7B62"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "streaks",
+   "amount": 0.15,
+   "color": {
+    "linear": [
+     0.352,
+     0.254,
+     0.15
+    ],
+    "srgb": "#A08A6C"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "roof",
+  "cladding",
+  "ornament"
+ ],
+ "sources": [
+  "https://commons.wikimedia.org/wiki/File:Haft-rang_tilework._Shah_Mosque_(Isfahan).jpg",
+  "https://en.wikipedia.org/wiki/Shah_Mosque_(Isfahan)",
+  "https://annali.unife.it/iuss/article/view/1270/1062"
+ ],
+ "buildUp": {
+  "unitsMm": "110 x 55 x 25",
+  "range": "glazed brick 200 x 50 strips or 110-225 tiles (estimate)",
+  "laying": "Dome shell in horizontal courses of small glazed bricks or tiles; Safavid domes carry cream-and-cobalt arabesques 3-6 m across over turquoise; drum has a white-on-cobalt inscription band, buff banna'i below it.",
+  "joints": "4 mm wide, 1 mm deep, gypsum-lime",
+  "overlapMm": null,
+  "surface": "courses follow the double curve, each tile a flat facet",
+  "fixing": "mortar bed on the outer brick shell",
+  "wear": "patches of renewed brighter tile"
+ },
+ "measured": [
+  {
+   "srgb": "#529FB8",
+   "file": "File:Haft-rang tilework. Shah Mosque (Isfahan).jpg",
+   "light": "turquoise pixels in diffuse light, saturation raised in file"
+  }
+ ],
+ "confidence": "measured on 1 photographs, corrected for exposure",
+ "notes": "Copper turquoise, lum. about 0.24; darkened about 20% from the measured value for the lifted exposure. Glaze plus open joints; at map distance use 0.3. Research: docs/ios-port/materials/classical/ne_islamic.md, `tile_turquoise`."
+}

@@ -1,0 +1,84 @@
+{
+ "id": "eg-road",
+ "name": "Packed-earth streets, yards, threshing floors",
+ "cultures": [
+  "Egypt"
+ ],
+ "eras": [
+  0,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.418,
+   0.309,
+   0.198
+  ],
+  "srgb": "#AD977B"
+ },
+ "roughness": 0.97,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "dirt_road",
+  "params": {},
+  "enlarge": 1.0,
+  "smallest": null
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "cavity",
+   "amount": 0.5,
+   "color": {
+    "linear": [
+     0.195,
+     0.144,
+     0.091
+    ],
+    "srgb": "#7A6A55"
+   }
+  },
+  {
+   "kind": "wetness",
+   "where": "patches",
+   "amount": 0.1
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "road"
+ ],
+ "sources": [
+  "https://commons.wikimedia.org/wiki/File:Medinet_Habu_R03.jpg",
+  "https://commons.wikimedia.org/wiki/File:NewQurnaHouseFacade.jpg"
+ ],
+ "buildUp": {
+  "unitsMm": "- x - x -",
+  "range": "no units; stones 20-80 mm scattered",
+  "laying": "Crowned or hollow lane 2-5 m wide in old quarters (estimate), wheel ruts 100-150 mm wide and 10-30 deep, pebbly edges, raised mud or stone benches (mastaba) 400 x 400 mm along fronts",
+  "joints": "0 mm wide, 0 mm deep, none",
+  "overlapMm": null,
+  "surface": "fine dust 2-20 mm deep over hard silt",
+  "fixing": "none",
+  "wear": "puddles, drag marks, straw and dung"
+ },
+ "measured": [
+  {
+   "srgb": "#CBB498",
+   "file": "File:Medinet Habu R03.jpg",
+   "light": "direct sun, neutral white wash in frame (clipped), slightly over-exposed"
+  },
+  {
+   "srgb": "#595E62",
+   "file": "File:NewQurnaHouseFacade.jpg",
+   "light": "open shade, blue cast"
+  }
+ ],
+ "confidence": "measured on 2 photographs, corrected for exposure",
+ "notes": "sunlit sample Y 0.48 is over-exposed (whites clip); set at Y 0.32, top of the range for silt because it is dry dust dust Research: docs/ios-port/materials/classical/egypt.md, `earth_packed`."
+}

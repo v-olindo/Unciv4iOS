@@ -1,0 +1,91 @@
+{
+ "id": "gr-poros-stucco",
+ "name": "Poros limestone under white marble-dust stucco",
+ "cultures": [
+  "Mediterranean"
+ ],
+ "eras": [
+  1,
+  1
+ ],
+ "baseColor": {
+  "linear": [
+   0.776,
+   0.738,
+   0.651
+  ],
+  "srgb": "#E4DFD3"
+ },
+ "roughness": 0.45,
+ "metallic": 0,
+ "ior": 1.5,
+ "reference": "Marble",
+ "pattern": {
+  "generator": "marble_polished",
+  "params": {
+   "veins": 0.25
+  },
+  "enlarge": 1.0,
+  "smallest": null
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.195,
+     0.144,
+     0.091
+    ],
+    "srgb": "#7A6A55"
+   }
+  },
+  {
+   "kind": "soot",
+   "where": "streaks",
+   "amount": 0.25,
+   "color": {
+    "linear": [
+     0.107,
+     0.091,
+     0.07
+    ],
+    "srgb": "#5C554B"
+   }
+  },
+  {
+   "kind": "lichen",
+   "where": "up",
+   "amount": 0.15
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "wall",
+  "column"
+ ],
+ "sources": [
+  "https://digi.ub.uni-heidelberg.de/diglit/dodwell1819bd2/0368",
+  "https://www.ellopos.net/Elpenor/greek-texts/ancient-greece/history-of-ancient-greek-art-9.asp",
+  "https://commons.wikimedia.org/wiki/File:The_Temple_of_Apollo_(6th_century_B.C.)_in_Corinth_on_3_June_2018.jpg"
+ ],
+ "buildUp": {
+  "unitsMm": "1200 x 450 x 600",
+  "range": "blocks ~1000-1500 x 400-600; estimate, no source reached",
+  "laying": "Isodomic ashlar or monolithic/drum columns completely hidden by stucco; do not draw joints on the stuccoed face",
+  "joints": "0 mm wide, 0 mm deep, covered by stucco",
+  "overlapMm": null,
+  "surface": "very fine hard stucco, ~2.5 mm thick on the Olympia temple columns; polished, reads as marble",
+  "fixing": "stone keyed with point marks, clamps as for marble",
+  "wear": "stucco spalls first at arrises, foot and under gutters, exposing tan shelly stone 2-3 mm lower"
+ },
+ "measured": [],
+ "confidence": "colour estimated, no photograph measured",
+ "notes": "No clean stucco photograph obtained; estimate at linear 0.74, white lime/marble plaster, slightly warm fine, float-polished lime with marble dust Research: docs/ios-port/materials/classical/med_greek.md, `poros_stucco`."
+}

@@ -1,0 +1,109 @@
+{
+ "id": "ne-mudbrick",
+ "name": "Sun-dried square mudbrick with straw",
+ "cultures": [
+  "NearEast"
+ ],
+ "eras": [
+  0,
+  1
+ ],
+ "baseColor": {
+  "linear": [
+   0.397,
+   0.262,
+   0.138
+  ],
+  "srgb": "#A98C68"
+ },
+ "roughness": 0.95,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "mudbrick",
+  "params": {
+   "length": 0.44,
+   "height": 0.14,
+   "joint": 0.02,
+   "jointDepth": 0.012,
+   "coat": 0.6
+  },
+  "enlarge": 2.0,
+  "smallest": 0.14
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.4,
+   "color": {
+    "linear": [
+     0.147,
+     0.089,
+     0.047
+    ],
+    "srgb": "#6B543D"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "streaks",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.195,
+     0.117,
+     0.065
+    ],
+    "srgb": "#7A6048"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "wall",
+  "wall_ground",
+  "fortification"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Architecture_of_Mesopotamia",
+  "https://www.worldhistory.org/image/10313/city-wall-of-hattusa-reconstruction/",
+  "https://www.iranicaonline.org/?p=7217",
+  "https://en.wikipedia.org/wiki/Dur-Kurigalzu",
+  "https://commons.wikimedia.org/wiki/File:1._Layers_of_reed_reinforcement,_detail_of_the_core_of_the_Kassite-era_ziggurat_at_Dur-Kurigalzu_(Aqar-Quf),_western_Baghdad,_Iraq._December_2021.jpg",
+  "https://commons.wikimedia.org/wiki/File:Pile_of_mud_brick_ready_to_be_used.jpg"
+ ],
+ "buildUp": {
+  "unitsMm": "330 x 110 x 330",
+  "range": "Late Uruk Riemchen 160x160 section, Patzen 800x400x150; Early Dynastic plano-convex about 340x190x100 (domed top); Hittite 450x450x100 (34 kg); Achaemenid/Parthian 300-400 square x 100-130. Default 330x110 is the middle of the Achaemenid-Parthian range. Neo-Assyrian/Neo-Babylonian sizes not found; use 370x370x120 as an ESTIMATE",
+  "laying": "Square bricks flat, running bond: whole bricks on the face, each course shifted half a brick, half bricks (330x165) at ends and corners; through the thickness courses also shift by half. Plano-convex period only: bricks on edge, leaning alternately left and right (herringbone) between flat courses. Ziggurat core: reed mat bed every 7 courses (Dur-Kurigalzu).",
+  "joints": "20 mm wide, 8 mm deep, Same mud as the brick, 10-25 mm bed, head joints often open (joint width ESTIMATED from the Dur-Kurigalzu photograph: about 1/5 of the course height)",
+  "overlapMm": null,
+  "surface": "Hand-struck in a wooden frame: straw pits 2-15 mm long, finger drags, sagging edges rounded 5-10 mm, faces uneven by 3-6 mm",
+  "fixing": "None; bonded by mud",
+  "wear": "Courses erode to rounded ledges; joints wash out 10-40 mm; a hollow forms at the foot"
+ },
+ "measured": [
+  {
+   "srgb": "#C5A18A",
+   "file": "File:Pile of mud brick ready to be used.jpg",
+   "light": "hard sun, slightly pink cast; Iran"
+  },
+  {
+   "srgb": "#D2C8BA",
+   "file": "File:1. Layers of reed reinforcement, detail of the core of the Kassite-era ziggurat at Dur-Kurigalzu (Aqar-Quf), western Baghdad, Iraq. December 2021.jpg",
+   "light": "bright sun/shade, overexposed"
+  },
+  {
+   "srgb": "#B3AEA2",
+   "file": "File:1. Layers of reed reinforcement, detail of the core of the Kassite-era ziggurat at Dur-Kurigalzu (Aqar-Quf), western Baghdad, Iraq. December 2021.jpg",
+   "light": "open shade, Dur-Kurigalzu"
+  }
+ ],
+ "confidence": "measured on 2 photographs, corrected for exposure",
+ "notes": "Photographs over-expose (Y 0.36-0.59); pulled to linear Y 0.28, inside mud 0.15-0.35, hue between the grey-buff Iraqi silt and the pinker Iranian earth Porous unfired silt with straw, no specular Research: docs/ios-port/materials/classical/ne_ancient.md, `mudbrick_bare`."
+}

@@ -1,0 +1,110 @@
+{
+ "id": "eg-brick-fatimid",
+ "name": "Fired red-brown brick in lime-ash mortar",
+ "cultures": [
+  "Egypt"
+ ],
+ "eras": [
+  1,
+  4
+ ],
+ "baseColor": {
+  "linear": [
+   0.275,
+   0.127,
+   0.08
+  ],
+  "srgb": "#8F6450"
+ },
+ "roughness": 0.9,
+ "metallic": 0,
+ "ior": 1.5,
+ "reference": "Brick",
+ "pattern": {
+  "generator": "brick",
+  "params": {
+   "length": 0.22,
+   "height": 0.05,
+   "joint": 0.012,
+   "jointDepth": 0.003,
+   "bond": "running",
+   "chipping": 0.3,
+   "warp": 0.2
+  },
+  "enlarge": 1.0,
+  "smallest": 0.05
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.323,
+     0.22,
+     0.125
+    ],
+    "srgb": "#9A8163"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "up",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.521,
+     0.397,
+     0.254
+    ],
+    "srgb": "#BFA98A"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "streaks",
+   "amount": 0.15,
+   "color": {
+    "linear": [
+     0.352,
+     0.254,
+     0.15
+    ],
+    "srgb": "#A08A6C"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "wall"
+ ],
+ "sources": [
+  "https://doi.org/10.4236/ojg.2018.84024",
+  "https://courses.lsa.umich.edu/israel-palestine/wp-content/uploads/sites/142/2013/12/090.-Petersen-172-175.pdf",
+  "https://commons.wikimedia.org/wiki/File:2005-03-30_(047)_Houses_in_Cairo,_Egypt.jpg"
+ ],
+ "buildUp": {
+  "unitsMm": "220 x 60 x 105",
+  "range": "ESTIMATE 200-240 x 95-115 x 50-65 for medieval Cairo; Roman larger, about 280 x 140 x 60 (estimate)",
+  "laying": "English-like header and stretcher mix; Babylon fortress: bands of limestone courses alternating with bands of brick courses (one study: twelve rows of each at the upper tower)",
+  "joints": "15 mm wide, 3 mm deep, lime, mud and ash, grey, smeared over the brick",
+  "overlapMm": null,
+  "surface": "hand-moulded, warped 3-5 mm",
+  "fixing": "mortar; timber ties between courses",
+  "wear": "salts eat the lower bricks hollow"
+ },
+ "measured": [
+  {
+   "srgb": "#936650",
+   "file": "File:2005-03-30 (047) Houses in Cairo, Egypt.jpg",
+   "light": "proxy: recent Cairo brick, full sun through a bus window, hazy, slightly pink"
+  }
+ ],
+ "confidence": "measured on 1 photographs, corrected for exposure",
+ "notes": "proxy measured Y 0.16, kept porous brick Research: docs/ios-port/materials/classical/egypt.md, `brick_coptic_fatimid`."
+}

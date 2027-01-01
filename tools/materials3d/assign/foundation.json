@@ -1,0 +1,17 @@
+{
+ "_about": "What serves every culture. The Mediterranean, the first one converted, is in classical.json now.",
+ "common": {
+  "0": {
+   "road": "dirt-road",
+   "road_plain": "common-earth-yard"
+  },
+  "4": {
+   "rail_ballast": "common-ballast",
+   "rail_sleeper": "rail-sleeper-timber",
+   "rail_steel": "rail-steel-plain"
+  },
+  "6": {
+   "rail_sleeper": "rail-sleeper-concrete"
+  }
+ }
+}

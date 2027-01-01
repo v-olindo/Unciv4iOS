@@ -1,0 +1,117 @@
+{
+ "id": "oc-woven-blind",
+ "name": "Plaited coconut-leaf blinds (pola) and mats",
+ "cultures": [
+  "Oceania"
+ ],
+ "eras": [
+  0,
+  7
+ ],
+ "baseColor": {
+  "linear": [
+   0.235,
+   0.188,
+   0.095
+  ],
+  "srgb": "#857857"
+ },
+ "secondColor": {
+  "linear": [
+   0.202,
+   0.175,
+   0.141
+  ],
+  "srgb": "#7C7469"
+ },
+ "roughness": 0.85,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "woven_mat",
+  "params": {
+   "strip": 0.1,
+   "batten": 1.5
+  },
+  "enlarge": 2.5,
+  "smallest": 0.1
+ },
+ "weathering": [
+  {
+   "kind": "bleaching",
+   "where": "patches",
+   "amount": 0.25,
+   "color": {
+    "linear": [
+     0.328,
+     0.238,
+     0.13
+    ],
+    "srgb": "#9B8665"
+   }
+  },
+  {
+   "kind": "wetness",
+   "where": "foot",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.068,
+     0.058,
+     0.037
+    ],
+    "srgb": "#4A4436"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.07,
+  "palette": [
+   {
+    "linear": [
+     0.235,
+     0.188,
+     0.095
+    ],
+    "srgb": "#857857"
+   },
+   {
+    "linear": [
+     0.328,
+     0.238,
+     0.13
+    ],
+    "srgb": "#9B8665"
+   },
+   {
+    "linear": [
+     0.171,
+     0.202,
+     0.06
+    ],
+    "srgb": "#737C45"
+   }
+  ]
+ },
+ "uses": [
+  "wall",
+  "wall_ground"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Architecture_of_Samoa",
+  "https://commons.wikimedia.org/wiki/File:Samoan_fale,_Lelepa_village,_Savaii,_Samoa_2009.JPG",
+  "https://commons.wikimedia.org/wiki/File:Beach_fale_at_Falealupo_beach,_Savai%27i,_Samoa_-_August_2016.jpg"
+ ],
+ "buildUp": {
+  "units": "mats about 0.91 x 0.30 m, 3-5 mm thick, one stiff midrib edge 1-2 cm",
+  "laying": "tied one above the other on cords from the eave plate, one string per bay, usually rolled up",
+  "joints": "overlap 5-10 cm (estimated from photo)",
+  "profile": "flat, edges curl",
+  "wear": "lower mats tear, ends unravel",
+  "realGeometry": "model the rolled bundle under the eave, 0.15-0.25 m thick, more often than a closed wall"
+ },
+ "confidence": "medium",
+ "notes": "Lighter than the shaded blinds measured (#635c4b), towards dry leaf (#9b8665). Lightness: hue from two photos in shade; lightness ESTIMATED as weathered leaf a little below old thatch"
+}

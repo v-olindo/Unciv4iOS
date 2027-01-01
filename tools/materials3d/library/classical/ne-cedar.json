@@ -1,0 +1,97 @@
+{
+ "id": "ne-cedar",
+ "name": "Cedar doors with embossed bronze bands",
+ "cultures": [
+  "NearEast"
+ ],
+ "eras": [
+  0,
+  1
+ ],
+ "baseColor": {
+  "linear": [
+   0.305,
+   0.117,
+   0.05
+  ],
+  "srgb": "#96603F"
+ },
+ "roughness": 0.6,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "planks",
+  "params": {
+   "width": 0.18,
+   "direction": "vertical"
+  },
+  "enlarge": 1.6,
+  "smallest": 0.18
+ },
+ "weathering": [
+  {
+   "kind": "bleaching",
+   "where": "patches",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.323,
+     0.279,
+     0.231
+    ],
+    "srgb": "#9A9084"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.147,
+     0.089,
+     0.047
+    ],
+    "srgb": "#6B543D"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "door",
+  "beam"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Balawat_Gates",
+  "https://en.wikipedia.org/wiki/Ishtar_Gate",
+  "https://commons.wikimedia.org/wiki/File:Balawat_gate_of_Shalmaneser,_detail,_bronze_band,_the_British_Museum.jpg"
+ ],
+ "buildUp": {
+  "unitsMm": "230 x 6800 x 80",
+  "range": "Door leaf height about 6.8 m (one estimate for Balawat); planks about 230 wide and thickness 80 ESTIMATED; city house doors 0.9 x 1.9 m poplar ESTIMATED",
+  "laying": "Vertical planks butted, on a full-height pivot post in a stone socket; horizontal bronze bands across the leaf, wrapping the post, about 8 per leaf (8 = ESTIMATE)",
+  "joints": "3 mm wide, 2 mm deep, none",
+  "overlapMm": null,
+  "surface": "Adzed or planed, grain visible; band about 250-280 mm high ESTIMATED with two figured registers of about 90 mm between nail strips of about 25 mm with rosettes every 50 mm (proportions measured on the photograph)",
+  "fixing": "Bronze nails with domed heads through rosettes",
+  "wear": "Greys outdoors, hand polish at 1 m height"
+ },
+ "measured": [
+  {
+   "srgb": "#B06C40",
+   "file": "File:Balawat gate of Shalmaneser, detail, bronze band, the British Museum.jpg",
+   "light": "museum spot light; MODERN timber of the replica"
+  },
+  {
+   "srgb": "#935434",
+   "file": "File:Balawat gate of Shalmaneser, detail, bronze band, the British Museum.jpg",
+   "light": "same"
+  }
+ ],
+ "confidence": "measured on 1 photographs, corrected for exposure",
+ "notes": "Aged oiled cedar darker than the new timber; Y about 0.15, ESTIMATE Oiled planed wood Research: docs/ios-port/materials/classical/ne_ancient.md, `cedar_wood`."
+}
