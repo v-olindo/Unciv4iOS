@@ -78,7 +78,7 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
         val columns = across.size
         if (!ground.hasRoomFor(strand.size * columns)) return
         val (material, paint) = surface(strand.isRail, isTrack, strand.tile)
-        val strip = Prefabs.strip(material)
+        val strip = stripOf(material)
         val isDirt = isTrack && era >= 4
         val repeats = GroundBatch.repeatsPerUnit(if (strand.isRail) 0.15f else RoadPaths.HALF_WIDTH * 2)
         var length = 0f
@@ -201,7 +201,7 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
         // Before asphalt a yard of trodden earth
         val isPaved = era >= 5 && !isTrack
         val (material, paint) = if (isPaved) surface(false, isTrack, tile) else "dirt" to GRAVEL
-        val strip = Prefabs.strip(material)
+        val strip = stripOf(material)
         val repeats = GroundBatch.repeatsPerUnit(RoadPaths.HALF_WIDTH * 2)
         fun corner(angle: Float, reach: Float, across: Float, alpha: Float): Int {
             val dx = cos(angle) * reach
@@ -232,6 +232,14 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
         val reach = radius + 0.045f
         put(tile, "roadend", x + cos(aside) * reach, z + sin(aside) * reach, max(y, ground.height(tile, x + cos(aside) * reach, z + sin(aside) * reach)), atan2(-cos(aside), -sin(aside)), SCALE)
     }
+
+    private fun stripOf(material: String) = when (material) {
+        "rails" -> Materials.of(culture, era, "rail")
+        "stoneroad" -> Materials.of(culture, era, "road_paved")
+        "road" -> Materials.of(culture, era, "road")
+        "asphalt" -> Materials.of(culture, era, "road_asphalt")
+        else -> null
+    } ?: Prefabs.strip(material)
 
     /** Material and colour of a way */
     private fun surface(isRail: Boolean, isTrack: Boolean, tile: Int): Pair<String, Paint> {

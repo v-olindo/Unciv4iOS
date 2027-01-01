@@ -44,7 +44,7 @@ def main():
         shapes = zlib.compress(build.pack(near, places, height) + build.pack(far, places, height), 9)
         body.append(text(name) + struct.pack(">5fI", p[:, 0].min(), p[:, 0].max(), p[:, 2].min(), p[:, 2].max(), p[:, 1].max(), len(shapes)) + shapes)
         if "-v" in sys.argv: print(f"{name:32} {len(near['tri']):5} triangles near {len(far['tri']):5} far")
-    data = b"BLD2" + b"".join(body)
+    data = b"BLD3" + b"".join(body)
     with open(os.path.join(build.ASSETS, "Works.bin"), "wb") as f: f.write(data)
     print(f"{len(results)} models of improvements, {len(data) / 1024:.0f} KB; {time.time() - start:.0f} s")
 

@@ -1,0 +1,101 @@
+"""Which PBR material each face of a building gets, from tools/materials3d/assign/*.json as written into android/assets/Models3D/Materials.txt.
+
+Generators go on painting with the strips of textures.py. Here each strip becomes a role (roof, wall, fortification ...), and the culture and era say what
+that is made of. What has no material keeps its strip and its colour, in the new textures as well.
+"""
+import functools
+import os
+
+import numpy as np
+
+import mesh
+
+TABLE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "android", "assets", "Models3D", "Materials.txt")
+HEIGHT = 4096
+# Of houses in one street: the game multiplies with how this one differs from the usual one. After those of mesh.py, in the order of Tints in BuildingBatch.kt
+WALL_VARIED, ROOF_VARIED = 6, 7
+
+ROOFS = {"tiles", "slates", "shingles", "thatch", "glazed", "sheet", "felt", "corrugated", "flat"}
+FORTS = ("wall", "tower", "gate", "citywall", "keep", "castle", "bastion")
+DIRT = np.array((0.15, 0.11, 0.07)) / 0.60
+
+
+@functools.lru_cache(None)
+def table():
+    strips, found, uses = {}, {}, {}
+    with open(TABLE, encoding="utf-8") as f:
+        for line in f:
+            w = line.split()
+            if not w or w[0] == "#": continue
+            if w[0] == "strip": strips[w[1]] = (int(w[2]), int(w[3]))
+            elif w[0] == "material": found[w[1]] = ((int(w[2]), int(w[3])), np.array([float(x) for x in w[4:7]]), int(w[7]))
+            elif w[0] == "use": uses.setdefault((w[1], w[3]), {}).setdefault(int(w[2]), w[4])
+    return strips, found, uses
+
+
+@functools.lru_cache(None)
+def library():
+    import sys
+    sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "materials3d"))
+    import format as fmt
+    return fmt.load()
+
+
+def wanted(culture, era, role):
+    """@return the id of a material, or None"""
+    rows = table()[2].get((culture, role), {})
+    eras = [e for e in rows if e <= era]
+    if not eras: return None
+    name = rows[max(eras)]
+    low, high = library()[name]["eras"]
+    return name if low <= era <= high else None
+
+
+def role_of(strip, slot, what, era):
+    if slot == mesh.ROYAL: return "palace_roof"
+    if strip in ROOFS: return "roof_rich" if era == 0 and strip != "thatch" else "roof"
+    if strip in mesh.STOREYS: return "wall_ground" if strip.endswith("_ground") else "wall"
+    if strip in ("ashlar", "rubble"):
+        return "fortification" if what.startswith(FORTS) else "palace_wall" if what.startswith("palace") else "temple_wall" if what.startswith(("temple", "centre")) else "plinth"
+    return {"marble": "trim", "flutes": "column", "plaster": "wall_rich", "mudbrick": "wall_rich", "planks": "beam", "metal": "ornament", "paving": "plaza", "cobbles": "street"}.get(strip)
+
+
+def assign(name, a):
+    """Adds place (top and rows in the atlas), col2, slot2 and matter for each vertex"""
+    strips, found, _ = table()
+    culture, _, what = name.partition("/")
+    what, _, since = what.partition("@")
+    era = int(since) if since else 1
+    n = len(a["pos"])
+    place, color, slot, matter = np.zeros((n, 2)), a["col"].copy(), a["slot"].copy(), np.zeros(n, np.int32)
+    upright = np.abs(a["nor"][:, 1]) < 0.3
+    for i in range(n):
+        strip, s = a["strip"][i], int(a["slot"][i])
+        place[i] = strips[strip]
+        role = role_of(strip, s, what, era)
+        if role is None or s in (mesh.NATION1, mesh.NATION2): continue
+        c = a["col"][i]
+        # Painted in a colour on purpose, or another metal than the culture's ornaments
+        if s == mesh.PLAIN and strip in ("plaster", "marble", "ashlar") and c.max() - c.min() > 0.45 * c.max(): continue
+        if strip == "metal" and c[0] - c[2] < 0.3: continue
+        material = wanted(culture, era, role)
+        if material is None: continue
+        m = library()[material]
+        if (strip in mesh.STOREYS) != m["pattern"]["generator"].startswith("front_"): continue
+        where, tint, kind = found[material]
+        light = a["light"][i]
+        if strip == "planks": light *= np.clip(c @ np.array((0.3, 0.6, 0.1)) / 0.55, 0.6, 1.6) ** 0.6        # fresh boards and old beams
+        if strip == "flutes":       # keeps its relief, takes the stone's colour
+            tint, kind = tint * np.sqrt(0.60) / 0.90, max(1, min(127, round(64 * m["roughness"] / 0.90)))
+        else: place[i] = where
+        matter[i] = kind
+        slot[i] = {mesh.WALL: WALL_VARIED, mesh.ROOF: ROOF_VARIED, mesh.ROYAL: mesh.ROYAL}.get(s, mesh.PLAIN)
+        color[i] = (1.0 if s == mesh.ROYAL else tint) * light
+        if upright[i]:
+            for w in m.get("weathering", []):
+                dirt = np.array(w["color"]["linear"]) / 0.60 if "color" in w else DIRT
+                share = 0.0
+                if w["where"] == "foot" and a["pos"][i][1] < 0.004: share = 0.8 * w["amount"]
+                elif w["where"] == "north" and a["nor"][i] @ np.array((-0.735, 0.640, -0.224)) < 0: share = 0.5 * w["amount"]
+                color[i] = np.sqrt(color[i] ** 2 * (1 - share) + dirt * share)
+    a.update(place=place, col2=color, slot2=slot, matter=matter)

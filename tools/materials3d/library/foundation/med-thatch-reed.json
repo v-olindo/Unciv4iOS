@@ -10,11 +10,11 @@
  ],
  "baseColor": {
   "linear": [
-   0.34,
-   0.255,
-   0.135
+   0.42,
+   0.3,
+   0.155
   ],
-  "srgb": "#9E8A67"
+  "srgb": "#AD956E"
  },
  "roughness": 0.95,
  "metallic": 0,
@@ -32,7 +32,7 @@
   {
    "kind": "soot",
    "where": "cavity",
-   "amount": 0.4,
+   "amount": 0.15,
    "color": {
     "linear": [
      0.05,

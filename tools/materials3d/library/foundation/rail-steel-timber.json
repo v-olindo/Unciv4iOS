@@ -18,11 +18,11 @@
  },
  "secondColor": {
   "linear": [
-   0.24,
-   0.225,
-   0.205
+   0.31,
+   0.295,
+   0.27
   ],
-  "srgb": "#86827D"
+  "srgb": "#97948E"
  },
  "roughness": 0.32,
  "metallic": 1,
@@ -33,21 +33,7 @@
   "enlarge": 1.0,
   "smallest": 0.25
  },
- "weathering": [
-  {
-   "kind": "rust",
-   "where": "edge",
-   "amount": 0.9,
-   "color": {
-    "linear": [
-     0.13,
-     0.045,
-     0.02
-    ],
-    "srgb": "#653C27"
-   }
-  }
- ],
+ "weathering": [],
  "variation": {
   "hue": 0.01,
   "saturation": 0.08,

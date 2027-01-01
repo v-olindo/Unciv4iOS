@@ -10,11 +10,11 @@
  ],
  "baseColor": {
   "linear": [
-   0.4,
-   0.155,
-   0.075
+   0.36,
+   0.16,
+   0.088
   ],
-  "srgb": "#AA6E4D"
+  "srgb": "#A26F54"
  },
  "roughness": 0.85,
  "metallic": 0,
@@ -48,7 +48,7 @@
   {
    "kind": "soot",
    "where": "cavity",
-   "amount": 0.4,
+   "amount": 0.22,
    "color": {
     "linear": [
      0.05,
@@ -85,5 +85,5 @@
   "https://en.wikipedia.org/wiki/Imbrex_and_tegula",
   "https://physicallybased.info/"
  ],
- "notes": "Brick entry (0.26, 0.10, 0.06) is dark English brick; Italian tile is fired paler: 1.5 times as bright."
+ "notes": "Brick entry (0.26, 0.10, 0.06) is dark English brick; Italian tile is fired paler and more yellow: about 1.4 times as bright, less pure."
 }

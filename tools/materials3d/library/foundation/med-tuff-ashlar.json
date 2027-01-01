@@ -10,11 +10,11 @@
  ],
  "baseColor": {
   "linear": [
-   0.34,
-   0.245,
-   0.14
+   0.4,
+   0.32,
+   0.215
   ],
-  "srgb": "#9E8869"
+  "srgb": "#AA9980"
  },
  "secondColor": {
   "linear": [
@@ -44,7 +44,7 @@
   {
    "kind": "dirt",
    "where": "foot",
-   "amount": 0.5,
+   "amount": 0.35,
    "color": {
     "linear": [
      0.16,
@@ -57,7 +57,7 @@
   {
    "kind": "lichen",
    "where": "up",
-   "amount": 0.3,
+   "amount": 0.25,
    "color": {
     "linear": [
      0.3,
@@ -70,7 +70,7 @@
   {
    "kind": "dirt",
    "where": "streaks",
-   "amount": 0.35,
+   "amount": 0.22,
    "color": {
     "linear": [
      0.1,

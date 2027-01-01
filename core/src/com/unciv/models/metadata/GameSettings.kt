@@ -133,6 +133,8 @@ class GameSettings {
         Economy
     }
     var map3dQuality = Map3DQuality.Balanced
+    /** Buildings, streets and rails of physical materials, see docs/ios-port/PBR-materials.md. Not in [Map3DQuality.Economy]. */
+    var map3dMaterials = true
     /** See [com.unciv.utils.MapQualityByDevice] */
     var isMap3DQualityDecided = false
 

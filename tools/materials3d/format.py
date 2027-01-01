@@ -19,7 +19,7 @@ USES = {"wall", "wall_ground", "plinth", "roof", "ridge", "trim", "column", "bea
 # What a place on an object can be, for tools/materials3d/assign/*.json
 ROLES = {"wall", "wall_ground", "wall_rich", "plinth", "roof", "roof_rich", "ridge", "trim", "column", "beam", "door", "shutter", "street", "plaza", "fortification",
          "fortification_trim", "palace_wall", "palace_roof", "temple_wall", "temple_roof", "market_wall", "market_roof", "harbour", "farm_wall", "farm_roof",
-         "field_wall", "road", "road_edge", "bridge", "rail", "sleeper", "ballast", "chimney", "ornament"}
+         "field_wall", "road", "road_paved", "road_asphalt", "road_edge", "bridge", "rail", "sleeper", "ballast", "chimney", "ornament"}
 
 # name: (params with their defaults, lengths in metres; what it is). "modelled" are patches of real geometry in Blender, "code" are noise only.
 PATTERNS = {
@@ -53,6 +53,10 @@ PATTERNS = {
     "rail_track": ("modelled", {"gauge": 1.435, "sleeperSpacing": 0.65, "sleeperLength": 2.6, "sleeperWidth": 0.25, "ballast": 0.045, "railHead": 0.07, "sleeper": "timber"}),
     "gravel": ("modelled", {"size": 0.04, "sizeJitter": 0.5, "packing": 0.8}),
     "dirt_road": ("modelled", {"ruts": 1.45, "rutDepth": 0.06, "stones": 0.3, "verge": 0.5}),
+    "front_roman_upper": ("modelled", {}),      # storeys of houses with their windows and doors: for uses "wall" and "wall_ground" only
+    "front_roman_ground": ("modelled", {}),
+    "front_mud_upper": ("modelled", {}),
+    "front_mud_ground": ("modelled", {}),
     "plaster": ("code", {"trowel": 0.5, "cracks": 0.1, "patches": 0.2, "scale": 0.6}),
     "packed_earth": ("code", {"stones": 0.2, "scale": 0.5}),
     "asphalt": ("code", {"aggregate": 0.012, "patches": 0.1, "cracks": 0.1}),
