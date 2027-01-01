@@ -56,6 +56,7 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
     suspend fun SequenceScope<ChunkScenery?>.build(city: ForeignCityView, roadSides: List<Int>) {
         val culture = cultureOf(city).takeIf { it in STYLES } ?: "Mediterranean"
         val style = STYLES.getValue(culture)
+        straw = THATCHES[culture] ?: STRAW
         val era = city.owningCiv().getEraNumber().coerceAtLeast(0) // -1 without any technology
         val population = city.getPopulationCount()
         val first = Paint(city.getNationOuterColor())
@@ -83,11 +84,13 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         /** Huts, timber and mud: nothing is paved yet, and the ruler lives in a hall among the others */
         val isFirst = era == 0
         val houseScale = if (isFirst) FIRST_HOUSE_SCALE else HOUSE_SCALE
-        val loft = if (isFirst) 1.15f else PALACE_LOFT
-        val podiumHeight = if (isFirst) 0f else PODIUM_HEIGHT
+        val loft = if (isFirst) 1.30f else PALACE_LOFT
+        // Some of the first palaces bring a stage of their own
+        val podium = if (isFirst) Prefabs["$culture/podium@0"] else Prefabs["common/podium"]
+        val podiumHeight = if (isFirst) (podium?.height ?: 0f) * FIRST_PALACE_SCALE else PODIUM_HEIGHT
         val centreScale = when {
             hilltop != null -> 1.9f
-            hasPalace -> PALACE_SCALE
+            hasPalace -> if (isFirst) FIRST_PALACE_SCALE else PALACE_SCALE
             else -> min(character.squareWidth * 0.94f / centre.width, character.squareDepth * 0.66f / centre.depth).coerceIn(0.8f, 1.9f)
         }
         val turn = character.turn
@@ -96,17 +99,18 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         val palaceWidth = centre.width * centreScale
         val palaceDepth = centre.depth * centreScale
         // Among towers it needs more room around it to be seen
-        val ring = if (era < 6) PRECINCT_RING else PRECINCT_RING * 1.3f
-        val precinct = CityPlan.Size("precinct", palaceWidth + 2 * ring, palaceDepth + ring + FORECOURT)
+        val ring = if (isFirst) 0.03f else if (era < 6) PRECINCT_RING else PRECINCT_RING * 1.3f
+        val forecourt = if (isFirst) 0.11f else FORECOURT
+        val precinct = CityPlan.Size("precinct", palaceWidth + 2 * ring, palaceDepth + ring + forecourt)
         val centreZ = if (hasPrecinct) PRECINCT_Z else character.centreZ
         /** Of the palace itself: at the back of its precinct */
-        val palaceV = if (hasPrecinct) (ring - FORECOURT) / 2 else 0f
+        val palaceV = if (hasPrecinct) (ring - forecourt) / 2 else 0f
         val isWalled = hasWalls(city) && era < 5
         val plan = CityPlan(
             random, population, if (hasSquare) CityPlan.Size("square", character.squareWidth, character.squareDepth) else if (hasPrecinct) precinct else CityPlan.Size("centre", palaceWidth, palaceDepth), centreZ,
             // Towers rise in the middle, among and before the houses of old
             (if (era < 6) HOUSES.map { set[it]!! } else HOUSES.take(if (population < 20) 3 else 2).map { old[it]!! } + TOWERS.map { set[it]!! })
-                .map { CityPlan.Size(it.name, it.width * houseScale, it.depth * houseScale) }, max(style.bend * 0.6f, character.bend), turn, isWalled, roadSides, if (era < 6) 0f else min(0.42f, population / 80f), character, costOfLiving(), ::isLand
+                .map { CityPlan.Size(it.name, it.width * houseScale, it.depth * houseScale) }, max(style.bend * 0.6f, character.bend), turn, isWalled, roadSides, if (era < 6) 0f else min(0.42f, population / 80f), character, costOfLiving(), if (isFirst) 1.75f else 1f, ::isLand
         )
         // What is being built gets the place it will have when it is finished
         val work = condition.work
@@ -153,7 +157,9 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         yield(null)
         plan.lineStreets()
         yield(null)
-        plan.fillUp()
+        // Work is done outside, and has its room before the last small houses are squeezed in
+        val yards = if (!isFirst) emptyList() else (FIRST_YARDS[culture] ?: FIRST_YARDS.getValue("")).mapNotNull { Prefabs["touch/yard-$it@0"] }.map { CityPlan.Size(it.name, it.width * YARD_SCALE, it.depth * YARD_SCALE) }
+        plan.fillUp(yards, 5 + population)
         yield(null)
         roadsFrom = if (isWalled) { angle -> plan.reach(angle) - 0.03f } else plan::squareEdge
 
@@ -177,8 +183,7 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
             if (!isFirst) precinct(precinct, centreZ, turn, first, second, Materials.of(culture, era, "plaza") ?: Prefabs.strip("paving"))
             val x = palaceV * sin(turn)
             val z = centreZ + palaceV * cos(turn)
-            val podium = Prefabs["common/podium"]!!
-            val steps = if (isFirst) null else put(podium, x, z, turn, plain, (palaceWidth + PODIUM_RIM) / podium.width, PODIUM_HEIGHT / podium.height, (palaceDepth + PODIUM_RIM) / podium.depth)
+            val steps = if (podium == null) null else if (isFirst) put(podium, x, z, turn, plain, centreScale) else put(podium, x, z, turn, plain, (palaceWidth + PODIUM_RIM) / podium.width, PODIUM_HEIGHT / podium.height, (palaceDepth + PODIUM_RIM) / podium.depth)
             val palace = put(centre, x, z, turn, Tints(wallPaints[0], roofs[0], first, second, if (city.getNationName() == "China") IMPERIAL_YELLOW else royalColour(first, second, roofs, isEarly = era < 2)), centreScale, centreScale * loft, lift = podiumHeight * 0.94f)
             for (own in builtHere) if (own.name == BuildingNames.PALACE || own.replaces == BuildingNames.PALACE) noteplace(own.name, floatArrayOf(x, z), centre.height * centreScale * loft + podiumHeight, listOfNotNull(palace, steps))
         } else put(centre, 0f, centreZ, turn, plain, centreScale, centreScale * 1.10f)
@@ -209,7 +214,7 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         }
         for ((model, at, scale) in landmarks.placed) if (model.name == "touch/chimneys") details?.chimney(at[0], at[1], model.height * scale, CityLife.Smoke.Stack)
         // Anything else is built somewhere in the town: at a house near the middle, on the side that is seen
-        val houseInWork = if (work == null || newWonder != null || newCivicIndex >= 0) null else plan.lots.filter { it.rank < 0.8f }.maxByOrNull { it.z - it.rank * 0.3f }
+        val houseInWork = if (work == null || newWonder != null || newCivicIndex >= 0) null else plan.lots.filter { it.rank < 0.8f && !it.house.name.startsWith("touch/") }.maxByOrNull { it.z - it.rank * 0.3f }
         val homes = ArrayList<FloatArray>()
         // In a small town as well at least one house has burnt
         val harm = if (condition.isRazed) RAZED else HARM[condition.damage]
@@ -218,6 +223,10 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         val opened = if (isWalled || condition.damage < 2) emptyList() else plan.lots.sortedByDescending { it.z - 0.3f * kotlin.math.abs(it.x) }.take(if (condition.damage == 2) 2 else 4)
         for ((i, lot) in plan.lots.withIndex()) {
             if (i % 8 == 7) yield(null)
+            if (lot.house.name.startsWith("touch/")) {
+                put(Prefabs[lot.house.name]!!, lot.x, lot.z, lot.turn, plain, YARD_SCALE)
+                continue
+            }
             // By its place, so that a house keeps its colours when others are built
             val own = kotlin.random.Random((lot.x * 500).toInt() * 7919 + (lot.z * 500).toInt())
             fun between(from: Float, to: Float) = from + own.nextFloat() * (to - from)
@@ -411,10 +420,9 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
     /** Banners at the front corners of a palace's precinct, and a high one on its roof. Not more, or they would hide it. */
     private fun standards(details: CityDetails, size: CityPlan.Size, centreZ: Float, turn: Float, palaceV: Float, palaceDepth: Float, roof: Float, isFirst: Boolean) {
         fun at(u: Float, v: Float) = floatArrayOf(u * cos(turn) + v * sin(turn), centreZ - u * sin(turn) + v * cos(turn))
-        // The first palaces have theirs by the entrance
-        if (!isFirst) for (side in intArrayOf(-1, 1))
+        for (side in intArrayOf(-1, 1))
             at(side * (size.width / 2 - 0.02f), size.depth / 2 - 0.02f).let { details.banner(it[0], it[1], scale = 1.35f, isMain = true) }
-        at(0f, palaceV - palaceDepth * 0.18f).let { details.banner(it[0], it[1], onTopOf = roof * 0.80f, scale = if (isFirst) 1.5f else 2.2f, isMain = true) }
+        at(0f, palaceV - palaceDepth * 0.18f).let { details.banner(it[0], it[1], onTopOf = roof * 0.80f, scale = 2.2f, isMain = true) }
     }
 
     /** Trees of the region in a row on both sides of the main street */
@@ -584,13 +592,16 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         buildings.add(wall, site.x + x, foot, site.z + z, 0f, tints, (reachX * 2 + QUAY_RIM) / wall.width, (top - foot) / wall.height, (reachZ * 2 + QUAY_RIM) / wall.depth)
     }
 
+    /** Of the culture that is being built */
+    private var straw = STRAW
+
     private fun put(prefab: Prefab, localX: Float, localZ: Float, turn: Float, tints: Tints, scaleX: Float = 1f, scaleY: Float = scaleX, scaleZ: Float = scaleX, standIn: Prefab? = null, built: Float = 1f, lift: Float = 0f): BuildingPlace.Part {
         val level = levelFor(localX, localZ, prefab.width * scaleX * 0.4f, prefab.depth * scaleZ * 0.4f, turn)
         buildings.rise = built
         // The colours of roof tiles are none for thatch
         val chance = ((localX * 37 + localZ * 53) * 10).toInt().absoluteValue
-        val straw = if (prefab.name.endsWith("@0")) tints.under(STRAW[chance % STRAW.size]) else tints
-        val own = straw.colored(Materials.colorOf(prefab.name, "wall", chance), Materials.colorOf(prefab.name, "roof", chance / 7))
+        val under = if (prefab.name.endsWith("@0")) tints.under(straw[chance % straw.size]) else tints
+        val own = under.colored(Materials.colorOf(prefab.name, "wall", chance), Materials.colorOf(prefab.name, "roof", chance / 7))
         buildings.add(prefab, site.x + localX, level + lift, site.z + localZ, turn, own, scaleX, scaleY, scaleZ, standIn = standIn)
         buildings.rise = 1f
         return BuildingPlace.Part(prefab, site.x + localX, level + lift, site.z + localZ, turn, scaleX, scaleY, scaleZ).also { life?.solids?.add(it) }
@@ -648,7 +659,9 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         val c = cos(turn)
         val s = sin(turn)
         // Darker than the walls, so that houses stand out from it
-        val dust = (if (style.floor == "dirt") style.floorPaint else EARTH).shade(0.90f)
+        val dust = (FIRST_GROUND[culture]?.takeIf { era == 0 } ?: if (style.floor == "dirt") style.floorPaint else EARTH).shade(0.90f)
+        // Trunks side by side, where the ground is mud for half of the year
+        val hasLogStreets = era == 0 && culture == "EastEurope"
         // Every pixel of this is drawn on top of the ground, so it must not reach further than it can be seen, nor lie under stones
         val hasStones = style.floor != "dirt" && era > 0
         fun stones(near: Float, distance: Float) = if (!hasStones) 0f else smoothStep(0.045f, 0f, near) * (if (isWalled || era > 3) 1f else smoothStep(0.72f, 0.38f, distance))
@@ -670,11 +683,12 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         // The avenue, and the road beyond the gate
         val from = plan.frontOfSquare
         val to = min(plan.reach(PI.toFloat() / 2 - turn) + 0.12f, 0.98f)
-        // Streets of the first era are trodden earth, whatever there is later
-        val avenue = if (era == 0) null else Materials.of(culture, era, "street")
-        ground.lane(site.tile, (0..8).map { mix(from, to, it / 8f).let { v -> floatArrayOf(v * s, v * c) } }, avenue ?: Prefabs.strip(if (era == 0) "dirt" else "paving"), 0.056f, if (era == 0) dust.shade(0.84f) else WHITE, 1f, 0f)
-        val path = if (era == 0) null else Materials.of(culture, era, "road")
-        for (lane in plan.paths) ground.lane(site.tile, lane, path ?: Prefabs.strip(if (era == 0) "dirt" else "road"), CityPlan.LANE / 2, if (era == 0) dust.shade(0.84f) else WHITE, 0f, if (lane.size == 9) 0.6f else 0f)
+        // Streets of the first era are trodden earth or logs, whatever there is later
+        val isEarth = era == 0 && !hasLogStreets
+        val tint = if (hasLogStreets) LOGS else if (isEarth) dust.shade(0.84f) else WHITE
+        fun strip(role: String, old: String) = (if (era == 0 || hasLogStreets) null else Materials.of(culture, era, role)) ?: Prefabs.strip(if (hasLogStreets) "planks" else if (isEarth) "dirt" else old)
+        ground.lane(site.tile, (0..8).map { mix(from, to, it / 8f).let { v -> floatArrayOf(v * s, v * c) } }, strip("street", "paving"), 0.056f, tint, 1f, 0f)
+        for (lane in plan.paths) ground.lane(site.tile, lane, strip("road", "road"), CityPlan.LANE / 2, tint, 0f, if (lane.size == 9) 0.6f else 0f)
     }
 
     /** How far outside of the walls a place is, negative inside */
@@ -747,6 +761,7 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
     fun suburb(city: ForeignCityView, cityTile: Int, side: Int, isFree: (Float, Float, Float) -> Boolean, reserve: (CityPlan.Box) -> Unit) {
         val culture = cultureOf(city).takeIf { it in STYLES } ?: "Mediterranean"
         val style = STYLES.getValue(culture)
+        straw = THATCHES[culture] ?: STRAW
         val era = city.owningCiv().getEraNumber().coerceAtLeast(0) // -1 without any technology
         val set = CulturalModels(culture, min(era, 5))
         val tints = Paint(city.getNationOuterColor()) to Paint(city.getCivInnerColor())
@@ -813,7 +828,7 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         val wall = set["wall"] ?: return
         // Thatch on the towers of the first era, as on its houses
         @Suppress("NAME_SHADOWING")
-        val tints = if (wall.name.endsWith("@0")) tints.under(STRAW[0]) else tints
+        val tints = if (wall.name.endsWith("@0")) tints.under(straw[0]) else tints
         val tower = set["tower"] ?: return
         val gate = set["gate"] ?: return
         val corners = plan.wallCorners()
@@ -1143,7 +1158,39 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         /** Larger than life, to be told apart on a phone */
         private const val HOUSE_SCALE = 1.34f
         /** Of huts, which would be lost next to trees and a palace otherwise */
-        private const val FIRST_HOUSE_SCALE = 1.6f
+        private const val FIRST_HOUSE_SCALE = 1.34f
+        private const val FIRST_PALACE_SCALE = 1.5f
+        private const val YARD_SCALE = 1.3f
+        /** What is done between the houses of the first towns, by culture: models `touch/yard-...` */
+        private val FIRST_YARDS = mapOf(
+            "" to listOf("kiln", "loom", "goats", "racks", "oven", "wood", "hay"),
+            "Mediterranean" to listOf("kiln", "loom", "goats", "oven", "wood", "carts", "pigs"),
+            "NorthEurope" to listOf("pits", "hay", "pigs", "smith", "pits", "loom", "hay", "goats"),
+            "EastEurope" to listOf("wood", "pigs", "racks", "loom", "wood", "hay", "smith"),
+            "Egypt" to listOf("oven", "loom", "kiln", "goats", "carts", "oven"),
+            "NearEast" to listOf("kiln", "oven", "loom", "goats", "smith", "carts"),
+            "EastAsia" to listOf("smith", "pits", "kiln", "pigs", "loom", "wood"),
+            "SouthAsia" to listOf("loom", "kiln", "carts", "oven", "goats", "hay"),
+            "Steppe" to listOf("goats", "racks", "carts", "goats", "loom", "smith"),
+            "SubSaharan" to listOf("goats", "oven", "racks", "kiln", "loom", "smith"),
+            "America" to listOf("wood", "hay", "carts", "pigs", "smith", "racks"),
+            "NorthAmerica" to listOf("racks", "pits", "racks", "loom", "wood"),
+            "Mesoamerica" to listOf("loom", "kiln", "oven", "pits", "loom", "racks"),
+            "Andes" to listOf("loom", "goats", "pits", "loom", "kiln"),
+            "Oceania" to listOf("racks", "wood", "pigs", "oven", "racks", "loom"),
+        )
+        /** Straw is not the same everywhere: reed goes grey in the rain, rush under a skin of clay is dark */
+        private val THATCHES = mapOf(
+            "NorthEurope" to shades(Paint(0.72f, 0.64f, 0.50f), Paint(0.62f, 0.57f, 0.47f), Paint(0.66f, 0.64f, 0.46f)),
+            "EastAsia" to shades(Paint(0.58f, 0.47f, 0.36f), Paint(0.50f, 0.42f, 0.34f), Paint(0.64f, 0.52f, 0.38f)),
+            "EastEurope" to shades(Paint(0.66f, 0.56f, 0.42f), Paint(0.58f, 0.50f, 0.40f)),
+            "Andes" to shades(Paint(0.78f, 0.64f, 0.42f), Paint(0.66f, 0.56f, 0.40f)),
+        )
+        /** What a town of the first era stands on */
+        private val FIRST_GROUND = mapOf(
+            "NorthEurope" to Paint(0.70f, 0.66f, 0.50f), "EastEurope" to Paint(0.72f, 0.60f, 0.47f), "EastAsia" to Paint(1.10f, 0.94f, 0.66f), "Mediterranean" to Paint(0.98f, 0.84f, 0.64f),
+            "America" to Paint(0.80f, 0.74f, 0.56f), "NorthAmerica" to Paint(0.78f, 0.70f, 0.54f), "Andes" to Paint(0.86f, 0.80f, 0.70f), "Mesoamerica" to Paint(1.06f, 1.00f, 0.86f),
+        )
         /** Towers may be this high even if no wonder of the city is */
         private const val LEAST_SKYLINE = 0.44f
         private const val CIVIC_SCALE = 1.22f
@@ -1223,6 +1270,7 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         private fun shades(vararg paints: Paint) = paints.toList()
         private val CYPRESS = Paint(0.17f, 0.27f, 0.13f)
         private val WHITE = Paint(1f, 1f, 1f)
+        private val LOGS = Paint(0.74f, 0.60f, 0.45f)
         private val PALE = Paint(1.10f, 1.06f, 0.96f)
         /** Share of their usual height */
         private const val TOWER_BEFORE_PALACE = 0.16f

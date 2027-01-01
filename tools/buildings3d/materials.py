@@ -36,8 +36,8 @@ def table():
 
 @functools.lru_cache(None)
 def first_era():
-    import country, first, square, strong
-    return {n.partition("/")[2] for d in (first, strong, square, country) for n in d.MODELS}
+    import country, first, square, strong, town
+    return {n.partition("/")[2] for d in (first, strong, square, country, town) for n in d.MODELS}
 
 
 @functools.lru_cache(None)

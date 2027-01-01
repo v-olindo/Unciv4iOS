@@ -29,11 +29,13 @@ import kotlin.random.Random
  *  @param density How much further out than usual the largest houses stand, in world units
  *  @param character What sets this city apart from others
  *  @param cost How much people would rather not live at a place, in world units further from the centre. [NOWHERE] or more: nobody does.
+ *  @param crowding How many more houses there are than usual: small ones stand closer
  *  @param isLand Whether something can stand there
  */
 class CityPlan(
     private val random: Random, private val population: Int, private val centre: Size, private val centreZ: Float, houses: List<Size>, private val bend: Float, private val turn: Float,
-    private val isWalled: Boolean = true, roadSides: List<Int> = emptyList(), private val density: Float = 0f, private val character: CityCharacter? = null, private val cost: AmountAt = AmountAt { _, _ -> 0f }, private val isLand: TestAt
+    private val isWalled: Boolean = true, roadSides: List<Int> = emptyList(), private val density: Float = 0f, private val character: CityCharacter? = null, private val cost: AmountAt = AmountAt { _, _ -> 0f },
+    private val crowding: Float = 1f, private val isLand: TestAt
 ) {
     class Size(val name: String, val width: Float, val depth: Float)
 
@@ -249,7 +251,7 @@ class CityPlan(
         }
         found.sortBy { it.rank }
         val isShaped = character != null && (character.arms > 0 || character.layout == CityCharacter.Layout.Strung) && population < 16
-        val count = min(4 + (population * (if (isShaped) 0.86f else 1f) * (if (isWalled) 1.6f else 1.45f)).toInt(), 90)
+        val count = min(4 + (population * (if (isShaped) 0.86f else 1f) * (if (isWalled) 1.6f else 1.45f) * crowding).toInt(), 90)
         val edge = found.getOrNull(count - 1)?.rank ?: found.lastOrNull()?.rank ?: 1f
         for (lot in found.take(count)) lots.add(Lot(lot.x, lot.z, lot.turn, lot.house, lot.scaleX, lot.scaleZ, lot.rank / edge))
         trace()
@@ -258,9 +260,13 @@ class CityPlan(
     }
 
     private var hasGaps = false
-    /** After [lineStreets]: small houses in the gaps, and along the ways out */
-    fun fillUp() {
-        if (hasGaps) fillGaps()
+    /** After [lineStreets]: small houses in the gaps, and along the ways out
+     *  @param yards See [fillYards] */
+    fun fillUp(yards: List<Size> = emptyList(), mostYards: Int = 0) {
+        // Any kind first, then small ones in what is left
+        if (crowding > 1f) for (kind in plans.drop(1).shuffled(random) + plans.drop(1).shuffled(random)) fillGaps(kind, 2)
+        fillYards(yards, mostYards)
+        if (hasGaps || crowding > 1f) fillGaps(plans.first(), ((3 + population * 0.8f) * crowding * crowding).toInt())
         if (!isWalled) outskirts()
     }
 
@@ -377,11 +383,10 @@ class CityPlan(
     fun awayFromPeople(x: Float, z: Float) = min(built.minOf { it.distance(x, z) }, lanes.minOfOrNull { laneDistance(it, x, z) - LANE * 0.2f } ?: Float.MAX_VALUE)
 
     /** Small houses in whatever room is left between the others: nobody keeps ground inside a city empty */
-    private fun fillGaps() {
-        val small = plans.first()
+    private fun fillGaps(small: Size, most: Int) {
         val radius = min(small.width, small.depth) * 0.46f
         val reach = (small.width - small.depth) / 2 + 0.01f
-        var left = 3 + (population * 0.8f).toInt()
+        var left = most
         var v = -0.90f
         while (v < 0.85f) {
             var u = -0.90f
@@ -389,7 +394,9 @@ class CityPlan(
                 u += 0.045f
                 val x = mapX(u, v)
                 val z = mapZ(u, v)
-                if (lengthOf(x, z) > reach(atan2(z, x)) - 0.10f || !isOnTile(x, z) || isMuster(x, z, radius) || cost(x, z) >= NOWHERE) continue
+                if (lengthOf(x, z) > reach(atan2(z, x)) - (if (crowding > 1f) 0.06f else 0.10f) || !isOnTile(x, z) || isMuster(x, z, radius) || cost(x, z) >= NOWHERE) continue
+                // Not one after the other from the back to the front
+                if (most < 3 && random.nextInt(12) > 0) continue
                 val isAcross = random.nextInt(3) == 0
                 val direction = if (isAcross) turn + PI.toFloat() / 2 else if (random.nextBoolean()) turn else turn + PI.toFloat()
                 val stepX = cos(direction) * reach
@@ -400,6 +407,42 @@ class CityPlan(
                 left--
             }
             v += 0.06f
+        }
+    }
+
+    /**
+     *  What people do outside: yards of potters, pens and stacks in the room between the houses. They are among the [lots] from then on.
+     *  @param kinds Each in turn, so that there is some of everything
+     */
+    private fun fillYards(kinds: List<Size>, most: Int) {
+        if (kinds.isEmpty()) return
+        val places = ArrayList<FloatArray>()
+        var v = -0.90f
+        while (v < 0.85f) {
+            var u = -0.90f
+            while (u < 0.90f) {
+                val x = mapX(u, v)
+                val z = mapZ(u, v)
+                // Those in front are seen best
+                if (lengthOf(x, z) < reach(atan2(z, x)) - 0.07f) places.add(floatArrayOf(x, z, lengthOf(x, z) - 0.25f * z + random.nextFloat() * 0.5f))
+                u += 0.05f
+            }
+            v += 0.05f
+        }
+        places.sortBy { it[2] }
+        var next = random.nextInt(kinds.size)
+        var done = 0
+        for ((x, z, _) in places) {
+            if (done == most) break
+            val kind = kinds[next % kinds.size]
+            val radius = min(kind.width, kind.depth) * 0.47f
+            val along = (kind.width - kind.depth).coerceAtLeast(0f) / 2
+            val facing = turn + random.nextFloat() * 0.5f - 0.25f
+            if (!isOnTile(x, z) || isMuster(x, z, radius) || cost(x, z) >= NOWHERE) continue
+            if ((-1..1).any { !isOpen(x + along * it * cos(facing), z - along * it * sin(facing), radius) } || !isDry(x, z, facing, kind.width, kind.depth)) continue
+            lots.add(Lot(x, z, facing, kind, 1f, 1f, 0.95f))
+            next++
+            done++
         }
     }
 
