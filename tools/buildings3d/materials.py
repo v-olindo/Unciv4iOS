@@ -16,6 +16,7 @@ HEIGHT = 4096
 WALL_VARIED, ROOF_VARIED = 6, 7
 
 ROOFS = {"tiles", "slates", "shingles", "thatch", "glazed", "sheet", "felt", "corrugated", "flat"}
+HALLS = ("centre", "palace", "temple")
 FORTS = ("wall", "tower", "gate", "citywall", "keep", "castle", "bastion")
 DIRT = np.array((0.15, 0.11, 0.07)) / 0.60
 
@@ -51,13 +52,22 @@ def wanted(culture, era, role):
     return name if low <= era <= high else None
 
 
+def roles_of(strip, slot, what, era):
+    """The most particular first: a culture that has no material of its own for its halls builds them like its houses"""
+    if slot == mesh.PLAIN and what.startswith(HALLS):
+        if strip in mesh.STOREYS: return ["hall_front", role_of(strip, slot, what, era)]
+        if strip in ROOFS: return ["temple_roof" if what.startswith("temple") else "palace_roof", role_of(strip, slot, what, era)]
+    if strip == "brick" and what.startswith(FORTS): return ["fortification_brick"]
+    return [role_of(strip, slot, what, era)]
+
+
 def role_of(strip, slot, what, era):
     if slot == mesh.ROYAL: return "palace_roof"
     if strip in ROOFS: return "roof_rich" if era == 0 and strip != "thatch" else "roof"
     if strip in mesh.STOREYS: return "wall_ground" if strip.endswith("_ground") else "wall"
     if strip in ("ashlar", "rubble"):
         return "fortification" if what.startswith(FORTS) else "palace_wall" if what.startswith("palace") else "temple_wall" if what.startswith(("temple", "centre")) else "plinth"
-    return {"marble": "trim", "flutes": "column", "plaster": "wall_rich", "mudbrick": "wall_rich", "planks": "beam", "metal": "ornament", "paving": "plaza", "cobbles": "street"}.get(strip)
+    return {"marble": "trim", "flutes": "column", "plaster": "wall_rich", "mudbrick": "wall_rich", "planks": "beam", "metal": "ornament", "wattle": "wall_mat", "paving": "plaza", "cobbles": "street"}.get(strip)
 
 
 # Palaces, and what stands in every culture, keep to what they are painted as: a brick palace is brick, whatever its people live in
@@ -82,14 +92,15 @@ def assign(name, a):
     for i in range(n):
         strip, s = a["strip"][i], int(a["slot"][i])
         place[i] = strips[strip]
-        role = role_of(strip, s, what, era)
-        if role is None or s in (mesh.NATION1, mesh.NATION2): continue
+        roles = [r for r in roles_of(strip, s, what, era) if r]
+        if not roles or s in (mesh.NATION1, mesh.NATION2): continue
         c = a["col"][i]
         # Painted in a colour on purpose, or another metal than the culture's ornaments
         if s == mesh.PLAIN and strip in ("plaster", "marble", "ashlar") and c.max() - c.min() > 0.45 * c.max(): continue
         if strip == "metal" and c[0] - c[2] < 0.3: continue
         keeps = strip in mesh.STOREYS and (what.startswith("palace") or culture == "common") and strip.partition("_")[0] in FRONTS
-        material = front_of(strip) if keeps else wanted(culture, era, role)
+        if keeps: material = wanted(culture, era, "hall_front") or front_of(strip)
+        else: material = next((w for w in (wanted(culture, era, r) for r in roles) if w), None)
         if material is None: continue
         m = library()[material]
         if (strip in mesh.STOREYS) != m["pattern"]["generator"].startswith("front_"): continue

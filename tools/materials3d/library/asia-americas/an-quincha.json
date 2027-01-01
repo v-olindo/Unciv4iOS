@@ -1,0 +1,71 @@
+{
+ "id": "an-quincha",
+ "name": "Quincha, cane and mud on timber frame",
+ "cultures": [
+  "Andes"
+ ],
+ "eras": [
+  0,
+  6
+ ],
+ "baseColor": {
+  "linear": [
+   0.292,
+   0.191,
+   0.125
+  ],
+  "srgb": "#937963"
+ },
+ "roughness": 0.93,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "plaster",
+  "params": {
+   "trowel": 0.5,
+   "cracks": 0.15,
+   "patches": 0.3
+  },
+  "enlarge": 1.0,
+  "smallest": null
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.4,
+   "color": {
+    "linear": [
+     0.159,
+     0.1,
+     0.065
+    ],
+    "srgb": "#6F5948"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.07
+ },
+ "uses": [
+  "wall"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Quincha",
+  "https://www.getty.edu/conservation/publications_resources/pdf_publications/pdf/proyecto_v2_apen_c_ca.pdf",
+  "https://link.springer.com/chapter/10.1007/978-3-031-39450-8_53",
+  "https://commons.wikimedia.org/wiki/File:Peru_-_Cusco_052_-_traditional_courtyard_(6938771030).jpg"
+ ],
+ "buildUp": {
+  "units": "canes 15-25 mm; posts 0.1 x 0.1 m; mud 30 mm per side; total 0.10-0.30 m",
+  "laying": "cane lashed or woven to posts, mud and straw thrown on, lime or gypsum skin",
+  "joints": "none",
+  "profile": "parallel cane ridges 20-30 mm pitch where mud is thin",
+  "wear": "corners and foot, then patches",
+  "realGeometry": "posts, sill beam, floor beam line, balconies"
+ },
+ "confidence": "medium",
+ "notes": "Lightness: Mud hue from the Cusco courtyard (2.0:1:0.47, warm light) moved towards dry soil Measurements of the frame are from a search extract of Getty drawings. When new it is fully plastered and painted: use the wash colour."
+}

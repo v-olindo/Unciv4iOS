@@ -1,0 +1,83 @@
+{
+ "id": "oc-scoria-red",
+ "name": "Red scoria (pukao topknots; red tuff/keetu slabs in the Marquesas)",
+ "cultures": [
+  "Oceania"
+ ],
+ "eras": [
+  2,
+  3
+ ],
+ "baseColor": {
+  "linear": [
+   0.114,
+   0.072,
+   0.045
+  ],
+  "srgb": "#5F4C3C"
+ },
+ "secondColor": {
+  "linear": [
+   0.023,
+   0.015,
+   0.012
+  ],
+  "srgb": "#2A211D"
+ },
+ "roughness": 0.97,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "rubble",
+  "params": {
+   "size": 0.35,
+   "sizeJitter": 0.5,
+   "roundness": 0.5,
+   "joint": 0.02,
+   "jointDepth": 0.06,
+   "courses": 0.45
+  },
+  "enlarge": 1.5,
+  "smallest": 0.35
+ },
+ "weathering": [
+  {
+   "kind": "lichen",
+   "where": "patches",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.323,
+     0.305,
+     0.254
+    ],
+    "srgb": "#9A968A"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.07
+ },
+ "uses": [
+  "ornament",
+  "plinth"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Pukao",
+  "https://en.wikipedia.org/wiki/Puna_Pau",
+  "https://whc.unesco.org/document/208483",
+  "https://commons.wikimedia.org/wiki/File:Ahu_Tahai.jpg"
+ ],
+ "buildUp": {
+  "units": "drum 1.8-3.0 m diameter; height about 1-1.8 m (estimated)",
+  "laying": "seated on the head, slight forward overhang",
+  "joints": "none",
+  "profile": "cylinder with soft edges, small top knob",
+  "wear": "rims crumble",
+  "realGeometry": "whole drum"
+ },
+ "confidence": "medium",
+ "notes": "Lightness: same photo and eye anchor as oc-tuff-moai, lowered likewise One photograph only. Vesicular, pits 2-15 mm."
+}

@@ -1,0 +1,102 @@
+{
+ "id": "me-cantera",
+ "name": "Cantera (volcanic tuff): buff, pink, green",
+ "cultures": [
+  "Mesoamerica"
+ ],
+ "eras": [
+  3,
+  7
+ ],
+ "baseColor": {
+  "linear": [
+   0.392,
+   0.332,
+   0.27
+  ],
+  "srgb": "#A89C8E"
+ },
+ "roughness": 0.85,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "ashlar",
+  "params": {
+   "course": 0.45,
+   "length": 0.95,
+   "joint": 0.004,
+   "jointDepth": 0.012,
+   "chamfer": 0.008,
+   "tooling": 0.25
+  },
+  "enlarge": 1.3,
+  "smallest": 0.45
+ },
+ "weathering": [
+  {
+   "kind": "soot",
+   "where": "streaks",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.068,
+     0.061,
+     0.053
+    ],
+    "srgb": "#4A4641"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.07,
+  "palette": [
+   {
+    "linear": [
+     0.392,
+     0.332,
+     0.27
+    ],
+    "srgb": "#A89C8E"
+   },
+   {
+    "linear": [
+     0.485,
+     0.323,
+     0.254
+    ],
+    "srgb": "#B99A8A"
+   },
+   {
+    "linear": [
+     0.314,
+     0.371,
+     0.262
+    ],
+    "srgb": "#98A48C"
+   }
+  ]
+ },
+ "uses": [
+  "wall",
+  "trim",
+  "column"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Cantera_(stone)",
+  "https://iugs-geoheritage.org/geoheritage_stones/oaxaca-green-tuff/",
+  "https://commons.wikimedia.org/wiki/File:Detalle_de_campanario_de_Catedral_de_Morelia.JPG",
+  "https://commons.wikimedia.org/wiki/File:Palacio_Nacional_Ciudad_de_M%C3%A9xico_City.jpg"
+ ],
+ "buildUp": {
+  "units": "0.4-0.9 x 0.3-0.45 x 0.2-0.4 m, flat +-2 mm, arrises sharp to 5 mm (estimated from photo)",
+  "laying": "regular courses, quoins alternate",
+  "joints": "3-8 mm lime, flush",
+  "profile": "cornices and carved frames 10-40 cm deep",
+  "wear": "feet of pilasters, cornice edges, balusters",
+  "realGeometry": "portal, twisted columns, balusters, finials, arches"
+ },
+ "confidence": "medium",
+ "notes": "Lightness: luminance Y=0.34 ASSUMED (usual range for this kind of surface, no published value found); hue from the photographs The Morelia photo is overexposed: in it the stone is cream-pink, far less pink than usually drawn. No photo of the green Oaxaca stone obtained."
+}

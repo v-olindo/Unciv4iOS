@@ -1,0 +1,74 @@
+{
+ "id": "oc-pili-grass-thatch",
+ "name": "Pili-grass thatch (Hawaiian hale)",
+ "cultures": [
+  "Oceania"
+ ],
+ "eras": [
+  2,
+  5
+ ],
+ "baseColor": {
+  "linear": [
+   0.144,
+   0.125,
+   0.107
+  ],
+  "srgb": "#6A635C"
+ },
+ "roughness": 0.95,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "thatch_coat",
+  "params": {
+   "course": 0.5,
+   "step": 0.03,
+   "stem": 0.008,
+   "raggedness": 0.5
+  },
+  "enlarge": 1.5,
+  "smallest": 0.2
+ },
+ "weathering": [
+  {
+   "kind": "moss",
+   "where": "patches",
+   "amount": 0.25,
+   "color": {
+    "linear": [
+     0.05,
+     0.045,
+     0.036
+    ],
+    "srgb": "#3F3C35"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.07
+ },
+ "uses": [
+  "roof"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Hale_(architecture)",
+  "https://en.wikipedia.org/wiki/Pu%CA%BBuhonua_o_H%C5%8Dnaunau_National_Historical_Park",
+  "https://www.dennisrhollowayarchitect.com/GrassHale.html",
+  "https://www.mauimagazine.net/?p=55018",
+  "https://commons.wikimedia.org/wiki/File:Pu%CA%BBuhonua_o_H%C5%8Dnaunau.jpg",
+  "https://commons.wikimedia.org/wiki/File:Hawaiian_Hale_at_Pu%CA%BBuhonua_o_H%C5%8Dnaunau_National_Historical_Park.jpg"
+ ],
+ "buildUp": {
+  "units": "bundle about 0.08-0.12 m across, 0.4-0.6 m long (estimated)",
+  "laying": "tied side by side to purlins, lowest row first, upper rows cover the ties",
+  "joints": "none; horizontal shadow bands",
+  "profile": "0.15-0.25 m thick (estimated; FAO gives 0.15-0.20 m for grass thatch generally)",
+  "wear": "corners and ridge thin first; walls fray at knee height",
+  "realGeometry": "braided/mounded ridge bonnet 0.4-0.6 m high strip, rounded corners, low door frame"
+ },
+ "confidence": "medium",
+ "notes": "Lightness: Hale o Keawe skin is 0.24 of the sunlit coral sand beside it; sand taken as 0.5-0.55; hue warmed slightly because that photo is bluish (second photo ratio 1.4:1:0.3-0.56) The captions do not name the plant; both are modern reconstructions."
+}

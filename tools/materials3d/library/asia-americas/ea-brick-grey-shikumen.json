@@ -1,0 +1,121 @@
+{
+ "id": "ea-brick-grey-shikumen",
+ "name": "Shanghai grey brick with red bands",
+ "cultures": [
+  "EastAsia"
+ ],
+ "eras": [
+  4,
+  7
+ ],
+ "baseColor": {
+  "linear": [
+   0.195,
+   0.162,
+   0.13
+  ],
+  "srgb": "#7A7065"
+ },
+ "secondColor": {
+  "linear": [
+   0.451,
+   0.392,
+   0.309
+  ],
+  "srgb": "#B3A897"
+ },
+ "roughness": 0.88,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "brick",
+  "params": {
+   "length": 0.37,
+   "height": 0.09,
+   "joint": 0.012,
+   "jointDepth": 0.006,
+   "bond": "running",
+   "chipping": 0.4
+  },
+  "enlarge": 3.0,
+  "smallest": 0.09
+ },
+ "weathering": [
+  {
+   "kind": "soot",
+   "where": "streaks",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.089,
+     0.033,
+     0.024
+    ],
+    "srgb": "#54332B"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.258,
+     0.191,
+     0.12
+    ],
+    "srgb": "#8B7961"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.07,
+  "palette": [
+   {
+    "linear": [
+     0.195,
+     0.162,
+     0.13
+    ],
+    "srgb": "#7A7065"
+   },
+   {
+    "linear": [
+     0.195,
+     0.162,
+     0.13
+    ],
+    "srgb": "#7A7065"
+   },
+   {
+    "linear": [
+     0.305,
+     0.091,
+     0.05
+    ],
+    "srgb": "#96553F"
+   }
+  ]
+ },
+ "uses": [
+  "wall"
+ ],
+ "sources": [
+  "https://www.sixthtone.com/news/1010242",
+  "https://lirias.kuleuven.be/retrieve/477509",
+  "https://www.goldsupplier.com/provide/p172996300.html",
+  "https://commons.wikimedia.org/wiki/File:The_Wall_of_a_Shikumen_Building.JPG"
+ ],
+ "buildUp": {
+  "units": "0.24 x 0.115 x 0.053 (Chinese ordinary brick, trade source; proportions agree with photo); +-4 mm; arrises worn 2-4 mm",
+  "laying": "half-brick shift; red bands 2-5 courses high at sill, lintel and cornice level, red dentil course under the coping (estimated from photo)",
+  "joints": "6-9 mm, pale, flush to 2 mm proud or recessed (estimated from photo)",
+  "profile": "plain; coping is two or three oversailing courses",
+  "wear": "Pale joints outlast the face: brick recedes 1-3 mm; lower 1 m patched with cement",
+  "realGeometry": "Stone/render door frame with arched or triangular pediment 0.3-0.5 m deep, curved gable tops, dentil cornice, 0.24-0.37 m walls (estimated)"
+ },
+ "confidence": "medium",
+ "notes": "Lightness: hue and lightness from two sunlit patches, balanced to the off-white air conditioner in the same photo taken as 0.75 Literature calls the brick blue-grey; the sunlit photo is warm grey. Use #74746f for a fresh, cooler variant. Modern Chinese standard size 240x115x53 used; historic Shanghai size UNVERIFIED."
+}

@@ -1,0 +1,82 @@
+{
+ "id": "ea-tile-glazed-modern",
+ "name": "Glazed interlocking kawara",
+ "cultures": [
+  "EastAsia"
+ ],
+ "eras": [
+  5,
+  7
+ ],
+ "baseColor": {
+  "linear": [
+   0.195,
+   0.05,
+   0.025
+  ],
+  "srgb": "#7A3F2C"
+ },
+ "roughness": 0.28,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "tile_pantile",
+  "params": {
+   "width": 0.265,
+   "exposure": 0.235
+  },
+  "enlarge": 1.8,
+  "smallest": 0.235
+ },
+ "weathering": [],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.07,
+  "palette": [
+   {
+    "linear": [
+     0.195,
+     0.05,
+     0.025
+    ],
+    "srgb": "#7A3F2C"
+   },
+   {
+    "linear": [
+     0.028,
+     0.078,
+     0.195
+    ],
+    "srgb": "#2F4F7A"
+   },
+   {
+    "linear": [
+     0.122,
+     0.133,
+     0.144
+    ],
+    "srgb": "#62666A"
+   }
+  ]
+ },
+ "uses": [
+  "roof"
+ ],
+ "sources": [
+  "https://www.try110.com/archives/017/ace(1808).pdf",
+  "https://www.gsj.jp/data/chishitsunews/00_06_10.pdf",
+  "https://www.pref.tottori.lg.jp/secure/1072770/10237.pdf",
+  "https://www.city.takahashi.lg.jp/site/explore-takahashi/fukiya-en.html"
+ ],
+ "buildUp": {
+  "units": "0.305 x 0.305 overall, +-4 mm, 2.6 kg, 16 per m2 (53 per tsubo) (maker's table); thickness about 15 mm (estimated)",
+  "laying": "exposed 0.265 wide x 0.235 long; courses NOT shifted; left edge rides over the next tile; hooked and nailed on battens",
+  "joints": "side lap 0.04, head lap 0.07 (from the maker's sizes)",
+  "profile": "S-section (x,z): (0,.035)(.03,.045)(.06,.035)(.09,.012)(.14,0)(.20,.002)(.25,.02)(.265,.035) (estimated)",
+  "wear": "ridge mortar cracks; eaves tiles slip in typhoons",
+  "realGeometry": "Ridge stack 0.15-0.3 m with end tile, flat eaves tiles with lip, verge tiles, metal gutters, hip-and-gable roof at 24-27 degrees"
+ },
+ "confidence": "low",
+ "notes": "Lightness: Sekishu glaze described as red-brown (Y about 0.08); blue UNVERIFIED; no photo measured Sizes documented. NO PHOTO MEASURED: Wikimedia queue starved; colour is a proposal from general knowledge, check before release. Red glaze from Kimachi stone since the mid Edo period, so also valid for era 3-4 on the Japan Sea side. Blue roofs are postwar. Confidence low is for the colour; the sizes with a source are good."
+}

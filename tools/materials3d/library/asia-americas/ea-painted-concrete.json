@@ -1,0 +1,100 @@
+{
+ "id": "ea-painted-concrete",
+ "name": "Painted concrete slab blocks",
+ "cultures": [
+  "EastAsia"
+ ],
+ "eras": [
+  6,
+  7
+ ],
+ "baseColor": {
+  "linear": [
+   0.539,
+   0.503,
+   0.423
+  ],
+  "srgb": "#C2BCAE"
+ },
+ "roughness": 0.85,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "concrete",
+  "params": {},
+  "enlarge": 1.0,
+  "smallest": null
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "streaks",
+   "amount": 0.5,
+   "color": {
+    "linear": [
+     0.184,
+     0.171,
+     0.147
+    ],
+    "srgb": "#77736B"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.07,
+  "palette": [
+   {
+    "linear": [
+     0.539,
+     0.503,
+     0.423
+    ],
+    "srgb": "#C2BCAE"
+   },
+   {
+    "linear": [
+     0.624,
+     0.527,
+     0.352
+    ],
+    "srgb": "#CFC0A0"
+   },
+   {
+    "linear": [
+     0.651,
+     0.624,
+     0.558
+    ],
+    "srgb": "#D3CFC5"
+   },
+   {
+    "linear": [
+     0.423,
+     0.44,
+     0.434
+    ],
+    "srgb": "#AEB1B0"
+   }
+  ]
+ },
+ "uses": [
+  "wall"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Danchi",
+  "https://en.wikipedia.org/wiki/Mark_Blocks",
+  "https://commons.wikimedia.org/wiki/File:Takashimadaira_housing_development.jpg"
+ ],
+ "buildUp": {
+  "units": "bay about 5.4 m x storey 2.7 m (UNVERIFIED)",
+  "laying": "cast in place or storey-high panels",
+  "joints": "panel joint 15-20 mm, sealed, recessed 5-10 mm (estimated)",
+  "profile": "balcony front about 1.1 m high (estimated)",
+  "wear": "paint blisters at slab edges; steel rusts through at drips",
+  "realGeometry": "Balcony recesses 1.2 m deep with partitions, laundry, open stairs, roof tank rooms: the bands make the look, not the surface"
+ },
+ "confidence": "medium",
+ "notes": "Measured again from photographs that arrived after the notes of the cell were written. Hong Kong estate, painted white, in daylight: #aeb1b0. Lightness: off-white paint taken as Y 0.5 with dirt; hue from cream tower in photo Plain concrete is in the shared set; this is its paint and its streaks. Danchi were built mostly in the 1950s-70s. First Hong Kong resettlement blocks: 5-7 storeys, H plan."
+}

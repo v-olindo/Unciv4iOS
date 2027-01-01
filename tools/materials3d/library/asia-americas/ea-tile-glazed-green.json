@@ -1,0 +1,88 @@
+{
+ "id": "ea-tile-glazed-green",
+ "name": "Green glazed tile (liuli)",
+ "cultures": [
+  "EastAsia"
+ ],
+ "eras": [
+  2,
+  7
+ ],
+ "baseColor": {
+  "linear": [
+   0.072,
+   0.15,
+   0.065
+  ],
+  "srgb": "#4C6C48"
+ },
+ "roughness": 0.18,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "tile_tube_pan",
+  "params": {
+   "width": 0.26,
+   "exposure": 0.28,
+   "tube": 0.14,
+   "rise": 0.07,
+   "slip": 0.15
+  },
+  "enlarge": 1.8,
+  "smallest": 0.28
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "cavity",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.102,
+     0.078,
+     0.05
+    ],
+    "srgb": "#5A4F3F"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "streaks",
+   "amount": 0.12,
+   "color": {
+    "linear": [
+     0.147,
+     0.136,
+     0.114
+    ],
+    "srgb": "#6B675F"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.05,
+  "value": 0.05
+ },
+ "uses": [
+  "roof",
+  "ridge"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Forbidden_City",
+  "https://www.spectroscopyonline.com/view/technological-analysis-of-glazed-tiles-unearthed-from-bao-ensi-in-nanjing",
+  "https://en.wikipedia.org/wiki/Chinese_glazed_roof_tile",
+  "https://commons.wikimedia.org/wiki/File:Palace_of_Earthly_Tranquility_(20220218133044).jpg",
+  "https://commons.wikimedia.org/wiki/File:Neun-Drachen-Mauer.jpg"
+ ],
+ "buildUp": {
+  "units": "barrel about 0.30 x 0.14-0.20 x 0.02 (size depends on class; largest about 0.40 x 0.21 UNVERIFIED)",
+  "laying": "Song practice lapped pans 40 %, Qing 70 %, so 30 % shows; a pan, not a barrel, sits on the centre line; eaves barrel nailed, nail under a glazed cap",
+  "joints": "barrels butt, 3-5 mm lime, pink-red lime under yellow tiles (UNVERIFIED)",
+  "profile": "semicircular barrel (x,z) for 0.16 wide: (-0.08,0) (-0.057,0.057) (0,0.08) (0.057,0.057) (0.08,0); pan sag 0.04 over 0.24. Estimated from photo",
+  "wear": "glaze lost on lower lips and ridges first",
+  "realGeometry": "hollow main ridge 0.5-1.5 m with dragon ends up to several metres on the greatest halls; hip beasts 0.2-0.4; round eaves discs and pendant drips; curved rafters' eaves"
+ },
+ "confidence": "medium",
+ "notes": "A little darker and less yellow than measured (#54753c), which came from glazed bricks in low sun. Lightness: hue: median of two hue-selected samples (0.35:1:0.23 and 0.69:1:0.27); lightness Y=0.15 (L* 45) inside L* 40-70 of Ming green glaze (Bao'ensi) Measured on glazed bricks and reliefs, not on a whole green roof."
+}

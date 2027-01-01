@@ -16,4 +16,4 @@ def pattern(name, rows=48, columns=256, span=None, tiles_up=True):
     return enter
 
 
-from . import masonry, roofs, timber, metal, ground, plain, fronts, europe_modern  # noqa: E402,F401
+from . import masonry, roofs, timber, metal, ground, plain, fronts, europe_modern, asia_americas_fronts, asia_americas_roofs, asia_americas_walls  # noqa: E402,F401

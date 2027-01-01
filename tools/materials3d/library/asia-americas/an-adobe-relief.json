@@ -1,0 +1,102 @@
+{
+ "id": "an-adobe-relief",
+ "name": "Painted clay relief (Moche polychrome, Chimu plain friezes)",
+ "cultures": [
+  "Andes"
+ ],
+ "eras": [
+  0,
+  3
+ ],
+ "baseColor": {
+  "linear": [
+   0.597,
+   0.578,
+   0.539
+  ],
+  "srgb": "#CBC8C2"
+ },
+ "roughness": 0.9,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "plaster",
+  "params": {
+   "trowel": 0.5,
+   "cracks": 0.15,
+   "patches": 0.3
+  },
+  "enlarge": 1.0,
+  "smallest": null
+ },
+ "weathering": [
+  {
+   "kind": "limewashWear",
+   "where": "patches",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.27,
+     0.216,
+     0.165
+    ],
+    "srgb": "#8E8071"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.07,
+  "palette": [
+   {
+    "linear": [
+     0.597,
+     0.578,
+     0.539
+    ],
+    "srgb": "#CBC8C2"
+   },
+   {
+    "linear": [
+     0.371,
+     0.095,
+     0.07
+    ],
+    "srgb": "#A4574B"
+   },
+   {
+    "linear": [
+     0.418,
+     0.235,
+     0.109
+    ],
+    "srgb": "#AD855D"
+   }
+  ]
+ },
+ "uses": [
+  "wall",
+  "ornament"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Huaca_de_la_Luna",
+  "https://en.wikipedia.org/wiki/Chan_Chan",
+  "https://link.springer.com/10.1186/s40494-015-0059-9",
+  "https://iris.unica.it/retrieve/7f70e7a6-9ced-461a-9707-462f4bfaeac2/s40494-026-02753-8_reference.pdf",
+  "https://commons.wikimedia.org/wiki/File:Huaca_47.jpg",
+  "https://commons.wikimedia.org/wiki/File:Huaca_de_la_Luna_-_Ao%C3%BBt_2007.jpg",
+  "https://commons.wikimedia.org/wiki/File:Chan_Chan_18.jpg",
+  "https://commons.wikimedia.org/wiki/File:Adobefishnet.jpg"
+ ],
+ "buildUp": {
+  "units": "relief panels about 1.5 m wide; relief 20-50 mm deep, Chan Chan lattice openings 100 mm or more deep; arrises rounded 5-10 mm (estimated from photo)",
+  "laying": "modelled in clay plaster on the brick wall, white slip first, then colour (tempera, not fresco)",
+  "joints": "no joints; 30-60 mm plain bands between registers",
+  "profile": "two flat levels: face z=0, ground z=-0.03; stepped outlines on Chimu figures",
+  "wear": "raised noses and limbs lose paint and break; plaster drops in plates",
+  "realGeometry": "terrace steps, register ledges, pierced lattice walls"
+ },
+ "confidence": "medium",
+ "notes": "Lightness: White slip set to 0.58 as an off-white earth slip below limewash 0.75. Others scaled with the white ground of the same photograph (divided by its white 0.617/0.727/0.799, times 0.72) Wikipedia lists black, bright red, sky blue, white and yellow. Pigment minerals come from related sites: hematite red, goethite or jarosite yellow, calcite or kaolin white. Much of visible Chan Chan relief is modern replica over originals."
+}

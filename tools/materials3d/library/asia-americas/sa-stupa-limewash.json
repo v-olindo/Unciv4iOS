@@ -1,0 +1,71 @@
+{
+ "id": "sa-stupa-limewash",
+ "name": "Lime plaster and limewash on stupas",
+ "cultures": [
+  "SouthAsia"
+ ],
+ "eras": [
+  1,
+  7
+ ],
+ "baseColor": {
+  "linear": [
+   0.761,
+   0.753,
+   0.708
+  ],
+  "srgb": "#E2E1DB"
+ },
+ "roughness": 0.88,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "plaster",
+  "params": {
+   "trowel": 0.5,
+   "cracks": 0.15,
+   "patches": 0.3
+  },
+  "enlarge": 1.0,
+  "smallest": null
+ },
+ "weathering": [
+  {
+   "kind": "moss",
+   "where": "streaks",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.323,
+     0.323,
+     0.301
+    ],
+    "srgb": "#9A9A95"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.07
+ },
+ "uses": [
+  "wall",
+  "ornament"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Jetavanaramaya",
+  "https://help.iesve.com/ve2018/table_14_solar_absorptivity.htm",
+  "https://commons.wikimedia.org/wiki/File:Ruwanwelisaya.jpg"
+ ],
+ "buildUp": {
+  "units": "coat 20-50 mm on brick (estimate); surface waves ±10-20 mm over 2 m",
+  "laying": "trowelled over roughened brick, limewashed yearly",
+  "joints": "none; hairline map cracks",
+  "profile": "dome profile bubble, bell or paddy-heap; three basal rings each 0.3-1 m high (estimated from photo)",
+  "wear": "top and cornices lose coat first; rings hold water",
+  "realGeometry": "three rings, square harmika with rail pattern, ringed conical spire, gilded pinnacle, flower altars, elephant wall 2-3 m"
+ },
+ "confidence": "high",
+ "notes": "Lightness: Limewash anchor 0.75 as given in the research tool; published solar reflectance of whitewash 0.5-0.7. The modern dome reads 0.84 (near clipping) and neutral, warmed slightly for shell or coral lime Modern paint is colder and brighter than lime. Jetavanaramaya plaster held shell, sugar, egg white, coconut water and oils. Orange band is cloth or paint of today."
+}

@@ -1,0 +1,96 @@
+{
+ "id": "an-sillar",
+ "name": "Sillar, white ignimbrite ashlar (Arequipa)",
+ "cultures": [
+  "Andes"
+ ],
+ "eras": [
+  3,
+  7
+ ],
+ "baseColor": {
+  "linear": [
+   0.552,
+   0.503,
+   0.468
+  ],
+  "srgb": "#C4BCB6"
+ },
+ "roughness": 0.95,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "ashlar",
+  "params": {
+   "course": 0.45,
+   "length": 0.95,
+   "joint": 0.004,
+   "jointDepth": 0.012,
+   "chamfer": 0.008,
+   "tooling": 0.25
+  },
+  "enlarge": 1.3,
+  "smallest": 0.45
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "streaks",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.25,
+     0.212,
+     0.184
+    ],
+    "srgb": "#897F77"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.07,
+  "palette": [
+   {
+    "linear": [
+     0.552,
+     0.503,
+     0.468
+    ],
+    "srgb": "#C4BCB6"
+   },
+   {
+    "linear": [
+     0.503,
+     0.361,
+     0.309
+    ],
+    "srgb": "#BCA297"
+   }
+  ]
+ },
+ "uses": [
+  "wall",
+  "trim",
+  "column"
+ ],
+ "sources": [
+  "https://www.mdpi.com/2076-3417/11/22/10571/htm",
+  "https://iugs-geoheritage.org/geoheritage_sites/vapor-phase-ignimbrites-of-anashuayco-quarries-in-sillar-de-arequipa",
+  "https://en.wikipedia.org/wiki/Arequipa",
+  "https://commons.wikimedia.org/wiki/File:Iglesia_de_San_Juan_Bautista_en_Yanahuara_(Arequipa).jpg",
+  "https://commons.wikimedia.org/wiki/File:Iglesia_de_la_Compa%C3%B1%C3%ADa_de_Jes%C3%BAs_en_Arequipa.jpg",
+  "https://commons.wikimedia.org/wiki/File:Arequipa,_Convento_de_Santa_Catalina,_2023_(47).jpg"
+ ],
+ "buildUp": {
+  "units": "0.40 x 0.20 x 0.40 m (MDPI extract gives 40 x 40 x 20 cm), +-10 mm; arrises rounded 5-15 mm; face tooled, pits 3-20 mm",
+  "laying": "running bond, 1/3-1/2 shift",
+  "joints": "8-15 mm lime, flush, paler than patina",
+  "profile": "cornices of 3-5 steps, 0.2-0.4 m out",
+  "wear": "lower courses and edges first; carving blurs",
+  "realGeometry": "carved portal relief 50-150 mm, barrel vaults, buttresses, gargoyles, walls about 1 m and more (estimated)"
+ },
+ "confidence": "high",
+ "notes": "Lightness: Ratio 1.12 : 1 : 0.97 in daylight at Yanahuara; lightness 0.51 set between limewash (0.75) and old concrete (0.35): assumed Porosity 46.5% white, 35.5% pink; pink owes its colour to hematite (search extracts). Pink has no clean photograph. Many old fronts are colour-washed today."
+}

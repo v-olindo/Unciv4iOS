@@ -1,0 +1,115 @@
+{
+ "id": "me-tezontle",
+ "name": "Tezontle (red-black scoria)",
+ "cultures": [
+  "Mesoamerica"
+ ],
+ "eras": [
+  1,
+  7
+ ],
+ "baseColor": {
+  "linear": [
+   0.138,
+   0.065,
+   0.054
+  ],
+  "srgb": "#684842"
+ },
+ "secondColor": {
+  "linear": [
+   0.254,
+   0.223,
+   0.181
+  ],
+  "srgb": "#8A8276"
+ },
+ "roughness": 0.95,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "ashlar",
+  "params": {
+   "course": 0.59,
+   "length": 1.2,
+   "lengthJitter": 0.12,
+   "joint": 0.008,
+   "jointDepth": 0.03,
+   "chamfer": 0.03,
+   "tooling": 0.6
+  },
+  "enlarge": 1.0,
+  "smallest": 0.59
+ },
+ "weathering": [
+  {
+   "kind": "moss",
+   "where": "patches",
+   "amount": 0.15,
+   "color": {
+    "linear": [
+     0.042,
+     0.037,
+     0.032
+    ],
+    "srgb": "#3A3632"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.07,
+  "palette": [
+   {
+    "linear": [
+     0.138,
+     0.065,
+     0.054
+    ],
+    "srgb": "#684842"
+   },
+   {
+    "linear": [
+     0.254,
+     0.068,
+     0.045
+    ],
+    "srgb": "#8A4A3C"
+   },
+   {
+    "linear": [
+     0.042,
+     0.034,
+     0.033
+    ],
+    "srgb": "#3A3433"
+   }
+  ]
+ },
+ "uses": [
+  "wall",
+  "plinth",
+  "fortification"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Tezontle",
+  "https://ancientengrtech.wisc.edu/teotihuacan/construction/",
+  "https://en.wikipedia.org/wiki/Templo_Mayor",
+  "https://commons.wikimedia.org/wiki/File:Tezontle_de_Catedral.jpg",
+  "https://commons.wikimedia.org/wiki/File:Cuadros_de_Tezontle.jpg",
+  "https://commons.wikimedia.org/wiki/File:Palacio_Nacional_Ciudad_de_M%C3%A9xico_City.jpg",
+  "https://commons.wikimedia.org/wiki/File:Templo_Mayor_2015_001.jpg",
+  "https://commons.wikimedia.org/wiki/File:Teotihuacan-Temple_of_the_Feathered_Serpent-3035.jpg"
+ ],
+ "buildUp": {
+  "units": "colonial facing about 0.2-0.4 x 0.15-0.25 m, 5-15 cm deep; rubble 0.1-0.25 m; face flat but open-pored (estimated from photo)",
+  "laying": "level courses between cantera quoins; rubble random",
+  "joints": "1-4 mm and hardly visible in squared facings; 2-4 cm pale lime in rubble, flush or proud (estimated from photo)",
+  "profile": "none",
+  "wear": "arrises crumble 5-10 mm",
+  "realGeometry": "cantera quoins, string courses and window frames project 3-10 cm in front of the tezontle"
+ },
+ "confidence": "high",
+ "notes": "Blocks are 0.2 to 0.3 m high; drawn in the courses of a larger stone. Lightness: pale stone in the same cathedral photo: tezontle measures Y 0.08 against 0.56, a seventh; pale stone ASSUMED 0.45-0.55 gives 0.065-0.08. At the National Palace it is a quarter to a half of the cantera (uneven shade) Needs pores: round holes 1-8 mm over 20-40 % of the face."
+}

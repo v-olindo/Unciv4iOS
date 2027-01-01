@@ -1,0 +1,93 @@
+{
+ "id": "sa-brick-red-colonial",
+ "name": "Red brick of the Raj",
+ "cultures": [
+  "SouthAsia"
+ ],
+ "eras": [
+  4,
+  7
+ ],
+ "baseColor": {
+  "linear": [
+   0.323,
+   0.072,
+   0.04
+  ],
+  "srgb": "#9A4C38"
+ },
+ "secondColor": {
+  "linear": [
+   0.451,
+   0.323,
+   0.246
+  ],
+  "srgb": "#B39A88"
+ },
+ "roughness": 0.85,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "brick",
+  "params": {
+   "length": 0.37,
+   "height": 0.09,
+   "joint": 0.012,
+   "jointDepth": 0.006,
+   "bond": "running",
+   "chipping": 0.4
+  },
+  "enlarge": 3.0,
+  "smallest": 0.09
+ },
+ "weathering": [
+  {
+   "kind": "soot",
+   "where": "streaks",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.089,
+     0.033,
+     0.024
+    ],
+    "srgb": "#54332B"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.258,
+     0.191,
+     0.12
+    ],
+    "srgb": "#8B7961"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.07
+ },
+ "uses": [
+  "wall"
+ ],
+ "sources": [
+  "https://connectingheritage.com/guidance/materials/bricks",
+  "https://en.wikipedia.org/wiki/Lakhori_bricks"
+ ],
+ "buildUp": {
+  "units": "0.229 x 0.114 x 0.076, sources give 10x5x3 in and 9x4x3 in; +-4 mm; modern Indian 0.19 x 0.09 x 0.09 (UNVERIFIED)",
+  "laying": "English bond; quarter-brick shift between courses",
+  "joints": "8-12 mm lime with crushed brick (surkhi), flush; fine public work 5 mm (estimated)",
+  "profile": "moulded bricks for cornices",
+  "wear": "soft bricks hollow 5-20 mm near the ground; joints stay",
+  "realGeometry": "Verandahs, arches, cream dressings 0.03-0.1 m proud, cornices; walls 0.45 m and more"
+ },
+ "confidence": "low",
+ "notes": "Lightness: typical red brick Y about 0.12; no regional photo measured NO PHOTO MEASURED: Wikimedia queue starved; colour is a proposal from general knowledge, check before release. Sources disagree: 10x5x3 in or 9x4x3 in; 9 x 4.5 x 3 used so that bonds work."
+}
