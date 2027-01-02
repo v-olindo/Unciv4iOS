@@ -21,6 +21,7 @@ def main(family, models):
         file = os.path.join(folder, name.replace("/", "_"))
         for o in bpy.context.scene.objects: o.hide_render = False
         if level == craft.NEAR:
+            look.bakes(file + "-bakes.png", export.LAST)
             if source: look.shoot(file + "-high.png", [source] + fuzz)
             look.shoot(file + "-near.png", [thing])
             look.shoot(file + "-wire.png", [thing], wires=True)

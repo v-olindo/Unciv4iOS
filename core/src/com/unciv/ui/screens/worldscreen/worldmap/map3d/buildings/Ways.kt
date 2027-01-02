@@ -39,11 +39,15 @@ internal class Ways(private val grid: HexGrid3D, private val field: TerrainField
         fun isOnBridge(i: Int) = points[i * STRIDE + 5] == BRIDGED
         fun isInTunnel(i: Int) = points[i * STRIDE + 5] == TUNNELLED
 
+        /** Whether the bridge at its beginning and the one at its end have a deck of masonry or ballast, that modelled stones and rails can lie on. Set by who knows how bridges are built here. */
+        var isFirstDeckFirm = false
+        var isLastDeckFirm = false
+
         /** The same from its other end */
         fun reversed() = Strand(tile, to, from, isRail, FloatArray(points.size) { n ->
             val value = points[points.size - STRIDE - n / STRIDE * STRIDE + n % STRIDE]
             if (n % STRIDE == 2 || n % STRIDE == 3) -value else value
-        })
+        }).also { it.isFirstDeckFirm = isLastDeckFirm; it.isLastDeckFirm = isFirstDeckFirm }
     }
 
     private val sample = TerrainField.Sample()

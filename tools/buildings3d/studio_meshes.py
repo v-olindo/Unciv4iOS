@@ -17,6 +17,6 @@ def load():
     for levels in out.values():
         for a in levels:
             a["strip"] = a.pop("strips")[a["strip"]]
-            for k, steps in (("pos", 20000), ("nor", 127), ("uv", 4096), ("col", 127.5), ("ao", 255)): a[k] = a[k] / steps
+            for k, steps in (("pos", 20000), ("nor", 127), ("uv", 4096), ("col", 127.5), ("light", 127.5), ("ao", 255)): a[k] = a[k] / steps
             a["tri"], a["slot"] = a["tri"].astype(np.int64), a["slot"].astype(int)
     return out
