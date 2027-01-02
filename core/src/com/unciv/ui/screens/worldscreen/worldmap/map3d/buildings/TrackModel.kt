@@ -157,12 +157,12 @@ internal class TrackModel(private val out: WayPieces, private val era: Int) {
     /** What lies along both sides and on a road that meets no other
      *  @param width 1 for a whole one
      *  @param isFree Whether nothing else lies at a place: no railway, no yard. [isEdgeFree]: the same for its kerbs, which are left out where others join */
-    fun road(strand: Ways.Strand, surface: Surface, width: Float, isFree: (Float, Float) -> Boolean, isEdgeFree: (Float, Float) -> Boolean = isFree): Sequence<Unit> = sequence {
+    fun road(strand: Ways.Strand, surface: Surface, width: Float, isFree: (Float, Float) -> Boolean, isEdgeFree: (Float, Float) -> Boolean = isFree, hasPosts: Boolean = true): Sequence<Unit> = sequence {
         val route = TrackWork.Route(strand)
         for (side in intArrayOf(-1, 1)) { kerb(route, side * EDGE * width, side < 0, surface, isEdgeFree); yield(Unit) }
         if (surface == Surface.Dirt) earth(route, width, isFree)
-        if (surface == Surface.Slabs) for (step in slabs(route, 0f, route.length, isFree)) yield(step)
-        posts(route, surface, isFree)
+        if (surface == Surface.Slabs) for (step in slabs(route, 0f, route.length, isFree, width)) yield(step)
+        if (hasPosts) posts(route, surface, isFree)
     }
 
     /** One where several roads meet */
@@ -229,7 +229,8 @@ internal class TrackModel(private val out: WayPieces, private val era: Int) {
         out.put(SLABS[(chance * 3).toInt().coerceIn(0, 2)], x, y + LIFT + (chance * 7 % 1f - 0.5f) * 0.0014f, z, dx - dz * turn, dz + dx * turn, along = (along - 0.0018f) / SLAB, aside = (across - 0.0018f) / SLAB)
     }
 
-    private fun slabs(route: TrackWork.Route, from: Float, to: Float, isFree: (Float, Float) -> Boolean): Sequence<Unit> = sequence {
+    private fun slabs(route: TrackWork.Route, from: Float, to: Float, isFree: (Float, Float) -> Boolean, width: Float = 1f): Sequence<Unit> = sequence {
+        val inner = EDGE * width - (EDGE - INNER)
         val rows = max(1, round((to - from) / ROW).toInt())
         val length = (to - from) / rows
         for (row in 0 until rows) {
@@ -238,11 +239,11 @@ internal class TrackModel(private val out: WayPieces, private val era: Int) {
             if (route.isHidden) continue
             // Each row begins with another stone than the one before
             val shift = Noise3D.hash(row, (from * 100).toInt(), 413)
-            var left = -INNER
+            var left = -inner
             var n = 0
-            while (left < INNER - 0.004f) {
-                val right = min(INNER, left + STONE * (if (n == 0) 0.45f + 0.8f * shift else 0.85f + 0.35f * Noise3D.hash(row, n, 414)))
-                val end = if (INNER - right < STONE * 0.4f) INNER else right
+            while (left < inner - 0.004f) {
+                val right = min(inner, left + STONE * (if (n == 0) 0.45f + 0.8f * shift else 0.85f + 0.35f * Noise3D.hash(row, n, 414)))
+                val end = if (inner - right < STONE * 0.4f) inner else right
                 route.goTo(at, (left + end) / 2)
                 if (isFree(route.x, route.z)) slab(route.x, route.y, route.z, route.dx, route.dz, length, end - left, n)
                 left = end

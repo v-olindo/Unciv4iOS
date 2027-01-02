@@ -61,6 +61,11 @@ def unwrap(thing):
             pairs = [(p.dot(level), p.dot(up)) for p in points]
             if thing.get("turned") and abs(n.z) < 0.5: pairs = [(b, a) for a, b in pairs]        # boards that lie
         for loop, (u, v) in zip(f.loop_indices, pairs): layer.data[loop].uv = (u * k / slots.WIDTH + shift, v * k / height)
+    # Strips are cut where they end: what has room in one is moved into it, where its maker says that nothing goes on from it
+    v = [d.uv[1] for d in layer.data]
+    if thing.get("single") and not fit and max(v) - min(v) < 0.98:
+        down = math.floor(min(v)) + max(0.0, max(v) - math.floor(min(v)) - 1 + 0.005)
+        for d in layer.data: d.uv[1] -= down
     if fit:
         v = np.array([d.uv[1] for d in layer.data]); low, high = v.min(), v.max()
         for d in layer.data: d.uv[1] = 0.03 + (d.uv[1] - low) / max(1e-6, high - low) * 0.94

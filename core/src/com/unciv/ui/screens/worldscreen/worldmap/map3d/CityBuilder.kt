@@ -17,6 +17,7 @@ import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Materials
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Prefabs
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Tints
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.TownRing
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.TrackModel
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Waterfront
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Ways
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Works
@@ -693,7 +694,7 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         val s = sin(turn)
         // Darker than the walls, so that houses stand out from it
         val isClassical = era == 1 && CulturalModels.hasClassical(culture)
-        val dust = ((if (isClassical) CLASSICAL_GROUND[culture] else null) ?: FIRST_GROUND[culture]?.takeIf { era == 0 || isClassical } ?: if (style.floor == "dirt") style.floorPaint else EARTH).shade(0.90f)
+        val dust = dustOf(culture, era)
         // Trunks side by side, where the ground is mud for half of the year
         val hasLogStreets = (era == 0 || isClassical) && culture == "EastEurope"
         // Every pixel of this is drawn on top of the ground, so it must not reach further than it can be seen, nor lie under stones
@@ -724,25 +725,11 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         val street = strip(isTrack, "street", if (hasStones) style.floor else "paving")
         // Of the stones around it, but worn bright
         val worn = if (hasLogStreets) LOGS else if (isTrack) dust.shade(0.84f) else if (hasStones) style.floorPaint.shade(0.92f).towards(COBBLES.shade(0.92f), 0.35f) else WHITE
-        // Without a road that goes on from there it is lost in the grass before the houses end, or right behind the gate
-        val gate = if (isWalled) plan.ring.gates.first { it.isMain } else null
-        val to = if (gate != null) lengthOf(gate.x, gate.z) + (if (gate.side >= 0) 0.02f else 0.16f) else min(plan.reach(PI.toFloat() / 2 - turn) + 0.12f, plan.avenueEnd)
-        ground.lane(site.tile, plan.avenue.filterIndexed { i, it -> i == 0 || lengthOf(it[0], it[1]) < to }.let { it + listOf(it.last().let { last -> (to / lengthOf(last[0], last[1]).coerceAtLeast(0.01f)).let { far -> floatArrayOf(last[0] * far, last[1] * far) } }) }, street, 0.056f, worn, 1f, if (gate != null && gate.side >= 0) 1f else 0f)
-        // From the other gates to the square
-        if (isWalled) for (other in plan.ring.gates) if (!other.isMain && other.side !in plan.railSides) {
-            val length = lengthOf(other.x, other.z)
-            val near = plan.squareEdge(atan2(other.z, other.x)) / length
-            val far = if (other.side >= 0) 1f + 0.02f / length else 1f + 0.14f / length
-            if (near < 0.95f) ground.lane(site.tile, (0..5).map { mix(near, far, it / 5f).let { at -> floatArrayOf(other.x * at, other.z * at) } }, street, if (other.side >= 0) 0.056f else 0.036f, worn, if (other.side >= 0) 1f else 0f, if (other.side >= 0) 1f else 0f)
-        }
-        // To the stations
-        for (lane in plan.stationStreets) ground.lane(site.tile, lane, street, 0.056f, worn, 1f, 1f)
-        for (side in plan.rails.ends) {
-            val near = plan.squareEdge(atan2(HexGrid3D.NEIGHBOR_Z[side], HexGrid3D.NEIGHBOR_X[side]))
-            if (near < Ways.RAIL_END - 0.05f) ground.lane(site.tile, listOf(near, Ways.RAIL_END - 0.01f).map { floatArrayOf(HexGrid3D.NEIGHBOR_X[side] / HexGrid3D.SQRT3 * it, HexGrid3D.NEIGHBOR_Z[side] / HexGrid3D.SQRT3 * it) }, street, 0.056f, worn, 1f, 0.3f)
-        }
+        val lane = strip(areLanesTrodden, "road", "road")
+        val laneColour = if (hasLogStreets) LOGS else if (areLanesTrodden) dust.shade(0.84f) else WHITE
+        for (it in plan.streetLines) if (!it.isLane) ground.lane(site.tile, it.points, street, it.halfWidth, worn, it.startShare, it.endShare)
         if (isWalled) beforeTheWalls(plan.ring, if (era == 0 || isClassical) dust.shade(0.90f) else TRODDEN)
-        for (lane in plan.paths) ground.lane(site.tile, lane, strip(areLanesTrodden, "road", "road"), CityPlan.LANE / 2, if (hasLogStreets) LOGS else if (areLanesTrodden) dust.shade(0.84f) else WHITE, 0f, if (lane.size == 9) 0.6f else 0f)
+        for (it in plan.streetLines) if (it.isLane) ground.lane(site.tile, it.points, lane, it.halfWidth, laneColour, it.startShare, it.endShare)
     }
 
     /** Nobody builds or sows right before a wall, so that is where people walk around the town: a path that joins all gates, and whatever comes from the fields */
@@ -1372,6 +1359,32 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         fun cultureOf(nation: String?) = cultures[nation].takeIf { it in STYLES } ?: "Mediterranean"
 
         fun usualTints(culture: String, first: Paint, second: Paint) = STYLES.getValue(culture).run { Tints(walls[0], roofs[0], first, second) }
+
+        /** Trodden earth between the houses */
+        private fun dustOf(culture: String, era: Int): Paint {
+            val style = STYLES.getValue(culture)
+            val isClassical = era == 1 && CulturalModels.hasClassical(culture)
+            return ((if (isClassical) CLASSICAL_GROUND[culture] else null) ?: FIRST_GROUND[culture]?.takeIf { era == 0 || isClassical } ?: if (style.floor == "dirt") style.floorPaint else EARTH).shade(0.90f)
+        }
+
+        /** What the streets of a town are laid with, and in which colour, for [com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.TrackModel]. Null for what stays flat. */
+        fun paving(culture: String, era: Int, isLane: Boolean): Pair<TrackModel.Surface, Paint>? {
+            val style = STYLES[culture] ?: return null
+            val isClassical = era == 1 && CulturalModels.hasClassical(culture)
+            if (culture == "EastEurope" && (era == 0 || isClassical)) return null
+            val isTrodden = era == 0 || isClassical && culture in SIMPLE_TOWNS
+            val stone = if (isLane || isTrodden) null else Materials.of(culture, era, "street")
+            // Trodden by feet and a cart now and then: that fades into the grass, and has neither ruts nor banks
+            if (isLane) return null
+            if (stone != null && !isStony(culture, era)) Materials.of("common", era, "road_plain")?.tint?.let { usual -> stone.tint?.let { return TrackModel.Surface.Dirt to Paint(it.r / usual.r, it.g / usual.g, it.b / usual.b).shade(0.74f) } }
+            if (isTrodden || stone != null && !isStony(culture, era)) return TrackModel.Surface.Dirt to dustOf(culture, era).let { Paint(it.r / EARTH.r, it.g / EARTH.g, it.b / EARTH.b) }.shade(1.05f)
+            val colour = stone?.tint ?: style.floorPaint.shade(0.72f)
+            return TrackModel.Surface.Slabs to Paint(colour.r / 0.72f, colour.g / 0.68f, colour.b / 0.62f)
+        }
+
+        /** Streets of beaten earth are materials as well: browner than any stone that streets are laid with */
+        private fun isStony(culture: String, era: Int) = Materials.nameOf(culture, era, "street")?.let { name -> EARTHEN.none { it in name } } ?: true
+        private val EARTHEN = listOf("earth", "dirt", "logs", "stucco-floor")
 
         /** The founder's, so that a conquered city keeps its character */
         private fun cultureOf(city: ForeignCityView): String? {

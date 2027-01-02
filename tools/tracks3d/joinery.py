@@ -22,7 +22,7 @@ GREY = lambda k: (k, k, k)
 # --- what things are made of: (strip and colour of the old textures, material of tools/materials3d or None, roughness, metal) ---
 
 # How large the pattern of a material is against what buildings have: nothing is looked at from as near as a station, and bricks of a foot would be seen
-FINE = {"brick": 0.5, "blue brick": 0.5, "slate": 0.7, "flags": 0.6, "slab": 0.6, "setts": 0.6, "jerusalem": 0.5, "basalt": 0.75, "red stone": 0.75, "grey tile": 0.7, "barrel": 0.75, "travertine": 0.7, "granite": 0.7, "turquoise": 0.6, "old brick": 0.5, "pale flags": 0.7, "sand flags": 0.6, "plates": 1.2}
+FINE = {"brick": 0.5, "blue brick": 0.5, "slate": 0.7, "flags": 0.6, "slab": 0.6, "setts": 0.6, "jerusalem": 0.5, "basalt": 0.75, "red stone": 0.75, "grey tile": 0.7, "barrel": 0.75, "travertine": 0.7, "granite": 0.7, "turquoise": 0.6, "old brick": 0.5, "pale flags": 0.7, "sand flags": 0.6, "plates": 0.8}
 # Painted over, or of another bed of the same rock: what the material of that name is multiplied with
 TINT = {"stucco": (1.02, 0.80, 0.52), "old brick": (1.10, 0.86, 0.74)}
 
@@ -38,7 +38,7 @@ LOOKS = {
     "slate": ("slates", (0.60, 0.64, 0.72), "eu-slate", 0.6, 0), "barrel": ("tiles", (1.0, 0.70, 0.52), "mo-tile-barrel", 0.85, 0), "grey tile": ("tiles", (0.50, 0.54, 0.60), "ea-tile-grey", 0.7, 0), "lead": ("sheet", (0.66, 0.70, 0.74), "common-lead-zinc", 0.5, 0),
     "ridge clay": ("plaster", (0.74, 0.40, 0.28), None, 0.85, 0), "ridge grey": ("plaster", (0.42, 0.45, 0.50), None, 0.7, 0), "flat": ("flat", (0.90, 0.86, 0.78), "ne-roof-mud-worn", 0.9, 0), "turquoise": ("glazed", (0.34, 0.68, 0.70), "ne-tile-turquoise", 0.3, 0),
     # ground
-    "flags": ("paving", (0.92, 0.89, 0.82), "sa-paving-stone-slab", 0.9, 0), "pale flags": ("paving", (0.98, 0.94, 0.86), "ro-travertine-paving", 0.85, 0), "sand flags": ("paving", (0.98, 0.88, 0.70), "ne-flagstone", 0.9, 0), "plates": ("paving", (0.94, 0.94, 0.93), "eg-granite-paving", 0.8, 0), "setts": ("cobbles", (0.80, 0.78, 0.76), "common-setts-granite", 0.85, 0), "slab": ("paving", (0.84, 0.84, 0.82), "ea-paving-slab", 0.85, 0), "asphalt": ("asphalt", (0.52, 0.52, 0.53), None, 0.95, 0),
+    "flags": ("paving", (0.92, 0.89, 0.82), "sa-paving-stone-slab", 0.9, 0), "pale flags": ("paving", (0.98, 0.94, 0.86), "ro-travertine-paving", 0.85, 0), "sand flags": ("paving", (0.98, 0.88, 0.70), "ne-flagstone", 0.9, 0), "plates": ("paving", (0.94, 0.94, 0.93), "mo-marble-paving", 0.8, 0), "setts": ("cobbles", (0.80, 0.78, 0.76), "common-setts-granite", 0.85, 0), "slab": ("paving", (0.84, 0.84, 0.82), "ea-paving-slab", 0.85, 0), "ash": ("dirt", (0.60, 0.53, 0.50), None, 0.95, 0), "asphalt": ("asphalt", (0.52, 0.52, 0.53), None, 0.95, 0),
     # timber and iron
     "oak": ("planks", (0.66, 0.44, 0.28), "it-door-oak", 0.7, 0), "bare timber": ("planks", (0.50, 0.33, 0.22), None, 0.8, 0), "bench": ("planks", (0.74, 0.50, 0.30), None, 0.7, 0),
     "green paint": ("plaster", (0.16, 0.34, 0.26), None, 0.45, 0), "cream paint": ("plaster", (1.04, 0.98, 0.84), None, 0.5, 0), "rose paint": ("plaster", (0.78, 0.36, 0.34), None, 0.8, 0), "white paint": ("plaster", (1.10, 1.08, 1.02), None, 0.5, 0), "maroon": ("plaster", (0.42, 0.11, 0.10), None, 0.45, 0),
@@ -116,12 +116,34 @@ def weather(seed=1, k=1.0, streak=0.14):
 
 
 def seen(things):
-    """Without the faces that look down: the camera is always above, and nothing here is a shadow's only edge"""
+    """Without the faces that nobody can ever see: those that look down, and those that all of the sky is hidden from, such as what stands in a wall or lies under a beam.
+    The camera is always above, at least as high as [LOWEST] of these directions"""
+    from mathutils.bvhtree import BVHTree
+    points, faces = [], []
+    for o in things:
+        first = len(points)
+        points += [v.co.copy() for v in o.data.vertices]
+        faces += [[first + i for i in f.vertices] for f in o.data.polygons]
+    tree = BVHTree.FromPolygons(points, faces, epsilon=0.0)
+    ways = [Vector((math.cos(t) * math.cos(e), math.sin(t) * math.cos(e), math.sin(e))) for e, n in ((LOWEST, 16), (0.6, 12), (0.95, 8), (1.3, 4)) for t in [2 * math.pi * (i + e) / n for i in range(n)]]
+    kept = []
     for o in things:
         b = bmesh.new(); b.from_mesh(o.data); b.normal_update()
-        bmesh.ops.delete(b, geom=[f for f in b.faces if f.normal.z < -0.75], context='FACES')
+        gone = []
+        for f in b.faces:
+            if f.normal.z < -0.75: gone.append(f); continue
+            middle = f.calc_center_median()
+            spots = [middle] + [middle.lerp(v.co, 0.8) for v in f.verts] + [middle.lerp((v.co + w.co) / 2, 0.9) for v, w in zip(f.verts, [*f.verts[1:], f.verts[0]])]
+            front = [w for w in ways if w.dot(f.normal) > 0.02]
+            if not any(tree.ray_cast(p + f.normal * 0.004, w, 40)[0] is None for p in spots for w in front): gone.append(f)
+        bmesh.ops.delete(b, geom=gone, context='FACES')
         b.to_mesh(o.data); b.free()
-    return [o for o in things if len(o.data.polygons)]
+        o["single"] = 1
+        if len(o.data.polygons): kept.append(o)
+    return kept
+
+
+LOWEST = 0.30
 
 
 def toned(thing, k): return paint(thing, lambda p, n: k)
@@ -185,6 +207,21 @@ def ring(points, grow, y0, y1, materials, stones=True, seed=1):
     return out
 
 
+def flat_ring(points, grow, *names):
+    """Stones around a round light: their faces, and the edge that is seen from above"""
+    if L.high: return ring(points, grow, -0.05, 0.05, [look(n) for n in names])
+    out = []
+    for m, name in enumerate(names):
+        b = bmesh.new()
+        for i in range(m, len(points) - 1, len(names)):
+            k = 1 + grow / math.hypot(*points[i])
+            (x0, z0), (x1, z1) = points[i], points[i + 1]
+            b.faces.new([b.verts.new((x, -0.05, z)) for x, z in ((x0, z0), (x0 * k, z0 * k), (x1 * k, z1 * k), (x1, z1))])
+            if z0 + z1 > 0: b.faces.new([b.verts.new(p) for p in ((x0 * k, -0.05, z0 * k), (x0 * k, 0.05, z0 * k), (x1 * k, 0.05, z1 * k), (x1 * k, -0.05, z1 * k))])
+        out.append(from_bmesh(b, "round stones", look(name)))
+    return out
+
+
 def window(w, h, head="square", frame="white paint", sill="dressed", trim=None, trims=None, panes=(2, 2), glass="glass", shutters=None, hood=None, seed=1, keystone=False):
     """Parts in front of the plane y = 0 and behind it, standing on z = 0. The hole for it is made by [walled]"""
     steps = L(18, 8, 4)
@@ -216,7 +253,7 @@ def window(w, h, head="square", frame="white paint", sill="dressed", trim=None, 
         for s in (-1, 1):
             leaf = box((w * 0.50, 0.06, h * 0.98), (s * (w * 0.76 + 0.02), -0.05, 0.01), look(shutters))
             out.append(leaf)
-            n = L(14, 5, 0)
+            n = L(14, 4, 0)
             for i in range(n): out.append(toned(box((w * 0.36, 0.035, h * 0.90 / n * 0.42), (s * (w * 0.76 + 0.02), -0.085, 0.06 + h * 0.90 / n * i), look(shutters)), 0.72))
     return out
 
@@ -273,8 +310,8 @@ def walled(w, d, z0, h, at, material, openings, reveal=None, paints=None, name="
     return out
 
 
-def quoins(w, d, z0, h, at, material, size=(0.46, 0.26, 0.30), gap=0.30, seed=1):
-    """Corner stones, long and short in turn"""
+def quoins(w, d, z0, h, at, material, size=(0.46, 0.26, 0.30), gap=0.30, seed=1, other=None):
+    """Corner stones, long and short in turn. [other]: what every second one is made of, then all of them are as long"""
     if not L.fine: return []
     rnd = random.Random(seed)
     out = []
@@ -282,8 +319,8 @@ def quoins(w, d, z0, h, at, material, size=(0.46, 0.26, 0.30), gap=0.30, seed=1)
     for sx in (-1, 1):
         for sy in (-1, 1):
             for i in range(n):
-                a, b = (size[0], size[1]) if i % 2 else (size[1], size[0])
-                stone = box((a, b, gap - 0.03), (0, 0, 0), look(material), 0.0 if not L.high else 0.02)
+                a, b = (size[0], size[0]) if other else (size[0], size[1]) if i % 2 else (size[1], size[0])
+                stone = box((a, b, gap - 0.03), (0, 0, 0), look(other if other and i % 2 else material), 0.0 if not L.high else 0.02)
                 if not L.high:
                     m = bmesh.new(); m.from_mesh(stone.data); m.normal_update()
                     bmesh.ops.delete(m, geom=[f for f in m.faces if f.normal.x * sx < -0.5 or f.normal.y * sy < -0.5 or f.normal.z < -0.5], context='FACES')

@@ -1008,7 +1008,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
     /** See [CloseWays]: 0 if there are no ways on a tile, or nobody knows of them */
     fun waysKey(tile: Int): Int {
         val view = viewOf(tile) ?: return 0
-        if (!view.isExplored() && !view.isForceVisible() || ways.links(tile) == 0 || ways.isBroken(tile)) return 0
+        if (!view.isExplored() && !view.isForceVisible() || ways.links(tile) == 0 && !view.isCityCenter() || ways.isBroken(tile)) return 0
         anyView = view
         val town = if (view.isCityCenter()) towns[tile]?.first ?: return 0 else 0
         // Whoever is on the other side of a bridge has a say in what its deck is like

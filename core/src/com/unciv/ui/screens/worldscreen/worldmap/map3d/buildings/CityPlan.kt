@@ -269,6 +269,38 @@ class CityPlan(
     /** From the middle: the edge of the tile, unless a railway comes before it */
     val avenueEnd = avenue.last().let { lengthOf(it[0], it[1]) }
 
+    /** @param startShare,endShare How firm it is at both ends: 0 where it is lost in the grass. [isLane]: out into the country, where nobody lays stones */
+    class Street(val points: List<FloatArray>, val halfWidth: Float, val startShare: Float, val endShare: Float, val isLane: Boolean = false)
+
+    /** All streets within the town, for those who pave them and those who lay every stone. To be asked when the town is laid out. */
+    val streetLines: List<Street> by lazy {
+        val found = ArrayList<Street>()
+        // Without a road that goes on from there it is lost in the grass before the houses end, or right behind the gate
+        val gate = if (isWalled) ring.gates.first { it.isMain } else null
+        val to = if (gate != null) lengthOf(gate.x, gate.z) + (if (gate.side >= 0) 0.02f else 0.16f) else min(reach(PI.toFloat() / 2 - turn) + 0.12f, avenueEnd)
+        found.add(Street(avenue.filterIndexed { i, it -> i == 0 || lengthOf(it[0], it[1]) < to }.let { it + listOf(it.last().let { last -> (to / lengthOf(last[0], last[1]).coerceAtLeast(0.01f)).let { far -> floatArrayOf(last[0] * far, last[1] * far) } }) },
+            STREET_HALF, 1f, if (gate != null && gate.side >= 0) 1f else 0f))
+        // From the other gates to the square
+        if (isWalled) for (other in ring.gates) if (!other.isMain && other.side !in railSides) {
+            val length = lengthOf(other.x, other.z)
+            val near = squareEdge(atan2(other.z, other.x)) / length
+            val isRoad = other.side >= 0
+            val far = 1f + (if (isRoad) 0.02f else 0.14f) / length
+            if (near < 0.95f) found.add(Street((0..5).map { mix(near, far, it / 5f).let { at -> floatArrayOf(other.x * at, other.z * at) } }, if (isRoad) STREET_HALF else 0.036f, if (isRoad) 1f else 0f, if (isRoad) 1f else 0f))
+        }
+        // To the stations
+        for (lane in stationStreets) found.add(Street(lane, STREET_HALF, 1f, 1f))
+        for (side in rails.ends) {
+            val near = squareEdge(atan2(NEIGHBOR_Z[side], NEIGHBOR_X[side]))
+            if (near < Ways.RAIL_END - 0.05f) found.add(Street(listOf(near, Ways.RAIL_END - 0.01f).map { floatArrayOf(NEIGHBOR_X[side] / HexGrid3D.SQRT3 * it, NEIGHBOR_Z[side] / HexGrid3D.SQRT3 * it) }, STREET_HALF, 1f, 0.3f))
+        }
+        for (lane in paths) found.add(Street(lane, LANE / 2, 0f, if (lane.size == 9) 0.6f else 0f, isLane = true))
+        found
+    }
+
+    /** Whether it lies on the square, which has its own paving */
+    fun isOnSquare(x: Float, z: Float) = centreBox.touches(x, z, 0.004f)
+
     /** How far the square around the landmark reaches in a direction */
     fun squareEdge(angle: Float): Float {
         var at = 0f
@@ -732,6 +764,7 @@ class CityPlan(
         const val AVENUE = 0.11f
         const val GAP = 0.003f
         private const val MARGIN = 0.05f
+        private const val STREET_HALF = 0.056f
         const val LANE = 0.07f
         const val NOWHERE = 10f
         private const val MAX_REACH = 0.79f

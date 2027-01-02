@@ -292,11 +292,3 @@ def footway():
         for x in (-0.034, 0.034):
             for y in (0.040, 0.058): rod("post", (x, s * y, -0.002), (x, s * y, 0.0165), 0.0013, WHITE(), 5)
             for z in (0.0095, 0.0158): rod("bar", (x, s * 0.040, z), (x, s * 0.058, z), 0.0009, WHITE(), 4)
-
-
-@piece("platform")
-def platform():
-    """A piece of a platform on a curve, drawn at 1.35: a retaining wall with a coping of slabs and a white line along its edge. The track is at y > 0 (the game's z < 0)."""
-    box("wall", (0.0640, 0.0480, 0.0160), (0, 0, 0.0035), paint("brick", (0.72, 0.60, 0.54)))
-    for i in range(4): box("coping", (0.0150, 0.0500, 0.0022), (-0.0234 + i * 0.0156, 0.0006, 0.0112), paint("paving", (0.86, 0.82, 0.76)), 0.0004)
-    box("line", (0.0630, 0.0026, 0.0006), (0, 0.0215, 0.0124), WHITE())

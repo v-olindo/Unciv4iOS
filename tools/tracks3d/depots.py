@@ -33,12 +33,33 @@ def people(*places_):
     return slight(out)
 
 
+def _along_curve(wall, coping, floor, line="white paint", tactile=None):
+    """A piece of the platform in front of a station on a curve, of the same make. Five of them, a little turned each, lie side by side. The track is at y > 0"""
+    def make():
+        rnd, w, edge = random.Random(5), 4.62, 1.87
+        out = [paint(box((w, 3.5, DECK + 1.1), (0, 0, -1.2), look(wall)), lambda p, n: 0.62 + 0.25 * max(0, p.z / DECK))]
+        out.append(paint(grid([[Vector((w * (i / 3 - 0.5), y, DECK)) for i in range(4)] for y in (-1.75, 0, edge - 0.6)], look(floor), "slabs", smooth=False), lambda p, n: 1.0 + 0.10 * speckle(p, 0.9, 4)))
+        n = 4 if L.fine else 1
+        for i in range(n):
+            x = w * ((i + 0.5) / n - 0.5)
+            out.append(toned(box((w / n - 0.03, 0.62, 0.16), (x, edge - 0.31, DECK - 0.13), look(coping), 0.03 if L.high else 0), rnd.uniform(0.9, 1.06)))
+            if line: out.append(toned(box((w / n - 0.02, 0.13, 0.022), (x, edge - 0.16, DECK + 0.02), look(line)), rnd.uniform(0.75, 1.0)))
+        if tactile and L.fine: out.append(box((w, 0.34, 0.02), (0, edge - 0.82, DECK + 0.005), look(tactile)))
+        return out
+    make.sculpted = False
+    return make
+
+
+DEPOTS.update({"platform": _along_curve("blue brick", "dressed", "ash"), "Mediterranean/platform": _along_curve("travertine", "pale dressed", "pale flags"), "EastAsia/platform": _along_curve("granite", "grey dressed", "slab"),
+               "NearEast/platform": _along_curve("jerusalem", "pale dressed", "sand flags"), "platform@6": _along_curve("concrete", "concrete", "plates", None, "yellow")})
+
+
 @depot("halt")
 def steam():
     """England about 1870, as the Great Eastern and the Midland built: red brick with bands and quoins of Portland stone, two cross gables with fretted boards, a waiting room between
     them, tall chimneys, and along the platform a canopy on cast iron with a sawn valance"""
     brick, stone = "brick", "dressed"
-    out = yard(17.5, -5.1, -2.2) + platform()
+    out = yard(17.5, -5.1, -2.2) + platform(floor="ash")
     arch = lambda **k: window(0.95, 1.45, "round", sill=stone, trim=stone, keystone=True, panes=(2, 2), **k)
     flat = lambda w=0.85, h=1.35, **k: window(w, h, "flat", sill=stone, trim=stone, panes=(2, 2), **k)
     # The middle: booking hall, one floor
@@ -81,7 +102,7 @@ def _roundels(gables):
     out, n = [], L(18, 9, 5)
     circle = [(-math.cos(2 * math.pi * i / n) * 0.26, math.sin(2 * math.pi * i / n) * 0.26) for i in range(n + 1)]
     for x, y, d, h, rise in gables:
-        for t, s in ((0, -1), (180, 1)): out += place(ring(circle, 0.15, -0.05, 0.05, [look("dressed")]) + [sheet(circle[:-1], -0.012, look("glass"))], (x, y + s * d / 2, h + rise * 0.34), t)
+        for t, s in ((0, -1), (180, 1)): out += place(flat_ring(circle, 0.15, "dressed") + [sheet(circle[:-1], -0.012, look("glass"))], (x, y + s * d / 2, h + rise * 0.34), t)
     return out
 
 
@@ -153,7 +174,7 @@ def southern():
         for i in range(n + 1): part += [box((0.62 if 0 < i < n else 0.40, 0.50, 0.14), (((i - n / 2) * bay) * (0.987 if i in (0, n) else 1), 0, 1.42), look(stone)), box((0.66 if 0 < i < n else 0.44, 0.52, 0.30), (((i - n / 2) * bay) * (0.987 if i in (0, n) else 1), 0, 0), look(stone))]
         out += place(part, (0, y, DECK))
         out += [box((long + 0.3, y - 1.35 + 0.4, 0.18), (0, (y + 1.5) / 2 + 0.1, DECK + 2.72), look(stone), 0.02), box((long - 0.3, y - 1.9, 0.05), (0, (y + 1.5) / 2, DECK + 2.89), look("pale flags"))]
-        k = L(72, 36, 0)
+        k = L(72, 30, 0)
         for i in range(k):
             x = long * ((i + 0.5) / k - 0.5)
             out.append(toned(lathe([(0.055, 0), (0.085, 0.16), (0.04, 0.36), (0.06, 0.46)], look(stone), L(10, 4, 3), "baluster", (x, y + 0.08, DECK + 2.90)), 0.9 + 0.2 * (i % 3) / 2))
@@ -334,56 +355,74 @@ def _pine(x, y, seed=1):
 
 @depot("NearEast/halt")
 def oriental():
-    """The Hejaz and Anatolian railways, about 1900: courses of pale and dark stone, pointed and round arches with stones of two colours in turn, a tall portal between two clock towers
-    with small domes, a rose window, battlements along flat roofs"""
-    pale, dark = "jerusalem", "basalt"
-    trims = ("pale dressed", "red dressed")
-    out = yard(17.0, -5.1, -2.7, "sand flags") + platform(wall="jerusalem", coping="pale dressed", floor="sand flags")
-    win = lambda s=1, w=0.85, h=1.35: window(w, h, "pointed", frame="bare timber", sill="pale dressed", trim="pale dressed", trims=trims, panes=(2, 2), seed=s)
+    """Istanbul and Damascus, 1890 to 1913: a hall in courses of brick and pale stone with a tall pointed portal, a rose window and a square dome of lead between two clock towers with
+    lanterns; wings in red plaster with corners of brick and stone in turn, pointed windows with stones of two colours and round lights over them, a band of blue tiles, battlements"""
+    pale, dark, stone = "jerusalem", "basalt", "pale dressed"
+    trims = (stone, "red dressed")
+    out = yard(17.0, -5.1, -2.7, "sand flags") + platform(wall="jerusalem", coping=stone, floor="sand flags")
+    win = lambda s=1, w=0.85, h=1.30: window(w, h, "pointed", frame="bare timber", sill=stone, trim=stone, trims=trims, panes=(2, 2), seed=s)
     for s in (-1, 1):
-        at, w, d, h = (s * 5.35, -0.55, 0), 4.9, 4.1, 3.75
-        holes = [(0, x, 0.95, 0.85, 1.35, "pointed", win(k + 2)) for k, x in enumerate((-1.5, 0, 1.5))] + [(1 if s > 0 else 3, x, 0.95, 0.85, 1.35, "pointed", win(k + 5)) for k, x in enumerate((-1.0, 1.0))] + [(2, x, DECK + 0.6, 0.85, 1.15, "pointed", win(8, h=1.15)) for x in (-1.5, 1.5)] + [(2, 0, DECK, 1.1, 1.65, "pointed", door(1.1, 1.65, "pointed", "blue", trim=pale, trims=trims, frame="bare timber", step=None))]
-        out += _coursed(w, d, h, at, pale, "old brick", holes, 4 + s)
-        out += band(w, d, -0.1, at, dark, 0.55, 0.08) + band(w, d, h - 0.30, at, "pale dressed", 0.14, 0.10) + band(w, d, h - 0.05, at, "pale dressed", 0.16, 0.20) + dentils(w, -0.55 - d / 2 - 0.10, h - 0.18, 16, "pale dressed", x=at[0])
-        out += [toned(box((w - 0.5, d - 0.5, 0.06), (at[0], at[1], h + 0.14), look("flat")), 0.95)] + _crenels(w, d, h + 0.10, at, "pale dressed")
-        if L.fine: out += [lathe([(0.55, 0), (0.50, 0.30), (0.28, 0.52), (0, 0.60)], look("turquoise"), L(20, 9, 5), "small dome", (at[0], at[1] + 0.2, h + 0.18))]
-    hall, w, d, h = (0, -0.85, 0), 5.0, 5.2, 5.4
-    out += _coursed(w, d, h, hall, pale, "old brick", [(0, 0, 0.12, 2.0, 2.35, "pointed", door(2.0, 2.35, "pointed", "blue", trim=pale, trims=trims, frame="bare timber")), (2, 0, DECK, 1.7, 2.0, "pointed", door(1.7, 2.0, "pointed", "blue", trim=pale, trims=trims, frame="bare timber", step=None))], 7)
-    out += band(w, d, -0.1, hall, dark, 0.55, 0.08) + band(w, d, h - 0.06, hall, "pale dressed", 0.20, 0.20) + dentils(w, -0.85 - d / 2 - 0.10, h - 0.20, 16, "pale dressed") + _crenels(w, d, h + 0.14, hall, "pale dressed", 0.52)
-    out += [box((w - 0.5, d - 0.5, 0.06), (0, -0.85, h + 0.12), look("flat"))]
+        at, w, d, h = (s * 5.35, -0.55, 0), 4.9, 4.1, 3.85
+        holes = [(0, x, 0.85, 0.85, 1.30, "pointed", win(k + 2)) for k, x in enumerate((-1.45, 0, 1.45))] + [(1 if s > 0 else 3, x, 0.85, 0.85, 1.30, "pointed", win(k + 5)) for k, x in enumerate((-1.0, 1.0))] + [(2, x, DECK + 0.5, 0.85, 1.05, "pointed", win(8, h=1.05)) for x in (-1.5, 1.5)] + [(2, 0, DECK, 1.1, 1.65, "pointed", door(1.1, 1.65, "pointed", "blue", trim=stone, trims=trims, frame="bare timber", step=None))]
+        out += walled(w, d, -0.6, h + 0.6, at, "rose paint", holes, paints=worn(h, 4 + s, 1.0), reveal=stone)
+        out += quoins(w, d, 0.46, h - 0.90, at, stone, (0.50, 0.50, 0.3), 0.29, 3, other="old brick")
+        if L.fine:
+            n = L(16, 8, 4)
+            circle = [(-math.cos(2 * math.pi * i / n) * 0.17, math.sin(2 * math.pi * i / n) * 0.17) for i in range(n + 1)]
+            for turn, xs, y in ((0, (-1.45, 0, 1.45), -d / 2), (90 * s, (-1.0, 1.0), -w / 2)):
+                for x in xs: out += place(place(flat_ring(circle, 0.11, stone) + [sheet(circle[:-1], -0.012, look("glass"))], (x, y, 3.05)), at, turn)
+        out += band(w, d, -0.1, at, dark, 0.55, 0.08) + band(w, d, h - 0.42, at, "turquoise", 0.22, 0.03) + band(w, d, h - 0.20, at, stone, 0.12, 0.10) + band(w, d, h - 0.05, at, stone, 0.16, 0.20)
+        out += [toned(box((w - 0.5, d - 0.5, 0.06), (at[0], at[1], h + 0.14), look("flat")), 0.95)] + _crenels(w, d, h + 0.10, at, stone)
+    hall, w, d, h = (0, -0.85, 0), 5.0, 5.2, 5.3
+    out += _coursed(w, d, h, hall, pale, "old brick", [(0, 0, 0.12, 1.7, 2.0, "pointed", door(1.7, 2.0, "pointed", "maroon", trim=stone, trims=trims, frame="bare timber")), (2, 0, DECK, 1.6, 1.8, "pointed", door(1.6, 1.8, "pointed", "maroon", trim=stone, trims=trims, frame="bare timber", step=None))], 7)
+    out += band(w, d, -0.1, hall, dark, 0.55, 0.08) + band(w, d, h - 0.06, hall, stone, 0.20, 0.20) + dentils(w, -0.85 - d / 2 - 0.10, h - 0.20, 16, stone) + _crenels(w, d, h + 0.14, hall, stone, 0.46)
     # Rose windows over the doors, coloured glass in them
     for turn, y in ((0, -0.85 - d / 2), (180, -0.85 + d / 2)):
-        n = L(24, 10, 6)
-        circle = [(-math.cos(2 * math.pi * i / n) * 0.40, math.sin(2 * math.pi * i / n) * 0.40) for i in range(n + 1)]
+        n = L(24, 12, 6)
+        circle = [(-math.cos(2 * math.pi * i / n) * 0.52, math.sin(2 * math.pi * i / n) * 0.52) for i in range(n + 1)]
         rose = [sheet(circle[:-1], -0.02, look("glass"))]
         if L.fine:
-            rose += ring(circle, 0.20, -0.08, 0.05, [look("pale dressed"), look("red dressed")])
-            for i in range(6): a = math.pi * i / 3; rose.append(sheet([(math.cos(a) * 0.24 + math.cos(2 * math.pi * k / 6) * 0.09, math.sin(a) * 0.24 + math.sin(2 * math.pi * k / 6) * 0.09) for k in range(6)][::-1], -0.035, look(("red", "yellow", "blue")[i % 3])))
-        out += place(rose, (0, y, 4.45), turn)
-    # Drum and dome
-    at = (0, -0.85, h + 0.1)
-    n = L(40, 16, 8)
-    out += [lathe([(1.62, 0), (1.62, 0.62), (1.75, 0.66), (1.75, 0.78), (1.60, 0.80)], look("pale dressed"), n, "drum", at, smooth=False)]
-    dome = [(1.60 * math.cos(a) * (1 + 0.05 * math.sin(a * 3)), 0.80 + 1.95 * math.sin(a) ** 0.92) for a in [math.pi / 2 * i / L(14, 6, 3) for i in range(L(14, 6, 3))]] + [(0, 2.85)]
-    out += [paint(lathe(dome, look("turquoise"), n, "dome", at), lambda p, n: 1 + 0.10 * speckle(p, 0.8, 3))]
+            rose += flat_ring(circle, 0.20, stone, "red dressed")
+            for i in range(6): a = math.pi * i / 3; rose.append(sheet([(math.cos(a) * 0.32 + math.cos(2 * math.pi * k / 6) * 0.12, math.sin(a) * 0.32 + math.sin(2 * math.pi * k / 6) * 0.12) for k in range(6)][::-1], -0.035, look(("red", "yellow", "blue")[i % 3])))
+        out += place(rose, (0, y, 4.15), turn)
+    # Square dome of lead, its ribs at the corners, a railing of iron around its flat top
+    rows, n, a, high = [], L(12, 5, 2), 2.15, 2.1
+    for i in range(n + 1):
+        t = math.pi / 2 * (i / n) * 0.80
+        rows.append((a * math.cos(t) ** 0.9, high * math.sin(t) / math.sin(math.pi * 0.40)))
+    for k in range(4):
+        g = grid([[Vector((u * r, -r, z)) for u in (-1, -0.5, 0, 0.5, 1)] for r, z in rows], look("lead"), "dome", smooth=True)
+        if L.fine: g.data.set_sharp_from_angle(angle=math.radians(50))
+        out += place([paint(g, weather(k, 1.0, 0.16))], (0, -0.85, h + 0.12), 90 * k)
+        if L.fine: out += place([pole((-r0, -r0, z0 + 0.02), (-r1, -r1, z1 + 0.02), 0.09, look("ridge grey"), sides=L(8, 4, 3), cap=False) for (r0, z0), (r1, z1) in zip(rows, rows[1:])], (0, -0.85, h + 0.12), 90 * k)
+    r = rows[-1][0]
+    out += [box((2 * r + 0.3, 2 * r + 0.3, 0.14), (0, -0.85, h + 0.10 + high), look("ridge grey"), 0.02)]
     if L.fine:
-        out += [lathe([(0.10, 2.80), (0.05, 2.95), (0.13, 3.08), (0.03, 3.20), (0.08, 3.30), (0.02, 3.40), (0.01, 3.75), (0, 3.76)], look("gilt"), L(12, 6, 4), "finial", at)]
-        for i in range(8): a = math.pi * (i + 0.5) / 4; out += place([sheet(outline(0.34, 0.26, "pointed", 4), -1.645, look("glass"))], (at[0], at[1], at[2] + 0.12), math.degrees(a))
-    # Clock towers at both front corners of the hall
+        for k in range(4): out += place([box((2 * r + 0.2, 0.05, 0.05), (0, -r - 0.05, 0.42), look("iron"))] + [pole((u * (r + 0.05), -r - 0.05, 0), (u * (r + 0.05), -r - 0.05, 0.55), 0.03, look("iron"), sides=3, cap=False) for u in (-1, -0.33, 0.33)], (0, -0.85, h + 0.2 + high), 90 * k)
+        out += [pole((0, -0.85, h + high), (0, -0.85, h + high + 2.3), 0.045, look("white paint"), 0.02, sides=4)]
+        from timber import M
+        flag = grid([[Vector((0.03 + 1.15 * i / 3, 0.07 * math.sin(i * 2.1), -0.62 * q)) for i in range(4)] for q in (0, 1)], look("red"), "flag")
+        modify(flag, "SOLIDIFY", thickness=0.03); settle(flag); out += slight(place([flag], (0, -0.85, h + high + 2.25)))
+    # Clock towers at both front corners of the hall, open lanterns on them
     for s in (-1, 1):
-        x, y, tw, th = s * 2.55, -3.05, 1.45, 6.7
+        x, y, tw, th = s * 2.55, -3.05, 1.40, 6.2
         t = (x, y, 0)
-        holes = [(0, 0, 2.0, 0.42, 1.0, "pointed", window(0.42, 1.0, "pointed", sill=None, trim=pale, trims=trims, panes=(1, 1), frame="bare timber"))] + ([(k, 0, 5.15, 0.55, 0.65, "pointed", [sheet(outline(0.55, 0.65, "pointed", 4), 0.2, look("dark"))] if L.fine else []) for k in range(4)])
+        holes = [(0, 0, 1.6, 0.42, 1.0, "pointed", window(0.42, 1.0, "pointed", sill=None, trim=stone, trims=trims, panes=(1, 1), frame="bare timber"))]
         out += _coursed(tw, tw, th, t, pale, "old brick", holes, 11 + s)
-        out += band(tw, tw, -0.1, t, dark, 0.55, 0.08) + band(tw, tw, 3.35, t, "pale dressed", 0.14, 0.09) + band(tw, tw, 4.75, t, "pale dressed", 0.16, 0.12) + band(tw, tw, th - 0.05, t, "pale dressed", 0.20, 0.22)
-        out += clock((x, y - tw / 2 - 0.02, 4.10), 0.40, rim="gilt")
-        out += [lathe([(0.66, 0), (0.66, 0.22), (0.74, 0.25), (0.74, 0.33), (0.66, 0.36), (0.63, 0.62), (0.46, 0.98), (0.20, 1.22), (0, 1.32)], look("turquoise"), L(24, 10, 5), "cap", (x, y, th + 0.12))]
-        if L.fine: out += [lathe([(0.05, 1.28), (0.09, 1.42), (0.02, 1.52), (0.01, 1.90), (0, 1.91)], look("gilt"), L(10, 5, 3), "finial", (x, y, th + 0.12))]
-    out += _canopy(15.0, 1.45, 5.20, 3.75, (-6.4, -2.15, 2.15, 6.4), "blue", "lead", "pale glass", "cream paint")
-    out += lamp(-8.5, 3.9, iron="blue") + lamp(8.5, 3.9, iron="blue") + name_board(8.1, 2.3, w=1.8, back="blue", letters="white paint", posts="white paint") + bench(-3.0, 2.2) + bench(3.0, 2.2) + trolley(-5.6, 3.6, turn=-10, body="oak")
+        out += band(tw, tw, -0.1, t, dark, 0.55, 0.08) + band(tw, tw, 3.55, t, stone, 0.14, 0.09) + band(tw, tw, 5.35, t, stone, 0.14, 0.09) + band(tw, tw, th - 0.05, t, stone, 0.20, 0.20)
+        for k in ((0, 90, -90) if L.fine else (0,)): out += place(clock((0, -tw / 2 - 0.02, 4.55), 0.44, rim=stone), t, k)
+        z = th + 0.15
+        if L.fine:
+            for i in range(6): a = math.pi * (i + 0.5) / 3; out.append(box((0.17, 0.17, 1.0), (x + math.cos(a) * 0.50, y + math.sin(a) * 0.50, z), look(stone), turn=math.degrees(a)))
+            out += [lathe([(0.34, 0), (0.34, 1.0)], look("dark"), 6, "inside", (x, y, z), smooth=False), lathe([(0.66, 0.98), (0.70, 1.02), (0.70, 1.14), (0.62, 1.16)], look(stone), L(24, 12, 5), "ring", (x, y, z), smooth=False)]
+        else: out += [lathe([(0.58, 0), (0.62, 1.1)], look(stone), 5, "lantern", (x, y, z), smooth=False)]
+        out += [lathe([(0.62, 1.14), (0.60, 1.38), (0.44, 1.70), (0.20, 1.92), (0, 2.0)], look("lead"), L(24, 10, 5), "cap", (x, y, z))]
+        if L.fine: out += [lathe([(0.05, 1.96), (0.09, 2.08), (0.02, 2.18), (0.012, 2.75), (0, 2.76)], look("gilt"), L(10, 5, 3), "finial", (x, y, z))]
+    out += _canopy(15.0, 1.45, 5.20, 3.75, (-6.4, -2.15, 2.15, 6.4), "cream paint", "lead", "pale glass", "cream paint")
+    out += lamp(-8.5, 3.9, iron="white paint") + lamp(8.5, 3.9, iron="white paint") + name_board(8.1, 2.3, w=1.8, back="blue", letters="white paint", posts="white paint") + bench(-3.0, 2.2) + bench(3.0, 2.2) + trolley(-5.6, 3.6, turn=-10, body="oak")
     from timber import jar
     out += [_as(o, "ridge clay") for x, y, k in ((7.5, 2.4, 0.8), (7.95, 2.7, 0.6)) for o in (jar(x, y, k, DECK) if L.fine else [])]
-    for x in (-6.6, 6.6): out += _date_palm(x, -4.0, 4.6, int(x))
+    for x in (-6.7, 6.7): out += _date_palm(x, -4.0, 4.4, int(x))
     return out + people((-4.2, 4.5, 160), (0.8, 4.0, 190), (4.6, 4.5, 20), (-1.0, -4.9, 10), (1.5, -4.6, 60))
 
 
@@ -417,7 +456,7 @@ def _coursed(w, d, h, at, pale, dark, openings, seed=1, course=0.58):
     return out
 
 
-def _crenels(w, d, z, at, material, size=0.42):
+def _crenels(w, d, z, at, material, size=0.50):
     """Stepped battlements on all four sides"""
     out = []
     for turn, long, deep in ((0, w, d), (90, d, w), (180, w, d), (270, d, w)):
@@ -549,7 +588,7 @@ def arrays(name, far):
     import numpy as np
     make, source = DEPOTS[name], None
     craft.reset()
-    if not far:
+    if not far and getattr(make, "sculpted", False):
         craft.L.at = craft.HIGH
         source = export.joined([t for t in make() if not t.get("slight")], "high")
     craft.L.at = craft.FAR if far else craft.NEAR
