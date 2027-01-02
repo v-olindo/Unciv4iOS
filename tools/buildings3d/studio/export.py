@@ -30,7 +30,7 @@ def unwrap(thing):
     shift = (abs(hash((round(middle[0], 2), round(middle[1], 2)))) % 61) / 61
     for f in mesh.polygons:
         m = mesh.materials[f.material_index]
-        height = strips[m["strip"]][1]
+        height = m.get("rows") or strips[m["strip"]][1]
         k = slots.PIXELS / m["scale"]
         n = f.normal
         points = [mesh.vertices[i].co for i in f.vertices]
@@ -170,7 +170,9 @@ def arrays(thing, source=None):
     to = lambda p: np.stack([p[:, 0], p[:, 2], -p[:, 1]], 1)
     tri = back.reshape(-1, 3)
     tri = tri[(tri[:, 0] != tri[:, 1]) & (tri[:, 1] != tri[:, 2]) & (tri[:, 0] != tri[:, 2])]
-    return {"pos": to(f[:, :3]) * slots.METRE, "nor": to(f[:, 3:6]), "uv": f[:, 9:11], "col": np.array([paints[i][1] for i in w]) * f[:, 6:9], "strip": np.array([paints[i][0] for i in w]),
+    # What a material says itself: one of tools/materials3d instead of what its strip stands for, and how smooth it is without one
+    own = [(m.get("role"), m.get("matter", 0), np.array(m.get("tint", (1, 1, 1)))) for m in thing.data.materials]
+    return {"role": [own[i][0] for i in w], "matter": np.array([own[i][1] for i in w], np.int32), "light": np.array([own[i][2] for i in w]) * f[:, 6:9], "pos": to(f[:, :3]) * slots.METRE, "nor": to(f[:, 3:6]), "uv": f[:, 9:11], "col": np.array([paints[i][1] for i in w]) * f[:, 6:9], "strip": np.array([paints[i][0] for i in w]),
             "slot": np.array([paints[i][2] for i in w]), "tri": tri.astype(np.int64), "ao": shade}
 
 

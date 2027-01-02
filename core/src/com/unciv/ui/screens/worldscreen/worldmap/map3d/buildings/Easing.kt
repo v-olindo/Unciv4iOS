@@ -18,15 +18,20 @@ import kotlin.math.sin
  *  the edge in its middle as ever, where bridges and gates are, but slanting. Both tiles find the same [lean]. Two that turn the same way need none, and between bends
  *  to different sides there is the more of it.
  *
- *  @param isFixed Where a railway has to go straight across an edge, as to a bridge, a town or a hill
+ *  @param isFixed Where a railway has to go straight across an edge, as to a bridge or a town
+ *  @param slant In and beside hills, where the land says how a line runs: how the way from where it passes on a tile to the middle of an edge lies to straight across.
+ *  Then it goes over the edge in the mean direction of both tiles. Null where that is for the curves alone to say.
  */
-internal class Easing(private val beside: (tile: Int, side: Int) -> Int, private val sidesOf: (tile: Int) -> List<Int>, private val isFixed: (tile: Int, side: Int) -> Boolean) {
+internal class Easing(private val beside: (tile: Int, side: Int) -> Int, private val sidesOf: (tile: Int) -> List<Int>, private val slant: (tile: Int, side: Int) -> Float? = { _, _ -> null }, private val isFixed: (tile: Int, side: Int) -> Boolean) {
 
     /** From straight across, in radians, from x towards z if it is more than 0, looking out of [tile] */
     fun lean(tile: Int, side: Int): Float {
         if (isFixed(tile, side)) return 0f
         val there = beside(tile, side)
         val back = (side + 3) % 6
+        val own = slant(tile, side)
+        // Where a third line joins in the hills there is no room for all of them to slant
+        if (own != null) return if (sidesOf(tile).size > 2 || sidesOf(there).size > 2) 0f else ((own + slant(there, back)!!) / 2).coerceIn(-MOST, MOST)
         return if (isSameWay(sidesOf(tile), side, sidesOf(there), back)) 0f else (wish(tile, side) + wish(there, back)).coerceIn(-MOST, MOST)
     }
 
@@ -52,7 +57,7 @@ internal class Easing(private val beside: (tile: Int, side: Int) -> Int, private
     private fun bend(tile: Int, from: Int, side: Int, lean: Float): Float {
         val own = bend(from, side, lean)
         // Two that go on as one line are bent the same
-        if (isFixed(tile, side) || sidesOf(tile).size != 2) return own
+        if (isFixed(tile, side) || sidesOf(tile).size != 2 || slant(tile, side) != null) return own
         val there = beside(tile, side)
         val back = (side + 3) % 6
         val next = sidesOf(there).takeIf { it.size == 2 }?.firstOrNull { it != back } ?: return own
@@ -72,7 +77,7 @@ internal class Easing(private val beside: (tile: Int, side: Int) -> Int, private
     fun stub(tile: Int, side: Int, end: Float): FloatArray {
         val lean = lean(tile, side)
         val next = sidesOf(beside(tile, side)).takeIf { it.size == 2 }?.firstOrNull { it != (side + 3) % 6 }
-        val points = curve(side, side, 0f, lean, 0f, if (isFixed(tile, side) || next == null) 0f else -bend(next, (side + 3) % 6, lean), isFromBridge = false, isToBridge = false, start = end)
+        val points = curve(side, side, 0f, lean, 0f, if (isFixed(tile, side) || next == null || slant(tile, side) != null) 0f else -bend(next, (side + 3) % 6, lean), isFromBridge = false, isToBridge = false, start = end)
         return points
     }
 
@@ -84,7 +89,7 @@ internal class Easing(private val beside: (tile: Int, side: Int) -> Int, private
         private const val PACES = 13
 
         /** On a tile whose neighbours go on straight */
-        fun alone(sides: List<Int>) = Easing({ _, side -> side + 1 }, { if (it == 0) sides else emptyList() }, { _, _ -> false })
+        fun alone(sides: List<Int>) = Easing({ _, side -> side + 1 }, { if (it == 0) sides else emptyList() }) { _, _ -> false }
 
         /** 1 if the way from one side to another turns from x towards z, which is to the right, as z is to the viewer */
         private fun way(from: Int, to: Int) = if ((to - from).mod(6) < 3) 1f else -1f

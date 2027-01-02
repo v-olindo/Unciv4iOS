@@ -17,7 +17,7 @@ import build as buildings      # noqa: E402: its packer
 import textures                # noqa: E402: names of the strips
 import pieces                  # noqa: E402
 import track                   # noqa: E402,F401: adds its own to them, as does
-import stations                # noqa: E402,F401
+import depots                  # noqa: E402: the stations
 
 # So many repeats of the atlas, and heights of a strip of 48 pixels, to a unit: as on buildings
 ALONG, ACROSS = 1.25, 13.3
@@ -107,8 +107,7 @@ def arrays(whole, light):
 
 
 # How much of a piece is left from farther away, where that is not as usual. What goes on from one piece to the next has to keep its ends.
-FEWER = {"halt": 0.22, "halt@6": 0.35, "Mediterranean/halt": 0.22, "EastAsia/halt": 0.2, "NearEast/halt": 0.22,
-         "track/rail": 1, "track/blade": 1, "track/guard": 1, "track/rods": 1, "track/chair": 0.30, "track/chair@6": 0.5, "track/joint": 0.25, "track/sleeper0": 0.35, "track/sleeper1": 0.35, "track/sleeper2": 0.35,
+FEWER = {"track/rail": 1, "track/blade": 1, "track/guard": 1, "track/rods": 1, "track/chair": 0.30, "track/chair@6": 0.5, "track/joint": 0.25, "track/sleeper0": 0.35, "track/sleeper1": 0.35, "track/sleeper2": 0.35,
          "track/sleeper0@6": 0.5, "track/bed0": 0.3, "track/bed1": 0.3, "road/kerb": 0.5, "road/verge": 0.4, "road/earth": 1, "road/edge@5": 0.6}
 
 
@@ -125,6 +124,7 @@ def undersides(whole):
 
 def make(name, far):
     clear()
+    if name in depots.DEPOTS: return depots.arrays(name, far)
     pieces.PIECES[name]()
     if far:
         # From afar without bevels, and then only what makes up its shape
@@ -173,7 +173,7 @@ def title(name): return name if name.startswith(("track/", "road/")) else "works
 
 
 def main():
-    names = sorted(pieces.PIECES)
+    names = sorted([*pieces.PIECES, *depots.DEPOTS])
     if "--only" in sys.argv: names = [n for n in names if sys.argv[sys.argv.index("--only") + 1] in n]
     if "--preview" in sys.argv: return preview(names, os.path.abspath(sys.argv[sys.argv.index("--preview") + 1]))
     places, top, heights = {}, 0, buildings.strip_heights()
@@ -190,7 +190,7 @@ def main():
             # Where a session's packer wants to know the materials of tools/materials3d
             # the age is part of the name it asks for
             if hasattr(buildings, "materials"):
-                it["light"] = buildings.materials.light_of(it)
+                if "light" not in it: it["light"] = buildings.materials.light_of(it)
                 buildings.materials.assign(title(name) + ("" if "@" in name else "@1" if name.startswith("road/") else "@4"), it)
         p = near["pos"]
         shapes = zlib.compress(buildings.pack(near, places, height) + buildings.pack(far, places, height), 9)

@@ -434,9 +434,51 @@ internal class Ways(private val grid: HexGrid3D, private val field: TerrainField
         return Strand(tile, -1, -1, kind(tile) == WayKind.Rail, points).also { raise(it) }
     }
 
-    private val easing = Easing({ tile, side -> beside(tile, side) }, ::railSides) { tile, side ->
+    private val easing = Easing({ tile, side -> beside(tile, side) }, ::railSides, ::slant) { tile, side ->
         val there = beside(tile, side)
-        there < 0 || kind(there) != WayKind.Rail || kind(tile) != WayKind.Rail || isHilly(tile) || isHilly(there) || field.hasRiverOn(tile, side)
+        there < 0 || kind(there) != WayKind.Rail || kind(tile) != WayKind.Rail || field.hasRiverOn(tile, side)
+    }
+
+    private class Passes(val key: Long, val version: Int, val rails: List<Line>, val roads: List<Line>)
+    private val passes = HashMap<Int, Passes>()
+
+    /** Where the ways through a hill pass, as if the next tiles were not there: what both of them agree on is found from this. Roads only if there is no railway they would have to keep off. */
+    private fun passesOf(tile: Int): Passes {
+        val key = keyOf(tile)
+        val last = passes[tile]
+        if (last != null && last.key == key && last.version == field.versionAt(tile)) return last
+        val relief = Relief(tile)
+        val rails = railSides(tile)
+        val roads = roadSides(tile)
+        return Passes(key, field.versionAt(tile), if (rails.isEmpty()) emptyList() else bestLines(tile, relief, routesOf(rails), true, emptyList()),
+            if (roads.isEmpty() || rails.isNotEmpty()) emptyList() else bestLines(tile, relief, routesOf(roads), false, emptyList())).also { passes[tile] = it }
+    }
+
+    /** See [Easing]: in radians, from straight across towards z if it is more than 0 */
+    private fun slantTo(side: Int, x: Float, z: Float): Float {
+        val dx = NEIGHBOR_X[side] / 2 - x
+        val dz = NEIGHBOR_Z[side] / 2 - z
+        return atan2(NEIGHBOR_X[side] * dz - NEIGHBOR_Z[side] * dx, NEIGHBOR_X[side] * dx + NEIGHBOR_Z[side] * dz)
+    }
+
+    private fun slant(tile: Int, side: Int): Float? {
+        if (!isHilly(tile) && !isHilly(beside(tile, side))) return null
+        if (isHilly(tile)) return passesOf(tile).rails.firstOrNull()?.let { slantTo(side, it.x, it.z) } ?: 0f
+        // On the plain a single line cuts the corner, and those of a junction come from the middle
+        val sides = railSides(tile)
+        return if (sides.size != 2) 0f else slantTo(side, (NEIGHBOR_X[sides[0]] + NEIGHBOR_X[sides[1]]) / 7, (NEIGHBOR_Z[sides[0]] + NEIGHBOR_Z[sides[1]]) / 7)
+    }
+
+    /** How a way through a hill slants where it leaves the tile. Roads only from one hill to the next: on the plain they go straight over every edge. */
+    private fun leanOf(tile: Int, side: Int, isRail: Boolean): Float {
+        if (side < 0) return 0f
+        if (isRail) return easing.lean(tile, side)
+        val there = beside(tile, side)
+        fun isWinding(tile: Int) = isHilly(tile) && kind(tile) == WayKind.Road && roadSides(tile).size == 2 && railSides(tile).isEmpty()
+        if (there < 0 || field.hasRiverOn(tile, side) || !isWinding(tile) || !isWinding(there)) return 0f
+        val own = passesOf(tile).roads.first()
+        val other = passesOf(there).roads.first()
+        return ((slantTo(side, own.x, own.z) + slantTo((side + 3) % 6, other.x, other.z)) / 2).coerceIn(-MOST_LEAN, MOST_LEAN)
     }
 
     /** A railway from one side to another: straight over a bridge, and else as wide a curve as there is room for. All that leave over one side begin as one track. */
@@ -573,11 +615,11 @@ internal class Ways(private val grid: HexGrid3D, private val field: TerrainField
         val rails = railSides(tile)
         val roads = roadSides(tile)
         val found = ArrayList<Strand>()
-        fun routes(sides: List<Int>) = if (sides.size == 1) listOf(-1 to sides[0]) else links(sides)
         for (isRail in booleanArrayOf(true, false)) {
-            val routes = routes(if (isRail) rails else roads)
-            if (routes.isEmpty()) continue
-            val lines = bestLines(tile, relief, routes, isRail, found.toList())
+            val sides = if (isRail) rails else roads
+            if (sides.isEmpty()) continue
+            val routes = routesOf(sides)
+            val lines = if (isRail) passesOf(tile).rails else passesOf(tile).roads.ifEmpty { bestLines(tile, relief, routes, false, found.toList()) }
             val x = lines[0].x
             val z = lines[0].z
             // All of them are equally high where they meet, and a road where it crosses the rails
@@ -591,7 +633,7 @@ internal class Ways(private val grid: HexGrid3D, private val field: TerrainField
             }
             val height = if (low > high) (low + high) / 2 else relief.height(x, z).coerceIn(low, high)
             val crossed = found.toList()
-            for ((n, route) in routes.withIndex()) found.add(Strand(tile, route.first, route.second, isRail, trace(tile, route.first, route.second, x, z, HALF_STEPS, lines[n].turn)).also { strand ->
+            for ((n, route) in routes.withIndex()) found.add(Strand(tile, route.first, route.second, isRail, smoothest(tile, relief, route.first, route.second, x, z, lines[n].turn, isRail)).also { strand ->
                 val pins = ArrayList<Pair<Int, Float>>()
                 if (routes.size > 1) pins.add(HALF_STEPS to height)
                 for (other in crossed) nearest(strand, other)?.let { pins.add(it) }
@@ -614,6 +656,30 @@ internal class Ways(private val grid: HexGrid3D, private val field: TerrainField
         }
         return found
     }
+
+    /** In the direction through the place it has to pass in which it is bent least, now that it is known how it goes over the edges */
+    private fun smoothest(tile: Int, relief: Relief, from: Int, to: Int, x: Float, z: Float, turn: Float, isRail: Boolean): FloatArray {
+        val leanFrom = leanOf(tile, from, isRail)
+        val leanTo = leanOf(tile, to, isRail)
+        var best = turn
+        var least = Float.MAX_VALUE
+        if (from >= 0) for (i in -SMOOTH_TURNS..SMOOTH_TURNS) {
+            val tried = turn + i * 0.1f
+            val points = trace(tile, from, to, x, z, HALF_STEPS / 2, tried, leanFrom, leanTo)
+            var bent = 0f
+            for (k in STRIDE until points.size step STRIDE) {
+                val turned = abs(points[k - STRIDE + 2] * points[k + 3] - points[k - STRIDE + 3] * points[k + 2])
+                bent = max(bent, turned / hypot(points[k] - points[k - STRIDE], points[k + 1] - points[k - STRIDE + 1]).coerceAtLeast(0.01f))
+            }
+            // Hardly better is no reason to leave the line that was found best for the land, and nothing is one to go over the top
+            bent += abs(i) * 0.08f
+            for (k in points.indices step STRIDE) bent += max(0f, SUMMIT + 0.05f - relief.summitDistance(points[k], points[k + 1])) * 40f
+            if (bent < least) { least = bent; best = tried }
+        }
+        return trace(tile, from, to, x, z, HALF_STEPS, best, leanFrom, leanTo)
+    }
+
+    private fun routesOf(sides: List<Int>) = if (sides.size == 1) listOf(-1 to sides[0]) else links(sides)
 
     /** Whether a way that leaves a tile over one side is drawn on the next one too */
     fun goesOn(tile: Int, side: Int): Boolean {
@@ -651,7 +717,7 @@ internal class Ways(private val grid: HexGrid3D, private val field: TerrainField
     }
 
     /** Points from the middle of an edge to a place on the tile, and on to the next edge. There it goes in the direction of the next edge, or by [turn] beside that. From -1: it begins at that place. */
-    private fun trace(tile: Int, from: Int, to: Int, x: Float, z: Float, steps: Int, turn: Float = 0f): FloatArray {
+    private fun trace(tile: Int, from: Int, to: Int, x: Float, z: Float, steps: Int, turn: Float = 0f, leanFrom: Float = 0f, leanTo: Float = 0f): FloatArray {
         val endX = NEIGHBOR_X[to] / 2
         val endZ = NEIGHBOR_Z[to] / 2
         val startX = if (from < 0) x else NEIGHBOR_X[from] / 2
@@ -662,13 +728,13 @@ internal class Ways(private val grid: HexGrid3D, private val field: TerrainField
         val aheadZ = (endZ - startZ) / span
         val turnX = aheadX * cos(turn) - aheadZ * sin(turn)
         val turnZ = aheadX * sin(turn) + aheadZ * cos(turn)
-        if (from >= 0) half(tile, from, x, z, -turnX, -turnZ, steps) { i, px, pz, dx, dz -> put(points, i, px, pz, -dx, -dz) }
-        half(tile, to, x, z, turnX, turnZ, steps) { i, px, pz, dx, dz -> put(points, points.size / STRIDE - 1 - i, px, pz, dx, dz) }
+        if (from >= 0) half(tile, from, x, z, -turnX, -turnZ, steps, leanFrom) { i, px, pz, dx, dz -> put(points, i, px, pz, -dx, -dz) }
+        half(tile, to, x, z, turnX, turnZ, steps, leanTo) { i, px, pz, dx, dz -> put(points, points.size / STRIDE - 1 - i, px, pz, dx, dz) }
         return points
     }
 
     /** From an edge inwards, while the directions are outwards. On a bridge it is straight. */
-    private inline fun half(tile: Int, side: Int, x: Float, z: Float, turnX: Float, turnZ: Float, steps: Int, action: (i: Int, x: Float, z: Float, dx: Float, dz: Float) -> Unit) {
+    private inline fun half(tile: Int, side: Int, x: Float, z: Float, turnX: Float, turnZ: Float, steps: Int, lean: Float, action: (i: Int, x: Float, z: Float, dx: Float, dz: Float) -> Unit) {
         val edgeX = NEIGHBOR_X[side] / 2
         val edgeZ = NEIGHBOR_Z[side] / 2
         val straight = if (field.hasRiverOn(tile, side)) steps / 3 else 0
@@ -677,8 +743,8 @@ internal class Ways(private val grid: HexGrid3D, private val field: TerrainField
         val ax = edgeX * bank
         val az = edgeZ * bank
         val reach = hypot(ax - x, az - z) * 1.05f
-        val outX = edgeX / HexGrid3D.HALF_ROW * reach
-        val outZ = edgeZ / HexGrid3D.HALF_ROW * reach
+        val outX = (edgeX * cos(lean) - edgeZ * sin(lean)) / HexGrid3D.HALF_ROW * reach
+        val outZ = (edgeX * sin(lean) + edgeZ * cos(lean)) / HexGrid3D.HALF_ROW * reach
         for (i in straight..steps) {
             // From the place on the tile outwards
             val t = 1 - (i - straight) / (steps - straight).toFloat()
@@ -863,7 +929,7 @@ internal class Ways(private val grid: HexGrid3D, private val field: TerrainField
         fun isDug(k: Int) = strand.points[k * STRIDE + 5] == TUNNELLED
         var last = -1
         for (k in 0 until size) if (isDug(k)) {
-            if (last in 0 until k - 1 && lengths[k] - lengths[last] < SHORTEST_GAP && (last + 1 until k).none { strand.isOnBridge(it) || natural[it] - strand.y(it) < 0.17f }) for (between in last + 1 until k) strand.points[between * STRIDE + 5] = TUNNELLED
+            if (last in 0 until k - 1 && lengths[k] - lengths[last] < SHORTEST_GAP && (last + 1 until k).none { strand.isOnBridge(it) || natural[it] - strand.y(it) < if (lengths[k] - lengths[last] < SHORTEST_GAP * 0.7f) COVERED else 0.17f }) for (between in last + 1 until k) strand.points[between * STRIDE + 5] = TUNNELLED
             last = k
         }
         // Up to the edge only if it goes on there
@@ -1016,6 +1082,8 @@ internal class Ways(private val grid: HexGrid3D, private val field: TerrainField
         const val RAIL_END = 0.56f
         /** Where a road ends that leads to a track without a station, from the middle of the tile */
         private const val YARD = 0.30f
+        private const val MOST_LEAN = 0.55f
+        private const val SMOOTH_TURNS = 7
         /** From the middle of the track to that of the station, and on to that of the road behind it */
         internal const val PLATFORM = 0.15f
         private const val FORECOURT = 0.12f

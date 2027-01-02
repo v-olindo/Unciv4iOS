@@ -210,7 +210,7 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
             val back = centreZ - character.squareDepth / 2 + centre.depth * centreScale / 2 + 0.01f
             put(centre, back * sin(turn) - centreZ * sin(turn), centreZ + (back - centreZ) * cos(turn), turn, plain, centreScale, centreScale * 1.10f)
         } else if (hasPrecinct) {
-            if (!isEarly) precinct(precinct, centreZ, turn, first, second, Materials.of(culture, era, "plaza") ?: Prefabs.strip("paving"), plan.isAvenueBent, if (isWalled) plan.ring.gates.first { it.isMain }.let { lengthOf(it.x, it.z) } - 0.03f else 0.70f)
+            if (!isEarly) precinct(precinct, centreZ, turn, first, second, Materials.of(culture, era, "plaza") ?: Prefabs.strip("paving"), plan.isAvenueBent, if (isWalled) plan.ring.gates.first { it.isMain }.let { lengthOf(it.x, it.z) } - 0.03f else plan.avenueEnd - 0.02f)
             val x = palaceV * sin(turn)
             val z = centreZ + palaceV * cos(turn)
             val steps = if (podium == null) null else if (isFirst) put(podium, x, z, turn, plain, centreScale) else put(podium, x, z, turn, plain, (palaceWidth + PODIUM_RIM) / podium.width, PODIUM_HEIGHT / podium.height, (palaceDepth + PODIUM_RIM) / podium.depth)
@@ -218,6 +218,7 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
             for (own in builtHere) if (own.name == BuildingNames.PALACE || own.replaces == BuildingNames.PALACE) noteplace(own.name, floatArrayOf(x, z), centre.height * centreScale * loft + podiumHeight, listOfNotNull(palace, steps))
         } else put(centre, 0f, centreZ, turn, plain, centreScale, centreScale * 1.10f)
         val founder = city.getCity().foundingCivObject?.nation?.takeIf { it.name != city.getNationName() }?.let { Tints(plain.paints[1], plain.paints[2], Paint(it.getOuterColor()), Paint(it.getInnerColor())) }
+        fun isClear(x: Float, z: Float) = plan.isClearOfRails(x, z, 0.13f, 0.13f)
         val details = life?.let { CityDetails(site, buildings, it, condition, era, plain, founder) }
         for ((i, placed) in civic.withIndex()) {
             val (model, at) = placed
@@ -225,7 +226,7 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
             val scale = at[3]
             val part = if (isNew && details?.isPeggedOut == true) null else put(model, at[0], at[1], at[2], plain, scale, built = if (isNew && details != null) details.builtShare else 1f)
             if (part != null) for (name in civicNames[i]) noteplace(name, at, model.height * scale, listOf(part))
-            if (isNew) details?.buildingSite(at[0], at[1], at[2], model.width * scale, model.depth * scale, model.height * scale, hasCrane = true)
+            if (isNew) details?.buildingSite(at[0], at[1], at[2], model.width * scale, model.depth * scale, model.height * scale, hasCrane = true, ::isClear)
             else SMOKING[model.name.substringAfter('/').substringBefore('@')]?.let { details?.chimney(at[0], at[1], model.height * scale, if (era < 4) CityLife.Smoke.Hearth else CityLife.Smoke.Stack, it) }
         }
         for ((slot, wonder) in wonders.withIndex()) {
@@ -240,7 +241,7 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
             val size = wonderSites[wonders.size][2] * Wonders.SCALE
             quay(newWonder, x, z, plain, size)
             if (!details.isPeggedOut) put(newWonder, x, z, 0f, plain, size, size * Wonders.loft(newWonder), built = details.builtShare)
-            details.buildingSite(x, z, 0f, newWonder.width * size, newWonder.depth * size, newWonder.height * size * Wonders.loft(newWonder), hasCrane = true)
+            details.buildingSite(x, z, 0f, newWonder.width * size, newWonder.depth * size, newWonder.height * size * Wonders.loft(newWonder), hasCrane = true, ::isClear)
         }
         for ((model, at, scale) in landmarks.placed) if (model.name == "touch/chimneys") details?.chimney(at[0], at[1], model.height * scale, CityLife.Smoke.Stack)
         // Anything else is built somewhere in the town: at a house near the middle, on the side that is seen
@@ -292,7 +293,7 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
             put(model, lot.x, lot.z, lot.turn, tints, scaleX, scaleY, scaleZ, standIn = if (isTower || lot.rank < 0.4f || CulturalModels.isOfOneEra(model)) null else standIn(culture),
                 built = if (isBroken) 0.38f + luck else 1f)    // the top of a tower has come down
             if (luck >= worst && !isTower) homes.add(floatArrayOf(lot.x, lot.z, model.height * scaleY * 0.94f))
-            if (lot === houseInWork) details?.buildingSite(lot.x, lot.z, lot.turn, model.width * scaleX, model.depth * scaleZ, model.height * scaleY, hasCrane = false)
+            if (lot === houseInWork) details?.buildingSite(lot.x, lot.z, lot.turn, model.width * scaleX, model.depth * scaleZ, model.height * scaleY, hasCrane = false, ::isClear)
             buildings.charring = 0f
         }
         if (character.silhouette == CityCharacter.Silhouette.Avenue && era in 1..5) avenue(plan, style, turn, centreZ + (if (hasSquare) character.squareDepth else centre.depth * centreScale) / 2 + 0.06f)
@@ -333,7 +334,7 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         // Nobody is out when there is fighting in the streets
         if (!condition.isResisting && !condition.isRazed && condition.damage < 2) {
             val people = min(2 + population / 2, 12) * (if (condition.isFestive) 2 else 1)
-            val avenue = if (plan.isAvenueBent) plan.avenue.filter { lengthOf(it[0], it[1]) < 0.82f } else (0..10).map { place(0f, mix(front + 0.02f, 0.80f, it / 10f)) }
+            val avenue = if (plan.isAvenueBent) plan.avenue.filter { lengthOf(it[0], it[1]) < 0.82f }.ifEmpty { plan.avenue } else (0..10).map { place(0f, mix(front + 0.02f, min(0.80f, plan.avenueEnd - 0.03f), it / 10f)) }
             details.street(avenue, people / 2, carts = if (population > 3) 1 else 0)
             // To and fro in front of the square
             details.street(listOf(place(-0.16f, front + 0.02f), place(0f, front + 0.035f), place(0.16f, front + 0.02f)), people / 3, 0)
@@ -725,7 +726,7 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         val worn = if (hasLogStreets) LOGS else if (isTrack) dust.shade(0.84f) else if (hasStones) style.floorPaint.shade(0.92f).towards(COBBLES.shade(0.92f), 0.35f) else WHITE
         // Without a road that goes on from there it is lost in the grass before the houses end, or right behind the gate
         val gate = if (isWalled) plan.ring.gates.first { it.isMain } else null
-        val to = if (gate != null) lengthOf(gate.x, gate.z) + (if (gate.side >= 0) 0.02f else 0.16f) else min(plan.reach(PI.toFloat() / 2 - turn) + 0.12f, 0.98f)
+        val to = if (gate != null) lengthOf(gate.x, gate.z) + (if (gate.side >= 0) 0.02f else 0.16f) else min(plan.reach(PI.toFloat() / 2 - turn) + 0.12f, plan.avenueEnd)
         ground.lane(site.tile, plan.avenue.filterIndexed { i, it -> i == 0 || lengthOf(it[0], it[1]) < to }.let { it + listOf(it.last().let { last -> (to / lengthOf(last[0], last[1]).coerceAtLeast(0.01f)).let { far -> floatArrayOf(last[0] * far, last[1] * far) } }) }, street, 0.056f, worn, 1f, if (gate != null && gate.side >= 0) 1f else 0f)
         // From the other gates to the square
         if (isWalled) for (other in plan.ring.gates) if (!other.isMain && other.side !in plan.railSides) {

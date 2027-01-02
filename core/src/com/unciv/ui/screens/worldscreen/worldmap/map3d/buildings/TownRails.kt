@@ -75,7 +75,7 @@ internal class TownRails(sides: List<Int>, isWalled: Boolean) {
         private const val TERMINUS = 0.70f
 
         /** From the middle of one edge to that of the next, as points of a [Ways.Strand] without heights */
-        fun lineOf(from: Int, to: Int): FloatArray = lines.getOrPut(from * 6 + to) { Easing({ _, _ -> 0 }, { listOf(from, to) }, { _, _ -> true }).points(0, from, to) }.copyOf()
+        fun lineOf(from: Int, to: Int): FloatArray = lines.getOrPut(from * 6 + to) { Easing({ _, _ -> 0 }, { listOf(from, to) }) { _, _ -> true }.points(0, from, to) }.copyOf()
         private val lines = java.util.concurrent.ConcurrentHashMap<Int, FloatArray>()
 
         private fun stationBeside(x: Float, z: Float, dx: Float, dz: Float, awayX: Float, awayZ: Float, distance: Float = Ways.PLATFORM): Ways.Station {
