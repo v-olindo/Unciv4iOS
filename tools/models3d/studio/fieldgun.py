@@ -22,9 +22,10 @@ AWAY, DEEP = 2.2, 6.0
 BREECH = 0.62                                  # behind the trunnions
 SHELL = 0.58                                   # how long a round is
 SPIKE = (Vector((0, 2.32, 0.355)), Vector((0, 3.30, 0.60)))
+TRIGGER, LINE = Vector((-0.135, 0.43, 1.035)), Vector((-0.185, 0.53, 0.790))  # the firing lanyard: where it is made fast, and its end as it hangs
 SEATS = (Vector((0.505, 0.88, 0.60)), Vector((-0.505, 0.88, 0.60)))
 BONES = {'frame': (None, (0, 0, WHEEL)), 'gun': ('frame', tuple(PIVOT)), 'tube': ('gun', tuple(PIVOT + Vector((0, 0, BORE0)))), 'breech': ('tube', (0, 0.60, 1.0)),
-         'axleL': ('frame', (GAUGE, 0, WHEEL)), 'axleR': ('frame', (-GAUGE, 0, WHEEL)), 'shell': (None, (0, 0, -2.0)), 'case': (None, (0, 0, -2.6)), 'stores': (None, (0, 1.2, 0)),
+         'axleL': ('frame', (GAUGE, 0, WHEEL)), 'axleR': ('frame', (-GAUGE, 0, WHEEL)), 'shell': (None, (0, 0, -2.0)), 'case': (None, (0, 0, -2.6)), 'stores': (None, (0, 1.2, 0)), 'line': ('gun', tuple(LINE)),
          'ropeL': (None, (0.5, -0.6 + AWAY, 0.8 - DEEP)), 'ropeR': (None, (-0.5, -0.6 + AWAY, 0.8 - DEEP))}
 
 SPECS = {
@@ -92,7 +93,7 @@ def build(w, nation='any'):
         door = turned([(0.0, B - 0.075), (0.070, B - 0.075), (0.100, B - 0.055), (0.104, B - 0.022), (0.0, B - 0.022)], steel, 'gunmetal', 12, far=False, name='breech block', bevel=0.006)
         door[0].tall += put_all(turned([(0.0, 0.0), (0.030, 0.0), (0.034, 0.03), (0.0, 0.03)], iron, far=False)[0].tall, T((0, 0, B - 0.10))) + put_all(beam(0.15, 0.030, 0.022, iron, rough=0, bevel=0.006)[0].tall, T((0, 0.0, B - 0.090)))
         w.add('breech', door, bore)
-        a, b, c = ((-0.08, 0.02, B - 0.085), (-0.17, 0.09, B - 0.10), (-0.175, 0.20, B - 0.16)) if spec['breech'] == 'door' else ((-0.02, 0.05, B - 0.085), (-0.10, 0.13, B - 0.12), (-0.11, 0.155, B - 0.27))
+        a, b, c = ((-0.08, 0.02, B - 0.085), (-0.17, 0.09, B - 0.10), (-0.175, 0.20, B - 0.16)) if spec['breech'] == 'door' else ((-0.02, 0.05, B - 0.085), (-0.13, 0.10, B - 0.11), (-0.265, 0.14, B - 0.15))
         w.add('breech', rod([tuple((bore @ T(p)).translation) for p in (a, b, c)], 0.015, steel, 'gunmetal', 5, far=False, name='breech lever'))
 
     # --- Cradle and recoil gear, which are laid with the barrel and stay when it slides
@@ -117,6 +118,12 @@ def build(w, nation='any'):
         w.add('gun', cylinder, under)
         for s in (-1, 1): w.add('gun', beam(0.022, 0.050, 1.42, paint, 'armour', name='guide', bevel=0.005, rough=0, far=None), bore @ T((s * 0.088, -0.098, -0.42)))
     trunnion = turned([(0.0, -0.215), (0.055, -0.215), (0.055, 0.215), (0.0, 0.215)], steel, 'forged', 9, far=False, name='trunnion')
+    def hung(p):
+        t = min(1, max(0, (p - TRIGGER).dot(LINE - TRIGGER) / (LINE - TRIGGER).length_squared))
+        return {'line': t, 'gun': 1 - t}
+    w.add('line', cord([tuple(TRIGGER), tuple(TRIGGER.lerp(LINE, 0.5) + Vector((-0.01, -0.01, 0))), tuple(LINE)], 0.0075, hemp, name='lanyard', sides=4, low_step=0.2, far=False), weights=hung)
+    w.add('line', beam(0.026, 0.026, 0.11, wood, name='toggle', bevel=0.008, rough=0, far=False), along(tuple(LINE + Vector((0, -0.055, 0))), tuple(LINE + Vector((0, 1, 0)))))
+    w.add('gun', beam(0.05, 0.06, 0.06, iron, 'forged', name='firing gear', bevel=0.008, rough=0, far=False), T(TRIGGER + Vector((0.02, -0.01, -0.02))))
     w.add('gun', trunnion, up @ along((0, PIVOT.y, PIVOT.z - 0.02), (1, PIVOT.y, PIVOT.z - 0.02)))
 
     # --- Top carriage and trail
