@@ -120,3 +120,43 @@ def sitting(at, k, seconds=7.0):
                     R=Free((-0.290, 0.440, 0.330), (-0.5, -0.05, -0.4), (16, 30, -35)), L=Free((0.330, 0.400, 0.230), (0.5, -0.05, -0.4), (-6, 20, 0)))
     shift = 0.5 * k
     return [(0.0, sit()), (1.5 + shift, sit(1)), (3.0 + shift, sit(0, 0.7)), (4.2 + shift, sit(0.6, 1)), (5.0 + shift, sit(0, 0.1)), (seconds - 0.3, sit(0.6)), (seconds, sit())]
+
+
+class Cross:
+    """A cross of two bars on the end of a winch, turned hand over hand by somebody behind it: [hub] the middle of the winch, [out] how far out the cross is, [grip] how far from its middle hands hold it. Bars stand at 45 degrees at rest."""
+    def __init__(self, bone, still, hub, out, grip, pole=(0.5, -0.55, -0.25)): self.bone, self.still, self.hub, self.out, self.grip, self.pole = bone, still, hub, out, grip, pole
+
+    def spot(self, s, a, far=0.0):
+        """A place [a] degrees from the top towards the men; (place, along the bar, over the bar)"""
+        r = math.radians(a)
+        return (s * self.out, self.hub[1] + math.sin(r) * (self.grip + far), self.hub[2] + math.cos(r) * (self.grip + far)), (0, math.sin(r), math.cos(r)), (0, -math.cos(r), math.sin(r))
+
+    def _pole(self, side): return (self.pole[0] if side == 'L' else -self.pole[0], *self.pole[1:])
+
+    def fixed(self, side, s, a=45):
+        """A hand that rests on a bar"""
+        at, shaft, knuckles = self.spot(s, a)
+        return On(self.bone, at, shaft, knuckles, self._pole(side))
+
+    def winding(self, side, s, turned):
+        """A hand while the winch has [turned] so many degrees: it takes a bar from the top towards itself through 108 degrees, and goes back for the next but one while the other one pulls"""
+        first, start, far = 45 + (0 if (side == 'R') == (s > 0) else 90), -8.0, 100.0
+        u = (turned + first + 8) % 180
+        if u < far:
+            at, shaft, knuckles = self.spot(s, start + u - turned)  # where that place is when the winch is at rest: the bone carries it on
+            return On(self.bone, (at[0] + (0.02 if side == 'L' else -0.02), *at[1:]), shaft, knuckles, self._pole(side))
+        v = (u - far) / (180 - far)
+        return _Back(self, side, s, start + far - far * v * v * (3 - 2 * v), 0.10 * self.grip / 0.5 * math.sin(math.pi * v))
+
+
+class _Back:
+    """A hand on its way back to the next bar: along the same circle, a little outside of it"""
+    def __init__(self, cross, side, s, angle, off): self.cross, self.side, self.s, self.angle, self.off = cross, side, s, angle, off
+
+    def now(self, st, man):
+        from mathutils import Vector
+        own = man.place_now.inverted() @ st.whole(self.cross.still)
+        at, shaft, knuckles = (Vector(v) for v in self.cross.spot(self.s, self.angle, self.off))
+        def axes(v): return Vector((v.x, v.z, -v.y))
+        shaft, knuckles = axes((own.to_3x3() @ shaft).normalized()), axes((own.to_3x3() @ knuckles).normalized())
+        return axes(own @ at) + man.wrist_from_fist(shaft, knuckles), shaft, knuckles, Vector(self.cross._pole(self.side))

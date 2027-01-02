@@ -20,8 +20,8 @@ CUPOLA = Vector((0.43, RING.y + 0.30, 2.44))
 
 
 def build(w):
-    green = F.paint('4BO', GREEN, chips=0.55, dust=0.38, mud=0.85, height=1.0, streaks=0.5)
-    cast = F.paint('4BO on casting', GREEN, chips=0.45, dust=0.30, mud=0.2, cast=0.0055, streaks=0.55)
+    green = F.paint('4BO', GREEN, chips=0.55, dust=0.20, mud=0.85, height=1.0, streaks=0.5)
+    cast = F.paint('4BO on casting', GREEN, chips=0.45, dust=0.17, mud=0.2, cast=0.0055, streaks=0.55)
     steel, black, tyre = F.track(), F.flat('black', (0.006, 0.006, 0.006)), F.rubber(height=1.0)
     wood, iron, white = F.timber('tool wood', (0.20, 0.115, 0.052), grey=0.2, mud=0.2), F.iron('tool iron', rust=0.35), F.decal('white paint', (0.62, 0.60, 0.54))
     glass = F.flat('glass', (0.05, 0.055, 0.05), 0.15)
