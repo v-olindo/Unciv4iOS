@@ -230,6 +230,8 @@ class Fight3D(
             // Ships need a moment to turn their side to the enemy
             strikeStart = if (isNaval) 0.6f else chargeSeconds * 0.7f
             impact = strikeStart + STRIKE_AT
+            ramming = if (isNaval && outcome.weapon == Weapon.Blade) Ramming.of(attacker, defender, towards, unitScale) else null
+            if (ramming != null) chargeSeconds = impact
             if (outcome.weapon == Weapon.Shell) shotStart = impact - POINT_BLANK_SECONDS
         }
         if (outcome.answeredDamage > 0) {
@@ -360,6 +362,8 @@ class Fight3D(
     /** Whether those who came in a boat are out of it */
     val isAshore get() = landing?.isAshore(reach) == true
     private var chargeSeconds = CHARGE_SECONDS
+    /** Of two ships without guns. `null` in all other fights. */
+    private var ramming: Ramming? = null
     private var returnSeconds = RETURN_SECONDS
 
     /** The tiles the attacker crosses on its way to where it attacks, both included */
@@ -404,11 +408,12 @@ class Fight3D(
         if (isNaval && outcome.isGunpowder && !isTorpedo) figure.heading = heading + BROADSIDE
         reach = 0f
         if (!outcome.isRanged) {
-            val usual = usualContact(outcome)
+            val usual = ramming?.let { distance - it.apart } ?: usualContact(outcome)
             val contact = landing?.contact(usual, closest) ?: usual
             val charge = (time / chargeSeconds).coerceIn(0f, 1f)
             // Those who come running do not stop first
-            reach = contact * if (wayThere == null) smoothStep(0f, 1f, charge) else mix(charge, charge * (2f - charge), 0.7f)
+            reach = contact * if (ramming != null) charge * charge // fastest at the end
+                else if (wayThere == null) smoothStep(0f, 1f, charge) else mix(charge, charge * (2f - charge), 0.7f)
             if (time < chargeSeconds) figure.clip = "walk"
             if (!outcome.attackerDies) {
                 val t = smoothStep(returnStart, returnStart + returnSeconds, time)
@@ -552,6 +557,19 @@ class Fight3D(
         // Turns round when it sees them coming
         if (time < 0f) return
         if (outcome.isWithdrawal) return slipAway(figure)
+        ramming?.let { ramming ->
+            // She tries to get away and is caught in the after part of her side
+            val gone = ramming.flight * smoothStep(0f, impact, time) * if (outcome.defenderDies) 1f else 1f - smoothStep(returnStart, returnStart + returnSeconds, time)
+            figure.heading = ramming.heading
+            figure.x += MathUtils.sinDeg(ramming.heading) * gone
+            figure.z += MathUtils.cosDeg(ramming.heading) * gone
+            if (time < impact) figure.clip = "walk"
+            if (hasDefenderBeenHit && outcome.damageToDefender > 0) {
+                figure.lose(outcome.damageToDefender, time - impact)
+                figure.react(time - impact, outcome.defenderDies, towards.x, towards.y, deathSeconds)
+            }
+            return
+        }
         figure.heading = heading + 180f + if (outcome.answer == Weapon.Shell && figure.unit.getBaseUnit().isWaterUnit) BROADSIDE else 0f
         if (time >= answerStart && time < answerStart + STRIKE_SECONDS) {
             figure.clip = "attack"

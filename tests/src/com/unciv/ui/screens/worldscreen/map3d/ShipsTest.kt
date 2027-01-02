@@ -6,6 +6,8 @@ import com.badlogic.gdx.graphics.g3d.model.data.ModelData
 import com.badlogic.gdx.graphics.g3d.model.data.ModelMesh
 import com.badlogic.gdx.graphics.g3d.model.data.ModelNode
 import com.unciv.testing.GdxTestRunner
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.Fight3D
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.Ramming
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.Waterline
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.PackedModel
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.ShipGait
@@ -116,6 +118,26 @@ class ShipsTest {
             }
         }
         assertEquals("Nine a side on the frigate, two on the caravel", 2 * (9 + 2), shots)
+    }
+
+    /** They used to sail half through each other */
+    @Test
+    fun `a ram goes into the planks and no further`() {
+        val ships = ships().associate { (file, data) -> file.nameWithoutExtension() to data }
+        for (name in listOf("Trireme", "Galley")) {
+            val ship = ships.getValue(name)
+            val bow = ship.meshes[0].vertices.let { all -> all.indices.step(stride).maxOf { all[it + 2] } }
+            val hull = ship.animations.first { it.id == "attack" }.nodeAnimations.first { it.nodeId == "hull" }.translation
+            val rest = hull.first().value.z
+            val blow = hull.minByOrNull { abs(it.keytime - Fight3D.STRIKE_AT) }!!.value.z - rest
+            val furthest = hull.maxOf { it.value.z } - rest
+            for ((other, data) in ships) {
+                val half = waterline(data.meshes[0], bonesOf(data).indexOf("hull"))!!.half
+                val apart = Ramming.apart(bow, half)
+                assertEquals("$name into $other at the blow", Ramming.DEPTH, bow + blow + half - apart, 0.03f)
+                assertTrue("$name into $other, at most", bow + furthest + half - apart < 0.09f)
+            }
+        }
     }
 
     @Test

@@ -402,6 +402,9 @@ class UnitModel internal constructor(private val file: FileHandle, private val c
     /** Length and width, whichever way it is turned */
     fun outline(out: Vector2): Vector2 = out.set(bounds.depth, bounds.width)
 
+    /** How far ahead of its middle it begins */
+    val bow: Float get() = bounds.max.z
+
     /** Width and depth on the map when turned by [heading] degrees */
     fun footprint(heading: Float, out: Vector2): Vector2 {
         val sin = abs(MathUtils.sinDeg(heading))
