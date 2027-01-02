@@ -44,7 +44,7 @@ class Musketeer:
         at = tuple(h - w * k for h, w in zip(hand, way))
         right = On(-0.085, pole=(-0.42, -0.50, -0.30), of='fork') if self.fork else Free((-0.325, 0.860, 0.060), (0.05, 0.10, 1), pole=(-0.40, 0.05, -0.55))
         return Pose(hips=(-1, -6, -3), trunk=(0 - 2 * breath, -4 + sway * 10, 3), look=(look[0], look[1] + 4, look[2] - 2), sink=0.030, aside=0.035 + sway * 0.04, ahead=0.0, R=(0.160, 0.095, 30, 0, 0), L=(0.085, -0.030, 14, 0, 0), at=at, way=way, top=(0.10, 0.90, 0.42),
-                    right=right, left=On(k, off=(0, 0.050), pole=(0.42, -0.62, -0.30)), parts=self.parts(fork_to(top, foot) if self.fork else None))
+                    right=right, left=On(k, off=(0, 0.074 if k < -0.2 else 0.050), pole=(0.42, -0.62, -0.30)), parts=self.parts(fork_to(top, foot) if self.fork else None))
 
     # Both hands on it before the body, where there is no fork
     def ported(self, breath=0.0, look=(0, 0, 0), sway=0.0):
@@ -70,11 +70,19 @@ class Musketeer:
         return self.trailed(On(m + out - grip, off=(0, -0.012 if barrel else 0.035), pole=(-0.60, -0.35, -0.20)), rod=((0.0, -0.047 * barrel, out), (0, 0, 0)), **how)
 
     # Giving fire (12): a long step ahead, the weight on the bent left knee, the right elbow high
-    def aimed(self, **how): return to_the_eye(self._aimed(**how), self._aimed(), self.gun.aim)
+    def aimed(self, **how): return self._in_fork(to_the_eye(self._aimed(**how), self._aimed(), self.gun.aim), 0.30)
+
+    def _in_fork(self, p, ahead):
+        """The gun has been moved to the eye: the fork goes along, its spike [ahead] of where the gun lies in it"""
+        if not self.fork: return p
+        n = math.sqrt(sum(c * c for c in p.way))
+        way = tuple(c / n for c in p.way)
+        top = tuple(a + w * self.gun.fork for a, w in zip(p.at, way))
+        return p.but(parts={**p.parts, 'fork': on_fork(p.at, way, self.gun.fork, (top[0] + 0.04, 0.0, top[2] + ahead))})
 
     def knelt(self, **how):
         def plain(**how): return self._aimed(low=0.285 if self.fork else 0.365, **how).but(hips=(4, -34, 0), trunk=(10, -16, -3), look=(-4, 48, -11), ahead=-0.02, R=(0.120, -0.395, 24, 0.080, 54), L=(0.115, 0.235, 8, 0, 0))
-        return to_the_eye(plain(**how), plain(), self.gun.kneel)
+        return self._in_fork(to_the_eye(plain(**how), plain(), self.gun.kneel), 0.26)
 
     def _aimed(self, kick=0.0, late=0.0, fire=False, low=0.0, breath=0.0, turn=0.0):
         if self.fork: at, way, sink, reach = (-0.095 + 0.004 * turn, 1.285 + 0.006 * breath, 0.455 - 0.060 * kick), (0.02 + 0.004 * turn, 0.02 + 0.07 * kick, 1), 0.155, 1.0
