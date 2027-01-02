@@ -63,6 +63,13 @@ def oar(long=4.2, inboard=1.05, blade=0.84, wide=0.20):
         for x, y, z in along:
             ring = ((-y, -z), (y, -z), (y, z), (-y, z)) if sides == 4 else ((-y, -z), (y, -z), (0, z))
             rings.append([b.verts.new((x, p, q)) for p, q in ring])
+        if sides == 2:  # a strip with an upper and a lower side
+            rings = [[b.verts.new((x, k_ * y, 0)) for k_ in (-1, 1)] for x, y, _ in (along[0], along[2], along[3])]
+            under = [[b.verts.new(v.co) for v in r] for r in rings]
+            for some, back in ((rings, False), (under, True)):
+                for r, q in zip(some, some[1:]):
+                    for l in b.faces.new((r[1], r[0], q[0], q[1]) if back else (r[0], r[1], q[1], q[0])).loops: l[layer].uv = (l.vert.co.x, l.vert.co.y)
+            return craft.from_bmesh(b, name)
         for r, q in zip(rings, rings[1:]):
             for j in range(sides):
                 f = b.faces.new((r[j], q[j], q[(j + 1) % sides], r[(j + 1) % sides]))
@@ -354,7 +361,7 @@ def trireme():
 
     # --- Oars: thranites over the outrigger, zygites and thalamites through the hull
     tall_oar, low_oar, simple = oar()
-    far_oar = simple('oar far', 3, 2.6)
+    far_oar = simple('oar far', 2, 2.6)
     rows = (('thranite', 31, -13.6, lambda y: out(y) + 0.02, 1.62, 0.34), ('zygite', 27, -11.6, lambda y: lines.half(y, 0.98) + 0.02, 0.98, 0.25), ('thalamite', 27, -11.9, lambda y: lines.half(y, 0.46) + 0.02, 0.46, 0.15))
     places, far_places, leathers, seats = [], [], [], []
     ROWING = dict(pull=0.54, legs=0.46, slope=0.76)
@@ -466,7 +473,7 @@ def trireme():
     for k in range(2):
         tall, low = crew.figure('hoplite', 'on_guard', build=('soldier', 'broad')[k], seed=k + 11, triangles=300, dress=dict(linen=k == 0))
         mine = [(spun(y, x, height(x, y), turn), leaning('sway', height(x, y), height(x, y) + 1.9)) for i, (y, x, turn) in enumerate(marines) if i % 2 == k]
-        add(f'marines {k}', low, [tall], 'linen', places=mine, larger=1.2, far=0.20, sharp=0)
+        add(f'marines {k}', low, [tall], 'linen', places=mine, larger=1.2, far=0.15, sharp=0)
         pieces[-1].pose = ('on_guard', {}, 1.0)
     for kind, pose, y, x, turn, seed, how in (('officer', 'pointing', 14.5, -0.25, 12, 21, None), ('seaman', 'steering', 13.1, 0.0, 0, 22, dict(out=0.40, up=1.0)), ('seaman', 'pointing', -14.05, 0.40, -8, 23, None), ('seaman', 'sitting', 10.6, -0.9, -60, 25, None)):
         tall, low = crew.figure(kind, pose, seed=seed, build='lean', triangles=260, how=how)
@@ -648,7 +655,7 @@ def galley():
 
     # --- Oars: sixteen a side, and seven above them ahead of the mast
     tall_oar, low_oar, simple = oar(long=4.0, inboard=1.05, blade=0.80, wide=0.19)
-    far_oar = simple('oar far', 3, 2.6)
+    far_oar = simple('oar far', 2, 2.6)
     places, far_places, seats, thwarts = [], [], [], []
     ROWING = dict(pull=0.54, legs=0.32, slope=0.55)
     for name, count, mid, z0, x_out, down in (('lower', 16, 0.35, 1.0, 0.03, 0.24), ('upper', 7, -3.9, 1.30, 0.52, 0.28)):
@@ -705,7 +712,7 @@ def galley():
         y = 2.2 + 0.80 * i
         p = lines.at(lines.s_of(y), 0.97, 1, 0.10)
         spots.append(Matrix.Translation(p) @ Vector((1, 0, 0.12)).to_track_quat('Z', 'Y').to_matrix().to_4x4())
-    b.add('shields', shield, None, 'paint', swatch=b.paint, places=spots, mirror=True, far=0.5, team=lambda f: 0.5 if f.center.xy.length > 0.13 else 0.0)
+    b.add('shields', shield, None, 'paint', swatch=b.paint, places=spots, mirror=True, far=(craft.lathe([(0.0, 0.11), (0.37, 0.0)], 'shield far', None, steps=6),), team=lambda f: 0.5 if f.center.xy.length > 0.13 else 0.0)
     jar = craft.lathe([(0.0, 0.0), (0.05, 0.0), (0.15, 0.25), (0.19, 0.48), (0.15, 0.68), (0.07, 0.78), (0.09, 0.90), (0.0, 0.90)], 'amphora', None, steps=7)
     clay = b.swatch('clay', (0.52, 0.27, 0.14), 'stone', 0.8)
     b.add('jars', jar, None, 'stone', swatch=clay, places=[spun_(7.3, 0.35, 0.55), spun_(7.6, 0.02, 0.58), spun_(7.35, -0.32, 0.55)], far=0.6)

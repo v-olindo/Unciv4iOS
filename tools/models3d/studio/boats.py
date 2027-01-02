@@ -190,7 +190,7 @@ def work_boats():
     cork = craft.lathe([(0.0, -0.06), (0.10, -0.05), (0.13, 0.0), (0.10, 0.06), (0.0, 0.075)], 'cork', None, steps=7)
     corks = b.swatch('cork', (0.56, 0.36, 0.18), 'wood', 0.9)
     b.bones['net'] = (None, (1.0, 4.5, 0.0))
-    b.add('floats', cork, None, on='net', swatch=corks, places=[(Matrix.Translation(q), None) for q in line[1:-1]], far=0.5)
+    b.add('floats', cork, None, on='net', swatch=corks, places=[(Matrix.Translation(q), None) for q in line[1:-1]], far=(craft.lathe([(0.0, -0.06), (0.135, 0.0), (0.0, 0.075)], 'cork far', None, steps=4),))
     b.add('float line', S.line(line, 0.022, 'float line'), None, 'rope', on='net', swatch=b.hemp, sharp=0)
     netting = mesh_of_net('netting')
     nets = b.swatch('net', (0.33, 0.235, 0.13), 'rope', 0.95)
@@ -204,7 +204,7 @@ def work_boats():
             t = i / 5
             drop = Vector((side * (0.02 + 0.26 * t ** 0.7 + 0.05 * math.sin(i * 2.1)), 0.30 * t, -(root.z + 0.15) * t ** 1.4))
             rows.append([root + drop + Vector((side * 0.05 * math.sin(k * 2.3 + i), (k - 2.5) * (0.10 + 0.10 * t), 0)) for k in range(6)])
-        b.add('net over the side', patch(rows, 'net', towards=(side, 0, 0.3)), None, 'rope', on=leaning('haul', 0.45, 1.05, 'hull' if side > 0 else 'hull2'), swatch=nets, both=True, far=1.0, sharp=0)
+        b.add('net over the side', patch(rows, 'net', towards=(side, 0, 0.3)), None, 'rope', on=leaning('haul', 0.45, 1.05, 'hull' if side > 0 else 'hull2'), swatch=nets, both=True, far=0.35, sharp=0)
     for name, at, size, seed, bone in (('net in the boat', o + Vector((-0.10, 1.72, 0.10)), (0.62, 0.48, 0.30), 3, 'hull'), ('net in the skiff', p + Vector((0.0, 1.75, 0.08)), (0.34, 0.42, 0.24), 5, 'hull2')):
         t, l = heap(at, size, seed, name, netting, 80)
         b.add(name, l, [t], 'rope', on=bone, far=0.3, reach=0.06, larger=0.8, sharp=0)

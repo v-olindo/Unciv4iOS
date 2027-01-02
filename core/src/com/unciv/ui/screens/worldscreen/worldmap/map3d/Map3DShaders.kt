@@ -1310,6 +1310,9 @@ varying vec3 v_surface;
 ${FLAGS}${UnitMaterials.VERTEX}
 void main() {
     float material = a_looks.x * 255.0;
+    // FarShape.CANVAS: paint to all but the light
+    bool isCanvas = material > 6.5;
+    if (isCanvas) material = 5.0;
     bool isFlag = material > 5.5;
     vec3 onFlag = a_color.rgb * 1.0119;
     float size = onFlag.z * 2.0 - 1.0;
@@ -1317,7 +1320,7 @@ void main() {
     v_color = a_color.rgb * ${1 / Crowd.COLOR_SCALE};
     v_normal = a_normal;
 #ifdef MATERIAL
-    v_matter = matterOf(material, 0.0);
+    v_matter = matterOf(material, isCanvas ? ${UnitMaterials.CANVAS_CODE} : 0.0);
 #endif
     v_world = place;
     v_state = vec3(a_looks.y, a_looks.z, min(a_color.a * 1.004, 1.0));

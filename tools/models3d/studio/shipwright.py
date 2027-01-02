@@ -347,9 +347,14 @@ def line(points, radius, name, material=None, sides=3):
     return craft.from_bmesh(b, name, material)
 
 
-def box(at, size, name, material=None, turn=(0, 0, 0), ease=0.015, tall=True):
+def box(at, size, name, material=None, turn=(0, 0, 0), ease=0.015, tall=True, faces=None):
+    """[faces]: only that side of it, as '+x'"""
     b = bmesh.new()
     bmesh.ops.create_cube(b, size=1.0)
+    if faces:
+        b.normal_update()
+        way = (1 if faces[0] == '+' else -1) * Vector([c == faces[1] for c in 'xyz'])
+        bmesh.ops.delete(b, geom=[f for f in b.faces if f.normal.dot(way) < 0.5], context='FACES')
     for v in b.verts: v.co = Vector((v.co.x * size[0], v.co.y * size[1], v.co.z * size[2]))
     layer = b.loops.layers.uv.new('atlas')
     b.normal_update()

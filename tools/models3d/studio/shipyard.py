@@ -60,7 +60,7 @@ class Piece:
     """
     [low]: what the phone draws, in metres of the ship or around its own origin if it has [places] (matrices, or (matrix, bone)). [tall]: what is baked onto it, or a [swatch] instead.
     [on]: a bone, or a function from a place on the ship to {bone: weight}. [team]: 1 its own colour, 0.5 and 0 those of the nation, or a function of a face.
-    [far]: what stands for it from afar: a share of its triangles, objects, or None. [every]: only each so many of its places then. [mirror]: the other side of the ship is the same.
+    [far]: what stands for it from afar: a share of its triangles, a list of objects that are made where it is, a tuple of objects to be put in each of its places, or None. [every]: only each so many of its places then. [mirror]: the other side of the ship is the same.
     """
     def __init__(self, name, low, tall=None, made_of='wood', on='hull', team=1.0, swatch=None, places=None, mirror=False, far=None, every=1, larger=1.0, reach=0.10, sharp=45, both=False,
                  alone=False, shade=None, near=True):
@@ -371,7 +371,7 @@ def make(name, draft=False, only_look=False, only_check=False):
     parts = {}
     fixed = [t for p in pieces if not p.alone for t in p.tall]
     every = [t for p in pieces for t in p.tall] + [t for _, tall in laid.values() for t in tall]
-    hidden_low = [o for p in pieces for o in [p.low, *([p.plain] if getattr(p, 'plain', None) else []), *(p.far if isinstance(p.far, list) else [])]]
+    hidden_low = [o for p in pieces for o in [p.low, *([p.plain] if getattr(p, 'plain', None) else []), *(p.far if isinstance(p.far, (list, tuple)) else [])]]
     for o in hidden_low: o.hide_render = True
     size = {}
     for f, o in zip(whole.data.polygons, owner): size[o] = size.get(o, 0) + f.area * larger[o] ** 2
@@ -444,7 +444,7 @@ def make(name, draft=False, only_look=False, only_check=False):
     away = Arrays()
     for i, p in enumerate(pieces):
         if p.far is None: continue
-        things = p.far if isinstance(p.far, list) else None
+        things = list(p.far) if isinstance(p.far, (list, tuple)) else None
         if not things:
             thing = p.mesh.copy()
             thing.data = p.mesh.data.copy()

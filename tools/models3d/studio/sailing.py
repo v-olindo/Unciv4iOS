@@ -476,10 +476,10 @@ def frigate():
             if s < 0: m = Matrix.Scale(-1, 4, (1, 0, 0)) @ m
             out.append((m, f'gun{"LR"[s < 0]}{i * 3 // len(which)}') if bones else m)
         return out
-    b.add('ports', hole, None, swatch=b.dark, places=side_places(1, 0.02), mirror=True, far=1.0, every=1)
-    b.add('port lids', lid, None, 'paint', swatch=red, places=side_places(1, 0.06, 0.48, Matrix.Rotation(math.radians(-28), 4, 'Y')), mirror=True, far=1.0, every=2)
+    b.add('ports', hole, None, swatch=b.dark, places=side_places(1, 0.02), mirror=True, far=(S.box((0.05, 0, 0), (0.001, 0.96, 0.84), 'port far', tall=False, faces='+x'),))
+    b.add('port lids', lid, None, 'paint', swatch=red, places=side_places(1, 0.06, 0.48, Matrix.Rotation(math.radians(-28), 4, 'Y')), mirror=True, far=(S.box((0.44, 0, 0.045), (0.88, 0.96, 0.001), 'lid far', tall=False, faces='+z'),))
     guns = side_places(1, 0, 0, bones=True) + side_places(-1, 0, 0, bones=True)
-    b.add('guns', barrel, None, 'black iron', swatch=iron, places=guns, far=0.35, every=2)
+    b.add('guns', barrel, None, 'black iron', swatch=iron, places=guns, far=(S.spar((-0.3, 0, 0), (1.45, 0, 0), (0.26, 0.22), 'gun far', None, 3),))
     b.add('bores', bore, None, swatch=b.dark, places=guns)
     for s, side_ in ((1, 'L'), (-1, 'R')):
         for k in range(3): b.bones[f'gun{side_}{k}'] = ('hull', (5.3 * s, ports[2 + k * 4], 3.0))

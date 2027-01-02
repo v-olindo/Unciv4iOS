@@ -6,11 +6,16 @@ import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.UnitModel
 
 /**
  *  How one ship runs another down: bow against the after part of her side, with the ram in the planks and no further.
- *  @property apart between the middles of the two at the blow, along the way of the attacker
+ *  @property apart between the middles of the two at the blow, along the way of the attacker, in lengths of the models: units are smaller in a close view, and that changes while one looks
+ *  @property aside how much further the other lies than the middle of her tile, on the map
  *  @property heading of the one that is struck, across that way
- *  @property flight how far she gets meanwhile
+ *  @property flight how far she gets meanwhile, in lengths of the models
  */
-internal class Ramming(val apart: Float, val heading: Float, val flight: Float) {
+class Ramming(private val apart: Float, private val aside: Float, val heading: Float, private val flight: Float) {
+    /** How far from the middle of the target's tile the attacker stops */
+    fun apart(unitScale: Float) = apart * unitScale - aside
+    fun flight(unitScale: Float) = flight * unitScale
+
     companion object {
         /** How far the clip `attack` takes a ship ahead by the moment of the blow, in lengths of the model */
         const val SURGE = 0.10f
@@ -20,13 +25,13 @@ internal class Ramming(val apart: Float, val heading: Float, val flight: Float) 
         private const val QUARTER = 0.17f
 
         /** @param towards from the attacker to the other, of length 1. `null` if one of them is no ship. */
-        fun of(attacker: Figure?, defender: Figure?, towards: Vector2, unitScale: Float): Ramming? {
+        internal fun of(attacker: Figure?, defender: Figure?, towards: Vector2): Ramming? {
             val ship = attacker?.model ?: return null
             val other = defender?.takeIf { it.isAfloat }?.model ?: return null
             // Whichever side takes her less of a turn
             val way = MathUtils.atan2(towards.x, towards.y) * MathUtils.radiansToDegrees
             val side = if ((defender.facing - way).mod(360f) < 180f) 90f else -90f
-            return Ramming(apart(ship, other) * unitScale + defender.offsetX * -towards.x + defender.offsetZ * -towards.y, way + side, QUARTER * other.outline(Vector2()).x * unitScale)
+            return Ramming(apart(ship, other), defender.offsetX * towards.x + defender.offsetZ * towards.y, way + side, QUARTER * other.outline(Vector2()).x)
         }
 
         /** In lengths of the models */

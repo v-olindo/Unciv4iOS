@@ -15,6 +15,7 @@ import com.badlogic.gdx.utils.IntArray
 import com.badlogic.gdx.utils.LongMap
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.ArrayPool
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.MeshWriter
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.UnitMaterials
 import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.max
@@ -31,7 +32,7 @@ class FarShape private constructor(
     /** x, y, z, then normal x, y, z */
     val places: FloatArray,
     val colors: FloatArray,
-    /** In fours: first bone, second bone, material, whose colour (0: its own, 1: first of the nation, 2: second) */
+    /** In fours: first bone, second bone, material (as in [PackedModel], or [CANVAS]), whose colour (0: its own, 1: first of the nation, 2: second) */
     val kinds: ByteArray,
     val weights: FloatArray,
     val textures: FloatArray,
@@ -59,6 +60,11 @@ class FarShape private constructor(
         private fun maskOf(vertices: FloatArray, vertex: Int) = (looks(vertices, vertex, 5) ushr 24) shr 3
         /** Whether anything in the vertices of a model is a flag */
         fun hasFlag(vertices: FloatArray) = (0 until vertices.size / STRIDE).any { (looks(vertices, it, 5) ushr 24) and 7 == FLAG }
+        /** As in [PackedModel], and [CANVAS] for what is known by its roughness alone: a crowd has no room for that of everything else */
+        private fun materialOf(vertices: FloatArray, vertex: Int): Int {
+            val material = ((looks(vertices, vertex, 5) ushr 24) and 7).coerceAtMost(FLAG)
+            return if (material != FLAG && looks(vertices, vertex, 3) ushr 24 == UnitMaterials.CANVAS_CODE.toFloat().toInt()) CANVAS else material
+        }
         private fun signedByte(value: Int, shift: Int) = (value shr shift).toByte() / 127f
 
         private fun build(vertices: FloatArray, indices: ShortArray, passing: List<Int>, raised: List<Int>, outfit: Int, cell: Float): FarShape {
@@ -83,7 +89,7 @@ class FarShape private constructor(
                 }
                 fun step(value: Float) = (floor(value / cell).toLong() + 512) and 1023
                 val key = step(vertices[at]) or (step(vertices[at + 1]) shl 10) or (step(vertices[at + 2]) shl 20) or
-                    (side.toLong() shl 30) or ((bones and 0xFF).toLong() shl 33) or (((bones ushr 24) and 7).toLong() shl 41) or (ownerOf(color).toLong() shl 44)
+                    (side.toLong() shl 30) or ((bones and 0xFF).toLong() shl 33) or (materialOf(vertices, vertex).toLong() shl 41) or (ownerOf(color).toLong() shl 44)
                 val name = if (isAlone) vertex.toLong() or (1L shl 62) else key
                 var index = numbers.get(name, -1)
                 if (isAlone && index >= 0) return index
@@ -159,7 +165,7 @@ class FarShape private constructor(
                 val bones = looks(vertices, first, 5)
                 kinds[to * 4] = bones.toByte()
                 kinds[to * 4 + 1] = (bones shr 8).toByte()
-                kinds[to * 4 + 2] = ((bones ushr 24) and 7).coerceAtMost(FLAG).toByte()
+                kinds[to * 4 + 2] = materialOf(vertices, first).toByte()
                 kinds[to * 4 + 3] = ownerOf(looks(vertices, first, 4)).toByte()
                 weights[to] = (bones ushr 16 and 0xFF) / 255f
                 textures[to] = vertices[first * STRIDE + 6]
@@ -208,6 +214,8 @@ class FarShape private constructor(
         private const val DOWN = -0.80f
         /** The material of flags, see tools/models3d/figure.py */
         const val FLAG = 6
+        /** Sailcloth, through which the sun shines. Painted otherwise. Only in the crowd, see `CROWD_VERTEX`. */
+        const val CANVAS = 7
         private const val LONG = 1.35f
     }
 }
@@ -392,7 +400,7 @@ class Crowd : Disposable {
                 var factor = 1f
                 if (owner > 0) {
                     val own = (if (k == 0) nation.r else if (k == 1) nation.g else nation.b) * 0.80f
-                    factor = if (material == PAINT) own * 1.175f + 0.02f else own + (FADED[k] * (light * 0.72f + 0.10f) - own) * fading + 0.03f
+                    factor = if (material == PAINT || material == FarShape.CANVAS) own * 1.175f + 0.02f else own + (FADED[k] * (light * 0.72f + 0.10f) - own) * fading + 0.03f
                 }
                 factor *= when (material) { 0 -> person.cloth; 1 -> person.skinTone[k]; 4 -> person.hairTone[k]; else -> 1f }
                 factors[(owner * MATERIALS + material) * 3 + k] = factor * COLOR_SCALE
@@ -603,7 +611,7 @@ class Crowd : Disposable {
         private const val STRIDE = 7
         /** Of ships and machines, and of sails from afar */
         private const val PAINT = 5
-        private const val MATERIALS = 7
+        private const val MATERIALS = 8
         private const val MAX_BONES = 24
         private const val MAX_VERTICES = 65000
         /** No more than one in so many vertices may belong to nobody */

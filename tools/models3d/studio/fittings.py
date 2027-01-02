@@ -274,7 +274,7 @@ class Build:
 
     # --- People
 
-    def people(self, kind, pose, places, people='south', build='lean', seed=1, triangles=300, far=0.22, larger=1.1, height=1.9, bone='sway', made='wool', dress=None, how=None, cut=None, every=1, hair=(0.05, 0.035, 0.025), size=1.0, rest='hull', holds=None):
+    def people(self, kind, pose, places, people='south', build='lean', seed=1, triangles=300, far=0.18, larger=1.1, height=1.9, bone='sway', made='wool', dress=None, how=None, cut=None, every=1, hair=(0.05, 0.035, 0.025), size=1.0, rest='hull', holds=None):
         """[places]: (y, x, z, turn). All of them are the same figure, so turn them differently"""
         self.bones.setdefault(bone, ('hull', (0, 0, 3.5)))
         tall, low = crew.figure(kind, pose, people=people, build=build, seed=seed, triangles=triangles, dress=dress, how=how, hair=hair)

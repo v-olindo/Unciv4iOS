@@ -143,6 +143,16 @@ class CrowdTest {
         assertTrue(member.isStale)
     }
 
+    /** Or they would be grey cards on the side that the sun does not reach */
+    @Test
+    fun sailsStaySailclothInTheCrowd() {
+        fun sailsOf(name: String) = PackedModel.load(Gdx.files.internal("${UnitModels.FOLDER}/Units/$name.${PackedModel.EXTENSION}")).let { data ->
+            FarShape.of(data.meshes[0].vertices, data.meshes[0].parts[0].indices, emptyList())[0].let { shape -> (0 until shape.vertexCount).count { shape.kinds[it * 4 + 2].toInt() == FarShape.CANVAS } }
+        }
+        for (ship in listOf("Trireme", "Galley", "Caravel", "Frigate", "Work Boats")) assertTrue(ship, sailsOf(ship) > 8)
+        assertEquals(0, sailsOf("Warrior"))
+    }
+
     @Test
     fun flagsCanBeReadWhicheverWayAShipLies() {
         val data = PackedModel.load(Gdx.files.internal("${UnitModels.FOLDER}/Units/Battleship-England.${PackedModel.EXTENSION}"))
