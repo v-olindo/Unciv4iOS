@@ -121,6 +121,16 @@ def facing_out(path):
     np.savez_compressed(path, **d)
 
 
+def as_in_game(unit):
+    """The file in blend/ has the pictures as the phone gets them, or renders made from it would promise too much"""
+    for image in list(unit.bpy.data.images):
+        if not image.size[0]: continue
+        side = unit.PICTURE if image.name.endswith(('colour', 'own')) else unit.RELIEF
+        if image.size[0] <= side: continue
+        image.scale(side, side)
+        image.pack()
+
+
 def main(name, what):
     import numpy as np
     load(name)
@@ -153,6 +163,7 @@ def main(name, what):
             image.pack()
             node = mesh.materials[0].node_tree.nodes.new('ShaderNodeTexImage')
             node.name, node.image = 'own', image
+        as_in_game(unit)
         unit.bpy.ops.wm.save_as_mainfile(filepath=f'{unit.BLENDS}/{name}.blend', compress=True)
     unit.open_file = open_file
     if what in ('join', 'edited'):
