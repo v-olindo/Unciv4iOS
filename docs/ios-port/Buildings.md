@@ -298,6 +298,13 @@ Form, size and colour only, as above. *In italics what no source was found for.*
 
 ## Checked
 
+`scripts/preflight.sh` on commit 4a094072b (Classical era, plots, harbours and squares in Blender, `claude/nifty-feynman-tzh6tc` at bf34cd3b3 merged), in a clean checkout, 2 January 2027: READY, exit code 0. 1,872 unit tests, none failed but `LocalModTransferServerTest`, which depends on the machine; RoboVM knows all that is used; nothing grows with every round; 115 of 115 shaders. The benchmark is within all limits, with warnings in four scenes:
+
+- `strike` in Economy, landscape: 896,268 triangles, warning at 881,700, limit 1,006,250. Without these models 870,841.
+- `stress` in Balanced and Full, landscape, and in Full, portrait: 34, 37 and 35 changes of texture, each a little over its warning level, none over its limit. In landscape the merged branch had the same without these models (33 and 37).
+
+Heap in turn 282: 183.8 MB in Balanced and 182.2 in Full (warning at 188). The run before, on 2d921e003, had 12 scenes with warnings, and 188.8 MB; the leaner distant forms and the limit for unpacked models came of it. Not checked: the native build, MetalANGLE, and speed, memory and heat of a phone.
+
 `scripts/preflight.sh` on commit 1b4d6b8a (Rome and four more towns in Blender, no Classical era, `claude/continuity` merged), in a clean checkout, 1 January 2027: READY, exit code 0. 1,854 unit tests, none failed but `LocalModTransferServerTest`, which depends on the machine; RoboVM knows all that is used; benchmark in landscape and portrait without a warning; nothing grows with every round; 67 of 67 shaders. Heap at most 181.5 MB in Balanced and 182.2 MB in Full, both in turn 282 (warning at 188). Only documents were changed after that commit. Not checked: the native build, MetalANGLE, and speed, memory and heat of a phone; and the merge with the materials, which was compiled and looked at, not tested.
 
 Before that, `scripts/preflight.sh` on commit e628d72, in a clean checkout, 1 January 2027: READY, exit code 0. 1,843 unit tests, none failed but `LocalModTransferServerTest`, which depends on the machine; RoboVM knows all that is used; benchmark in landscape and portrait without a warning; nothing left behind after four rounds; 67 of 67 shaders. Not checked: the native build, MetalANGLE, and speed, memory and heat of a phone.
