@@ -20,7 +20,7 @@ def crew_of(nation, k):
 def clips(stage):
     from fieldgun import AWAY, BORE0, BREECH, DEEP, GAUGE, PIVOT, SEATS, SHELL, SPECS, SPIKE, WHEEL, along_bore, tilt
     from moves import CHEST, HIP, LOOSE, SHADE, breathing, cycle, falling, flinching, gait, going, sitting, waiting
-    from stage import Free, On, Pose, smooth
+    from stage import Free, On, Pose, smooth, where
     unit = stage.unit
     spec = SPECS[getattr(unit, 'NATION', 'any')]
     k, K = stage.k, unit.MAN / 0.65
@@ -59,7 +59,7 @@ def clips(stage):
     KNEE = {'L': lambda b=0: Free((0.155, 0.640 + 0.006 * b, 0.270), (0.7, -0.1, -0.4), (-10, 10, -20)), 'R': lambda b=0: Free((-0.155, 0.640 + 0.006 * b, 0.270), (-0.7, -0.1, -0.4), (-10, 10, -20))}
     a_, b_, c_ = {'wedge': (-0.25, 0.12, -BREECH - 0.14), 'screw': (-0.108, 0.15, -BREECH - 0.24), 'door': (-0.172, 0.17, -BREECH - 0.15)}[spec['breech']]
     lever = lambda: On('breech', tuple(bore @ Vector((a_, b_, c_))), (0, 0.15, 1), (1, -0.5, 0), (0.7, -0.35, -0.2))
-    STAND, LOAD, CRATE = (0.66, 1.98, -22), (0.42, 1.60, -12), (0.86, 1.62, 62)
+    STAND, LOAD, CRATE = (0.66, 1.98, -22), (0.40, 1.44, -14), (0.86, 1.62, 62)
 
     # A shell in two arms
     def cradled(pose, sway=0.0): return own(pose, 0.02, 0.265, 1.060 + 0.006 * sway), (pose.place(K).to_3x3() @ Vector((0.72, -0.10, 0.55))).normalized()
@@ -149,7 +149,7 @@ def clips(stage):
     turns = lambda t: 3.0 * soft(2.3, 4.6, t)
     first = [(0.0, after[0]), (0.6, seated(1, trunk=(10, 12, 0), look=(4, -30, 0), R=lambda t: wheel_hand(t, turns(t)), L=KNEE['L'](1))), (2.2, seated(1, trunk=(20, -10, 0), look=(10, -8, 0), R=lambda t: wheel_hand(t, turns(t)), L=KNEE['L']())), (4.7, seated(1, trunk=(20, -10, 0), look=(10, -8, 0), R=lambda t: wheel_hand(t, turns(t)), L=KNEE['L'](1))), (SECONDS, ready[0].but(R=lambda t: wheel_hand(t, 0)))]
     push = dict(R=On('shell', (0.0, 0.0, -2.0 - 0.26), (1, 0, 0), (0, -0.4, 1), (-0.6, -0.5, -0.2)), L=On('shell', (0.0, 0.0, -2.0 + 0.02), (0, 0, 1), (0.5, 0.0, 0.0), (0.6, -0.4, -0.3)))
-    third = [(0.0, after[2]), (0.62, after[2].but(trunk=(6, -4, 0))), (1.26, at_load(**push)), (1.50, at_load(trunk=(14, -6, 0), **push)), (IN, at_load(hips=(12, 0, 0), trunk=(24, -16, 0), look=(-4, 4, 0), sink=0.08, ahead=0.05, **push)), (1.95, at_load(R=CHEST['R'](), L=LOOSE['L']())),
+    third = [(0.0, after[2]), (0.62, after[2].but(trunk=(6, -4, 0))), (1.26, at_load(**push)), (1.50, at_load(trunk=(14, -6, 0), **push)), (IN, at_load(hips=(12, 0, 0), trunk=(26, 10, 0), look=(-4, 4, 0), sink=0.08, ahead=0.06, R=push['R'], L=LOOSE['L'](0.04))), (1.95, at_load(R=CHEST['R'](), L=LOOSE['L']())),
              *going([(x * k, y * k) for x, y in (LOAD[:2], (0.66, 1.66), CRATE[:2])], 2.05, 2.80, K, last=CRATE[2]), (3.16, bent.but(**HOLD)), (3.55, at_crate(hips=(0, 0, 0), trunk=(-2, 0, 0), look=(8, 0, 0), sink=0.04, **HOLD)), (3.85, at_crate(trunk=(-4, 0, 0), sink=0.04, **HOLD)),
              *((t, p.but(**HOLD)) for t, p in brought), (5.15, loader(0, 0, (4, -16, 0))), (SECONDS, ready[2])]
     stage.clip('reload', SECONDS, serve, (first, second, third), fps=15, cyclic=False)
@@ -173,7 +173,7 @@ def clips(stage):
         return make
     spike = lambda u: tuple(SPIKE[0].lerp(SPIKE[1], u))
     shaft = tuple(-(SPIKE[1] - SPIKE[0]).normalized())
-    def lifts(u): return gait(P(0.0, 3.62, 0), u + 0.5, STRIDE, lean=12, back=0.04, low=0.07, hips=0.5, look=2, R=On('frame', spike(0.80), shaft, (0.3, 0, 1), (-0.6, -0.3, -0.3)), L=On('frame', spike(0.96), shaft, (-0.3, 0, 1), (0.6, -0.3, -0.3)))
+    def lifts(u): return gait(P(0.0, 3.58, 0), u + 0.5, STRIDE, lean=17, back=0.04, low=0.07, hips=0.5, look=2, R=On('frame', spike(0.97), shaft, (0.3, 0, 1), (-0.6, -0.3, -0.3)), L=On('frame', spike(1.06), shaft, (-0.3, 0, 1), (0.6, -0.3, -0.3)))
     stage.clip('walk', LAPS, rolls, (cycle(LAPS, 30, hauls(1, 0.45)), cycle(LAPS, 30, hauls(-1, 0.0)), cycle(LAPS, 30, lifts)), fps=30)
 
     # Halted: the spade goes into the ground, two climb onto their seats, the third opens the chest
@@ -191,14 +191,15 @@ def clips(stage):
         if t < 2.05: st.carry('shell', (0, 0, -2.0), UNDER, UP)
         else:
             v, w_ = soft(2.20, 2.60, t), soft(2.70, 3.30, t)
-            here = cradled(loader())
-            a1 = (box[0].lerp(arms[0], v), (box[1] * (1 - v) + arms[1] * v + Vector((0.02, 0.01, 0))).normalized())
-            st.carry('shell', (0, 0, -2.0), a1[0].lerp(here[0], w_), (a1[1] * (1 - w_) + here[1] * w_).normalized())
+            here = cradled(where(third_settles, t))
+            a1 = (box[0].lerp(here[0], v), (box[1] * (1 - v) + here[1] * v + Vector((0.02, 0.01, 0))).normalized())
+            st.carry('shell', (0, 0, -2.0), *a1)
     def climbs(s, start, end):
         return [(0.0, start), *going([(x * s * k, y * k) for x, y in ((0.52, -2.24), (1.16, -1.5), (1.22, 0.55), (0.98, 1.16), (0.52, 1.10))], 0.35, 2.15, K, last=6 * s), (2.55, seated(s, lean=24, sink=0.26, R=KNEE['R'](), L=KNEE['L']())), (2.9, seated(s, R=KNEE['R'](), L=KNEE['L']())), (LASTS, end)]
     c0 = lifts(0)
+    third_settles = [(0.0, c0), (0.5, c0.but(hips=(22, 0, 0), trunk=(26, 0, 0), sink=0.18, feet=((0.12, 0.05, 10), (0.12, -0.12, 14)), lift=(0, 0), pitch=(0, 0))), *going([(x * k, y * k) for x, y in ((0.0, 3.62), (0.55, 2.9), (0.80, 2.2), CRATE[:2])], 0.70, 1.70, K, last=CRATE[2]), (2.15, bent.but(**HOLD)), (2.62, at_crate(hips=(0, 0, 0), sink=0.04, **HOLD)), *((t, p.but(**HOLD)) for t, p in got), (LASTS, ready[2])]
     stage.clip('settle', LASTS, halts, (climbs(1, hauls(1, 0.45)(0), ready[0].but(R=lambda t: wheel_hand(t, 0))), climbs(-1, hauls(-1, 0.0)(0), ready[1]),
-               [(0.0, c0), (0.5, c0.but(hips=(22, 0, 0), trunk=(26, 0, 0), sink=0.18, feet=((0.12, 0.05, 10), (0.12, -0.12, 14)), lift=(0, 0), pitch=(0, 0))), *going([(x * k, y * k) for x, y in ((0.0, 3.62), (0.55, 2.9), (0.80, 2.2), CRATE[:2])], 0.70, 1.70, K, last=CRATE[2]), (2.15, bent.but(**HOLD)), (2.62, at_crate(hips=(0, 0, 0), sink=0.04, **HOLD)), *((t, p.but(**HOLD)) for t, p in got), (LASTS, ready[2])]), fps=15, cyclic=False)
+               third_settles), fps=15, cyclic=False)
 
     # --- Struck, and broken
     def shaken(st, t):

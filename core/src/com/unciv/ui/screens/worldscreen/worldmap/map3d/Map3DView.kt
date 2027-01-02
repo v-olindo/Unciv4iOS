@@ -3402,8 +3402,9 @@ internal class Map3DView(
             hits.add(Puff(x, figure.y + 0.01f, z, 0.15f * unitScale, Puff.SPRAY, 0.26f, 0.30f, bowZ * side * 0.55f + bowX * 0.9f, -bowX * side * 0.55f + bowZ * 0.9f))
             return
         }
-        val slot = number % figure.formation.size
-        if (figure.isGone(slot)) return
+        // Whoever sets out in the very frame they come into sight has no formation yet
+        val slot = number % figure.formation.size.coerceAtLeast(1)
+        if (figure.formation.isEmpty() || figure.isGone(slot)) return
         val place = figure.formation[slot]
         val side = (number * 7 % 5 - 2) * 0.07f
         val x = atX + place.x * unitScale - alongX * half + alongZ * side

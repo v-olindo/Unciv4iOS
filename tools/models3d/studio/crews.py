@@ -397,12 +397,12 @@ def engineer(k):
     p.belt(leather, wide=0.038, knot=k != 2, buckle=bronze if k == 2 else None, triangles=180)
     if k == 2:
         p.mantle(cloth('blue hood', (0.045, 0.060, 0.110)), reach=0.17, team=1.0, triangles=420, thick=0.006)
-        p.hat([(0.000, 0.026, 0.1, 0, lambda a: -0.045 * max(0, -math.cos(a))), (0.030, 0.022, 0.15, 0), (0.075, 0.018, 0.45, 0), (0.118, -0.008, 0.85, -0.02), (0.135, -0.055, 1.0, -0.05)], cloth('blue hood', (0.045, 0.060, 0.110)), triangles=200, thick=0.006)
+        p.hat([(0.000, 0.026, 0.1, 0, lambda a: -0.045 * max(0, -math.cos(a))), (0.030, 0.022, 0.15, 0), (0.072, 0.016, 0.30, 0), (0.108, -0.006, 0.55, -0.01), (0.130, -0.040, 0.85, -0.03), (0.139, -0.080, 1.0, -0.05)], cloth('blue hood', (0.045, 0.060, 0.110)), triangles=200, thick=0.006)
         pouches(p, leather, sides=(1,), size=(0.085, 0.045, 0.10), x=0.12)
     else:
         # A coif of linen, tied under the chin
-        p.hat([(-0.030, 0.008, 0.05, 0, lambda a: -0.030 * max(0, -math.cos(a)) + 0.045 * max(0, math.cos(a)) ** 2), (0.020, 0.010, 0.1, 0, lambda a: 0.02 * max(0, math.cos(a)) ** 2), (0.060, 0.010, 0.25, 0), (0.100, -0.006, 0.6, 0), (0.122, -0.060, 1.0, 0)], linen, triangles=190, thick=0.004)
-    p.hair(long=0.040 if k == 2 else 0.022, lift=0.2, curl=0.4, triangles=260, few=12, count=1500, under=p.crown().z + 0.02)
+        p.hat([(-0.030, 0.008, 0.05, 0, lambda a: -0.030 * max(0, -math.cos(a)) + 0.045 * max(0, math.cos(a)) ** 2), (0.020, 0.010, 0.1, 0, lambda a: 0.02 * max(0, math.cos(a)) ** 2), (0.055, 0.008, 0.20, 0), (0.088, -0.003, 0.35, 0), (0.112, -0.026, 0.6, 0), (0.124, -0.062, 0.9, 0), (0.127, -0.096, 1.0, 0)], linen, triangles=190, thick=0.004)
+    p.hair(long=0.040 if k == 2 else 0.022, lift=0.2, curl=0.4, triangles=260, few=12, count=1500, under=p.crown().z + (0.0 if k == 2 else -0.045))
     if k != 1: p.beard(0.016 if k == 0 else 0.030, triangles=260, count=1300)
     p.brows()
     p.boots(leather, high=0.075, triangles=180)

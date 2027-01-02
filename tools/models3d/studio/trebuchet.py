@@ -21,6 +21,7 @@ SLING = 4.00
 TROUGH = 0.42                                 # how high the stone lies
 HAUL_AT = 3.20                                # where the rope holds the arm
 POST = Vector((0, 4.28, 0.95))
+BAKE = dict(longest=0.165)                     # its timbers are so long that cutting them as short as on a gun would take all the triangles there are
 DEEP = 4.0                                    # the wagon waits that far below the ground
 CARTWHEEL = 0.42
 
@@ -224,9 +225,9 @@ def build(w):
     for k in range(7): bed[0].tall += put_all(beam(0.180, 0.045, 4.45, board, rough=0.005, bevel=0.007, seed=k)[0].tall, T((-0.565 + 0.188 * k, -2.20, 0.022)) @ R(-90, 'X'))
     w.add('cart', bed, T(D + Vector((0, 0, 0.90))))
     timber('cart', D + Vector((0, -1.40, 0.62)), D + Vector((0, -4.10, 1.36)), 0.11, 0.12, ash, name='draw pole')
-    timber('cart', D + Vector((-0.92, -4.02, 1.36)), D + Vector((0.92, -4.02, 1.36)), 0.075, 0.075, ash, name='draw bar')
-    timber('cart', D + Vector((-0.72, 2.32, 1.18)), D + Vector((0.72, 2.32, 1.18)), 0.09, 0.09, ash, far=None, name='tail bar')
-    for s in (-1, 1): timber('cart', D + Vector((s * 0.50, 2.32, 0.86)), D + Vector((s * 0.50, 2.32, 1.18)), 0.07, 0.07, ash, far=None, name='tail post', up=(0, 1, 0))
+    timber('cart', D + Vector((-1.10, -4.02, 1.36)), D + Vector((1.10, -4.02, 1.36)), 0.075, 0.075, ash, name='draw bar')
+    timber('cart', D + Vector((-0.72, 3.02, 1.24)), D + Vector((0.72, 3.02, 1.24)), 0.09, 0.09, ash, far=None, name='tail bar')
+    for s in (-1, 1): timber('cart', D + Vector((s * 0.50, 2.10, 0.94)), D + Vector((s * 0.50, 3.06, 1.24)), 0.07, 0.08, ash, far=None, name='tail pole')
     for y, bone in ((-1.45, 'axleF'), (1.45, 'axleB')):
         timber('cart', D + Vector((-0.56, y, CARTWHEEL + 0.10)), D + Vector((0.56, y, CARTWHEEL + 0.10)), 0.14, 0.24, dark, far=None, name='axle tree')
     wheel = spoked(CARTWHEEL, oak, iron, 8, 0.10, 0.24, (0.065, 0.070), 0.010, 0.02, (0.046, 0.034), 'timber', far_spokes=4, name='cart wheel', steps=18)

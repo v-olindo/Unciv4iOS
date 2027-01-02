@@ -12,8 +12,8 @@ from tank import *
 MODEL, SCALE, MAN = 'Tank-Russia', 0.275, 0.330
 RING, GUN_Z = Vector((0, -0.52, 1.60)), 2.035
 GREEN = (0.066, 0.083, 0.032)
-ROAD = [(y, 0.475, 0.415) for y in (-1.985, -1.07, 0.02, 0.945, 1.865)]
-GEAR = Gear(1.235, ROAD, (-2.62, 0.735, 0.250), (2.545, 0.710, 0.305), pitch=0.172, thick=0.060, sag=0.035, wide=0.50)
+ROAD = [(y, 0.475, 0.415) for y in (-1.985, -1.025, 0.035, 0.945, 1.865)]
+GEAR = Gear(1.235, ROAD, (-2.72, 0.680, 0.250), (2.640, 0.680, 0.312), pitch=0.172, thick=0.060, sag=0.035, wide=0.50)
 TURRET = ('hull', tuple(RING))
 BONES = {'hull': (None, (0, 0, 0.7)), 'turret': TURRET, 'gun': ('turret', (0, RING.y - 1.02, GUN_Z)), 'recoil': ('gun', (0, RING.y - 1.2, GUN_Z)), 'hatch': ('turret', (0.42, RING.y + 0.62, 2.735)), **GEAR.bones()}
 CUPOLA = Vector((0.43, RING.y + 0.30, 2.44))
@@ -115,7 +115,7 @@ def build(w):
     w.mirrored('hull', final, T((0.90, GEAR.rear[0], GEAR.rear[1])) @ LYING)
 
     # --- The turret, cast: outline narrow in front, widest behind the gun, a belly over the ring
-    def line(k, back=1.0, front=1.0, dy=0.0): return [(x * k, RING.y + dy + y * (front if y < 0 else back)) for x, y in ((0.0, -1.17), (0.44, -1.17), (0.56, -1.08), (0.87, -0.50), (0.965, -0.06), (0.965, 0.46), (0.87, 0.98), (0.62, 1.32), (0.50, 1.39), (0.0, 1.41))]
+    def line(k, back=1.0, front=1.0, dy=0.0): return [(x * k * 1.075, RING.y + dy + y * (front if y < 0 else back)) for x, y in ((0.0, -1.17), (0.44, -1.17), (0.56, -1.08), (0.87, -0.50), (0.965, -0.06), (0.965, 0.46), (0.87, 0.98), (0.62, 1.32), (0.50, 1.39), (0.0, 1.41))]
     turret = loft([(1.60, line(0.80, 0.70, 0.78)), (1.68, line(0.91, 0.86, 0.92)), (1.78, line(1.0)), (1.84, line(0.995, 0.997, 0.997)), (2.36, line(0.885, 0.935, 0.90)), (2.425, line(0.865, 0.92, 0.88)), (2.455, line(0.45, 0.50, 0.45))], cast, smooth=3, low_smooth=1, rough=0.010, grain=0.035, seed=7,
                   creases=((2, 0.65), (4, 0.35), (5, 0.95)), name='turret', bottom=False)
     # The seam of the two halves of the mould, and the join of the roof
@@ -160,11 +160,11 @@ def build(w):
     w.add('turret', scope, T((0.40, RING.y - 0.50, 2.395)), copies=[(T((-0.82, 0.0, 0)), 'turret')])
     for s in (1, -1):
         for a, b in (((0.89, 0.34, 2.30), (0.855, 0.90, 2.30)), ((0.78, 1.10, 2.12), (0.63, 1.28, 2.12)), ((0.80, -0.56, 2.28), (0.875, -0.16, 2.28))):
-            w.add('turret', handle((a[0] * s, RING.y + a[1], a[2]), (b[0] * s, RING.y + b[1], b[2]), (s, 0.1, 0.25), green, 0.012, 0.07))
+            w.add('turret', handle((a[0] * 1.075 * s, RING.y + a[1], a[2]), (b[0] * 1.075 * s, RING.y + b[1], b[2]), (s, 0.1, 0.25), green, 0.012, 0.07))
     for s, y, z in ((1, -0.62, 2.34), (-1, -0.62, 2.34), (1, 1.00, 2.36), (-1, 1.00, 2.36)):
         w.add('turret', rod([(s * 0.60, RING.y + y - 0.05, z - 0.02), (s * 0.64, RING.y + y, z + 0.06), (s * 0.60, RING.y + y + 0.05, z - 0.02)], 0.017, green, 'armour', 4, far=False, name='lifting hook'))
     port = turned([(0.055, -0.02), (0.055, 0.03), (0.035, 0.045), (0.0, 0.05)], cast, steps=8, far=False, name='pistol port')
-    w.mirrored('turret', port, along((0.905, RING.y + 0.18, 1.97), (2.0, RING.y + 0.18, 2.05)))
+    w.mirrored('turret', port, along((0.975, RING.y + 0.18, 1.97), (2.0, RING.y + 0.18, 2.05)))
     # A rolled tarpaulin with straps on the back, and the aerial
     roll = turned([(0.0, -0.46), (0.085, -0.46), (0.105, -0.42), (0.10, 0.0), (0.105, 0.42), (0.085, 0.46), (0.0, 0.46)], canvas, 'canvas', 9, 6, 0.012, 0.03, bevel=0, rough=0.035, name='tarpaulin')
     for z in (-0.28, 0.28): roll[0].tall += put_all(turned([(0.103, -0.016), (0.112, -0.014), (0.112, 0.014), (0.103, 0.016)], F.iron('strap', (0.07, 0.04, 0.02), rust=0), far=False)[0].tall, T((0, 0, z)))

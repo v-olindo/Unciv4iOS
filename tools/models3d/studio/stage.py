@@ -72,7 +72,7 @@ class At:
 
 class On:
     """A hand on the machine: the place, in its metres, goes along with the bone. [pole]: of the man"""
-    def __init__(self, bone, at, shaft=None, knuckles=None, pole=None): self.bone, self.at, self.shaft, self.knuckles, self.pole = bone, at, shaft, knuckles, pole
+    def __init__(self, bone, at, shaft=None, knuckles=None, pole=None, firm=False): self.bone, self.at, self.shaft, self.knuckles, self.pole, self.firm = bone, at, shaft, knuckles, pole, firm
 
     def now(self, stage, man):
         m = man.place_now.inverted() @ stage.whole(self.bone)
@@ -123,6 +123,16 @@ class Pose:
 HANG = dict(R=Free((-0.290, 0.880, 0.050), (-0.35, 0.10, -0.60), (4, 8, 6)), L=Free((0.290, 0.880, 0.050), (0.35, 0.10, -0.60), (4, 8, 6)))
 
 
+def where(script, t):
+    """The pose of a script at that second, as far as place and heading go: for things that somebody carries"""
+    i = max(0, min(len(script) - 2, sum(1 for s, _ in script if s <= t) - 1)) if len(script) > 1 else 0
+    (t0, a), (t1, b) = script[i], script[min(i + 1, len(script) - 1)]
+    u = 0.0 if t1 <= t0 else min(1.0, max(0.0, (t - t0) / (t1 - t0)))
+    g = u if a.even and b.even else smooth(u)
+    turn = (b.at[2] - a.at[2] + 180) % 360 - 180
+    return Pose(at=(a.at[0] + (b.at[0] - a.at[0]) * g, a.at[1] + (b.at[1] - a.at[1]) * g, a.at[2] + turn * g))
+
+
 class Man(rigging.Poser):
     def __init__(self, stage, k, rig, grips, scale):
         super().__init__(rig, grips)
@@ -131,6 +141,7 @@ class Man(rigging.Poser):
         bpy.context.scene.collection.objects.link(self.home)
         rig.parent = self.home
         self.place_now, self.side = Matrix.Identity(4), 'R'
+        self.held = {}  # how each hand was turned a moment ago
         self.ride = getattr(stage.unit, 'RIDE', {}).get(k)  # (bone, place): stands in the machine and goes along with that
         # From the wrist to the middle of the fist, with the shaft and the knuckles as at rest
         self.fist = {}
@@ -157,6 +168,30 @@ class Man(rigging.Poser):
         turn = Matrix((s, k, s.cross(k))).transposed() @ Matrix((s0, k0, s0.cross(k0)))
         v = turn @ self.fist[self.side]
         return -Vector((v.x, v.z, -v.y))
+
+    def easiest(self, side, shaft, knuckles, hold):
+        """
+        Whoever takes hold of a pole turns the hand around it until the wrist is at ease. As near as that allows to the way the script asks for, and to how he held it a moment before.
+        Which end the thumb points to is changed only if there is no other way, and never for a hold that says so ([On.firm]).
+        """
+        fore = self._whole('fore' + side).inverted()
+        s0, k0 = self.grips[side]
+        back = Matrix((s0, k0, s0.cross(k0)))
+        k = (knuckles - shaft * knuckles.dot(shaft)).normalized()
+        other, best = shaft.cross(k), None
+        last = self.held.get(side)
+        for flip in ((1,) if hold.firm else (1, -1)):
+            for i in range(24):
+                a = math.radians(15 * i)
+                way = k * math.cos(a) + other * math.sin(a)
+                s, w = rigging.spot(*(shaft * flip)), rigging.spot(*way)
+                turn = Matrix((s, w, s.cross(w))).transposed() @ back
+                _, short = self.wrists[side].possible(fore @ turn)
+                cost = short + 0.12 * math.degrees(min(a, 2 * math.pi - a)) + (22 if flip < 0 else 0)
+                if last: cost += 0.25 * math.degrees(way.angle(last[1], 0)) + (18 if last[0].dot(shaft * flip) < 0 else 0)
+                if best is None or cost < best[0]: best = (cost, shaft * flip, way)
+        self.held[side] = best[1:]
+        return best[1], best[2]
 
     def act(self, script, t):
         """Poses him as the script has it at that second"""
@@ -191,6 +226,7 @@ class Man(rigging.Poser):
             air = math.sin(math.pi * v)
             self.foot(side, at.x * s, -at.y, heading * s, a.lift[j] + (b.lift[j] - a.lift[j]) * w + (0.05 + 0.10 * min(1, far)) * air * (far > 0.03), a.pitch[j] + (b.pitch[j] - a.pitch[j]) * w + (22 * math.sin(math.pi * v * 1.6) if far > 0.15 and v < 0.62 else 0))
         bpy.context.view_layer.update()
+        grips, self.misses = {}, {}  # hands that are on something, and how far each stays from it: the grip test
         for side in 'RL':
             self.side = side
             def held_by(p):
@@ -200,6 +236,23 @@ class Man(rigging.Poser):
             two = one if b is a or u <= 0 else held_by(b)
             at, shaft, knuckles, pole = (x.lerp(y, w) for x, y in zip(one, two))
             self.hand(side, at, tuple(shaft), tuple(knuckles), tuple(pole))
+            held = [getattr(p, side) for p in (a, b)]
+            held = [h(t) if callable(h) else h for h in held]
+            if not all(isinstance(h, On) for h in held): continue
+            # A wrist cannot always turn as far as the grip asks. Then the forearm gives way, not the grip: the fist stays where it holds.
+            place = rigging.spot(*(at - self.wrist_from_fist(shaft, knuckles)))
+            bpy.context.view_layer.update()
+            shaft, knuckles = self.easiest(side, shaft.normalized(), knuckles, held[0])
+            for _ in range(3):
+                bpy.context.view_layer.update()
+                v = place - self._whole('hand' + side) @ self.fist[side]
+                self.hand(side, (v.x, v.z, -v.y), tuple(shaft), tuple(knuckles), tuple(pole))
+            grips[side] = (place, held[0].bone)
+        if grips:
+            bpy.context.view_layer.update()
+            for side, (place, bone) in grips.items():
+                fist = self.p['hand' + side].matrix.translation + self._whole('hand' + side) @ self.fist[side]
+                self.misses[side] = ((fist - place).length, bone)
 
     def whole(self):
         """{bone: (turn, place of its joint)} on the stage"""
@@ -308,8 +361,9 @@ class Stage:
             act = bpy.data.actions.new(f'{name} {o.name}')
             act.use_fake_user = True
             o.animation_data.action = act
+        for m in self.men: m.held = {}
         samples, count = [], max(1, round(seconds * fps))
-        short = {}
+        short, missed, holds = {}, {}, {}
         for i in range(count + 1):
             t = seconds * i / count
             self.reset()
@@ -325,12 +379,17 @@ class Stage:
                 m.act(script, t)
                 for side, degrees in m.short.items():
                     if degrees > 15: short[m.k, side] = max(short.get((m.k, side), (0, 0)), (round(degrees), round(t, 2)))
+                for side, (far, what) in m.misses.items():
+                    holds[m.k, side] = holds.get((m.k, side), 0) + 1
+                    if far > missed.get((m.k, side), (0,))[0]: missed[m.k, side] = (far, round(t, 2), what)
                 for b, v in m.whole().items(): row[PREFIX[m.k] + b] = v
                 m.key(frame)
             samples.append((t, row))
         for (k, side), (degrees, t) in short.items(): print(f'{name}: the {side} wrist of {k} falls {degrees} degrees short at {t}')
+        for (k, side), (far, t, what) in missed.items():
+            if far > 0.02: print(f'{name}: GRIP the {side} hand of {k} misses the {what} by {far * 100:.0f} cm at {t}')
         self.clips[name] = samples
-        print(name, len(samples), 'moments')
+        print(name, len(samples), 'moments,', sum(holds.values()), 'grips')
 
     def stand(self, *poses):
         """Where each is in the model at rest: as the first clip finds them"""

@@ -24,7 +24,7 @@ import kotlin.system.exitProcess
  *
  *      quality Full
  *      materials off                 (buildings as before there were PBR materials, or on)
- *      bare                          (from now on without the panels around the map)
+ *      bare                          (from now on without the panels around the map, and without the greetings a `player` is met with)
  *      scenery                       (bare, and without names, flags and borders either: a picture of the land)
  *      reveal                        (the whole map, without fog: for saved games)
  *      memory 0 -1 1.0               (what the meshes take there)
@@ -89,6 +89,9 @@ object MapCamera {
                 // Only the map, with the names of cities
                 "bare" -> onGlThread {
                     UncivGame.Current.settings.showResourcesAndImprovements = false
+                    // Greetings of those a player meets on the first day
+                    world().gameInfo.civilizations.forEach { it.popupAlerts.clear() }
+                    while (true) (world().stage.actors.lastOrNull { it is Popup } as Popup? ?: break).close()
                     world().shouldUpdate = true
                     isBare = true
                 }

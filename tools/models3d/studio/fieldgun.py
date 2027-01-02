@@ -22,15 +22,15 @@ AWAY, DEEP = 2.2, 6.0
 BREECH = 0.62                                  # behind the trunnions
 SHELL = 0.58                                   # how long a round is
 SPIKE = (Vector((0, 2.32, 0.355)), Vector((0, 3.30, 0.60)))
-SEATS = (Vector((0.40, 0.78, 0.60)), Vector((-0.40, 0.78, 0.60)))
+SEATS = (Vector((0.505, 0.88, 0.60)), Vector((-0.505, 0.88, 0.60)))
 BONES = {'frame': (None, (0, 0, WHEEL)), 'gun': ('frame', tuple(PIVOT)), 'tube': ('gun', tuple(PIVOT + Vector((0, 0, BORE0)))), 'breech': ('tube', (0, 0.60, 1.0)),
          'axleL': ('frame', (GAUGE, 0, WHEEL)), 'axleR': ('frame', (-GAUGE, 0, WHEEL)), 'shell': (None, (0, 0, -2.0)), 'case': (None, (0, 0, -2.6)), 'stores': (None, (0, 1.2, 0)),
          'ropeL': (None, (0.5, -0.6 + AWAY, 0.8 - DEEP)), 'ropeR': (None, (-0.5, -0.6 + AWAY, 0.8 - DEEP))}
 
 SPECS = {
     'any': dict(paint=(0.120, 0.118, 0.070), recoil='below', breech='wedge', trail='box', muzzle=1.72, top=1.50),
-    'France': dict(paint=(0.118, 0.150, 0.176), recoil='box', breech='screw', trail='box', muzzle=1.86, top=1.46),
-    'America': dict(paint=(0.098, 0.092, 0.044), recoil='box', breech='screw', trail='box', muzzle=1.86, top=1.46),
+    'France': dict(spokes=14, paint=(0.118, 0.150, 0.176), recoil='box', breech='screw', trail='box', muzzle=1.86, top=1.46),
+    'America': dict(spokes=14, paint=(0.098, 0.092, 0.044), recoil='box', breech='screw', trail='box', muzzle=1.86, top=1.46),
     'Germany': dict(paint=(0.120, 0.128, 0.110), recoil='below', breech='wedge', trail='box', muzzle=1.48, top=1.52, second=(0.115, 0.050, 0.024), third=(0.195, 0.150, 0.060)),
     'England': dict(paint=(0.078, 0.086, 0.042), recoil='above', breech='door', trail='pole', muzzle=1.66, top=1.50),
     'Russia': dict(paint=(0.098, 0.125, 0.052), recoil='below', breech='door', trail='box', muzzle=1.72, top=1.56),
@@ -176,7 +176,7 @@ def build(w, nation='any'):
         seat = turned([(0.0, 0.000), (0.120, 0.000), (0.155, 0.014), (0.160, 0.034), (0.130, 0.030), (0.0, 0.018)], paint, 'armour', 11, 7, 0.006, 0.02, name='seat')
         for k in range(8): seat[0].tall += put_all(turned([(0.014, 0.0), (0.0, 0.0)], black, far=False, bevel=0)[0].tall, R(45 * k, 'Z') @ T((0.085, 0, 0.0265)))
         w.add('frame', seat, T(at - Vector((0, 0, 0.03))) @ Matrix.Diagonal((1.0, 1.12, 1, 1)))
-        w.add('frame', rod([(s * 0.13, 0.84, 0.56), (s * 0.30, 0.82, 0.545), (at.x, at.y, at.z - 0.03)], 0.018, paint, 'armour', 5, far=False, name='seat arm', low_step=0.25))
+        w.add('frame', rod([(s * 0.13, 0.88, 0.52), (s * 0.34, 0.88, 0.52), (at.x, at.y, at.z - 0.03)], 0.018, paint, 'armour', 5, far=False, name='seat arm', low_step=0.25))
 
     # --- Shield, with the window for barrel and sight
     top, S = spec['top'], -0.135
@@ -221,7 +221,7 @@ def build(w, nation='any'):
     w.add('gun', turned([(0.0, -0.07), (0.022, -0.07), (0.026, 0.06), (0.020, 0.07), (0.0, 0.07)], iron, 'gunmetal', 7, far=False, name='sight'), up @ along((0.185, 0.17, PIVOT.z + 0.295), (0.185, -1, PIVOT.z + 0.295)))
 
     # --- Wheels
-    wheel = spoked(WHEEL, wood, iron, 12, 0.115, 0.27, (0.072, 0.085), 0.013, 0.030, (0.052, 0.040), 'coachwork', far_spokes=6, painted=wood, name='wheel', steps=26)
+    wheel = spoked(WHEEL, wood, iron, spec.get('spokes', 12), 0.115, 0.27, (0.072, 0.085), 0.013, 0.030, (0.052, 0.040), 'coachwork', far_spokes=6, painted=wood, name='wheel', steps=26)
     w.mirrored('axleL', wheel, T((GAUGE, 0, WHEEL)), other='axleR')
 
     # --- A round, an empty case, what lies about

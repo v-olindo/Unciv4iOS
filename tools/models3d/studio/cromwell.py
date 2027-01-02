@@ -13,7 +13,7 @@ MODEL, SCALE, MAN = 'Tank-England', 0.275, 0.330
 RING, GUN_Z = Vector((0, -0.28, 1.70)), 2.045
 ROAD = [(-1.84 + 0.92 * i, 0.450, 0.395) for i in range(5)]
 HELD = [(-1.38, 0.895, 0.07), (-0.46, 0.905, 0.07), (0.46, 0.905, 0.07), (1.38, 0.895, 0.07)]  # small rollers behind the wheels, not to be seen
-GEAR = Gear(1.255, ROAD, (-2.68, 0.735, 0.270), (2.62, 0.760, 0.320), HELD, pitch=0.110, thick=0.050, sag=0.016, wide=0.394)
+GEAR = Gear(1.265, ROAD, (-2.68, 0.735, 0.270), (2.70, 0.690, 0.315), HELD, pitch=0.110, thick=0.050, sag=0.016, wide=0.370)
 CUPOLA = Vector((0.40, RING.y + 0.34, 2.375))
 BONES = {'hull': (None, (0, 0, 0.7)), 'turret': ('hull', tuple(RING)), 'gun': ('turret', (0, RING.y - 0.76, GUN_Z)), 'recoil': ('gun', (0, RING.y - 1.1, GUN_Z)), 'hatch': ('turret', tuple(CUPOLA + Vector((-0.31, 0, 0.13)))), **GEAR.bones()}
 

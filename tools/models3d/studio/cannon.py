@@ -151,14 +151,14 @@ def build(w, color=OLIVE, metal=None, block=False, wheels=None):
     for x in (-0.25, 0.25):
         for s in (-1, 1): chest[0].tall.append(strap([(x, s * 0.213, 0.07), (x, s * 0.213, 0.39)], [(0, s, 0)] * 2, 0.045, 0.005, iron))
     for s in (-1, 1): chest[0].tall += put_all(handle((s * 0.335, -0.08, 0.27), (s * 0.335, 0.08, 0.27), (s, 0, -0.5), iron, 0.010, 0.06, 'forged')[0].tall, Matrix.Identity(4))
-    place = T((-0.98, 1.86, 0)) @ R(24, 'Z')
+    place = T((-1.52, 2.62, 0)) @ R(24, 'Z')
     w.add('stores', chest, place)
     lid = sheet([(-0.35, 0.0), (0.35, 0.0), (0.35, 0.44), (-0.35, 0.44)], 0.030, wood, 'coachwork', name='chest lid', bevel=0.008, rough=0.003)
     for x in (-0.25, 0.25): lid[0].tall += [strap([(x, 0.02, z), (x, 0.42, z)], [(0, 0, q)] * 2, 0.045, 0.005, iron) for z, q in ((0.033, 1), (-0.003, -1))]
     w.add('stores', lid, place @ T((0, 0.215, 0.40)) @ R(104, 'X'))
     ball = turned([(0.0, -0.060), (0.030, -0.052), (0.052, -0.030), (0.060, 0.0), (0.052, 0.030), (0.030, 0.052), (0.0, 0.060)], shot, 'forged', 7, 5, 0.004, 0.02, bevel=0, name='round shot', rough=0.001)
     heap = [(x * 0.122 - 0.122, y * 0.122 - 0.061, 0.058) for x in range(3) for y in range(2)] + [(x * 0.122 - 0.061, 0.0, 0.145) for x in range(2)]
-    base = T((-1.32, 1.08, 0)) @ R(-12, 'Z')
+    base = T((-1.88, 1.96, 0)) @ R(-12, 'Z')
     w.add('stores', ball, base @ T(heap[0]), copies=[(base @ T(p) @ R(40 * i, 'X') @ (base @ T(heap[0])).inverted(), 'stores') for i, p in enumerate(heap[1:], 1)])
     bucket = turned([(0.0, 0.0), (0.105, 0.0), (0.110, 0.01), (0.135, 0.25), (0.126, 0.25), (0.122, 0.215), (0.0, 0.215)], raw, 'timber', 10, 6, 0.008, 0.02, name='bucket', bevel=0.002)
     for z, r in ((0.05, 0.117), (0.19, 0.131)): bucket[0].tall += put_all(turned([(r, -0.014), (r + 0.005, -0.012), (r + 0.006, 0.012), (r, 0.014)], iron, far=False)[0].tall, T((0, 0, z)))
@@ -168,7 +168,7 @@ def build(w, color=OLIVE, metal=None, block=False, wheels=None):
 
     # --- Ropes that two men haul with, from the hooks of the carriage to a loop over the shoulder
     for s, bone in ((1, 'ropeL'), (-1, 'ropeR')):
-        a, b = Vector((s * 0.235, -0.56, 0.96)), Vector((s * 0.52, -2.72, 1.46))
+        a, b = Vector((s * 0.235, -0.56, 0.96)), Vector((s * 0.52, -2.74, 1.39))
         off = Vector((0, AWAY, -DEEP))
         head_ = BONES[bone][1]
         def taut(c, s=s, off=off): return {bone_of[s]: 1.0}

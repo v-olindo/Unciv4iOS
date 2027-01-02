@@ -11,12 +11,12 @@ from hard import *
 from tank import *
 
 MODEL, SCALE, MAN = 'Tank-America', 0.275, 0.330
-RING, GUN_Z = Vector((0, -0.25, 1.80)), 2.155
-BOGIES = (-1.42, 0.05, 1.52)
-ROAD = [(y + d, 0.314, 0.254) for y in BOGIES for d in (-0.375, 0.375)]
+RING, GUN_Z = Vector((0, -0.25, 1.88)), 2.235
+BOGIES = (-1.41, 0.05, 1.505)
+ROAD = [(y + d, 0.314, 0.254) for y in BOGIES for d in (-0.415, 0.415)]
 ROLLERS = [(y + 0.36, 0.895, 0.075) for y in BOGIES]
-GEAR = Gear(1.055, ROAD, (-2.34, 0.765, 0.300), (2.50, 0.640, 0.280), ROLLERS, pitch=0.152, thick=0.060, sag=0.018, wide=0.42)
-CUPOLA = Vector((-0.43, RING.y + 0.26, 2.500))
+GEAR = Gear(1.055, ROAD, (-2.305, 0.740, 0.300), (2.54, 0.715, 0.280), ROLLERS, pitch=0.152, thick=0.060, sag=0.018, wide=0.42)
+CUPOLA = Vector((-0.43, RING.y + 0.26, 2.605))
 BONES = {'hull': (None, (0, 0, 0.7)), 'turret': ('hull', tuple(RING)), 'gun': ('turret', (0, RING.y - 0.86, GUN_Z)), 'recoil': ('gun', (0, RING.y - 1.1, GUN_Z)), 'hatch': ('turret', tuple(CUPOLA + Vector((-0.05, 0.31, 0.19)))), **GEAR.bones()}
 
 
@@ -49,13 +49,14 @@ def build(w, star_on=True, color=(0.088, 0.083, 0.036), serial='3081457'):
 
     # --- The wide box on top: glacis, sponsons over the tracks, a deck that falls towards the tail
     W, up = 1.310, {}
-    for k, *at in (('a', W, -2.66, 1.115), ('b', W, -1.935, 1.800), ('c', W, 0.92, 1.800), ('d', W, 2.60, 1.655), ('e', W, 2.76, 1.10)): both(up, k, *at)
+    for k, *at in (('a', W, -2.66, 1.130), ('b', W, -1.86, 1.880), ('c', W, 0.92, 1.880), ('d', W, 2.60, 1.600), ('e', W, 2.76, 1.12)): both(up, k, *at)
     f = [(p + 'L', p + 'R', q + 'R', q + 'L') for p, q in ('ab', 'bc', 'cd', 'de', 'ea')] + [tuple(k + s for k in 'abcde') for s in 'LR']
     upper = box_of(up, f, olive, bevel=0.012, welds=[('aL', 'bL'), ('aR', 'bR'), ('bL', 'bR'), ('bL', 'cL'), ('bR', 'cR'), ('cL', 'cR'), ('dL', 'dR')], bead=0.020, name='body')
     w.add('hull', upper)
+    FALL = math.degrees(math.atan2(0.280, 1.68))  # the deck over the engine falls towards the tail
+    def deck(x, y, up=0.0): return T((x, y, 1.880 - (y - 0.92) * 0.280 / 1.68)) @ R(-FALL, 'X') @ T((0, 0, up))
     on = lambda *things: upper[0].tall.extend(things)
-    lie = leaning((0, -2.66, 1.115), (0, -1.935, 1.800))
-    LONG = math.hypot(0.725, 0.685)
+    lie = leaning((0, -2.66, 1.130), (0, -1.86, 1.880))
     glacis = lambda x, y, z=0.0: lie @ T((x, y, z))
     # Ball mount of the hull gun in its cast swelling, lamps in their cages, lock of the gun, links as extra armour, a number
     ball = turned([(0.20, -0.02), (0.19, 0.035), (0.150, 0.075), (0.115, 0.085), (0.105, 0.125), (0.055, 0.155), (0.0, 0.16)], cast, steps=12, far_steps=7, name='ball mount', tolerance=0.01, rough=0.003)
@@ -72,7 +73,7 @@ def build(w, star_on=True, color=(0.088, 0.083, 0.036), serial='3081457'):
     for i in range(5): w.add('hull', [cast_link(steel, GEAR, pad=(block, 0.045), horns=(), pins=2, chevron=True)], glacis(-0.02 + 0.16 * i - 0.06, 0.34, 0.03) @ R(180, 'X') @ R(90, 'Z'), far=None)
     w.add('hull', beam(1.00, 0.03, 0.03, olive, name='bar', bevel=0.004, rough=0, far=None), glacis(0.24, 0.10, 0.045))
     lock = rod([(-0.17, 0.0, 0.0), (-0.055, 0.0, 0.30), (0.055, 0.0, 0.30), (0.17, 0.0, 0.0)], 0.018, olive, 'armour', 4, far=False, name='gun lock', low_step=0.3)
-    w.add('hull', lock, glacis(0.0, 0.86, 0.0) @ R(-50, 'X'))
+    w.add('hull', lock, glacis(0.0, 0.94, 0.0) @ R(-50, 'X'))
     if star_on:
         number = text('USA ' + serial, 0.085, white, bold=0.002)
         for s in (1, -1):
@@ -84,29 +85,26 @@ def build(w, star_on=True, color=(0.088, 0.083, 0.036), serial='3081457'):
             o.matrix_world = m @ T((0, 0, 0.003))
             on(o)
             mark = decal([star(0.235)], white, lift=0.003)
-            mark.matrix_world = T((s * W, -0.02, 1.44)) @ flank(s)
+            mark.matrix_world = T((s * W, -0.02, 1.50)) @ flank(s)
             on(mark)
         # The star within a broken ring, for aircraft
         for shape in ([star(0.34)], ring_of(0.435, 0.050, 5)):
             o = decal(shape, white, lift=0.003)
-            o.matrix_world = T((0, 1.62, 1.744)) @ R(-4.9, 'X') @ R(180, 'Z')
+            o.matrix_world = deck(0, 1.62) @ R(180, 'Z')
             on(o)
     # Two large hatches in front with their periscopes, caps of the fuel tanks, a fan between them
     for s in (-1, 1):
         lid = sheet([(s * x, y) for x, y in ((-0.27, -0.20), (0.20, -0.22), (0.27, 0.0), (0.22, 0.24), (-0.20, 0.26), (-0.27, 0.10))], 0.036, olive, name='hull hatch', bevel=0.010, far=None)
         lid[0].tall += put_all(hinge(0.26, olive), T((-0.05, 0.25, 0.02))) + put_all(beam(0.15, 0.11, 0.055, olive, rough=0, bevel=0.012)[0].tall, T((0.02, -0.02, 0.034)))
-        w.add('hull', lid, T((s * 0.72, -1.62, 1.800)))
+        w.add('hull', lid, T((s * 0.72, -1.55, 1.880)))
         cap = turned([(0.085, 0.0), (0.085, 0.030), (0.065, 0.045), (0.0, 0.048)], olive, steps=8, far=False, name='cap')
-        w.add('hull', cap, T((s * 1.05, 0.98, 1.795)))
+        w.add('hull', cap, T((s * 1.05, 0.80, 1.877)))
     fan = turned([(0.155, -0.01), (0.16, 0.045), (0.13, 0.080), (0.0, 0.095)], cast, steps=10, far=False, name='fan cover')
-    w.add('hull', fan, T((0.0, -1.66, 1.80)))
+    w.add('hull', fan, T((0.0, -1.58, 1.88)))
     # Engine deck: two doors of grating side by side, and a plate behind
     for s in (-1, 1):
         door = grille(0.60, 0.86, 13, olive, black)
-        w.add('hull', door, T((s * 0.335, 1.58, 1.738)) @ R(-4.9, 'X') if not star_on else T((s * 0.80, 1.58, 1.738)) @ R(-4.9, 'X') @ Matrix.Diagonal((0.72, 1, 1, 1)))
-    if star_on:
-        plate = sheet([(-0.50, -0.50), (0.50, -0.50), (0.50, 0.50), (-0.50, 0.50)], 0.008, olive, name='deck plate', bevel=0.002, far=None)
-        plate[0].tall += heads([(x, y, 0.008) for x in (-0.46, 0.46) for y in (-0.44, -0.15, 0.15, 0.44)], (0, 0, 1), 0.030, olive, 'hex')
+        w.add('hull', door, deck(s * 0.335, 1.58, -0.005) if not star_on else deck(s * 0.80, 1.58, -0.005) @ Matrix.Diagonal((0.72, 1, 1, 1)))
     # Tail: grille for the exhaust under the overhang, tow coupling, rack with belongings
     vent = grille(1.10, 0.34, 7, olive, black)
     w.add('hull', vent, T((0, 2.60, 0.88)) @ R(-80, 'X'))
@@ -114,7 +112,7 @@ def build(w, star_on=True, color=(0.088, 0.083, 0.036), serial='3081457'):
     idler_arm = turned([(0.0, -0.16), (0.10, -0.16), (0.12, -0.02), (0.09, 0.04), (0.0, 0.05)], cast, steps=9, far=False, name='idler mount')
     w.mirrored('hull', idler_arm, T((0.94, *GEAR.rear[:2])) @ LYING)
     for s in (-1, 1):  # tail lamps behind their guards
-        on(*put_all(turned([(0.0, 0.0), (0.045, 0.0), (0.045, 0.06), (0.0, 0.065)], olive, far=False)[0].tall, T((s * 1.12, 2.70, 1.52)) @ R(-90, 'X')))
+        on(*put_all(turned([(0.0, 0.0), (0.045, 0.0), (0.045, 0.06), (0.0, 0.065)], olive, far=False)[0].tall, T((s * 1.12, 2.70, 1.47)) @ R(-90, 'X')))
 
     # Fenders over the tracks in front and behind
     fender = strip([(1.065, -2.80, 0.94), (1.065, -2.74, 1.075), (1.065, -2.62, 1.135), (1.065, -2.40, 1.145)], 0.49, olive, name='fender', thick=0.006)
@@ -126,36 +124,36 @@ def build(w, star_on=True, color=(0.088, 0.083, 0.036), serial='3081457'):
     w.mirrored('hull', rail, along((W + 0.006, -2.30, 1.135), (W + 0.006, 2.7, 1.135), up=(0, 0, 1)) @ R(0, 'Z'))
 
     # --- What they carry: tools, a cable, bedrolls, cans, crates, a tarpaulin on the tail
-    w.add('hull', tools('shovel', wood, iron), T((W + 0.03, 0.9, 1.62)) @ R(90, 'Y'))
-    w.add('hull', tools('axe', wood, iron), T((-W - 0.03, 1.05, 1.60)) @ R(-90, 'Y'))
-    w.add('hull', tools('bar', wood, iron), T((-1.22, 1.65, 1.755)))
-    w.add('hull', cord([(-W - 0.025, -1.55, 1.60), (-W - 0.035, -0.9, 1.72), (-W - 0.03, 0.0, 1.74), (-W - 0.035, 1.0, 1.71), (-W - 0.03, 2.3, 1.60), (-W + 0.02, 2.70, 1.52)], 0.016, iron, 'forged', 4, strands=6, far=False, name='tow cable', lay=9, low_step=0.8))
-    w.add('hull', bedroll(tarp, band, 1.60, 0.145, 3, far=True), along((0.05, 2.40, 1.815), (1, 2.40, 1.815)))
-    w.add('hull', bedroll(blanket, band, 0.86, 0.110, 6), along((-0.62, 2.16, 1.815), (1, 2.20, 1.815)))
+    w.add('hull', tools('shovel', wood, iron), T((W + 0.03, 0.9, 1.68)) @ R(90, 'Y'))
+    w.add('hull', tools('axe', wood, iron), T((-W - 0.03, 1.05, 1.66)) @ R(-90, 'Y'))
+    w.add('hull', tools('bar', wood, iron), deck(-1.22, 1.65, 0.02))
+    w.add('hull', cord([(-W - 0.025, -1.50, 1.68), (-W - 0.035, -0.9, 1.80), (-W - 0.03, 0.0, 1.82), (-W - 0.035, 1.0, 1.78), (-W - 0.03, 2.3, 1.56), (-W + 0.02, 2.70, 1.47)], 0.016, iron, 'forged', 4, strands=6, far=False, name='tow cable', lay=9, low_step=0.8))
+    w.add('hull', bedroll(tarp, band, 1.60, 0.145, 3, far=True), along((0.05, 2.40, 1.775), (1, 2.40, 1.775)))
+    w.add('hull', bedroll(blanket, band, 0.86, 0.110, 6), along((-0.62, 2.14, 1.785), (1, 2.18, 1.785)))
     box = beam(0.52, 0.34, 0.24, crate_wood, 'timber', name='ration crate', bevel=0.006, rough=0.002, far='low')
     for z in (0.08, 0.16): box[0].tall += put_all(beam(0.53, 0.35, 0.004, black, rough=0, bevel=0.0005)[0].tall, T((0, 0, z)))
-    w.add('hull', box, T((0.98, 2.28, 1.69)) @ R(-5, 'X') @ R(6, 'Z'))
+    w.add('hull', box, deck(0.98, 2.28) @ R(6, 'Z'))
     for x, a in ((-0.58, 2), (-0.18, -3)): w.add('hull', jerrycan(olive), T((x, 2.835, 1.14)) @ R(a, 'Z'))
     w.add('hull', beam(1.30, 0.20, 0.022, olive, 'armour', name='rack', rough=0, bevel=0.004, far=None), T((-0.2, 2.83, 1.115)))
     w.add('hull', beam(0.50, 0.19, 0.30, tarp, 'canvas', name='musette bag', rough=0.03, bevel=0.05, far=None), T((0.30, 2.835, 1.14)))
 
     # --- Turret, cast: a round front, flat cheeks, the long bustle with the wireless in it
     def line(k, back=1.0, front=1.0): return [(x * k, RING.y + y * (front if y < 0 else back)) for x, y in ((0.0, -0.97), (0.44, -0.965), (0.66, -0.84), (0.90, -0.42), (0.985, 0.05), (0.965, 0.50), (0.80, 0.98), (0.52, 1.25), (0.0, 1.28))]
-    turret = loft([(1.795, line(0.90, 0.72, 0.90)), (1.86, line(0.975, 0.78, 0.97)), (1.94, line(1.0, 0.985, 1.0)), (2.24, line(0.985, 0.995, 0.985)), (2.42, line(0.915, 0.955, 0.93)), (2.495, line(0.80, 0.875, 0.82)), (2.515, line(0.45, 0.50, 0.45))], cast, smooth=3, low_smooth=1, rough=0.008, grain=0.035, seed=11,
-                  creases=((2, 0.25), (4, 0.20), (5, 0.35)), name='turret')
+    turret = loft([(1.875, line(0.88, 0.72, 0.90)), (1.94, line(0.955, 0.78, 0.97)), (2.03, line(0.975, 0.985, 1.0)), (2.34, line(0.960, 0.995, 0.985)), (2.52, line(0.915, 0.965, 0.935)), (2.600, line(0.82, 0.89, 0.82)), (2.622, line(0.45, 0.50, 0.45))], cast, smooth=3, low_smooth=1, rough=0.008, grain=0.035, seed=11,
+                  creases=((2, 0.30), (4, 0.38), (5, 0.30)), name='turret')
     w.add('turret', turret)
     skin = craft.tree_of(turret[0].tall[0])
     seam = []
     for i in range(61):
         a = 2 * math.pi * i / 60
         d = Vector((math.sin(a), -math.cos(a), 0))
-        hit, *_ = skin.ray_cast(Vector((0, RING.y + 0.1, 2.06)) + d * 2, -d)
+        hit, *_ = skin.ray_cast(Vector((0, RING.y + 0.1, 2.14)) + d * 2, -d)
         if hit: seam.append(hit)
     turret[0].tall.append(mesh(Tube(seam, 0.007, 6), 'casting seam', cast, sharp=180))
     port = turned([(0.095, -0.03), (0.095, 0.025), (0.070, 0.045), (0.0, 0.05)], cast, steps=8, far=False, name='pistol port')
-    hit, n, *_ = skin.ray_cast(Vector((2, RING.y + 0.55, 2.13)), Vector((-1, 0, 0)))
+    hit, n, *_ = skin.ray_cast(Vector((2, RING.y + 0.55, 2.24)), Vector((-1, 0, 0)))
     w.add('turret', port, T(hit) @ n.to_track_quat('Z', 'Y').to_matrix().to_4x4())
-    for s, y, z in ((1, -0.52, 2.40), (-1, -0.52, 2.40), (1, 0.92, 2.42), (-1, 0.92, 2.42)):
+    for s, y, z in ((1, -0.52, 2.50), (-1, -0.52, 2.50), (1, 0.92, 2.52), (-1, 0.92, 2.52)):
         x = s * (0.70 if y < 0 else 0.68)
         w.add('turret', rod([(x, RING.y + y - 0.05, z - 0.02), (x + s * 0.04, RING.y + y, z + 0.06), (x, RING.y + y + 0.05, z - 0.02)], 0.016, olive, 'armour', 4, far=False, name='lifting eye'))
 
@@ -182,16 +180,16 @@ def build(w, star_on=True, color=(0.088, 0.083, 0.036), serial='3081457'):
     w.add('hatch', lid, T(CUPOLA + Vector((-0.05, 0.31, 0.19))) @ R(9, 'Z') @ R(-104, 'X') @ T((0, -0.285, 0)))
     hatch = loft([(0.0, [(0.0, -0.30), (0.15, -0.28), (0.235, -0.14), (0.235, 0.14), (0.15, 0.28), (0.0, 0.30)]), (0.040, [(0.0, -0.29), (0.145, -0.27), (0.225, -0.135), (0.225, 0.135), (0.145, 0.27), (0.0, 0.29)])], olive, smooth=2, low_smooth=0, rough=0, creases=((0, 1), (1, 0.9)), name='loader hatch', far_smooth=None)
     hatch[0].tall += put_all(hinge(0.24, olive), T((0.23, 0, 0.03)) @ R(90, 'Z'))
-    w.add('turret', hatch, T((0.44, RING.y + 0.28, 2.492)) @ R(3, 'Y'))
+    w.add('turret', hatch, T((0.44, RING.y + 0.28, 2.598)) @ R(3, 'Y'))
     scope = beam(0.14, 0.13, 0.10, olive, 'armour', name='roof periscope', rough=0, bevel=0.018, far=None)
-    w.add('turret', scope, T((-0.44, RING.y - 0.38, 2.475)) @ R(3, 'X'), copies=[(T((0.90, 0.02, 0)), 'turret')])
+    w.add('turret', scope, T((-0.44, RING.y - 0.38, 2.582)) @ R(3, 'X'), copies=[(T((0.90, 0.02, 0)), 'turret')])
     fan2 = turned([(0.135, -0.02), (0.14, 0.035), (0.11, 0.070), (0.0, 0.080)], cast, steps=10, far=False, name='turret fan')
-    w.add('turret', fan2, T((0.18, RING.y + 1.02, 2.490)))
-    w.add('turret', rod([(0.0, RING.y + 0.58, 2.49), (0.0, RING.y + 0.58, 2.79)], lambda t: 0.050 - 0.022 * t, olive, 'armour', 6, far=False, name='post'))
-    w.add('turret', browning(gun_black, black, olive), T((0.0, RING.y + 0.58, 2.83)) @ R(14, 'Z') @ R(-3, 'X'))
-    w.add('turret', rod([(0.56, RING.y + 0.98, 2.46), (0.56, RING.y + 0.98, 2.60), (0.58, RING.y + 1.05, 3.75)], lambda t: 0.015 - 0.007 * t, iron, 'forged', 3, far=False, name='aerial', low_step=0.7))
-    w.add('turret', bedroll(blanket, band, 0.80, 0.115, 9), along((0.02, RING.y + 1.36, 2.20), (1, RING.y + 1.36, 2.20)))
-    w.add('turret', bundle(tarp, (0.46, 0.24, 0.30), 4, 0.05), T((-0.36, RING.y + 1.33, 2.02)) @ R(10, 'Z'))
+    w.add('turret', fan2, T((0.18, RING.y + 1.02, 2.592)))
+    w.add('turret', rod([(0.0, RING.y + 0.58, 2.59), (0.0, RING.y + 0.58, 2.89)], lambda t: 0.050 - 0.022 * t, olive, 'armour', 6, far=False, name='post'))
+    w.add('turret', browning(gun_black, black, olive), T((0.0, RING.y + 0.58, 2.93)) @ R(14, 'Z') @ R(-3, 'X'))
+    w.add('turret', rod([(0.56, RING.y + 0.98, 2.56), (0.56, RING.y + 0.98, 2.70), (0.58, RING.y + 1.05, 3.85)], lambda t: 0.015 - 0.007 * t, iron, 'forged', 3, far=False, name='aerial', low_step=0.7))
+    w.add('turret', bedroll(blanket, band, 0.80, 0.115, 9), along((0.02, RING.y + 1.36, 2.31), (1, RING.y + 1.36, 2.31)))
+    w.add('turret', bundle(tarp, (0.46, 0.24, 0.30), 4, 0.05), T((-0.36, RING.y + 1.33, 2.12)) @ R(10, 'Z'))
 
     # --- Running gear
     edge = GEAR.wide / 2 + 0.014
@@ -230,8 +228,8 @@ def build(w, star_on=True, color=(0.088, 0.083, 0.036), serial='3081457'):
     others = lambda: [(T((0, y - BOGIES[0], 0)) @ Matrix.Diagonal((s, 1, 1, 1)), 'hull') for y in BOGIES for s in (1, -1) if (y, s) != (BOGIES[0], 1)]
     w.add('hull', bracket, at0, copies=others())
     for q in (-1, 1):
-        arm = slab([(0.0, -0.045), (0.05, -0.055), (0.30, -0.030), (0.37, -0.045), (0.415, 0.0), (0.37, 0.045), (0.30, 0.045), (0.05, 0.075), (0.0, 0.06)], 0.055, cast, 'armour', bevel=0.014, name='arm', rough=0.002, far=None)
-        arm[0].tall += heads([(0.0, 0.028, 0.375), (0.0, -0.028, 0.375)], (0, 1, 0), 0.06, olive, 'hex')
+        arm = slab([(0.0, -0.045), (0.05, -0.055), (0.34, -0.030), (0.41, -0.045), (0.455, 0.0), (0.41, 0.045), (0.34, 0.045), (0.05, 0.075), (0.0, 0.06)], 0.055, cast, 'armour', bevel=0.014, name='arm', rough=0.002, far=None)
+        arm[0].tall += heads([(0.0, 0.028, 0.415), (0.0, -0.028, 0.415)], (0, 1, 0), 0.06, olive, 'hex')
         lay = Matrix((Vector((0, 0, 1)), Vector((1, 0, 0)), Vector((0, q, 0)))).transposed().to_4x4()
         w.add('hull', arm, T((1.205, BOGIES[0], 0.345)) @ lay, copies=others())
         spring = turned([(0.062, 0.0), (0.080, 0.010), (0.080, 0.030), (0.066, 0.040), (0.074, 0.050), (0.074, 0.075), (0.058, 0.085), (0.066, 0.095), (0.066, 0.14)], steel, 'forged', 8, far=False, name='volute spring', tolerance=0.02)

@@ -77,7 +77,7 @@ def clips(stage):
         return tuple(_curve(THROW, real, j) for j in (1, 2, 3))
 
     # --- Waiting: drawn, the stone in the sling, everybody at the sides, the cord in the master's hand
-    A, B, C = P(2.12, 2.75, -34), P(-2.35, -1.15, 14), P(-1.50, 3.45, 8)
+    A, B, C = P(2.12, 2.75, -34), P(-2.35, -1.15, 14), P(-1.55, 3.70, 12)
     CORD = lambda b=0: Free((0.245, 1.000 + 0.006 * b, 0.235), (0.6, -0.25, -0.45), (0, 8, 24))
     hand_of = lambda pose, b=0.0: own(pose, 0.250, 0.300, 1.000 + 0.006 * b)
     a = breathing(A, 0, 12.0, [(0, (2, -20, 0), 0), (2.8, (-10, 12, 0), 0.5), (5.0, (6, 30, 0), 0.2), (8.4, (4, -30, 0), 0.0)], lambda b, t: dict(R=HIP['R'](b), L=LOOSE['L'](0.02, b) if t < 5 or t > 9.5 else HIP['L'](b)))
@@ -161,10 +161,10 @@ def clips(stage):
         return out
     def steps_in(s, t0, t1, pose0):
         out = Pose(at=P(s * 2.18, 0.72, -90 * s), trunk=(4, 0, 0), look=(4, 0, 0), sink=0.04)
-        mid = raised(Pose(at=P(s * 1.70, 0.95, -80 * s), hips=(8, 0, 0), trunk=(16, 0, 0), look=(8, 0, 0), sink=0.12, feet=((0.10, 0.22, 8), (0.11, -0.20, 14)), R=CHEST['R'](), L=CHEST['L']()), floor * 0.6)
+        mid = raised(Pose(at=P(s * 1.72, 0.92, -80 * s), hips=(26, 0, 0), trunk=(30, 0, 0), look=(-10, 0, 0), sink=0.16, lift=(0.16, 0.16), feet=((0.10, 0.22, 8), (0.11, -0.20, 14)), R=CHEST['R'](), L=CHEST['L']()), floor * 0.6)
         return [(t0, out), (t0 + (t1 - t0) * 0.55, mid), (t1, pose0)]
     def steps_out(s, t0, t1):
-        mid = raised(Pose(at=P(s * 1.70, 1.00, 80 * s), hips=(8, 0, 0), trunk=(16, 0, 0), look=(10, 0, 0), sink=0.12, feet=((0.10, 0.22, 8), (0.11, -0.20, 14))), floor * 0.6)
+        mid = raised(Pose(at=P(s * 1.72, 0.96, 80 * s), hips=(26, 0, 0), trunk=(30, 0, 0), look=(-10, 0, 0), sink=0.16, lift=(0.16, 0.16), feet=((0.10, 0.22, 8), (0.11, -0.20, 14))), floor * 0.6)
         return [((t0 + t1) / 2, mid), (t1, Pose(at=P(s * 2.18, 0.78, 90 * s), trunk=(4, 0, 0), sink=0.05))]
     run = lambda way, t0, t1, **how: going([(x * k, y * k) for x, y in way], t0, t1, K, **how)
     left, right = treads(1, 0.0), treads(-1, 0.4)
@@ -175,19 +175,19 @@ def clips(stage):
               (11.98, Pose(at=at_pile, hips=(38, 0, 0), trunk=(42, 0, 0), look=(-10, 0, 0), sink=0.28, ahead=-0.16, feet=((0.17, 0.05, 22), (0.17, -0.10, 22)), **lifted(0.42))), (12.45, Pose(at=at_pile, hips=(-4, 0, 0), trunk=(-6, 0, 0), look=(8, 0, 0), sink=0.05, **lifted(0.95))),
               *((t, p.but(hips=(-3, 0, 0), trunk=(-6, 0, 0), look=(8, 0, 0), sink=0.07)) for t, p in carrying), (14.60, Pose(at=at_trough, hips=(8, 0, 0), trunk=(14, 0, 0), look=(4, 0, 0), sink=0.16, **lifted(0.88))),
               (14.95, Pose(at=at_trough, hips=(40, 0, 0), trunk=(40, 0, 0), look=(-10, 0, 0), sink=0.30, ahead=-0.10, feet=((0.17, 0.06, 20), (0.17, -0.12, 20)), R=Free((-0.165, 0.50, 0.60), (-0.6, -0.35, -0.35), (-8, 4, 46)), L=Free((0.165, 0.50, 0.60), (0.6, -0.35, -0.35), (-8, 4, 46)))),
-              *run([(0.0, -1.30), (0.0, -2.75), (-1.2, -3.05), (-2.45, -2.2), (-2.35, -1.15)], 15.25, 16.45, last=14), (SECONDS, ready[1])]
+              *((t, p.but(hips=(26, 0, 0), trunk=(34, 0, 0), look=(-16, 0, 0), sink=0.24) if t < 15.75 else p) for t, p in run([(0.0, -1.30), (0.0, -2.85), (-1.2, -3.25), (-2.75, -2.6), (-2.75, -1.6), (-2.35, -1.15)], 15.25, 16.5, last=14)), (SECONDS, ready[1])]
     HOOK = (-0.72, 3.92, 62)
     minds = lambda **how: Pose(at=P(*HOOK), trunk=(8, 0, 0), look=(4, 0, 0), sink=0.05, feet=((0.13, 0.12, 14), (0.13, -0.10, 22))).but(**how)
-    third = [(0.0, after[2]), (1.4, watch(C, 2, 30).but(L=CORD(0))), (2.8, waiting(C, 1, 1, 0.3, (-20, 20, 0), R=SHADE['R'](), L=CORD(0))), (3.9, waiting(C, 1, 0, 0.3, (6, 10, 0), R=HIP['R'](), L=CORD(0))), *run([(-1.50, 3.45), (-1.10, 3.85), HOOK[:2]], 4.1, 4.9, last=HOOK[2]),
+    third = [(0.0, after[2]), (1.4, watch(C, 2, 30).but(L=CORD(0))), (2.8, waiting(C, 1, 1, 0.3, (-20, 20, 0), R=SHADE['R'](), L=CORD(0))), (3.9, waiting(C, 1, 0, 0.3, (6, 10, 0), R=HIP['R'](), L=CORD(0))), *run([(-1.55, 3.70), (-1.10, 3.85), HOOK[:2]], 4.1, 4.9, last=HOOK[2]),
              (6.0, minds(look=(-24, 0, 0), R=Free((-0.260, 1.700, 0.250), (-0.6, -0.4, -0.2), (0, 6, 20)))), (7.2, minds(look=(-18, -20, 0), R=Free((-0.280, 1.560, 0.280), (-0.6, -0.4, -0.2), (20, 6, 20)))), (8.8, minds(look=(-6, 0, 0))), (9.7, minds(hips=(16, 0, 0), trunk=(26, 0, 0), look=(-4, 0, 0), sink=0.12, R=On('arm', tuple(arm_point(4.75) + Vector((-0.06, 0, 0.14))), (1, 0, 0), (0.3, 0, -1)), L=On('arm', tuple(arm_point(4.95) + Vector((-0.06, 0, 0.12))), (1, 0, 0), (0.3, 0, -1)))),
-             (10.35, minds(hips=(20, 0, 0), trunk=(30, 0, 0), look=(0, 0, 0), sink=0.16, R=Free((-0.06, 0.78, 0.46)), L=Free((0.10, 0.76, 0.50)))), (11.0, minds()), *run([HOOK[:2], (-1.10, 3.85), (-1.50, 3.45)], 14.9, 15.7, last=8),
+             (10.35, minds(hips=(20, 0, 0), trunk=(30, 0, 0), look=(0, 0, 0), sink=0.16, R=Free((-0.06, 0.78, 0.46)), L=Free((0.10, 0.76, 0.50)))), (11.0, minds()), *run([HOOK[:2], (-1.10, 3.85), (-1.55, 3.70)], 14.9, 15.7, last=8),
              (16.1, Pose(at=C, hips=(30, 0, 0), trunk=(34, 0, 0), look=(-6, 0, 0), sink=0.20, ahead=-0.08, L=Free((0.22, 0.42, 0.40)))), (SECONDS, ready[2])]
     stage.clip('reload', SECONDS, serve, (first, second, third), fps=12, cyclic=False)
 
     # --- On the road: a wagon load
     WY, LAPS, STEP = 1.05, 0.78, 1.45            # the wagon, farther back than the engine stands; two steps
     way = STEP * M_
-    PACKED = {'cart': (Vector((0, WY, 0.80)), None), 'sideL': (Vector((-1.78, WY, 1.07)), Ry(90)), 'sideR': (Vector((1.78, WY, 1.33)), Ry(-90)), 'treadL': (Vector((0.0, WY - 1.38, 1.92)), Ry(-90)), 'treadR': (Vector((0.0, WY + 1.34, 1.92)), Ry(90)),
+    PACKED = {'cart': (Vector((0, WY, 0.80)), None), 'sideL': (Vector((-1.78, WY, 1.07)), Ry(90)), 'sideR': (Vector((1.78, WY, 1.33)), Ry(-90)), 'treadL': (Vector((0.0, WY - 1.52, 1.92)), Ry(-90)), 'treadR': (Vector((0.0, WY + 1.12, 1.92)), Ry(90)),
               'arm': (Vector((0.34, WY - 1.70, 2.62)), Rx(-COCKED)), 'pouch': (Vector((0.16, WY + 1.30, 2.42)), None), 'shot': (POUCH + UNDER, None), 'box': (HINGE + Vector((0, 0, -DEEP * 1.25)), None),
               'frame': (REST['frame'] + UNDER, None), 'stores': (REST['stores'] + UNDER, None), 'haul': (DRUM + UP * 0.16 + UNDER, None), 'line': (REST['line'] + UNDER, None)}
     def packed(st, jolt=0.0):
@@ -199,10 +199,10 @@ def clips(stage):
     def hauls(s, shift):
         bar = lambda x: On('cart', (x, -4.02, 1.36 - DEEP), (1, 0, 0), (0, 0.5, 1), (0.6 if x * s > 0.5 * abs(s) * 0.5 and s > 0 or s < 0 and x > -0.46 else -0.6, -0.35, -0.3))
         def make(u):
-            x = s * 0.46
+            x = s * 0.58
             return gait(P(x, WY - 4.02 + 0.62, 0), u + shift, STEP, lean=25, back=0.15, low=0.09, hips=0.45, sway=3, look=-4, R=On('cart', (x - 0.24, -4.02, 1.36 - DEEP), (1, 0, 0), (0, 0.5, 1), (-0.6, -0.35, -0.3)), L=On('cart', (x + 0.24, -4.02, 1.36 - DEEP), (1, 0, 0), (0, 0.5, 1), (0.6, -0.35, -0.3)))
         return make
-    def shoves(u): return gait(P(0.0, WY + 2.32 + 0.72, 0), u + 0.2, STEP, lean=28, back=0.18, low=0.10, hips=0.45, sway=3, look=-4, R=On('cart', (-0.26, 2.32, 1.18 - DEEP), (1, 0, 0), (0, 0.5, 1), (-0.6, -0.35, -0.3)), L=On('cart', (0.26, 2.32, 1.18 - DEEP), (1, 0, 0), (0, 0.5, 1), (0.6, -0.35, -0.3)))
+    def shoves(u): return gait(P(0.0, WY + 3.02 + 0.72, 0), u + 0.2, STEP, lean=28, back=0.18, low=0.10, hips=0.45, sway=3, look=-4, R=On('cart', (-0.26, 3.02, 1.24 - DEEP), (1, 0, 0), (0, 0.5, 1), (-0.6, -0.35, -0.3)), L=On('cart', (0.26, 3.02, 1.24 - DEEP), (1, 0, 0), (0, 0.5, 1), (0.6, -0.35, -0.3)))
     stage.clip('walk', LAPS, rolls, (cycle(LAPS, 30, hauls(1, 0.45)), cycle(LAPS, 30, hauls(-1, 0.0)), cycle(LAPS, 30, shoves)), fps=30)
 
     # Halted: the ground frame is laid, the drums roll off the wagon, the frames go up, the arm into its bearings, the box is hung and filled
@@ -244,9 +244,9 @@ def clips(stage):
             out += [(t, Pose(at=at, hips=(8, 0, 0), trunk=(14, 0, 0), look=(-20, 0, 0), sink=0.07, feet=((0.13, 0.16, 12), (0.13, -0.16, 22)), **HEAVE(1))), (t + (t1 - t0) / count * 0.55, Pose(at=at, hips=(-12, 0, 0), trunk=(-14, 0, 0), look=(-14, 0, 0), sink=0.13, ahead=-0.10, feet=((0.13, 0.16, 12), (0.13, -0.16, 22)), **PULL))]
         return out
     start = (hauls(1, 0.45)(0), hauls(-1, 0.0)(0), shoves(0))
-    stage.clip('settle', LASTS, sets_up, ([(0.0, start[0]), *run([(0.46, WY - 3.4), (1.5, -2.4), (2.75, -1.2), (2.85, 0.4)], 0.3, 1.5, last=-88), *heaves(P(2.85, 0.4, -88), 1.75, 4.0), *run([(2.85, 0.4), (2.75, 1.8), (2.12, 2.75)], 4.2, 5.2, last=-34), (LASTS, ready[0])],
-                                          [(0.0, start[1]), *run([(-0.46, WY - 3.4), (-1.5, -2.5), (-2.75, -1.3), (-2.85, 0.3)], 0.35, 1.6, last=88), *heaves(P(-2.85, 0.3, 88), 1.85, 4.1), *run([(-2.85, 0.3), (-2.7, -0.5), (-2.35, -1.15)], 4.35, 5.1, last=14), (LASTS, ready[1])],
-                                          [(0.0, start[2]), *run([(0.0, WY + 3.04), (-0.8, 4.25), (-1.50, 3.75)], 0.4, 1.2, last=40), (1.6, Pose(at=P(-1.50, 3.75, 40), look=(-16, 0, 0), R=Free((-0.34, 1.72, 0.20), (-0.6, -0.4, -0.2), (0, 6, 20)))), (2.3, Pose(at=P(-1.50, 3.75, 40), look=(-20, 0, 0), R=Free((-0.30, 1.35, 0.38), (-0.6, -0.4, -0.2), (0, 6, 20)))), (3.0, Pose(at=P(-1.50, 3.75, 36), look=(-20, 0, 0), R=Free((-0.34, 1.75, 0.16), (-0.6, -0.4, -0.2), (0, 6, 20)))), (4.3, waiting(P(-1.50, 3.60, 20), 1, 1, 0.3, (-10, 0, 0), R=HIP['R']())),
+    stage.clip('settle', LASTS, sets_up, ([(0.0, start[0]), *run([(0.58, WY - 3.4), (1.5, -2.4), (2.75, -1.2), (2.85, 0.4)], 0.3, 1.5, last=-88), *heaves(P(2.85, 0.4, -88), 1.75, 4.0), *run([(2.85, 0.4), (2.75, 1.8), (2.12, 2.75)], 4.2, 5.2, last=-34), (LASTS, ready[0])],
+                                          [(0.0, start[1]), *run([(-0.58, WY - 3.4), (-1.5, -2.5), (-2.75, -1.3), (-2.85, 0.3)], 0.35, 1.6, last=88), *heaves(P(-2.85, 0.3, 88), 1.85, 4.1), *run([(-2.85, 0.3), (-2.7, -0.5), (-2.35, -1.15)], 4.35, 5.1, last=14), (LASTS, ready[1])],
+                                          [(0.0, start[2]), *run([(0.0, WY + 3.74), (-0.9, 4.6), (-1.50, 3.85)], 0.4, 1.2, last=40), (1.6, Pose(at=P(-1.50, 3.75, 40), look=(-16, 0, 0), R=Free((-0.34, 1.72, 0.20), (-0.6, -0.4, -0.2), (0, 6, 20)))), (2.3, Pose(at=P(-1.50, 3.75, 40), look=(-20, 0, 0), R=Free((-0.30, 1.35, 0.38), (-0.6, -0.4, -0.2), (0, 6, 20)))), (3.0, Pose(at=P(-1.50, 3.75, 36), look=(-20, 0, 0), R=Free((-0.34, 1.75, 0.16), (-0.6, -0.4, -0.2), (0, 6, 20)))), (4.3, waiting(P(-1.50, 3.60, 20), 1, 1, 0.3, (-10, 0, 0), R=HIP['R']())),
                                            (5.0, Pose(at=C, hips=(30, 0, 0), trunk=(34, 0, 0), look=(-6, 0, 0), sink=0.20, ahead=-0.08, L=Free((0.22, 0.42, 0.40)))), (5.6, ready[2]), (LASTS, ready[2])]), fps=15, cyclic=False)
 
     # --- Struck, and broken

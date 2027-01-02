@@ -13,8 +13,8 @@ MODEL, SCALE, MAN = 'Panzer', 0.275, 0.330
 RING, GUN_Z = Vector((0, -0.10, 1.67)), 1.975
 YELLOW, GREENISH, BROWN = (0.245, 0.185, 0.078), (0.070, 0.082, 0.034), (0.092, 0.038, 0.020)
 ROAD = [(-1.76 + 0.503 * i, 0.290, 0.235) for i in range(8)]
-ROLLERS = [(-1.42, 0.935, 0.125), (-0.48, 0.945, 0.125), (0.47, 0.945, 0.125), (1.42, 0.935, 0.125)]
-GEAR = Gear(1.235, ROAD, (-2.40, 0.690, 0.345), (2.36, 0.600, 0.300), ROLLERS, pitch=0.120, thick=0.050, sag=0.022, wide=0.40)
+ROLLERS = [(-1.39, 0.935, 0.125), (-0.47, 0.945, 0.125), (0.52, 0.945, 0.125), (1.53, 0.935, 0.125)]
+GEAR = Gear(1.235, ROAD, (-2.36, 0.690, 0.345), (2.46, 0.600, 0.305), ROLLERS, pitch=0.120, thick=0.050, sag=0.022, wide=0.40)
 CUPOLA = Vector((0, RING.y + 0.74, 2.285))
 BONES = {'hull': (None, (0, 0, 0.7)), 'turret': ('hull', tuple(RING)), 'gun': ('turret', (0, RING.y - 0.88, GUN_Z)), 'recoil': ('gun', (0, RING.y - 1.1, GUN_Z)), 'hatch': ('turret', tuple(CUPOLA + Vector((0, 0.27, 0.33)))), **GEAR.bones()}
 
@@ -36,16 +36,18 @@ def build(w):
     w.add('hull', lower)
     pts2, W = {}, 1.28
     def both2(k, x, y, z): pts2[k + 'L'], pts2[k + 'R'] = (x, y, z), (-x, y, z)
-    for k, *at in (('a', W, -1.42, 1.115), ('b', W, -1.50, 1.64), ('c', W - 0.02, -1.38, 1.665), ('d', W - 0.02, 0.98, 1.665), ('e', W - 0.06, 2.34, 1.585), ('f', W - 0.06, 2.42, 1.42), ('g', W - 0.16, 2.44, 1.115)): both2(k, *at)
-    f = [(p + 'L', p + 'R', q + 'R', q + 'L') for p, q in ('ab', 'bc', 'cd', 'de', 'ef', 'fg', 'ga')] + [tuple(k + s for k in 'abcdefg') for s in 'LR']
-    upper = box_of(pts2, f, camo, bevel=0.010, welds=[('aL', 'bL'), ('aR', 'bR'), ('bL', 'bR'), ('dL', 'dR')], bead=0.018, name='superstructure', drop=(6,))
+    F_ = 0.955  # the front is narrower: its corners are cut off
+    for k, *at in (('a', F_, -1.42, 1.115), ('b', F_, -1.50, 1.64), ('c', F_ - 0.01, -1.38, 1.665), ('m', W, -1.00, 1.115), ('n', W, -1.04, 1.645), ('o', W - 0.02, -1.00, 1.665), ('d', W - 0.02, 0.98, 1.665), ('e', W - 0.06, 2.34, 1.585), ('f', W - 0.06, 2.42, 1.42), ('g', W - 0.16, 2.44, 1.115)): both2(k, *at)
+    f = [(p + 'L', p + 'R', q + 'R', q + 'L') for p, q in ('ab', 'bc', 'de', 'ef', 'fg')] + [('cL', 'cR', 'oR', 'dR', 'dL', 'oL'), ('gL', 'gR', 'mR', 'aR', 'aL', 'mL')]
+    for s in 'LR': f += [tuple(k + s for k in 'abnm'), tuple(k + s for k in 'bcon'), tuple(k + s for k in 'mnodefg')]
+    upper = box_of(pts2, f, camo, bevel=0.010, welds=[('aL', 'bL'), ('aR', 'bR'), ('mL', 'nL'), ('mR', 'nR'), ('bL', 'bR'), ('dL', 'dR')], bead=0.018, name='superstructure', drop=(6,))
     w.add('hull', upper)
     on = lambda *things: upper[0].tall.extend(things)
     on_low = lambda *things: lower[0].tall.extend(things)
     # Interlocking plates and bolts of the front
     front = lambda x, z: Vector((x, -1.42 - 0.152 * (z - 1.115), z))
-    for x in [-1.18 + 0.157 * i for i in range(16)]: on(head(tuple(front(x, 1.16)), (0, -1, 0.1), 0.045, camo, 'hex'))
-    for x in (-1.20, 1.20):
+    for x in [-0.88 + 0.1257 * i for i in range(15)]: on(head(tuple(front(x, 1.16)), (0, -1, 0.1), 0.045, camo, 'hex'))
+    for x in (-0.90, 0.90):
         for z in (1.30, 1.45, 1.58): on(head(tuple(front(x, z)), (0, -1, 0.1), 0.045, camo, 'hex'))
     # Driver's visor, ball mount of the machine gun
     visor = beam(0.44, 0.17, 0.10, camo, 'armour', name='visor', bevel=0.022, rough=0.002)
@@ -106,14 +108,15 @@ def build(w):
     w.add('hull', rod([(-1.36, 1.20, 1.30), (-1.36, 1.45, 1.36), (-1.30, 1.62, 1.48), (-1.18, 1.72, 1.50)], 0.045, camo, 'armour', 6, far=False, name='filter hose'))
     crate = beam(0.30, 0.26, 0.86, camo, 'armour', name='tool box', bevel=0.010, rough=0.004)
     crate[0].tall += put_all(beam(0.05, 0.012, 0.09, iron, rough=0)[0].tall, T((0.10, 0.132, 0.25))) + put_all(beam(0.05, 0.012, 0.09, iron, rough=0)[0].tall, T((0.10, 0.132, 0.60)))
-    w.add('hull', crate, along((1.345, 0.30, 1.272), (1.345, 1.2, 1.272)))
+    w.add('hull', crate, along((1.350, 0.78, 1.272), (1.350, 2.2, 1.272)))
     jack = beam(0.15, 0.15, 0.62, bare, 'armour', name='jack', bevel=0.02, rough=0.004, far=None)
     w.add('hull', jack, along((-1.36, -0.42, 1.218), (-1.36, 0.2, 1.218)))
     w.add('hull', tools('shovel', wood, iron), T((-1.385, -0.95, 1.16)))
-    w.add('hull', tools('axe', wood, iron), T((1.37, -0.62, 1.16)))
-    w.add('hull', tools('bar', wood, iron), T((1.43, -0.5, 1.16)))
+    w.add('hull', tools('axe', wood, iron), T((1.37, -1.05, 1.16)))
+    w.add('hull', tools('bar', wood, iron), T((1.43, -1.35, 1.16)))
     spare = turned([(0.0, -0.05), (0.07, -0.05), (0.09, -0.02), (0.18, -0.01), (0.20, -0.05), (0.232, -0.05), (0.235, 0.05), (0.19, 0.055), (0.10, 0.03), (0.07, 0.08), (0.0, 0.08)], tyre, 'rubber', 12, far=False, name='spare wheel')
-    w.add('hull', spare, T((1.36, -1.10, 1.20)), copies=[(T((0, -0.47, 0)), 'hull')])
+    w.add('hull', spare, T((1.345, -0.16, 1.385)) @ LYING, copies=[(T((0, 0.485, 0)), 'hull')])
+    w.add('hull', beam(0.17, 1.02, 0.10, camo, 'armour', name='wheel rack', bevel=0.008, rough=0.002, far=None), T((1.345, 0.082, 1.145)))
     w.add('hull', lamp(camo, glass, 0.085), T((1.20, -2.14, 1.275)) @ R(90, 'X'))
     w.add('hull', rod([(1.20, -2.07, 1.13), (1.20, -2.07, 1.23)], 0.018, camo, 'armour', 4, far=False, name='lamp post'))
     w.add('hull', rod([(-1.16, 0.55, 1.70), (-1.16, 0.56, 1.80), (-1.17, 0.62, 3.20)], lambda t: 0.015 - 0.007 * t, iron, 'forged', 3, far=False, name='aerial', low_step=0.7))
