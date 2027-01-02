@@ -31,7 +31,7 @@ internal class TrackModel(private val out: WayPieces, private val era: Int) {
             for (n in bed.first until bed.first + (bed.size - 1) * TrackWork.PER_SECTION) {
                 val at = work.placeOf(bed, n)
                 route.goTo(at)
-                if (route.isHidden) continue
+                if (route.isHidden || route.isOnDeck) continue
                 val tilt = lean(at)
                 sleeper(route.x, route.y, route.z, route.dx, route.dz, 1f, n, tilt)
                 for (side in SIDES) out.put(chair, route.x - route.dz * side, route.y + side * tilt, route.z + route.dx * side, route.dx, route.dz, aside = if (side < 0f) -1f else 1f)
@@ -85,7 +85,7 @@ internal class TrackModel(private val out: WayPieces, private val era: Int) {
             fun isTaken(at: Float): Boolean {
                 route.goTo(at)
                 val x = route.x; val z = route.z
-                return route.isHidden || (0 until i).any { k -> work.distance(k, x, z) < if (out.isCrowded) 0.034f else 0.012f }
+                return route.isHidden || route.isOnDeck || (0 until i).any { k -> work.distance(k, x, z) < if (out.isCrowded) 0.034f else 0.012f }
             }
             if (isTaken((n + 0.1f) * length) && isTaken((n + 0.9f) * length)) continue
             val isTurned = n % 3 == 1
@@ -298,7 +298,7 @@ internal class TrackModel(private val out: WayPieces, private val era: Int) {
         val name = if (surface == Surface.Slabs) "road/post" else "road/post@5"
         for (n in 0 until if (surface == Surface.Slabs) 1 else 4) for (side in if (surface == Surface.Slabs) RIGHT else BOTH) {
             route.goTo(if (surface == Surface.Slabs) route.length * 0.3f else (n + 0.5f) * route.length / 4, side * (EDGE + 0.024f))
-            if (!route.isHidden && isFree(route.x, route.z)) out.put(name, route.x, route.y + LIFT - 0.002f, route.z, route.dx * side, route.dz * side)
+            if (!route.isHidden && !route.isOnDeck && isFree(route.x, route.z)) out.put(name, route.x, route.y + LIFT - 0.002f, route.z, route.dx * side, route.dz * side)
         }
     }
 

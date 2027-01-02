@@ -27,8 +27,21 @@ internal class TrackWork(strands: List<Ways.Strand>) {
         var y = 0f; private set
         var dx = 0f; private set
         var dz = 0f; private set
-        /** Nothing is laid on a bridge, which has rails of its own, nor where nobody sees it */
+        /** Nothing is laid on a bridge of boards or girders, which has a deck of its own, nor where nobody sees it */
         var isHidden = false; private set
+        /** On one of masonry or ballast: stones and rails go on over it, but the sleepers are in its ballast */
+        var isOnDeck = false; private set
+        /** How far along the first bridge reaches and where the last one begins */
+        private val firstDeck = (1 until strand.size).firstOrNull { !strand.isOnBridge(it - 1) || !strand.isOnBridge(it) }?.let { lengths[it - 1] } ?: length
+        private val lastDeck = (strand.size - 2 downTo 0).firstOrNull { !strand.isOnBridge(it) || !strand.isOnBridge(it + 1) }?.let { lengths[it + 1] } ?: 0f
+
+        /** The surface of a deck is higher above the way than that of the ground. The ends of the deck dip under the road, which comes up to it there. Rails are as high as everywhere, for the sake of the trains. */
+        private fun rise(at: Float): Float {
+            if (strand.isRail) return 0f
+            val first = if (strand.isFirstDeckFirm && firstDeck > 0f) 1f - (at - firstDeck - DECK_END) / DECK_RAMP else 0f
+            val last = if (strand.isLastDeckFirm && lastDeck < length) 1f - (lastDeck - at - DECK_END) / DECK_RAMP else 0f
+            return DECK_RISE * max(first, last).coerceIn(0f, 1f)
+        }
 
         /** Goes to a place along it, and [aside] from its middle, to the right if that is more than 0 */
         fun goTo(at: Float, aside: Float = 0f) {
@@ -46,8 +59,10 @@ internal class TrackWork(strands: List<Ways.Strand>) {
             val isRound = t in 0f..1f
             x = (if (isRound) a * strand.x(i - 1) + b * strand.dx(i - 1) + (1 - a) * strand.x(i) + c * strand.dx(i) else mix(strand.x(i - 1), strand.x(i), t)) - dz * aside
             z = (if (isRound) a * strand.z(i - 1) + b * strand.dz(i - 1) + (1 - a) * strand.z(i) + c * strand.dz(i) else mix(strand.z(i - 1), strand.z(i), t)) + dx * aside
-            y = mix(strand.y(i - 1), strand.y(i), t)
-            isHidden = strand.isOnBridge(i - 1) && strand.isOnBridge(i) || strand.isInTunnel(i - 1) && strand.isInTunnel(i)
+            y = mix(strand.y(i - 1), strand.y(i), t) + rise(at)
+            val isOnBridge = strand.isOnBridge(i - 1) && strand.isOnBridge(i)
+            isOnDeck = isOnBridge && if (at <= length / 2) strand.isFirstDeckFirm else strand.isLastDeckFirm
+            isHidden = isOnBridge && !isOnDeck || strand.isInTunnel(i - 1) && strand.isInTunnel(i)
         }
     }
 
@@ -296,7 +311,7 @@ internal class TrackWork(strands: List<Ways.Strand>) {
             val at = (n + FIRST) * route.length / count
             route.goTo(at)
             val x = route.x; val z = route.z; val dx = route.dx; val dz = route.dz; var y = route.y
-            if (route.isHidden || covered[i].any { at > it[0] && at < it[1] }) continue
+            if (route.isHidden || route.isOnDeck || covered[i].any { at > it[0] && at < it[1] }) continue
             var left = HALF_SLEEPER
             var right = HALF_SLEEPER
             var isTaken = false
@@ -333,7 +348,7 @@ internal class TrackWork(strands: List<Ways.Strand>) {
         // Where the rows of two tracks do not meet evenly, one more that is moved a little
         for (n in 0 until count) if (laid[n] == null && !isAlone[i][n]) for (shift in MOVED) {
             route.goTo(((n + FIRST + shift) * route.length / count).coerceIn(0f, route.length))
-            if (route.isHidden) continue
+            if (route.isHidden || route.isOnDeck) continue
             val half = MOVED_HALVES.firstOrNull { isRoom(route.x, route.z, route.dx, route.dz, it, it) } ?: continue
             sleepers.add(Sleeper(route.x, route.z, route.y, route.dx, route.dz, half, half))
             break
@@ -408,6 +423,10 @@ internal class TrackWork(strands: List<Ways.Strand>) {
     }
 
     companion object {
+        /** How much higher a stone deck lies than a road on the ground does, and how far from the bridge the road begins to rise to it, as the deck goes on a little beyond the last point that is on the bridge */
+        private const val DECK_RISE = 0.0095f
+        private const val DECK_END = 0.055f
+        private const val DECK_RAMP = 0.05f
         /** From the middle of the track to the middle of a rail */
         const val HALF_GAUGE = 0.0300f
         /** How wide a rail is, and the groove beside it. Both larger than life, or they would not be seen. */
