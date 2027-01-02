@@ -284,6 +284,11 @@ More in [PBR-materials.md](PBR-materials.md).
 - **Blender's y is minus the game's z.** What is at +y lies to the left of the way. Mirrored kerbs looked nearly right.
 - **Draw true widths larger than life where they are under two pixels** (rails, grooves), and say so in the file.
 - **A curve needs its neighbours.** On one tile a sharp bend has a radius of 8 gauges; begun on the tile before, 14.
+- **Delete what nobody can ever see, by rays.** The camera is always above. A face from which no ray reaches the sky (backs of sills, what stands in a wall, floors under walls) is gone: a station went from 14,800 to 7,700 triangles and not a pixel changed (`seen` in `tools/tracks3d/joinery.py`). Spend them on real openings and ironwork.
+- **Cut openings, do not paste windows.** A hole with a reveal, a frame set back, panes each a little lighter or darker, a sill and a lintel read as masonry even at 400 pixels; a pasted rectangle never does.
+- **Patterns have to fit the size of the building.** Brick at the scale of houses looked like blocks of a foot on a station. Halve the pattern where somebody comes close, and give single dressed stones a plain material, or joints run across each of them.
+- **The photograph corrects the cliche.** The first Ottoman station had turquoise domes. Neither Sirkeci nor Damascus has any.
+- **Look at the whole picture, not at your model.** Three faults beside the new stations (beams on the rails, a street that went on behind them) had been there before, and only showed once somebody looked.
 - **Packs of all tools have one format.** After a merge run every `build.py`, also those of others: one old pack stops all buildings from loading.
 
 **Where things meet water and ways** (`tools/ways3d`, second continuity session)

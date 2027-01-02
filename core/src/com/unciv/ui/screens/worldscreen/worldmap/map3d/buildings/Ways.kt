@@ -667,7 +667,8 @@ internal class Ways(private val grid: HexGrid3D, private val field: TerrainField
         val leanTo = leanOf(tile, to, isRail)
         var best = turn
         var least = Float.MAX_VALUE
-        if (from >= 0) for (i in -SMOOTH_TURNS..SMOOTH_TURNS) {
+        // At a junction all of them part from one place, in the directions found for the land
+        if (from >= 0 && (if (isRail) railSides(tile) else roadSides(tile)).size == 2) for (i in -SMOOTH_TURNS..SMOOTH_TURNS) {
             val tried = turn + i * 0.1f
             val points = trace(tile, from, to, x, z, HALF_STEPS / 2, tried, leanFrom, leanTo)
             var bent = 0f
@@ -677,6 +678,9 @@ internal class Ways(private val grid: HexGrid3D, private val field: TerrainField
             }
             // Hardly better is no reason to leave the line that was found best for the land, and nothing is one to go over the top
             bent += abs(i) * 0.08f
+            var highest = 0f
+            for (k in points.indices step STRIDE) highest = max(highest, relief.height(points[k], points[k + 1]))
+            bent += highest * 8f
             for (k in points.indices step STRIDE) bent += max(0f, SUMMIT + 0.05f - relief.summitDistance(points[k], points[k + 1])) * 40f
             if (bent < least) { least = bent; best = tried }
         }
