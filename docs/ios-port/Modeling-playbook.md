@@ -127,6 +127,44 @@ human skin in Unreal Engine" and the hair card generator documentation; Pixar Re
 MPFB2 (github.com/makehumancommunity/mpfb2); SceneCraft (arxiv.org/abs/2403.01248); LL3M
 (arxiv.org/abs/2508.08228).
 
+## Surfaces that read as real, not wax
+
+Added 2 Jan 2027. The owner on the rebuilt horse (`screenshots/unit-models/owner/waxy-horse.jpg`): "MUCH
+MUCH improved ... The anatomy is amazing", but it looks "too waxy", and "we're missing small touches and
+details that push the animals and units to feel real and hyperrealistic". What makes that render wax: one
+flat colour, one constant roughness, a perfectly smooth normal, so the light makes a single broad plastic
+highlight; a strap that is a flat ribbon lying on the surface; a tail of identical black strings. Good form
+is necessary and not enough. For every animal, person, garment and object:
+
+1. **No surface has one colour, one roughness or a smooth normal.** Each of the three varies at three
+   scales: large (zones, sun-fade, sweat, dirt gradients), medium (patches, dapples, wear, stains), fine (the
+   material's own grain: hair, pores, weave, leather grain, wood grain, tool marks).
+2. **An animal's coat is hair.** Groom a short fur coat over the whole body with real flow directions
+   (whorls on forehead and flank, the line along the belly, direction changes at stifle and elbow), bake its
+   direction, normal and colour to the game maps, and shade it with a highlight stretched along the hair, not
+   a round plastic one. Where hair is thin the skin shows: muzzle, around the eyes, inside the ears, under
+   the tail, inside the thighs. Colour: real coat genetics (bay with black points and lighter flanks and
+   muzzle, dapples, countershading, white markings with pink skin under them, mane and tail of mixed
+   strands). Under it the body shows: veins on face, legs and belly, ribs and hip faintly, tendons, skin
+   folds at elbow, neck and stifle, chestnuts, scars, brands.
+3. **Life leaves marks:** dust and dried mud on legs and belly, sweat darkening under saddle, girth and
+   breast strap, rub marks and flattened hair where tack lies, grass stains, flies' targets at the eyes,
+   wet nostrils and eyes, a cared-for or a rough coat according to who owns it.
+4. **Tack and kit are made objects:** leather with thickness, bevelled edges, grain, stitching, creases
+   where it bends, darker and shinier where hands and sweat touch it; buckles, rings, rivets and keepers that
+   actually hold the straps; straps that press into the coat with a contact shadow and ruffled hair, and hang
+   in a curve where loose; cloth with weave, hems, wear and dirt at the edges; metal with its own polish,
+   tarnish and scratches; wood with grain and handling polish.
+5. **Mane, tail, forelock and feather** as in "People: hair": groomed strands of varied thickness, length
+   and colour, clumped and tangled, with stray hairs, growing out of the dock and crest through a gradient of
+   short hair, never a bundle of equal strings stuck on.
+6. **The test:** convert the render and the reference photograph to grey, same crop, same size. Count the
+   kinds of detail visible in the photograph and missing in the render, and name each in your notes. Then
+   look only at the highlights: in the photograph they are broken, streaked and varied; if yours is one
+   smooth blob it is wax. Repeat with the independent judge until it has to look twice.
+7. **On the phone:** all of it is baked (colour, normal, roughness, hair direction, occlusion); state the
+   texture cost, and check the closest zoom at true pixels so that the detail survives and does not shimmer.
+
 ## Weapons and animation: held, loaded, struck and fired correctly
 
 Added 2 Jan 2027. The owner has seen "lots of examples of weapons clipping through heads or units not even
