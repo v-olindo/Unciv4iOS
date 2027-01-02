@@ -318,9 +318,16 @@ Files: `tools/models3d/studio` (`armoury.py`, `drills.py`, `later.py`, `evidence
 **Bakes**
 - **Margins of a bake overwrite the islands beside them.** Bake with margin 0 on a colour nobody uses and grow the edges once at the end.
 - **Bake four places for each pixel of the game and shrink the picture.** A bake asks one ray a pixel: rings of mail, studs, weave and stubble become dots and blotches. At 1,024 for 512 mail is mail again.
+- **Only slivers that lie alone take the colour of a neighbour.** Triangles narrower than a pixel were all given one colour; within an island they do not need it, as their neighbours on the picture are their neighbours on the face. 2,000 of 8,000
+  triangles were flat that way, most of them in ears, nostrils and chins: a face with dark splinters at 400 pixels, and nothing wrong to be seen in the game (`maps.widen`).
 - **Gloss wears like colour.** Mud, rust, rubbed edges and sweat drive the roughness by the same masks. Since then steel does not look like wax, and no render has one broad highlight.
 - **Look at the low mesh in clay before baking,** every garment in a colour of its own, inner sides red (40 seconds a person instead of four minutes). It showed shoes, scabbards and shirts that were inside out,
   plates that stood off the shoulder blades, holes at armpits: all of them hidden by textures for two days, as odd shading that nobody could name.
+- **The same clay view in the poses of a fight** (`evidence.py holes`, 30 seconds a person). At rest all 45 people were whole; with lifted arms nearly all had torn flanks and open armpits, and no render at rest had shown it.
+- **A garment weighs what the skin weighs that it was cut from.** Weights from the nearest skin take the side of a coat from the arm that hangs next to it, and a lifted arm pulls spikes out of the chest. Each corner of a cut garment
+  remembers its corner of the body (`armoury._by_origin`).
+- **Close armholes and the tops of sleeves with a cone to the joint of the shoulder.** The joint does not move, so the cone is right in every pose: 25 triangles a side, and nobody looks into a coat any more.
+- **Under the armpit, which way skin looks says whose it is.** Skin that looks at the ribs belongs to the sleeve, skin that looks at the arm to the coat; the heaviest bone says otherwise in a hand's breadth of both.
 - **A face is covered only by what is broad and stays there.** Cutting away what lies under straps, lapels, visors and sleeves leaves holes that one sees from the side, or as soon as an arm is lifted.
 
 **Hair**

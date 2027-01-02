@@ -238,7 +238,7 @@ def mail_and_plates(p, mail, steel, trim=None, long=0.36, sleeve=1.05, columns=4
     """A shirt of mail in which columns of small oblong plates are linked before breast, belly and back; or a great [disc] there with smaller plates around it, as Ottoman horse and guards wore"""
     inner = body_mail or S.mail('mail on body', (0.40, 0.39, 0.38), scale=S.BODY)
     p.bodice(inner, bottom=-0.04, off=0.018, smooth=14, sleeve=0.22, made_of='mail', triangles=640, name='mail shirt', thick=0.005)
-    p.fitted_sleeves(inner, to=sleeve, off=0.022, made_of='mail', thick=0.005)
+    p.fitted_sleeves(inner, to=sleeve, off=0.029, made_of='mail', thick=0.005)
     p.tails(mail, long=long, top=-0.012, flare=0.42, folds=6, deep=0.02, made_of='mail', few=(20, 3), stiff=9, span=(-176, 176), off=0.026, gap=0.022)
     lie = p.trunk(bridge=40, smooth=16)
     Z = lie.height

@@ -4,6 +4,8 @@ Pictures by which a unit is judged, drawn from its file in blend/ as it goes int
   evidence.py hands  pikeman.Europe folder [clip,clip]   both hands from near at four moments of every action
   evidence.py studio pikeman.Europe 0 folder             the tall meshes in a nation's colours: whole from three sides, head, chest
   evidence.py mesh   pikeman.Europe folder               the triangles of the game's mesh
+  evidence.py holes  pikeman.Europe 1 out.jpg attack,0.4,armR,-60,.8 ...   before baking: a draft (STUDIO_DRAFT=1 later.py pikeman.Europe 1) in poses, each garment in a colour of its own, what is seen
+                                                         from inside in red. For each view: clip, second, bone in the middle, yaw, height in metres
 """
 import os
 import sys
@@ -336,6 +338,48 @@ def mesh(name, folder):
         o.data.materials[0] = old
     sheet([row], f'{folder}/mesh.webp', [lab], title=f'{name}: the mesh of the game from near, {sum(counts):,} triangles for three men, {len(rig.data.bones)} bones with those that only move others')
     os.remove(tmp)
+
+
+def holes(name, man, path, *views):
+    """Thirty seconds a person instead of five minutes, and no texture hides anything"""
+    import colorsys
+    import rig as rigging
+    from unit import finished
+    man = int(man)
+    rig, people = opened(name)
+    stage()
+    d = np.load(finished(name, man, True))
+    mesh = bpy.data.meshes.new('draft')
+    mesh.from_pydata(d['near_places'].tolist(), [], d['near_triangles'].tolist())
+    o = bpy.data.objects.new('draft', mesh)
+    bpy.context.collection.objects.link(o)
+    for i, b in enumerate(rigging.BONES):
+        group = o.vertex_groups.new(name=b)
+        for v in np.nonzero(d['near_bones'][:, i] > 0)[0]: group.add([int(v)], float(d['near_bones'][v, i]), 'REPLACE')
+    o.parent, o.matrix_parent_inverse = rig, people[man].matrix_parent_inverse
+    o.modifiers.new('rig', 'ARMATURE').object = rig
+    for i, n in enumerate(str(n) for n in d['names']):
+        m = bpy.data.materials.new(n)
+        m.use_nodes = True
+        t = m.node_tree
+        side, mix = t.nodes.new('ShaderNodeNewGeometry'), t.nodes.new('ShaderNodeMix')
+        mix.data_type = 'RGBA'
+        mix.inputs[6].default_value = (0.75, 0.5, 0.38, 1) if 'body' in n or 'eyes' in n else (*colorsys.hsv_to_rgb((i * 0.137 + 0.15) % 0.75 + 0.08, 0.35, 0.7), 1)
+        mix.inputs[7].default_value = (0.75, 0, 0, 1)
+        t.links.new(side.outputs['Backfacing'], mix.inputs[0])
+        t.links.new(mix.outputs[2], next(x for x in t.nodes if x.type == 'BSDF_PRINCIPLED').inputs['Base Color'])
+        mesh.materials.append(m)
+    mesh.polygons.foreach_set('material_index', d['near_owner'][d['near_faces']].astype('i4'))
+    mesh.polygons.foreach_set('use_smooth', [True] * len(mesh.polygons))
+    row = []
+    for v in views:
+        clip, second, bone, yaw, tall = v.split(',')
+        posed(rig, people, clip, float(second), man)
+        for p in people: p.hide_render = True
+        o.hide_render = False
+        row.append(shot(path + '.png', at=tuple(rig.matrix_world @ rig.pose.bones[bone].head), yaw=float(yaw), pitch=6, tall=float(tall), size=(560, 560), samples=8))
+    sheet([row], path, [list(views)], title=f'{name} {man}: garments in clay, inner sides red')
+    os.remove(path + '.png')
 
 
 if __name__ == '__main__': globals()[sys.argv[1]](*sys.argv[2:])
