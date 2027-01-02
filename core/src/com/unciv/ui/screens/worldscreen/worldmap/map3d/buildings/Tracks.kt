@@ -267,7 +267,7 @@ internal class Tracks(private val grid: HexGrid3D, private val field: TerrainFie
 
     companion object {
         /** From the middle of a railway to where a track to it ends */
-        private const val BESIDE_TRACK = 0.12f
+        private const val BESIDE_TRACK = 0.085f
         /** Share of neighbours with a track between them */
         private const val NEIGHBORLY = 0.36f
         /** Rise per length */

@@ -200,7 +200,7 @@ Tests: `CoastsTest` (quays between wall and water, without gaps, sharp corners o
 
 ## Blender, and laid by rule
 
-- **58 pieces modelled with bpy**, `tools/ways3d`: 31 for bridges and the ford, 2 portals, 23 for the water's edge, 2 of rock round a quarry. 588 KB, `Ways.bin`. They replace 5 generated bridges and 2 generated portals of `Works.bin`, which stay in that file unused.
+- **58 pieces modelled with bpy**, `tools/ways3d`: 31 for bridges and the ford, 2 portals, 23 for the water's edge, 2 of rock round a quarry. 491 KB, `Ways.bin`. They replace 5 generated bridges and 2 generated portals of `Works.bin`, which stay in that file unused.
 - **Generated models: none.** Kotlin measures, chooses, places, stretches and leans the pieces. Jetties, ships at the quay and lighthouses are older models that were not made here.
 - Decks take the paving of the road that leads over them, whatever people and age it is of (`BuildingBatch.Cover`).
 
