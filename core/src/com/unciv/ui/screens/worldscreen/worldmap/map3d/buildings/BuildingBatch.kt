@@ -97,6 +97,9 @@ internal class BuildingBatch(private val shadows: ShadowCasters, private val has
         if (isCasting) cast(prefab, x, z, turn, scaleX, scaleY, scaleZ)
     }
 
+    /** A shadow for something put together of pieces that were added without one */
+    fun cast(x: Float, z: Float, radius: Float, height: Float) = shadows.add(x, z, radius, height)
+
     /** As one or two posts along its longer side */
     private fun cast(prefab: Prefab, x: Float, z: Float, turn: Float, scaleX: Float, scaleY: Float, scaleZ: Float) {
         val width = prefab.width * scaleX
@@ -310,6 +313,12 @@ internal class GroundBatch(private val field: TerrainField, private val grid: He
     fun hasRoomFor(vertices: Int) = writer.hasRoomFor(vertices)
     fun height(tile: Int, localX: Float, localZ: Float) = field.surfaceHeight(tile, grid.x[tile] + localX, grid.z[tile] + localZ, sample)
     fun measure() = intArrayOf(writer.indexCount / 3, writer.fingerprint())
+
+    /** How much is seen of what lies on the ground: less where a river runs over it */
+    fun dryness(tile: Int, localX: Float, localZ: Float): Float {
+        field.surfaceHeight(tile, grid.x[tile] + localX, grid.z[tile] + localZ, sample)
+        return mix(0.34f, 1f, smoothStep(0.26f, 0.42f, sample.river))
+    }
 
     /** @param v 0 to 1 across the strip
      *  @param u in repeats of the atlas */

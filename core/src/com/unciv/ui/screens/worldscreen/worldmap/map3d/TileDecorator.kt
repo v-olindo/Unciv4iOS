@@ -461,7 +461,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
                 props.charring = 0.85f
             }
             val town = townOn(view)
-            city.deckAt = { side, distance -> ways.bridge(tile, side)?.let { mix(it.near, it.far, ((distance - HexGrid3D.HALF_ROW) / Ways.BRIDGE + 1) / 2) } ?: Float.NaN }
+            city.deckAt = { side, distance -> ways.bridge(tile, side)?.height(distance - HexGrid3D.HALF_ROW) ?: Float.NaN }
             site.moveTo(grid.indexOf(view))
             with(city) { build(view.owningCity()!!, town) }
             ground.scorch = 0f
@@ -968,10 +968,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         return Roads(ground, buildings, grid, ways, roadEra(view), CityBuilder.cultureOf(owner)).also { it.eraOf = { tile -> viewOf(tile)?.let(::roadEra) } }
     }
 
-    private fun roadEra(view: TileView): Int {
-        view.getOwner()?.let { return Eras.shown(it.getEraNumber()) }
-        return grid.tileMap.tileList[grid.indexOf(view)].getRoadOwner()?.let { Eras.shown(it.getEraNumber()) } ?: 4
-    }
+    private fun roadEra(view: TileView) = roadEra(view, grid)
 
     private fun addBorders(view: TileView) {
         val owner = view.getOwner() ?: return
@@ -983,6 +980,12 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
     companion object {
         /** Their plans are small, but a late game has a hundred */
         private const val MOST_TOWNS = 24
+
+        /** Of those who keep the road on a tile */
+        fun roadEra(view: TileView, grid: HexGrid3D): Int {
+            view.getOwner()?.let { return Eras.shown(it.getEraNumber()) }
+            return grid.tileMap.tileList[grid.indexOf(view)].getRoadOwner()?.let { Eras.shown(it.getEraNumber()) } ?: 4
+        }
 
         /** Null: nobody has been there */
         fun kindOf(view: TileView?) = when {

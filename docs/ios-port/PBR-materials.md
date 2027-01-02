@@ -12,7 +12,7 @@ Before and after, at the closest zoom, drawn 2.6 times as large: Rome, England, 
 | Medieval | [before](screenshots/pbr/six-era2-before.jpg) | [after](screenshots/pbr/six-era2-after.jpg) |
 | Modern | [before](screenshots/pbr/six-era5-before.jpg) | [after](screenshots/pbr/six-era5-after.jpg) |
 
-Egypt, Persia and Songhai in the same three ages, each before, then after: [classical](screenshots/pbr/classical-three-eras.jpg). Railway junctions, before above after: [rails](screenshots/pbr/rail-junction.jpg).
+Egypt, Persia and Songhai in the same three ages, each before, then after: [classical](screenshots/pbr/classical-three-eras.jpg). Railway junctions, before above after: [rails](screenshots/pbr/rail-junction.jpg). Bridges over which the road goes on: [bridges](screenshots/pbr/bridges.jpg).
 
 The generated models of the Classical era are out of the game and its packs. Those towns have the buildings of the later age again until theirs are modelled in Blender. The first era of Rome, Egypt, China, and of northern and eastern Europe is modelled there.
 
