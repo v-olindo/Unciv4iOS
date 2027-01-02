@@ -55,6 +55,78 @@ surroundings as if it belongs there.
 11. **One shared exporter and checker** (`tools/blender3d`); rebuild packed `.bin` files from sources, never
     pick a side of a binary in a merge.
 
+## People: hair, skin and faces
+
+Added 2 Jan 2027 after the owner looked at a Blender foot unit up close: "this looks almost like glued on
+strings of hair", and "the faces all look pretty much the same". What was wrong in that render: a few hundred
+strands as thick as a finger, each a solid matte tube of one colour, planted on the skin with no hairline; skin
+of one tone with noise on it; one head shape under every face. The fixes below come from published practice
+(sources at the end of the section). They are binding for every session that models people or animals.
+
+### Hair, beards, manes, fur
+
+1. **Groom with real strands first.** Blender's hair Curves on the scalp mesh, driven by the built-in hair
+   node groups (generate/interpolate from guides, Clump, Frizz, Hair Curves Noise, Curl, Trim). Tens of
+   thousands of strands for a head, not hundreds; real thickness (under a tenth of a millimetre, tapering to the
+   tip); length, direction and density painted as maps (thin at temples and hairline, none on the parting).
+   Never model strands as tubes, cones or extruded curves with a bevel.
+2. **Shade with the Principled Hair BSDF in Cycles** (Chiang model): colour by melanin and melanin redness, not
+   by an RGB brown; Random Color and Random Roughness above zero so no two strands match; roughness in the
+   manual's ranges for the hair type. Hair must show a highlight along the strands and let light through at
+   the edges. Grey and sun-bleached strands mixed in for age.
+3. **Ship cards, baked from that groom.** Render clumps of the groom onto planes to get alpha, normal, depth,
+   root-to-tip gradient and strand id; build the hairstyle from cards in layers, in this order: hairline
+   (sparse, mostly transparent, blends into skin), base (dense, hides the scalp), volume, breakup (interrupts
+   the flow), flyaways (single strands that break the silhouette; dropped in lower LODs). Alpha-tested with
+   alpha-to-coverage in the game, highlight shifted along the strand. Farther LODs: a cap with the baked
+   texture. A skin-toned scalp texture with painted stubble under everything.
+4. **Acceptance:** beside a photograph of that kind of hair at the same size, the silhouette is soft and
+   irregular, the hairline is a gradient not an edge, no strand is wider than a pixel at the closest zoom, and
+   the beard grows out of the cheek (stubble, then length) instead of sitting on it.
+
+### Skin
+
+1. **Start from scanned or painted skin**, not noise: the MakeHuman community skins (CC0) as the base albedo,
+   adjusted per person.
+2. **Colour zones:** redder nose, cheeks and ears; yellower forehead; bluer or greyer jaw and under the eyes;
+   darker, drier knuckles, elbows, knees; weathering, sunburn, dirt and scars where that life puts them.
+3. **Two scales of relief kept apart:** wrinkles and folds in the face's own normal map; pores as a separate
+   fine tiling normal. Roughness starts near 0.4 and varies by area with a painted, non-tiled map (oilier
+   forehead and nose, drier cheeks).
+4. **Subsurface** on in Cycles for the bakes and proof renders (red bleeding at ears, nostrils, fingers); what
+   the game cannot compute is baked into the colour or approximated in the shader.
+5. Eyes are separate: wet cornea with a highlight, iris with depth, a darker rim, a tear line; lashes and
+   brows as cards from a groom like any other hair.
+
+### Faces
+
+1. **Vary the bone, not the paint.** Through the MakeHuman/MPFB targets and your own sculpt: skull width and
+   length, brow ridge, eye spacing and shape, nose bridge, width and tip, cheekbones, jaw and chin, lips, ears;
+   plus age, weight and a little asymmetry. Portrait references for each people and period.
+2. **The clay test:** a grid of every face in a unit, bald, in grey clay, same light. If two cannot be told
+   apart there, they are the same face.
+3. Different hair, beard, hairline and skin per figure on top of that, and an expression other than neutral.
+
+### How to work so that it gets there
+
+- Render, put the render beside the reference photograph at the same size and light, write down every
+  difference, change the script, render again. Edit the existing script; do not regenerate it. Published
+  agent systems for Blender (SceneCraft, LL3M) get their quality from exactly this loop.
+- Have a subagent that has not seen your code judge it: give it only the photograph and the render and ask
+  which is the render and why. Fix what it names. Stop when it has to look twice.
+- Show the owner the closest view at true pixels AND a large studio render; the studio render is where faults
+  like tube hair are seen first.
+- If a better base (MPFB and its asset packs, a CC0 scan) sits on a host the network refuses, name the host in
+  your report instead of building a substitute from primitives.
+
+Sources: Blender manual, hair nodes (docs.blender.org/manual/en/4.1/modeling/geometry_nodes/hair) and
+Principled Hair BSDF (docs.blender.org/manual/en/latest/render/shader_nodes/shader/hair_principled.html);
+Blender Studio, procedural hair nodes (studio.blender.org/blog/procedural-hair-nodes); 80.lv, "Designing a
+real-time traditional Chinese hairstyle in Blender" and "Tips & tricks on hair for games"; Epic, "Creating
+human skin in Unreal Engine" and the hair card generator documentation; Pixar RenderMan, photorealistic head;
+MPFB2 (github.com/makehumancommunity/mpfb2); SceneCraft (arxiv.org/abs/2403.01248); LL3M
+(arxiv.org/abs/2508.08228).
+
 ## Sources
 
 | Source | State |
@@ -68,8 +140,59 @@ surroundings as if it belongs there.
 ## Open questions
 
 - Units at the closer zoom: same size as at other zooms, or enlarged?
-- A shared reference library branch so no picture is fetched twice (not built yet).
+- A shared reference library so that no picture is fetched twice: the tool reads and writes the branch `claude/reference-library` (`pictures.py share`), but the branch is not there yet. Somebody who may push to it has to.
 
 ## From the sessions
 
 (Add what you learn here: tool, setting or trick, what it fixed, and a picture.)
+
+### PBR materials
+
+More in [PBR-materials.md](PBR-materials.md).
+
+**Bakes**
+
+- **Count texels before modelling.** The atlas has 10.7 to the metre. A joint or rail head under one texel is lost, so it is modelled larger than life: joints 0.55 texels, rail heads 1.5, slopes of the relief 1.5 times as steep. Bake at 4 times the size, then shrink in linear colour.
+- **Twice the texels could not be told from once** at the closest zoom of then ([picture](screenshots/pbr/density-1-and-2.jpg)). Look before paying for resolution.
+- **Chipped outlines burst** under `inset_region`. Extrude single faces and scale them. `bmesh.utils.edge_split` instead of `subdivide_edges`, which splits faces as well. Keep edges longer than 2.2 times the bevel, or Blender clamps all of it.
+- **Key a cache of bakes by the sources of that one pattern**, not of all, or each small change bakes everything again.
+
+**Brightness**
+
+- **Measured colours can be right and the town still mud.** Real tarred sleepers on brown ballast differ too little: nobody saw sleepers from the height of the game. Measure the contrast of roof, wall and street in L* (`tools/materials3d/legibility.py`), change the least important one, and write down where it departs from the photograph.
+- **A photograph gives the hue and the spread, not the brightness.** That comes from published values or from something known in the same light.
+- **One thing, one patch.** Junctions with sleepers and rails of materials of their own were paler than the track that led to them. Cut out of the track's patch they match ([before and after](screenshots/pbr/rail-junction.jpg)).
+- **Fine patterns fall apart when far away.** Glazed bricks scattered in plain ones, true to medieval Persia, looked like damage on a gate. Keep them for large walls seen from near.
+
+**Glints**
+
+- **Roughness decides, and it has to differ between neighbours.** Glazed tile and gilding at 0.2 to 0.4 beside stone at 0.9 glint; everything at 0.6 looks like plastic.
+- **Metal has no colour of its own in the shade.** Without something to mirror it turns black, so give it a cheap sky of two colours.
+- **Judge a glint in motion**, in a film of the camera going around, and at true pixels.
+
+**References**
+
+- `tools/research/pictures.py find "words"` first: it asks nobody. It knows 634 pictures that our sources cite, with author and licence. Then `category`, then `search`. `get` keeps copies, and nothing is fetched twice on a machine.
+
+### Continuity: pieces from Blender, laid by rule
+
+[Before and after](screenshots/continuity/stage2-junctions-zoom7.jpg), [a late game](screenshots/continuity/stage2-zoom7-true-late-materials.jpg). Files: `tools/tracks3d/track.py`, `TrackModel.kt`.
+
+- **Model short straight pieces, let the game bend them.** 0.05 to 0.1 long, no faces at ends that go on, nothing uneven within a hair of them (a vertex group keeps the noise off). Every corner asks the curve for its place, so 57 junctions, hills and slants need no model of their own.
+- **Keep the layout apart from the drawing.** Where rails, sleepers, frogs and kerbs lie is pure geometry with tests over all cases; flat strips and modelled pieces both read it, so they cannot disagree.
+- **Draw close-up models over the flat ones, do not swap.** Nothing is missing while they are made, and no edge shows.
+- **When triangles run out, make things simpler, never leave some out.** A flat tile beside a modelled one was the worst fault of this stage, and the totals did not show it, only a picture of a six-way junction did. Look at the heaviest case at full size.
+- **Blender's y is minus the game's z.** What is at +y lies to the left of the way. Mirrored kerbs looked nearly right.
+- **Draw true widths larger than life where they are under two pixels** (rails, grooves), and say so in the file.
+- **A curve needs its neighbours.** On one tile a sharp bend has a radius of 8 gauges; begun on the tile before, 14.
+- **Packs of all tools have one format.** After a merge run every `build.py`, also those of others: one old pack stops all buildings from loading.
+
+**Where things meet water and ways** (`tools/ways3d`, second continuity session)
+- **Measure, then assemble.** One long quay or bridge never fits a real shore. Measure where the land and the water are, smooth that line, and lay short pieces (0.10) along it, each stretched by a few per cent. No seams are seen, and one piece serves every shore.
+- **Mirror the piece instead of modelling two:** a negative `scaleZ` in `BuildingBatch.add` gives the other end or the other side.
+- **Let what is walked on carry the road's own texture** and be swapped at run time (`BuildingBatch.Cover`). A deck with its own paint looked like another road as soon as the materials changed.
+- **The far version has to be whole.** Leaving out every second post is fine; leaving out a wall shows holes as soon as the camera moves back.
+- **Say at the end of everything what it turns into.** Ends were the worst part each time: taper the pavement, lead a return wall into the land, sink it into the bank.
+- **Look at a sheet before the game:** `tools/ways3d/build.py --preview sheet.png quay@1 mole@1` renders pieces in Cycles in a few seconds.
+- **After every merge, test that the packs can be read.** One was merged in the old format, and no bridge was drawn; nothing failed until `CoastsTest` asked for every piece in every age.
+- **Same map, same nations on both sides of a pair,** or the picture proves nothing.

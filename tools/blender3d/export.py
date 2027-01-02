@@ -3,6 +3,7 @@
     import export
     near = export.bake(objects)                       # a dict of numpy arrays, one row for each corner
     far = export.bake(objects, triangles=800)         # thinned out by Blender's Decimate
+    near = export.bake(objects, source=high_poly)     # shade baked from a finer model of the same thing, and where that has edges and hollows
     export.save(near, "house.npz")
 
     venv/bin/python tools/blender3d/export.py model.blend out.npz [--collection NAME] [--triangles N]
@@ -54,8 +55,9 @@ def joined(objects, triangles=None):
     return out
 
 
-def bake(objects, triangles=None, samples=64, reach=None, ground=True):
-    """reach: how far away something may be and still shade, in Blender's units; a fifth of the model's size if left out. ground: whether it stands on something"""
+def bake(objects, triangles=None, samples=64, reach=None, ground=True, source=None, unit=1.0):
+    """source: objects of a high-poly in the same place, from which shade is baked and, as one key more, `wear`: a half where its surface is flat, more on edges, less in hollows (highpoly.py).
+    unit: how long a metre is, for the distance between both. reach: how far away something may be and still shade, in Blender's units; a fifth of the model's size if left out. ground: whether it stands on something"""
     import bpy
     warnings = [w for o in objects for s in o.material_slots if s.material for w in principled.read(s.material)["warnings"]]
     for w in dict.fromkeys(warnings): print("warning:", w, file=sys.stderr)
@@ -128,8 +130,16 @@ def bake(objects, triangles=None, samples=64, reach=None, ground=True):
     names = [m.get("material", m.name) for m in mesh.materials]
     rows = dict(pos=turned(place.reshape(-1, 3)[index]), nor=turned(corner.reshape(-1, 3)), color=np.clip(color, 0, 1), ao=np.clip(ao, 0, 1), rough=np.clip(rough, 0.05, 1), metal=(metal >= 0.5).astype(np.int32),
                 uv=uv.reshape(-1, 2).astype(np.float64), material=np.repeat(number, 3))
-    for o in (item, floor):
-        if o: bpy.data.objects.remove(o)
+    if floor: bpy.data.objects.remove(floor)
+    if source:
+        import highpoly
+        high = joined(source)
+        corners = np.concatenate([place.reshape(-1, 3)[index], corner.reshape(-1, 3)], 1).reshape(-1, 3, 6).astype(np.float64)
+        seen = highpoly.light(*highpoly.spots(corners, 5, unit=unit), item, high, reach or 0.2 * size, place.reshape(-1, 3)[:, 2].min() - 0.002 * size if ground else None, unit)
+        ao, wear = highpoly.evened(corners, *(v.mean(1) for v in seen), unit=unit)
+        rows["ao"], rows["wear"] = np.clip(ao, 0, 1).reshape(-1), np.clip(wear, 0, 1).reshape(-1)
+        bpy.data.objects.remove(high)
+    bpy.data.objects.remove(item)
     for o, was in hidden: o.hide_render = was
     return shared(rows, names)
 
@@ -137,6 +147,7 @@ def bake(objects, triangles=None, samples=64, reach=None, ground=True):
 def shared(rows, names):
     """Corners that are alike become one"""
     steps = dict(pos=1e-5, nor=1 / 127, color=1 / 255, ao=1 / 127, rough=1 / 64, metal=1, uv=1e-4, material=1)
+    if "wear" in rows: steps["wear"] = 1 / 64
     key = np.column_stack([np.round(rows[k] / s).reshape(len(rows["pos"]), -1) for k, s in steps.items()])
     _, first, where = np.unique(key, axis=0, return_index=True, return_inverse=True)
     out = {k: v[first] for k, v in rows.items()}

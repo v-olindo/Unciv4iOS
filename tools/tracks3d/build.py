@@ -8,6 +8,7 @@ import sys
 import zlib
 
 import bpy
+import bmesh
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -15,6 +16,8 @@ sys.path.insert(0, os.path.join(HERE, "..", "buildings3d"))
 import build as buildings      # noqa: E402: its packer
 import textures                # noqa: E402: names of the strips
 import pieces                  # noqa: E402
+import track                   # noqa: E402,F401: adds its own to them, as does
+import stations                # noqa: E402,F401
 
 # So many repeats of the atlas, and heights of a strip of 48 pixels, to a unit: as on buildings
 ALONG, ACROSS = 1.25, 13.3
@@ -75,9 +78,11 @@ def occlusion(whole):
 
 def arrays(whole, light):
     mesh = whole.data
-    pos, nor, uv, col, strip, ao, tri, known = [], [], [], [], [], [], [], {}
+    pos, nor, uv, col, strip, roles, ao, tri, known = [], [], [], [], [], [], [], [], {}
     for face in mesh.polygons:
-        kind, color = mesh.materials[face.material_index].name.split("|")
+        kind, color, *lay = mesh.materials[face.material_index].name.split("|")
+        lay, use = lay or ("", "")
+        lay = [float(x) for x in lay.split(",")] if lay else None
         color = tuple(float(c) for c in color.split(",")[:3])
         n = face.normal
         corners = []
@@ -85,19 +90,37 @@ def arrays(whole, light):
             p = mesh.vertices[mesh.loops[loop].vertex_index].co
             m = mesh.corner_normals[loop].vector
             # Seen from the side it looks to, the strip runs along the longer way
-            if abs(n.z) >= max(abs(n.x), abs(n.y)): u, v = p.x, p.y
+            if lay: u, v = p.x * lay[0] / ALONG, (p.y * lay[1] + lay[2] - 0.5) / ACROSS * 2
+            elif abs(n.z) >= max(abs(n.x), abs(n.y)): u, v = p.x, p.y
             elif abs(n.y) >= abs(n.x): u, v = p.x, p.z
             else: u, v = p.y, p.z
             key = (mesh.loops[loop].vertex_index, face.material_index, round(m.x, 2), round(m.y, 2), round(m.z, 2), round(u, 5), round(v, 5))
             if key not in known:
                 known[key] = len(pos)
                 # Blender's (x, y, z) is the game's (x, z up, -y)
-                pos.append((p.x, p.z, -p.y)); nor.append((m.x, m.z, -m.y)); uv.append((u * ALONG + 1, min(1, max(0, 0.5 + v * ACROSS * 0.5)))); col.append(color); strip.append(kind); ao.append([])
+                pos.append((p.x, p.z, -p.y)); nor.append((m.x, m.z, -m.y)); uv.append((u * ALONG + 1, min(1, max(0, 0.5 + v * ACROSS * 0.5)))); col.append(color); strip.append(kind); roles.append(use or None); ao.append([])
             ao[known[key]].append(light[loop])
             corners.append(known[key])
         tri.append(corners)
-    return dict(pos=np.array(pos, float), nor=np.array(nor, float), uv=np.array(uv, float), col=np.array(col, float), slot=np.zeros(len(pos), np.int32), strip=strip, tri=np.array(tri, np.int64),
+    return dict(pos=np.array(pos, float), nor=np.array(nor, float), uv=np.array(uv, float), col=np.array(col, float), slot=np.zeros(len(pos), np.int32), strip=strip, role=roles, tri=np.array(tri, np.int64),
                 ao=np.clip(0.25 + 0.75 * np.array([np.mean(a) for a in ao]), 0, 1))
+
+
+# How much of a piece is left from farther away, where that is not as usual. What goes on from one piece to the next has to keep its ends.
+FEWER = {"halt": 0.22, "halt@6": 0.35, "Mediterranean/halt": 0.22, "EastAsia/halt": 0.2, "NearEast/halt": 0.22,
+         "track/rail": 1, "track/blade": 1, "track/guard": 1, "track/rods": 1, "track/chair": 0.30, "track/chair@6": 0.5, "track/joint": 0.25, "track/sleeper0": 0.35, "track/sleeper1": 0.35, "track/sleeper2": 0.35,
+         "track/sleeper0@6": 0.5, "track/bed0": 0.3, "track/bed1": 0.3, "road/kerb": 0.5, "road/verge": 0.4, "road/earth": 1, "road/edge@5": 0.6}
+
+
+def undersides(whole):
+    """Of what lies on the ground nobody ever sees them"""
+    bpy.ops.object.mode_set(mode="OBJECT")
+    form = bmesh.new()
+    form.from_mesh(whole.data)
+    form.faces.ensure_lookup_table()
+    bmesh.ops.delete(form, geom=[f for f in form.faces if f.normal.z < -0.6], context="FACES")
+    form.to_mesh(whole.data)
+    form.free()
 
 
 def make(name, far):
@@ -108,9 +131,10 @@ def make(name, far):
         for it in bpy.data.objects:
             for m in [m for m in it.modifiers if m.type == "BEVEL"]: it.modifiers.remove(m)
     whole = joined()
-    if far:
+    if "/" in name: undersides(whole)
+    if far and FEWER.get(name, 0.45) < 1:
         m = whole.modifiers.new("fewer", "DECIMATE")
-        m.ratio = 0.45
+        m.ratio = FEWER.get(name, 0.45)
         bpy.ops.object.modifier_apply(modifier="fewer")
     return arrays(whole, occlusion(whole))
 
@@ -131,7 +155,7 @@ def preview(names, path):
         scene.world.use_nodes = True
         scene.world.node_tree.nodes["Background"].inputs[0].default_value = (0.62, 0.74, 0.95, 1)
         scene.world.node_tree.nodes["Background"].inputs[1].default_value = 0.5
-        high = name.startswith("signal")
+        high = name.startswith("signal") or "halt" in name
         bpy.ops.object.camera_add(location=(0.12, -0.24, 0.20 if high else 0.17), rotation=(0.98 if high else 0.95, 0, 0.47))
         scene.camera = bpy.context.object
         scene.camera.data.lens = 62
@@ -145,8 +169,12 @@ def preview(names, path):
     sheet.save(path)
 
 
+def title(name): return name if name.startswith(("track/", "road/")) else "works/" + name
+
+
 def main():
     names = sorted(pieces.PIECES)
+    if "--only" in sys.argv: names = [n for n in names if sys.argv[sys.argv.index("--only") + 1] in n]
     if "--preview" in sys.argv: return preview(names, os.path.abspath(sys.argv[sys.argv.index("--preview") + 1]))
     places, top, heights = {}, 0, buildings.strip_heights()
     for name, _ in textures.STRIPS:
@@ -160,12 +188,15 @@ def main():
         near, far = make(name, False), make(name, True)
         for it in (near, far):
             # Where a session's packer wants to know the materials of tools/materials3d
-            if hasattr(buildings, "materials"): it.setdefault("light", buildings.materials.light_of(it)); buildings.materials.assign("works/" + name, it)
+            # the age is part of the name it asks for
+            if hasattr(buildings, "materials"):
+                it["light"] = buildings.materials.light_of(it)
+                buildings.materials.assign(title(name) + ("" if "@" in name else "@1" if name.startswith("road/") else "@4"), it)
         p = near["pos"]
         shapes = zlib.compress(buildings.pack(near, places, height) + buildings.pack(far, places, height), 9)
-        body.append(text("works/" + name) + struct.pack(">5fI", p[:, 0].min(), p[:, 0].max(), p[:, 2].min(), p[:, 2].max(), p[:, 1].max(), len(shapes)) + shapes)
+        body.append(text(title(name)) + struct.pack(">5fI", p[:, 0].min(), p[:, 0].max(), p[:, 2].min(), p[:, 2].max(), p[:, 1].max(), len(shapes)) + shapes)
         print(f"{name:14} {len(near['tri']):5} triangles near {len(far['tri']):5} far")
-    data = b"BLD3" + b"".join(body)
+    data = (b"BLD3" if hasattr(buildings, "materials") else b"BLD2") + b"".join(body)
     with open(os.path.join(buildings.ASSETS, "Tracks.bin"), "wb") as f: f.write(data)
     print(f"{len(names)} pieces, {len(data) / 1024:.0f} KB")
 
