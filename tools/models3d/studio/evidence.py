@@ -232,9 +232,8 @@ def details(name, folder, k, hold):
 
 def studio(name, k, folder, brief='', views=(0, -35, 90, 180)):
     """Tall meshes, built anew"""
-    import importlib
+    import human
     import later
-    import maps
     import rig
     import wear
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -263,11 +262,20 @@ def studio(name, k, folder, brief='', views=(0, -35, 90, 180)):
                     else: mix.inputs[6].default_value = socket.default_value
                     n.node_tree.links.new(mix.outputs[2], socket)
                 thing.data.materials[i] = n
+    # What closes armholes is made for the low meshes only (armoury._closed_at_joint)
+    joints = [human.at(full, 'upperarm01.' + side) for side in 'RL']
+    for p in pieces:
+        middle = {v.index for v in p.low.data.vertices if any((v.co - j).length < 0.004 for j in joints)}
+        cones = [f for f in p.low.data.polygons if middle & set(f.vertices)]
+        if len(cones) < 8 or not p.tall: continue
+        m = bpy.data.meshes.new('closing')
+        m.from_pydata([v.co[:] for v in p.low.data.vertices], [], [tuple(f.vertices) for f in cones])
+        m.materials.append(p.tall[0].data.materials[0])
+        bpy.context.collection.objects.link(bpy.data.objects.new('closing', m))
     for o in bpy.data.objects:
         if o.name.startswith(('low', 'under')) or 'sheet' in o.name or any(s in o.name for s in ('tongue', 'core', 'pan fire')): o.hide_render = True
     metals([t for p in pieces for t in p.tall])
     stage()
-    import human
     eye, neck = human.at(full, 'eye.L'), human.at(full, 'neck01')
     base = f'{folder}/{name}-{k}'
     if brief:  # for those beside the man who is looked at closely

@@ -234,14 +234,14 @@ class Soldier(Somebody):
         return a.z - 0.20 < c.z < a.z and c.x * k > a.x * k - 0.07 and self.tree.find_nearest(c)[1].x * k < -0.25
 
     def _over_shoulders(self, low, gap=0.009):
-        """What lies over the shoulders has few corners there, and what is beneath would come through between them: lifted until it does not"""
+        """What lies over the shoulders has few corners there, and what is beneath would come through between them: lifted until it does not. Returns how far at most, as the rays of the bake have to reach back"""
         mine = low.name.split('.')[0][4:]
         below = [t for part in ('trunk', 'armR', 'armL') for t in self.layers[part] if t.name.split('.')[0] != mine]
-        if not below: return
+        if not below: return 0.0
         whole = maps.duplicate(below, 'below')
         tree = craft.tree_of(whole)
         bpy.data.objects.remove(whole)
-        mesh = low.data
+        mesh, moved = low.data, {}
         for _ in range(4):
             push = {}
             for f in mesh.polygons:
@@ -256,7 +256,10 @@ class Soldier(Somebody):
                     if short > 0:
                         for i in f.vertices: push[i] = max(push.get(i, (0,))[0], short), out.copy()
             if not push: break
-            for i, (far, out) in push.items(): mesh.vertices[i].co += out * min(far, 0.02)
+            for i, (far, out) in push.items():
+                mesh.vertices[i].co += out * min(far, 0.02)
+                moved[i] = moved.get(i, 0) + min(far, 0.02)
+        return max(moved.values(), default=0.0)
 
     def _outwards(self, thing, made_of):
         """Turns a mesh that is inside out. Most things bulge away from their middle, or from the line through it if they are long; of the rest the skin beneath says where out is."""
@@ -673,7 +676,7 @@ class Soldier(Somebody):
             for t in p.tall:
                 if p.made_of != 'fur' and 60 < len(t.data.polygons) < 60000: self._outwards(t, p.made_of)
         for p in out[first:]:
-            if p.low.name.split('.')[0] in ('low hood collar', 'low cape', 'low aventail', 'low mail', 'low livery collar', 'low band', 'low fold collar'): self._over_shoulders(p.low)
+            if p.low.name.split('.')[0] in ('low hood collar', 'low cape', 'low aventail', 'low mail', 'low livery collar', 'low band', 'low fold collar'): p.reach = max(p.reach, self._over_shoulders(p.low) / 1.1 + 0.008)
         # Thinned skin spans the hollow between chin and chest, and would come through a collar there
         skin = craft.tree_of(out[0].low)
         for p in out[first:]:
