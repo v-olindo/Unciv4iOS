@@ -27,6 +27,7 @@ STUDIO = {f'{unit}{of}' for unit, peoples in {
     # Machines, see studio/works.py
     'Catapult': (), 'Trebuchet': (), 'Cannon': ('-France', '-England'), 'Artillery': ('-France', '-America', '-Germany', '-England', '-Russia', '-EastAsia', '-NearEast', '-SouthAsia'),
     'Tank': ('-America', '-Russia', '-England'), 'Panzer': (),
+    'Ballista': (), 'Battering Ram': (), "Hwach'a": (), 'Gatling Gun': (), 'Machine Gun': ('-Germany',), 'Landship': (), 'Anti-Tank Gun': ('-America', '-England'), 'Anti-Aircraft Gun': (),
 }.items() for of in ('', *peoples)}
 for made in STUDIO: UNITS.pop(made, None)  # [Artillery of Asia and the Near East] was the gun of Krupp that is the one for everybody now: there are no files of it
 

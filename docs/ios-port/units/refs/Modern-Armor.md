@@ -1,9 +1,9 @@
 # Reference sheet: Modern Armor (M1A1 Abrams; Leopard 2A6, T-90A, Challenger 2, Leclerc, Type 99)
 
 Axes: **x to the tank's left, y to its rear, z up, metres; origin on the ground, in the middle of the track on the ground, x = 0 in the middle of the hull. The front looks towards -y.**
-Marks: **[W]** read in Wikipedia or Commons, **[S]** excerpt of a web search (page not opened), **[M]** measured in a photograph (none here), **[C]** calculated from published figures, **(g)** general knowledge without a source.
+Marks: **[W]** read in Wikipedia or Commons, **[S]** excerpt of a web search (page not opened), **[D]** measured here in a drawing by a third hand, **[M]** measured in a photograph (none here), **[C]** calculated from published figures, **(g)** general knowledge without a source.
 
-> **The weakest of the five sheets: not one picture could be fetched.** Commons and Wikipedia asked several times to come back later, and the agreed number of returns was used up before this vehicle's turn came. All published measures below are sourced. The **corner points of hull and turret are (g)**, fitted to the published length, width, heights and track, and good to about ±0.1 on the hull and ±0.2 on the turret. Build the block model from them, then fetch the pictures named below and correct it *before* any detail is made.
+> **State on 2 January 2027:** one picture could be fetched, a **true side elevation in colour**, a drawing (section "Measured side elevation"). Commons refused the rest. So everything that shows **from the side** is measured now **[D]** and replaces the older (g) values below where they differ; everything that shows **in plan or from the front** (cheeks, width of the turret, roof) is still (g), ±0.2. Do not detail the turret's plan before a view from above is there.
 
 ## Which one, and why
 
@@ -73,7 +73,70 @@ Nothing below was looked at; titles come from the category lists. `pictures.py g
 
 The places of idler and sprocket are [C]: a belt round these circles is 15.1 m, and 78 x 0.194 = 15.1. Track from x = **1.105 to 1.74**. Shoes: two rubber blocks side by side, chevron (T156) or eight-sided (T158) (g), end connectors outside, one guide horn in the middle. Rubber black-grey, connectors bright.
 
-## Hull in corner points (g, ±0.1)
+## Measured side elevation [D]
+
+`/root/refs/modern-armor/M1A1_Abrams.jpg` (960 x 742): [M1A1 Abrams.svg](https://commons.wikimedia.org/wiki/File:M1A1_Abrams.svg), charner1963, CC0. Right side, gun to the right, a Marine tank in tan. Scale: length with gun 9.83 = 924 px gives 94.1 px/m, hull 7.92 = 749 px gives 94.6, track on the ground 4.575 = 437 px gives 95.6: **94.5 along**; upwards the roof fits at 97.7, so 98 is used. It is a drawing by an amateur, but the three lengths agree within 2 %. Heights good to ±0.04, lengths to ±0.05.
+
+**What it corrects:**
+- **The wheels are not evenly spaced.** The first stands alone: gap 0.95, all others 0.73.
+- **The engine deck is a raised box**, 0.18 above the side decks, not 0.10: z 1.71.
+- The **bore evacuator is fat**: 0.36 across, 0.64 long, twice the barrel, tapered at both ends like a barrel for wine.
+- The sprocket stands higher (z 0.88) than the older table says.
+- The turret's underside is not level: it **rises to the rear**, so there is a wedge of shadow over the engine deck.
+
+| Running gear | y | z | Size |
+|---|---|---|---|
+| Road wheels, 1 to 7 | **-2.31, -1.36, -0.60, +0.13, +0.85, +1.57, +2.31** | 0.41 | 0.62 with rubber, 11 bolts on a ring of 0.28, oil glass with a black cap |
+| Sprocket | +3.18 | **0.88** | 0.70 over the teeth; ring of 12 bolts, four long slots near the rim |
+| Idler, hidden by the skirt | -3.24 (g) | 0.88 (g) | 0.64 |
+| Support arms | a round pivot 0.20 across 0.35 behind each wheel, except the first, whose pivot lies behind too with a big round shock absorber 0.35 at y -1.85 | 0.58 | |
+| Track, lower run | straight from y -2.31 to +2.31, then straight up to the sprocket (27°) and to the idler (35°) | | guide horns 0.13 high stand up between the wheels, one each 0.19 |
+
+| Hull, outline going round | y | z |
+|---|---|---|
+| Nose, foremost | **-3.94** | 1.22 |
+| Lower nose | -3.64 | 0.89 |
+| Nose, upper bend | -3.45 | 1.40 |
+| Glacis meets the driver's place | -2.29 | 1.42 |
+| Deck in front of the turret | -1.65 | 1.52 |
+| Side deck under the turret | -0.5 to +1.20 | 1.53 |
+| Ramp up to the engine deck | +1.20 to **+2.29** | 1.53 to 1.71 |
+| Engine deck | +2.29 to +3.95 | **1.71** |
+| Rear plate | +3.95 to +3.99 | 1.71 to **0.99** |
+| Towing eye | +3.65 | 0.78 |
+
+**Skirts**: z **0.69 to 1.35**, front end cut on a slant from (y -3.67, z 1.20) to (-3.05, 0.69). Joints at y **-1.78** (stepped, with three hinges: behind it the heavy armoured ones), **-0.81, -0.26, +0.45, +1.20, +2.65**. The last panel ends in a quarter-round cut for the sprocket: from (y 2.72, z 0.69) up to (2.95, 1.13), level to 3.72. Lifting handles at y +1.1 and -0.3 on the upper edge.
+
+| Turret, outline going round | y | z |
+|---|---|---|
+| Nose of the mantlet | **-2.46** | 1.93 |
+| Upper edge of the front | -2.26 | 2.23 |
+| Roof, highest | -0.9 to +2.1 | 2.37, falling to the front in one straight slope |
+| Rear wall, upper edge | +2.15 | 2.32 |
+| Rear wall, lower edge, drawn in | +1.92 | 1.75 |
+| Underside | +1.92 / 0.0 / -1.75 | 1.75 / 1.60 / 1.59 |
+| Cheek's seam on the side | from (-1.37, 2.21) to (-1.54, 1.62) | |
+| Basket | +2.15 to **+2.73** | 1.89 to 2.27 |
+
+| On the turret | y | z |
+|---|---|---|
+| Gunner's sight box | -0.49 to -1.06 | 2.33 to **2.53**, rear side slanted |
+| Commander's cupola | +0.67 to +0.03 | 2.39 to 2.59, blue glass blocks |
+| Heavy machine gun | receiver +0.2, muzzle **-1.69** | axis 2.83 |
+| Smoke tubes | -0.40 to -0.80, tilted 35° forward | 1.97 to 2.33 |
+| Stowage boxes | three, from +1.85 to -0.25, 0.50, 0.50 and 0.85 long | 1.85 to 2.28 |
+| Tow cable | a flat sagging line from +1.6 to -0.65 | 1.92 to 1.72 |
+| Wind sensor mast | +2.34 | 2.32 to **2.98** |
+| Box on the side wall | -0.60 to -1.15 | 1.63 to 2.00 |
+
+| Gun, axis z 1.93 [D], 1.89 [S] | y | across |
+|---|---|---|
+| Root, thick sleeve | -2.5 to -3.20 | 0.22, with a collar 0.27 at -3.0 |
+| **Bore evacuator** | **-3.25 to -3.93** | 0.36 in the middle, 0.24 at the ends |
+| Front tube | -3.93 to -5.79 | 0.17 |
+| Collar and mirror block | -5.50 to -5.70 | collar 0.21, block 0.08 high on top |
+
+## Hull in corner points (g, ±0.1): older, use the measured table where both speak
 
 | Part | Points |
 |---|---|
@@ -168,6 +231,6 @@ The hulls lie within 1.5 m of each other in length. What tells them apart from a
 [afvdatabase, M1](https://afvdatabase.com/usa/m1abrams.html) · [inetres, M1](https://www.inetres.com/gp/military/cv/tank/M1.html) and [Leopard 2](https://www.inetres.com/gp/military/cv/tank/Leopard2.html) · [FAS, M1](https://man.fas.org/dod-101/sys/land/m1.htm) · [globalsecurity, M1](https://www.globalsecurity.org/military/systems/ground/m1-intro.htm) · [DTIC ADA508723, suspension](https://apps.dtic.mil/sti/pdfs/ADA508723.pdf) · [Wikipedia, M256](https://en.wikipedia.org/wiki/M256_(tank_gun)) · [KNDS, Leopard 2A6M](https://knds.com/en/products/leopard/leopard-2A6M) · [Canada, Leopard 2A4](https://www.canada.ca/en/army/services/equipment/vehicles/leopard-2a4-tank.html) · [ruwiki, Т-90](https://ru.ruwiki.ru/wiki/Т-90) · [weaponsystems.net, T-90](https://weaponsystems.net/system/838-T-90), [Leclerc](https://weaponsystems.net/system/310-Leclerc), [Challenger 2](https://weaponsystems.net/system/281-Challenger+2) · [army-guide, Challenger 2](http://www.army-guide.com/eng/product408.html), [Leclerc](http://www.army-guide.com/eng/product144.html), [Type 99A2](http://www.army-guide.com/eng/product5852.html) · [armyrecognition, Type 99A](https://www.armyrecognition.com/military-products/army/main-battle-tanks/main-battle-tanks/type-99a-99-a2-ztz-99a-main-battle-tank-china-11408171) · colours: [w3schools FS 595](https://w3schools.com/colors/colors_fs595.asp), [diotti RAL](https://www.diotti.com/de/colori-ral2), all [S]. Wikipedia: M1 Abrams, Leopard 2, T-90, Challenger 2, Leclerc tank, Type 99 tank [W].
 
 ## Not found, and hosts wanted
-- **Every picture.** So: no measured plate, no measured colour, no view from above.
+- **Every photograph.** So: no measured colour (the drawing's tan is 0.723 0.527 0.202, far too bright and yellow: keep the published one), no view from above or from the front.
 - Published corner points or turret measures of any of the six; size and spacing of the road wheels.
 - Wanted: `afvdatabase.com` (M1 page: armour table with angles, photographs all round, the US Army's and so free), `inetres.com` (drawings from US manuals), `man.fas.org` (Worldwide Equipment Guide 2001: T-90 in two views), `weaponsystems.net` and `army-guide.com` (wheels, tracks of Leclerc, Challenger 2, Type 99).

@@ -241,7 +241,7 @@ class UnitModel internal constructor(private val file: FileHandle, private val c
     val isBroadside = body!!.instance.getNode("broadside") != null
 
     /** Runs on tracks: it has a row of wheels */
-    val isTracked = body!!.part.invBoneBindTransforms.keys().count { it.id.startsWith("axle") } >= 4
+    val isTracked = body!!.part.invBoneBindTransforms.keys().toList().let { bones -> bones.count { it.id.startsWith("axle") } >= 4 || bones.any { it.id == "runL0" } }
 
     private val clips = body!!.instance.animations.associateTo(HashMap()) { it.id to it.duration }
 
@@ -299,7 +299,10 @@ class UnitModel internal constructor(private val file: FileHandle, private val c
     fun secondsOf(clip: String) = clips[clip] ?: 0f
 
     /** Where the stone is at the moment in which the game lets it go: to the left, up, ahead. `null` if it is no machine that throws one. Uses the pose, so not between [pose] and [draw]. */
-    val loosed: Vector3? by lazy(LazyThreadSafetyMode.NONE) { if (isRehearsed && hasClip("attack")) placeOf("shot", "attack", secondsOf("attack") * Fight3D.LOOSED_SHARE - 0.004f) else null }
+    val loosed: Vector3? by lazy(LazyThreadSafetyMode.NONE) { if (isRehearsed && hasClip("attack")) placeOf("shot", "attack", secondsOf("attack") * Fight3D.LOOSED_SHARE - 0.004f) ?: placeOf("row${rocketRows / 2}", "idle", 0f) else null }
+
+    /** Of a fire cart: how many rows of arrows leave it one after the other. They are bones of their own. 0 for everybody else. */
+    val rocketRows = if (isRehearsed) body!!.part.invBoneBindTransforms.keys().count { it.id.startsWith("row") } else 0
 
     private fun placeOf(bone: String, clip: String, time: Float): Vector3? {
         val body = body() ?: return null

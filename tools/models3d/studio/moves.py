@@ -122,6 +122,31 @@ def sitting(at, k, seconds=7.0):
     return [(0.0, sit()), (1.5 + shift, sit(1)), (3.0 + shift, sit(0, 0.7)), (4.2 + shift, sit(0.6, 1)), (5.0 + shift, sit(0, 0.1)), (seconds - 0.3, sit(0.6)), (seconds, sit())]
 
 
+def kneeling(at, lean=14.0, turn=0.0, look=(0, 0, 0), b=0, right=True, both=False, sink=0.440, **how):
+    """One knee on the ground, [right] or left, the other foot flat; or [both] knees"""
+    front, rear = (0.130, 0.270, 8), (0.125, -0.400, 6)
+    how = {**dict(hips=(6, 0, 0), ahead=-0.060), **how}
+    if both: return Pose(at=at, trunk=(lean - 2 * b, turn, 0), look=look, sink=sink + 0.03, feet=((0.13, -0.42, 8), (0.13, -0.38, 10)), lift=(0.055, 0.055), pitch=(62, 60), **how)
+    return Pose(at=at, trunk=(lean - 2 * b, turn, 0), look=look, sink=sink, feet=(rear, front) if right else (front, rear), lift=(0.055, 0.0) if right else (0.0, 0.055), pitch=(62, 0) if right else (0, 62), **how)
+
+
+def sunk(hand, by=0.44):
+    """The same hand of somebody who kneels or sits that much lower"""
+    return Free((hand.at[0], hand.at[1] - by, hand.at[2]), hand.pole, hand.wrist) if isinstance(hand, Free) else hand
+
+
+def dropping(rest, k):
+    """Falls from his knees: back, or over to one side"""
+    if k == 0:
+        jolt = rest.but(hips=(-24, -6, 4), trunk=(0, -10, 8), look=(20, 12, -8), R=Free((-0.480, 0.900, 0.100), (-0.4, -0.3, -0.5), (10, 8, 10)), L=Free((0.450, 0.960, 0.180), (0.4, -0.3, -0.5), (10, 8, 10)))
+        flat = rest.but(hips=(-82, 8, 4), trunk=(-4, 6, 6), look=(6, 26, -8), sink=0.860, ahead=-0.22, feet=((0.30, 0.56, 44), (0.20, 0.34, 20)), lift=(0, 0), pitch=(0, 0), R=Free((-0.620, 0.100, -0.480), (-0.5, 0.4, -0.2), (0, 6, -20)), L=Free((0.430, 0.130, -0.120), (0.6, 0.3, -0.1), (0, 6, -30)))
+        return [(0.0, rest), (0.16, jolt), (0.62, flat), (1.2, flat)]
+    s = 1 if k == 1 else -1
+    jolt = rest.but(hips=(10, 8 * s, 4 * s), trunk=(24, 10 * s, -10 * s), look=(18, -8 * s, 8), R=Free((-0.240, 0.700, 0.260), (-0.6, -0.3, -0.3), (16, 6, 30)), L=Free((0.240, 0.740, 0.270), (0.6, -0.3, -0.3), (16, 6, 30)))
+    over = rest.but(hips=(62, 20 * s, -48 * s), trunk=(10, 10 * s, -12 * s), look=(12, 14 * s, -14 * s), sink=0.805, aside=-0.10 * s, ahead=0.10, feet=((0.13, -0.52, 18), (0.06, -0.44, 12)), lift=(0.0, 0.01), pitch=(70, 66), R=Free((-0.520, 0.100, 0.440), (-0.4, 0.5, 0.2), (0, 4, -40)), L=Free((0.400, 0.120, 0.500), (0.5, 0.5, 0.2), (0, 4, -40)))
+    return [(0.0, rest), (0.18, jolt), (0.70, over), (1.2, over)]
+
+
 class Cross:
     """A cross of two bars on the end of a winch, turned hand over hand by somebody behind it: [hub] the middle of the winch, [out] how far out the cross is, [grip] how far from its middle hands hold it. Bars stand at 45 degrees at rest."""
     def __init__(self, bone, still, hub, out, grip, pole=(0.5, -0.55, -0.25)): self.bone, self.still, self.hub, self.out, self.grip, self.pole = bone, still, hub, out, grip, pole

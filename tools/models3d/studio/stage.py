@@ -103,7 +103,8 @@ class Free:
 
 
 class Pose:
-    USUAL = dict(at=(0, 0, 0), hips=(0, 0, 0), trunk=(0, 0, 0), look=(0, 0, 0), sink=0.02, aside=0.0, ahead=0.0, feet=((0.10, 0.02, 12), (0.10, -0.02, 12)), lift=(0.0, 0.0), pitch=(0.0, 0.0), R=None, L=None, even=False)
+    """[up]: how much higher than his base he stands, as [at] in units of the map: on a platform"""
+    USUAL = dict(at=(0, 0, 0), up=0.0, hips=(0, 0, 0), trunk=(0, 0, 0), look=(0, 0, 0), sink=0.02, aside=0.0, ahead=0.0, feet=((0.10, 0.02, 12), (0.10, -0.02, 12)), lift=(0.0, 0.0), pitch=(0.0, 0.0), R=None, L=None, even=False)
 
     def __init__(self, **given):
         for key, value in self.USUAL.items(): setattr(self, key, given.pop(key, value))
@@ -113,7 +114,7 @@ class Pose:
 
     def place(self, k):
         x, y, turn = self.at
-        return Matrix.Translation((x, y, 0)) @ Matrix.Rotation(math.radians(turn), 4, 'Z') @ Matrix.Scale(k, 4)
+        return Matrix.Translation((x, y, self.up)) @ Matrix.Rotation(math.radians(turn), 4, 'Z') @ Matrix.Scale(k, 4)
 
     def prints(self, k):
         """Where the feet are on the stage: (place, direction in degrees)"""
@@ -132,7 +133,7 @@ def where(script, t):
     u = 0.0 if t1 <= t0 else min(1.0, max(0.0, (t - t0) / (t1 - t0)))
     g = u if a.even and b.even else smooth(u)
     turn = (b.at[2] - a.at[2] + 180) % 360 - 180
-    return Pose(at=(a.at[0] + (b.at[0] - a.at[0]) * g, a.at[1] + (b.at[1] - a.at[1]) * g, a.at[2] + turn * g))
+    return Pose(at=(a.at[0] + (b.at[0] - a.at[0]) * g, a.at[1] + (b.at[1] - a.at[1]) * g, a.at[2] + turn * g), up=a.up + (b.up - a.up) * g)
 
 
 class Man(rigging.Poser):
@@ -217,7 +218,7 @@ class Man(rigging.Poser):
         turn = (pb[2] - pa[2] + 180) % 360 - 180
         # Whoever is walking goes on at one speed from step to step
         g = u if a.even and b.even else w
-        here = Pose(at=(pa[0] + (pb[0] - pa[0]) * g, pa[1] + (pb[1] - pa[1]) * g, pa[2] + turn * g))
+        here = Pose(at=(pa[0] + (pb[0] - pa[0]) * g, pa[1] + (pb[1] - pa[1]) * g, pa[2] + turn * g), up=a.up + (b.up - a.up) * w)
         base = self.base()
         self.place_now = base @ here.place(self.scale)
         self.home.matrix_world = self.place_now
@@ -332,7 +333,7 @@ class Stage:
         for b in self.p: b.matrix_basis = Matrix.Identity(4)
 
     def turn(self, bone, x=0.0, y=0.0, z=0.0):
-        """Degrees around the axes of the scene, as it lies at rest: x tips it forward (its top towards -y) if below 0"""
+        """Degrees around the axes of the scene, as it lies at rest: x above 0 tips it forward: its nose, at -y, goes down and its tail up"""
         rest = self.rig.data.bones[bone].matrix_local.to_3x3()
         r = Matrix.Rotation(math.radians(z), 3, 'Z') @ Matrix.Rotation(math.radians(y), 3, 'Y') @ Matrix.Rotation(math.radians(x), 3, 'X')
         self.p[bone].rotation_quaternion = (rest.inverted() @ r @ rest).to_quaternion()

@@ -56,7 +56,7 @@ def clips(stage):
         laid(st)
         sits(st)
         st.turn('crank', x=0)
-    a = [(t, at_crank(lean, turn, look, b, **more)) for t, lean, turn, look, b, more in ((0, 9, 0, (2, 6, 0), 0, {}), (2.2, 6, 10, (-4, 26, 0), 1, {}), (4.4, 10, -2, (4, -4, 0), 0, {}), (6.0, 4, -14, (-6, -30, 0), 1, {}), (7.8, 5, -12, (-4, -24, 0), 0, {}), (9.6, 10, 2, (6, 8, 0), 1, {}), (12.0, 9, 0, (2, 6, 0), 0, {}))]
+    a = [(t, at_crank(lean, turn, look, b, **more)) for t, lean, turn, look, b, more in ((0, 9, 0, (2, 6, 0), 0, {}), (2.2, 6, 10, (-4, 26, 0), 1, {}), (4.4, 10, -2, (4, -4, 0), 0, {}), (6.0, 9, -5, (-8, -34, 0), 1, {}), (7.8, 10, -4, (-6, -28, 0), 0, {}), (9.6, 10, 2, (6, 8, 0), 1, {}), (12.0, 9, 0, (2, 6, 0), 0, {}))]
     b = [(t, with_case(lean, turn, look, b_, **more)) for t, lean, turn, look, b_, more in ((0, 4, 0, (2, 10, 0), 0, {}), (1.8, 5, 4, (-8, -4, 0), 1, {}), (3.6, 3, 16, (-4, 34, 0), 0, {}), (5.8, 3, 18, (-4, 42, 0), 1, dict(L=SHADE['L']())), (7.6, 4, 8, (0, 20, 0), 0, {}), (9.8, 6, -2, (8, -6, 0), 1, {}), (12.0, 4, 0, (2, 10, 0), 0, {}))]
     c = breathing(C, 1, 12.0, [(0, (-2, 8, 0), 0), (2.0, (-6, -16, 0), 0.4), (4.4, (-4, 4, 0), 0.5), (7.0, (4, 30, 0), 0.2), (9.4, (-3, 0, 0), 0.0)], lambda b, t: dict(R=HIP['R'](b), L=SHADE['L']() if 4.2 < t < 6.8 else LOOSE['L'](0.02, b)))
     ready = (a[0][1], b[0][1], c[0][1])
@@ -121,7 +121,7 @@ def clips(stage):
     stoops = bend(hips=(36, 0, 0), trunk=(38, 0, 0), look=(-8, 0, 0), sink=0.30, ahead=-0.10)
     feeds = [(0.0, after[1]), (0.48, with_case(3, -4, (-10, 0, 0), R=upon(0.50))), (OUT, with_case(-2, -4, (-14, 0, 0), R=upon(0.50))), (1.18, with_case(0, 0, (-4, 0, 0), R=upon(0.47), L=upon(0.14))), (1.45, with_case(**carries)), *((t, p.but(**carries)) for t, p in there),
              (DROP, stoops.but(**carries)), (2.58, stoops.but(R=LOOSE['R'](0.10), L=LOOSE['L'](0.10))), (2.86, stoops.but(R=LOOSE['R'](0.14), L=LOOSE['L'](0.08), look=(-4, 8, 0))), (TAKE, stoops.but(**carries)), (3.48, bend(trunk=(0, 0, 0), sink=0.04, **carries)), *((t, p.but(**carries)) for t, p in back),
-             (4.25, with_case(**carries)), (4.72, with_case(-2, -4, (-14, 0, 0), R=upon(0.47), L=upon(0.14))), (4.86, with_case(0, -4, (-10, 0, 0), R=upon(0.52), L=LOOSE['L'](0.1))), (IN, with_case(8, -4, (0, 0, 0), R=upon(0.52))), (5.6, with_case(4, 0, (2, 4, 0))), (SECONDS, ready[1])]
+             (4.25, with_case(**carries)), (4.72, with_case(6, 4, (-14, 0, 0), R=upon(0.42), L=upon(0.14))), (4.86, with_case(7, 4, (-10, 0, 0), R=upon(0.44), L=LOOSE['L'](0.1))), (IN, with_case(8, 0, (0, 0, 0), R=upon(0.47))), (5.6, with_case(4, 0, (2, 4, 0))), (SECONDS, ready[1])]
     cools = at_crank(2, 12, (-6, 22, 0), R=LOOSE['R'](0.06), L=HIP['L']())
     def last(t): return 2 * math.pi * 2 * (0.5 * soft(5.35, 6.05, t) + 0.5 * soft(6.05, 6.75, t))
     sweats = [(0.0, after[0]), (0.55, cools), (1.1, cools.but(R=Free((-0.060, 1.690, 0.180), (-0.75, -0.30, 0.0), (-10, 10, 62)), look=(6, 4, 0))), (1.7, cools.but(R=Free((0.050, 1.690, 0.180), (-0.75, -0.30, 0.0), (-10, 10, 62)), look=(6, -4, 0))), (2.3, cools), (4.6, cools.but(look=(4, -12, 0), trunk=(4, 0, 0))), (5.1, at_crank(10)),
@@ -130,7 +130,7 @@ def clips(stage):
     stage.clip('reload', SECONDS, serve, (sweats, feeds, lays), fps=15, cyclic=False)
 
     # --- On the road: two haul, the gunner holds the trail up. The case is in the chest
-    STRIDE, LAPS, TILT = 1.55, 0.76, 14.0
+    STRIDE, LAPS, TILT = 1.55, 0.76, 20.0
     way = STRIDE * K / k
     def rolls(st, t):
         u = 2 * math.pi * t / LAPS
@@ -146,7 +146,7 @@ def clips(stage):
                         R=Free((-0.030 if s < 0 else -0.150, 1.230 if s < 0 else 1.050, 0.280), (-0.6, -0.5, -0.2), (0, 4, 20)), L=Free((0.150 if s < 0 else 0.030, 1.050 if s < 0 else 1.230, 0.280), (0.6, -0.5, -0.2), (0, 4, 20)))
         return make
     grips = lambda s: On('frame', (s * 0.070, 2.03, 0.165), (0, -0.95, 0.30), (0, 0, -1), (0.5 * s, -0.5, -0.5))
-    def lifts(u): return gait(P(0.0, 2.66, 0), u + 0.5, STRIDE, lean=14, back=0.02, low=0.07, hips=0.5, look=0, wide=0.13, R=grips(-1), L=grips(1))
+    def lifts(u): return gait(P(0.0, 2.66, 0), u + 0.5, STRIDE, lean=23, back=0.02, low=0.10, hips=0.5, look=0, wide=0.13, R=grips(-1), L=grips(1))
     stage.clip('walk', LAPS, rolls, (cycle(LAPS, 30, hauls(-1, 0.0)), cycle(LAPS, 30, hauls(1, 0.45)), cycle(LAPS, 30, lifts)), fps=30)
 
     # Halted: the trail comes down, each to his post, the case goes in
@@ -170,10 +170,10 @@ def clips(stage):
             st.carry('case', CASE_FOOT, at, (hold[1] * (1 - v) + seat[1] * v).normalized())
     def comes(s, start, points, turn, arrives): return [(0.0, start), *going([(x * k, y * k) for x, y in points], 0.30, arrives, K, last=turn)]
     first = comes(-1, hauls(-1, 0.0)(0), ((-0.50, -2.14), (-1.24, -1.5), (-1.40, 0.6), (-1.06, 1.32), (-0.50, 0.93)), 32, 2.2) + [(2.6, at_crank(8)), (LASTS, ready[0])]
-    second = comes(1, hauls(1, 0.45)(0), ((0.50, -2.14), (1.24, -1.4), (1.40, 0.5), (1.02, 1.28), (0.53, 1.00)), -42, 1.85) + [(1.98, with_case(**carries)), (2.5, with_case(-2, -4, (-14, 0, 0), R=upon(0.47), L=upon(0.14))), (2.66, with_case(0, -4, (-10, 0, 0), R=upon(0.52), L=LOOSE['L'](0.1))), (2.96, with_case(8, -4, (0, 0, 0), R=upon(0.52))), (LASTS, ready[1])]
+    second = comes(1, hauls(1, 0.45)(0), ((0.50, -2.14), (1.24, -1.4), (1.40, 0.5), (1.02, 1.28), (0.53, 1.00)), -42, 1.85) + [(1.98, with_case(**carries)), (2.5, with_case(6, 4, (-14, 0, 0), R=upon(0.42), L=upon(0.14))), (2.66, with_case(8, 4, (-10, 0, 0), R=upon(0.47), L=LOOSE['L'](0.1))), (2.96, with_case(8, -4, (0, 0, 0), R=upon(0.52))), (LASTS, ready[1])]
     c0 = lifts(0)
-    sets = c0.but(hips=(26, 0, 0), trunk=(26, 0, 0), sink=0.22, ahead=-0.06, feet=((0.20, 0.05, 12), (0.20, -0.06, 14)), lift=(0, 0), pitch=(0, 0), even=False)
-    third = [(0.0, c0), (0.5, sets), (0.62, sets), *going([(x * k, y * k) for x, y in ((0.0, 2.66), (0.26, 2.62), (0.40, 2.28))], 0.9, 1.9, K, last=-14), (LASTS, ready[2])]
+    sets = c0.but(hips=(40, 0, 0), trunk=(36, 0, 0), look=(-20, 0, 0), sink=0.34, ahead=-0.16, feet=((0.20, 0.05, 12), (0.20, -0.06, 14)), lift=(0, 0), pitch=(0, 0), even=False)
+    third = [(0.0, c0), (0.42, sets), (0.58, sets.but(R=LOOSE['R'](0.12), L=LOOSE['L'](0.12))), *going([(x * k, y * k) for x, y in ((0.0, 2.66), (0.26, 2.62), (0.40, 2.28))], 0.9, 1.9, K, last=-14), (LASTS, ready[2])]
     stage.clip('settle', LASTS, halts, (first, second, third), fps=15, cyclic=False)
 
     # --- Struck, and broken

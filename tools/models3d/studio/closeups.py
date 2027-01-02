@@ -52,6 +52,20 @@ DETAILS = {
     },
     'fieldgun_germany': {'from behind': ('artillery/fk96/FK96nArear.jpg', (0.0, 0.0, 1.0, 1.0), 205, 18, (0.0, 0.75, 0.75), 2.9, 45)},
     'fieldgun_england': {'from before': ('artillery/18pdr/QF_18_pounder_CWM_Ottawa_1.jpg', (0.0, 0.0, 0.95, 0.95), 22, 10, (0.0, -0.45, 0.85), 2.1, -45)},
+    'machine_gun': {
+        'the whole gun': ('machine-gun/MG_08_machine_gun.jpg', (0.07, 0.0, 0.93, 0.90), -52, 17, (-0.02, 0.02, 0.44), 1.95, 45),
+        'receiver and crank': ('machine-gun/Maxim_maching_gun_IMG_6374.jpg', (0.0, 0.0, 1.0, 1.0), -90, 3, (0.0, 0.40, 0.745), 0.42, 40),
+        'from the right': ('machine-gun/Maxim_maching_gun_IMG_6372_6379.jpg', (0.0, 0.0, 1.0, 0.50), -90, 0, (0.0, -0.08, 0.70), 1.30, 40),
+    },
+    'atgun': {
+        'the whole gun': ('anti-tank-gun/Ordnance_QF_6_pounder_Anti_Tank_Gun_Marysville_New_Brunswick.jpg', (0.0, 0.05, 1.0, 1.0), 40, 12, (0.10, 0.15, 0.62), 4.4, -45),
+        'from behind': ('anti-tank-gun/57_mm_Gun_M1_back.jpg', (0.22, 0.05, 0.82, 1.0), 196, 26, (0.0, 0.45, 0.75), 2.2, 45),
+    },
+    'aagun': {'the whole gun': ('anti-aircraft-gun/40mm_M1_Automatic_Gun_A_A_M2_A1_Carriage_FRONT_TM9_252_fig00.jpg', (0.0, 0.0, 0.90, 1.0), 132, 9, (0.0, 0.0, 1.05), 5.0, -45)},
+    'siege_tower': {
+        'the whole engine': ('siege-tower/Assyrian_battering_ram.jpg', (0.06, 0.04, 0.92, 1.0), -90, 0, (0.0, -1.0, 3.10), 7.6, 40),
+        'mats and turret': ('siege-tower/Assyrian_battering_ram.jpg', (0.34, 0.14, 0.66, 0.62), -72, 4, (-0.5, -1.0, 3.85), 2.9, 45),
+    },
     't34': {
         'hull gun and hatch': ('t34/Panzermuseum_Munster_2010_0516.jpg', (0.0, 0.0, 1.0, 1.0), -32, 12, (-0.02, -2.40, 1.40), 1.45, 45),
         'root of the gun': ('t34/Panzermuseum_Munster_2010_0517.jpg', (0.0, 0.05, 0.95, 1.0), -72, -6, (-0.15, -1.85, 2.02), 1.55, 45),
@@ -163,7 +177,7 @@ if __name__ == '__main__':
         load(name)
         a, b = bounds()
         long = (b - a).length if sys.argv[4] == 'quarter' else max(b.x - a.x, (b.z - a.z) * 1.45) if sys.argv[4] in ('front', 'rear') else max(b.y - a.y, (b.z - a.z if sys.argv[4] == 'side' else b.x - a.x) * 1.45)
-        scene(yaw, pitch, (a + b) / 2, long * 1.12, (1600, 1100), plain=True)
+        scene(yaw, pitch, (a + b) / 2, long * (1.12 if sys.argv[4] != 'quarter' else 0.86), (1600, 1100), plain=True)
         shoot(f'{out}/{name}-{sys.argv[4]}.jpg')
     elif what == 'details' and len(sys.argv) == 5:
         cells = []

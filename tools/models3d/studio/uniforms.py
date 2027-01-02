@@ -227,52 +227,127 @@ class Crewman(Groomed, Somebody):
 
     # --- Boots
 
-    def boots(self, look, high=0.24, triangles=330, made_of='leather', sole=0.014, off=0.010):
-        """Of thick leather up the shin"""
+    def boots(self, look, high=0.24, triangles=330, made_of='leather', sole=0.014, off=0.010, laces=None, cap=True):
+        """
+        Made over a last, not over toes: a box for them in front, an instep, a heel, and the shaft up to [high] above the ankle; a welted sole with its heel, a seam around the cap, laces if it ends below the calf.
+        [laces]: the material, or None: dark cord on low boots
+        """
+        ground = self.ground
         for s in 'LR':
-            c = self.at('foot.' + s)
+            c, side = self.at('foot.' + s), 1 if s == 'L' else -1
+            foot = [v.co.copy() for v in self.body.data.vertices if v.co.z < c.z + 0.02 and v.co.x * side > 0]
+            tip, heel = min(foot, key=lambda p: p.y), max((p for p in foot if p.z < ground + 0.05), key=lambda p: p.y)
+            ball = [p for p in foot if p.z < ground + 0.05 and abs(p.y - (tip.y + 0.060)) < 0.02]
+            ahead = Vector(((min(p.x for p in ball) + max(p.x for p in ball)) / 2 - heel.x, tip.y + 0.060 - heel.y, 0)).normalized()
+            across = Vector((-ahead.y, ahead.x, 0))
+            start = Vector((heel.x, heel.y, 0)) - ahead * 0.006
+            long = max((p - start).dot(ahead) for p in foot) + 0.010
+            def spread(t):
+                """(how far it goes to either side, how high the foot is) at a share of its length"""
+                here = [p for p in foot if abs((p - start).dot(ahead) - t * long) < 0.018]
+                near = [p for p in here if p.z < ground + 0.07] or here
+                x = [(p - start).dot(across) for p in near]
+                return min(x), max(x), max(p.z for p in here) - ground
+            marks = [0.0, 0.05, 0.14, 0.28, 0.42, 0.55, 0.68, 0.80, 0.90, 0.965, 1.0]
+            shape = [spread(min(0.90, max(0.05, t))) for t in marks]
+            rows, b = [], bmesh.new()
+            for t, (x0, x1, top) in zip(marks, shape):
+                end = min(1.0, max(0.0, (1 - t) / 0.16))
+                back = min(1.0, t / 0.10)
+                full = (1 - (1 - end) ** 2.4) ** 0.5 * (1 - (1 - back) ** 2.2) ** 0.5
+                mid, half = (x0 + x1) / 2, (x1 - x0) / 2 + 0.006
+                wide = max(0.012, half * max(0.34, full))
+                crown = min(top + 0.010, 0.100) if t < 0.42 else (0.056 + 0.050 * max(0.0, (0.80 - t) / 0.38) ** 1.3)  # the instep falls to the toe box
+                crown *= 0.62 + 0.38 * min(1.0, end * 1.5) if t > 0.8 else 1.0
+                row = []
+                for k in range(20):
+                    a = 2 * math.pi * k / 20
+                    u, v = math.cos(a), math.sin(a)
+                    u, v = math.copysign(abs(u) ** 0.80, u), math.copysign(abs(v) ** (0.55 if v < 0 else 0.95), v)
+                    z = 0.016 + (crown - 0.016) * (0.5 + 0.5 * v)
+                    row.append(b.verts.new(start + ahead * (t * long) + across * (mid + wide * u * (1.0 if v < 0 else 1 - 0.30 * v ** 2)) + Vector((0, 0, ground + z))))
+                rows.append(row)
+            for r, q in zip(rows, rows[1:]):
+                for k in range(20): b.faces.new((r[k], r[(k + 1) % 20], q[(k + 1) % 20], q[k]))
+            b.faces.new(list(reversed(rows[0])))
+            b.faces.new(rows[-1])
+            bmesh.ops.recalc_face_normals(b, faces=b.faces)
+            last = craft.from_bmesh(b, 'last')
+            # The shaft, cut from the leg, goes into it
             b = bmesh.new()
             b.from_mesh(self.body.data)
             bmesh.ops.delete(b, geom=[f for f in b.faces if self.bone_of[f.index] not in ('foot' + s, 'shin' + s)], context='FACES')
             cut(b, c + Vector((0, 0, high)), (0, 0, 1))
+            cut(b, Vector((c.x, c.y, ground + 0.052)), (0, 0, -1))
+            bmesh.ops.delete(b, geom=[v for v in b.verts if (v.co - c).dot(ahead) > 0.075 and v.co.z < c.z], context='VERTS')
             b.normal_update()
             for v, n in [(v, v.normal.copy()) for v in b.verts]: v.co += n * (off + 0.006 * smoothly(c.z + 0.02, c.z + high, v.co.z))
-            boot = craft.from_bmesh(b, 'boot')
+            edges = [e for e in b.edges if len(e.link_faces) == 1]
+            bmesh.ops.holes_fill(b, edges=edges, sides=0)
+            shaft = craft.from_bmesh(b, 'shaft')
+            boot = craft.join([last, shaft], 'boot')
             boot.data.materials.clear()
+            craft.modify(boot, 'REMESH', mode='VOXEL', voxel_size=0.0042)
+            craft.modify(boot, 'SMOOTH', factor=0.6, iterations=9)
+            craft.settle(boot)
             boot.data.materials.append(look)
-            soft = boot.vertex_groups.new(name='soft')
-            soft.add([v.index for v in boot.data.vertices if v.co.z < c.z - 0.012 or v.co.y < c.y - 0.05 or v.co.y > c.y + 0.02 and v.co.z < c.z], 1.0, 'REPLACE')
-            craft.modify(boot, 'SMOOTH', factor=0.8, iterations=24, vertex_group='soft')
-            craft.modify(boot, 'DISPLACE', strength=sole, mid_level=0.0, vertex_group='soft')
-            craft.modify(boot, 'SUBSURF', levels=1)
-            craft.settle(boot)
-            craft.lumps(boot, 0.008, 0.035, self.seed + (3 if s == 'L' else 0))
-            # No toes in a boot: in front it goes around all of them
-            hull = bmesh.new()
-            for v in self.body.data.vertices:
-                if v.co.y < c.y - 0.02 and v.co.z < c.z + 0.03 and v.co.x * (1 if s == 'L' else -1) > 0: hull.verts.new(v.co)
-            bmesh.ops.convex_hull(hull, input=hull.verts)
-            shell = BVHTree.FromBMesh(hull)
-            middle = sum((v.co for v in hull.verts), Vector()) / len(hull.verts)
-            hull.free()
-            for v in boot.data.vertices:
-                w = smoothly(c.y - 0.03, c.y - 0.075, v.co.y) * smoothly(c.z + 0.02, c.z - 0.02, v.co.z)
-                if w <= 0: continue
-                start = Vector((middle.x, max(v.co.y, middle.y - 0.045), middle.z))
-                hit, _, _, far_ = shell.ray_cast(start, (v.co - start).normalized())
-                if hit is not None: v.co = v.co.lerp(hit + (v.co - start).normalized() * (off * 0.6 + 0.004), w)
-            for v in boot.data.vertices:  # the heel must not come through
-                if v.co.y < c.y - 0.01: continue
-                spot, n, _, _ = self.tree.find_nearest(v.co)
-                if spot is not None and (v.co - spot).dot(n) < 0.007: v.co = spot + n * 0.007
-            sheet = self.sheet(boot, 0.005)
-            craft.modify(boot, 'SOLIDIFY', thickness=0.004, offset=1)
-            craft.settle(boot)
-            self.put('shoes', boot)
-            shin, foot = 'shin' + s, 'foot' + s
-            def on(p, w, c=c, shin=shin, foot=foot):
-                t = smoothly(c.z - 0.01, c.z + 0.05, p.z)
-                return {shin: t, foot: 1 - t} if 0 < t < 1 else {shin if t >= 1 else foot: 1.0}
-            self.simple([boot], triangles, made_of, on, shape=[sheet])
+            for f in boot.data.polygons: f.use_smooth = True
+            craft.lumps(boot, 0.0045, 0.035, self.seed + (3 if s == 'L' else 0))
+            lie = craft.tree_of(boot)
+            creases = [v for v in boot.data.vertices if ground + 0.045 < v.co.z < ground + 0.115 and 0.45 < (v.co - start).dot(ahead) / long < 0.72]
+            for v in creases:  # where the foot bends at every step
+                v.co += v.normal * 0.0017 * math.sin((v.co - start).dot(ahead) * 430 + 1.3 * math.sin(v.co.x * 90))
+            things = [boot]
+            welt = M.hide('sole', (0.050, 0.032, 0.022), rough=0.7)
+            rim = []
+            for k in range(56):
+                a = 2 * math.pi * k / 56
+                t = 0.5 - 0.5 * math.cos(a)
+                i = max(0, min(len(marks) - 2, sum(1 for m in marks if m <= t) - 1))
+                w = (t - marks[i]) / (marks[i + 1] - marks[i])
+                x0, x1 = (shape[i][q] + (shape[i + 1][q] - shape[i][q]) * w for q in (0, 1))
+                end, back = min(1.0, max(0.0, (1 - t) / 0.16)), min(1.0, t / 0.10)
+                full = max(0.0, 1 - (1 - end) ** 2.4) ** 0.5 * max(0.0, 1 - (1 - back) ** 2.2) ** 0.5
+                half = ((x1 - x0) / 2 + 0.010) * full
+                rim.append(start + ahead * (t * (long + 0.010) - 0.005) + across * ((x0 + x1) / 2 + (half if a < math.pi else -half)))
+            def slab_(points, z0, z1):
+                b = bmesh.new()
+                low_, high_ = ([b.verts.new((p.x, p.y, ground + z)) for p in points] for z in (z0, z1))
+                n = len(points)
+                for k in range(n): b.faces.new((low_[k], low_[(k + 1) % n], high_[(k + 1) % n], high_[k]))
+                b.faces.new(high_)
+                b.faces.new(list(reversed(low_)))
+                bmesh.ops.recalc_face_normals(b, faces=b.faces)
+                return craft.from_bmesh(b, 'sole', welt)
+            things.append(slab_(rim, 0.006, 0.021))
+            part = [p for p in rim if (p - start).dot(ahead) < 0.072]
+            part.sort(key=lambda p: math.atan2((p - start).dot(across), (p - start - ahead * 0.072).dot(ahead)))
+            things.append(slab_([start + ahead * 0.036 + (p - start - ahead * 0.036) * 0.98 for p in part], -0.006, 0.008))
+            thread = M.plain('boot thread', (0.055, 0.032, 0.020), 0.8)
+            if cap:  # the seam across the toe cap
+                line = []
+                for k in range(15):
+                    a = math.pi * (0.04 + 0.92 * k / 14)
+                    way = across * math.cos(a) + Vector((0, 0, math.sin(a)))
+                    hit = lie.ray_cast(start + ahead * (0.745 * long) + across * ((shape[7][0] + shape[7][1]) / 2) + Vector((0, 0, ground + 0.022)) + way * 0.14, -way, 0.14)
+                    if hit[0]: line.append(hit[0] + hit[1] * 0.0006)
+                if len(line) > 4: things.append(craft.rope(line, 0.0017, 'cap seam', thread))
+            if high < 0.15 or laces:
+                cord = laces or M.plain('boot lace', (0.030, 0.020, 0.015), 0.8)
+                front = []
+                for k in range(8):  # up the instep and the front of the shaft
+                    t = k / 7
+                    at = c + ahead * (0.085 - 0.085 * t) + Vector((0, 0, -0.030 + (min(high, 0.12) + 0.018) * t))
+                    out = (ahead * (0.35 + 0.65 * t) + Vector((0, 0, 1 - 0.8 * t))).normalized()
+                    pair = []
+                    for d in (-0.013, 0.013):
+                        hit = lie.ray_cast(at + across * d + out * 0.12, -out, 0.16)
+                        pair.append(hit[0] + hit[1] * 0.0016 if hit[0] else None)
+                    front.append(pair)
+                for p, q in zip(front, front[1:]):
+                    for a, e in ((p[0], q[1]), (p[1], q[0]), (p[0], p[1])):
+                        if a and e: things.append(craft.rope([a, (a + e) / 2 + ahead * 0.0016, e], 0.0017, 'boot lace', cord))
+            self.put('shoes', *things)
+            self.simple(things, triangles, made_of, self._ankle(s), shape=[self.sheet(boot, 0.0015)], margin=0.006)
         self.covers.append(({'footR', 'footL'}, None))
-        self.covers.append(({'shinR', 'shinL'}, (self.at('lowerleg01.L').z - self.at('foot.L').z - high - 0.02, 0.0)))
+        self.covers.append(({'shinR', 'shinL'}, (self.at('lowerleg01.L').z - c.z - high - 0.02, 0.0)))

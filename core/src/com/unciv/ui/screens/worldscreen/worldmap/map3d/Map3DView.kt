@@ -3793,6 +3793,8 @@ internal class Map3DView(
         // One gun with its crew fires bursts, unless it is a shell
         val isShell = weapon.isOfBigGuns
         val isSalvo = isShell && shooter?.unit?.getBaseUnit()?.isWaterUnit == true
+        val rows = if (weapon == Weapon.Arrow && slots.size == 1) shooter?.model?.rocketRows ?: 0 else 0
+        if (rows > 0) return addRockets(shooter!!, rows, grid.wrapNear(shooter.x, toX), aheadX, aheadZ, toX, toY, toZ, far, progress)
         val shots = if (isSalvo) 3 else if (slots.size == 1 && weapon == Weapon.Bullet) BURST_SHOTS else 1
         val isBurst = shots == BURST_SHOTS
         // Big guns on land fire over what is in between, ships and tanks straight at it
@@ -3822,11 +3824,51 @@ internal class Map3DView(
             else if (weapon == Weapon.Ball) addBall(startX, barrel?.y ?: startY, startZ, endX, toY + 0.2f, endZ, far, t)
             else if (isShell) addShell(startX, barrel?.y ?: startY, startZ, endX, toY + 0.4f, endZ, far, t, if (isSalvo) 0.68f else 1f, rise = if (isLobbed) SHELL_RISE else if (isSalvo) 0.20f else 0.12f)
             else if (weapon == Weapon.Arrow && !isGunpowder && mapHolder.scaleX > NEAR_ARROWS_ZOOM)
-                scene.arrows.addNearArrow(startX, barrel?.y ?: startY, startZ, endX, toY + 0.4f, endZ, t, 0.35f, (NEAR_ARROWS_ZOOM / mapHolder.scaleX).pow(0.85f))
+                scene.arrows.addNearArrow(startX, barrel?.y ?: startY, startZ, endX, toY + if (barrel != null) 0.25f else 0.4f, endZ, t, if (barrel != null) 0.12f else 0.35f, // an engine shoots a bolt as long as a leg, and straight
+                    (NEAR_ARROWS_ZOOM / mapHolder.scaleX).pow(0.85f) * if (barrel != null) 1.7f else 1f)
             else scene.arrows.addShot(
                 startX, startY, startZ, endX, toY + 0.4f, endZ,
                 t, if (isGunpowder) 0.05f else 0.35f, if (isGunpowder) TRACER else ARROW_SHAFT, effectScale
             )
+        }
+    }
+
+    /** A hundred arrows, each with a tube of powder behind its head: row after row they leave the cart on a thread of smoke, spread out on their way and come down all over the tile */
+    private fun addRockets(shooter: Figure, rows: Int, fromX: Float, aheadX: Float, aheadZ: Float, toX: Float, toY: Float, toZ: Float, far: Float, progress: (Float) -> Float) {
+        val place = shooter.model?.loosed?.let { placeOn(shooter, it, aheadX, aheadZ) }
+        val x = if (place != null) grid.wrapNear(place.x, toX) else fromX
+        val y = place?.y ?: (shooter.y + 0.62f * unitScale)
+        val z = place?.z ?: shooter.z
+        val each = if (isEconomy) 3 else ROCKETS_IN_A_ROW
+        val wide = 0.26f * unitScale * shooter.size
+        val size = effectScale * (PLAYING_ZOOM / mapHolder.scaleX).coerceAtMost(1f).pow(0.9f)
+        for (row in 0 until rows) for (k in 0 until each) {
+            // Always the same disorder
+            val odd = MathUtils.sin(row * 7.31f + k * 3.17f)
+            val other = MathUtils.sin(row * 2.93f + k * 5.71f + 1f)
+            val t = progress(row * ROCKET_ROW_SECONDS + 0.02f * (1f + odd))
+            if (t <= 0f || t >= 1f + ROCKET_SMOKE) continue
+            val aside = ((k + 0.5f) / each - 0.5f) * wide
+            val x0 = x - aheadZ * aside
+            val z0 = z + aheadX * aside
+            val x1 = toX - aheadZ * (aside * 1.6f + 0.30f * odd) + aheadX * 0.34f * other
+            val z1 = toZ + aheadX * (aside * 1.6f + 0.30f * odd) + aheadZ * 0.34f * other
+            val rise = ROCKET_RISE * (1f + 0.25f * other)
+            fun height(at: Float) = mix(y, toY + 0.10f, at) + rise * far * at * (1 - at)
+            // The powder is burnt after half of the way
+            val burning = min(t, 0.55f + 0.06f * odd)
+            val tail = max(0f, t - ROCKET_SMOKE)
+            for (i in 0..1) {
+                val from = mix(tail, burning, i * 0.5f)
+                val to = mix(tail, burning, (i + 1) * 0.5f)
+                if (to <= from) continue
+                scene.sprites.addBand(scene.softSpot, camera.gdxCamera.up, mix(x0, x1, from), height(from), mix(z0, z1, from), mix(x0, x1, to), height(to), mix(z0, z1, to),
+                    (0.085f - 0.025f * i) * size, (0.060f - 0.025f * i) * size, tone.set(0.90f, 0.89f, 0.87f, 0.28f * i), tone2.set(0.94f, 0.92f, 0.89f, 0.28f + 0.27f * i), 1f)
+            }
+            if (t >= 1f) continue
+            if (t < burning + 0.01f) scene.sprites.add(scene.softSpot, mix(x0, x1, t), height(t), mix(z0, z1, t), 0.075f * size, 0.075f * size, 0f, 0f, 1.4f, tone.set(1f, 0.72f, 0.30f, 0.9f))
+            if (mapHolder.scaleX > NEAR_ARROWS_ZOOM) scene.arrows.addNearArrow(x0, y, z0, x1, toY + 0.10f, z1, t, rise, 0.55f * (NEAR_ARROWS_ZOOM / mapHolder.scaleX).pow(0.85f))
+            else if (k % 2 == 0) scene.arrows.addShot(x0, y, z0, x1, toY + 0.10f, z1, t, rise, ARROW_SHAFT, 0.7f * effectScale)
         }
     }
 
@@ -5102,6 +5144,11 @@ internal class Map3DView(
         /** How high a stone flies, for each step of its way */
         private const val STONE_RISE = 0.42f
         private const val BALL_RISE = 0.10f
+        private const val ROCKETS_IN_A_ROW = 6
+        private const val ROCKET_ROW_SECONDS = 0.072f
+        private const val ROCKET_RISE = 0.9f
+        /** How long their smoke stays, as a share of their flight */
+        private const val ROCKET_SMOKE = 0.45f
         /** Degrees, of a ship about to go down */
         private const val MAX_LIST = 15f
         private const val SMOKES_BELOW_HEALTH = 55

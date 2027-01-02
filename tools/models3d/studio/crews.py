@@ -7,7 +7,7 @@ import bmesh
 from mathutils import Matrix, Vector
 import craft
 import materials as M
-from uniforms import cloth, dye, gunner
+from uniforms import EUROPE, cloth, dye, gunner
 
 
 def goggles(p, strap, glass, up=0.085, team=1.0):
@@ -275,6 +275,9 @@ def helmet(p, kind, look, strap, team=1.0):
             lug = craft.lathe([(0.0, 0.014), (0.007, 0.012), (0.009, 0.0)], 'lug', look, 12)
             craft.move(lug, turn=(0, 78 * s, 0))
             p.extra([craft.move(lug, at=c + Vector((s * (p.skull(s * math.pi / 2, 0.05) + 0.016), -0.01, 0.088)))], 10, 'armour', 'head', far=False)
+    elif kind == 'm1':  # a deep pot with a narrow rim that dips a little before and behind, canvas chin strap
+        low = lambda a: -0.006 * abs(math.cos(a)) + 0.004 * abs(math.sin(a))
+        p.hat([(0.004, lambda a: 0.032 + 0.009 * max(0, math.cos(a)), 0.18, 0, low), (0.013, 0.027, 0.18, 0, low), (0.045, 0.027, 0.22, 0), (0.090, 0.020, 0.42, 0), (0.122, -0.004, 0.75, 0), (0.140, -0.040, 0.95, 0), (0.146, -0.085, 1.0, 0)], look, 'armour', triangles=200, thick=0.003, team=team)
     else:
         p.hat([(0.020, 0.070, 0.45, 0, lambda a: 0.006 * abs(math.sin(a))), (0.032, 0.034, 0.35, 0), (0.048, 0.016, 0.35, 0), (0.088, 0.010, 0.55, 0), (0.118, -0.016, 0.9, 0), (0.130, -0.075, 1.0, 0)], look, 'armour', triangles=190, thick=0.003, team=team)
     chin = [c + Vector((math.sin(a) * (p.skull(a, -0.03) + 0.006), -math.cos(a) * 0.045 - 0.016, 0.0 - 0.145 * max(0.0, math.cos(a)) ** 0.6)) for a in (math.radians(-90 + 180 * k / 12) for k in range(13))]
@@ -364,6 +367,45 @@ def field_gunner(nation, k):
     p.hair(long=0.016, lift=0.15, curl=0.25, triangles=200, few=10, count=1500, under=p.crown().z + 0.012)
     p.brows()
     if k == 0 or nation == 'France' and k == 1: moustache(p, hair)
+    return p
+
+
+# --- Crews of 1940 to 1955
+
+def rifleman_1944(nation, k):
+    """Field jacket or battledress, long trousers over laced boots with gaiters, webbing, steel helmet. 0 aims, 1 loads, 2 brings. For everybody: of any people, a neckerchief in the nation's colour"""
+    white = nation in ('America', 'England', 'France', 'Germany', 'Russia')
+    build, seed, scowl, photo, people, tint, hair, iris = (
+        ('veteran', 221, 0.45, 'middleage_caucasian_male', EUROPE, (0.88, 0.71, 0.60), (0.11, 0.07, 0.042), (0.10, 0.12, 0.13)),
+        ('soldier', 232, 0.35, *(('young_caucasian_male', EUROPE, (0.91, 0.74, 0.63)) if white else ('young_asian_male', {'asian': 1.0}, (0.88, 0.72, 0.57))), (0.045, 0.032, 0.025), (0.09, 0.055, 0.03)),
+        ('broad', 243, 0.25, *(('young_caucasian_male2', EUROPE, (0.93, 0.76, 0.65)) if nation != 'any' else ('young_african_male', {'african': 1.0}, (0.80, 0.70, 0.62))), (0.16, 0.10, 0.055) if white else (0.020, 0.016, 0.014), (0.11, 0.12, 0.10) if white else (0.06, 0.035, 0.02)))[k]
+    p = gunner(build, seed, scowl, k, people=people, skin=photo, tint=tint, hair=hair, iris=iris)
+    p.seed = seed
+    shade = (1.0, 0.90, 1.08)[k]
+    coat = {'America': (0.185, 0.170, 0.098), 'England': (0.140, 0.100, 0.055)}.get(nation, (0.130, 0.122, 0.066))
+    below = {'America': (0.105, 0.082, 0.048), 'England': (0.136, 0.097, 0.053)}.get(nation, (0.112, 0.105, 0.060))
+    suit, legs = cloth(f'field jacket {k}', tuple(c * shade for c in coat)), cloth(f'field trousers {k}', tuple(c * shade for c in below))
+    web = cloth('webbing', (0.235, 0.205, 0.125) if nation != 'England' else (0.225, 0.205, 0.120), deep=0.8)
+    brown, brass = M.hide('brown leather', (0.085, 0.044, 0.024), rough=0.55), M.metal('dull brass', (0.40, 0.29, 0.13))
+    rolled = k == 2
+    p.trousers(legs, bottom=0.085, wide=0.026, triangles=360, folds=0.014, blouse=0.018)
+    p.shirt(suit, sleeve=1.25 if rolled else 1.90, triangles=760, folds=0.013, slack=0.04, bottom=-0.02)
+    if nation != 'England': p.tails(suit, long=0.13, open_=6, flare=0.10, triangles=150, back=0.01)  # battledress ends at the waist
+    p.collar(suit, high=0.032, triangles=60, off=0.010)
+    if not rolled: p.parts['shirt'] += p.buttons(brass, 5, top=-0.06)
+    p.belt(web, wide=0.055, knot=False, buckle=brass, triangles=100)
+    if k: pouches(p, web, size=(0.075, 0.042, 0.095) if nation == 'England' else (0.062, 0.036, 0.070))
+    if k == 1:  # the sling of a haversack
+        p.strap(web, 'R', wide=0.030, triangles=80)
+        _even(p)
+    if nation == 'any': p.scarf(dye('neckerchief'), team=0.5, triangles=150, end=0.05, thick=0.014)
+    p.legwraps(web, top=0.16, turns=3, triangles=120, seed=seed)
+    p.boots(brown, high=0.085, triangles=170)
+    steel = {'America': (0.052, 0.050, 0.028), 'England': (0.060, 0.056, 0.030)}.get(nation, (0.056, 0.056, 0.032))
+    helmet(p, 'brodie' if nation == 'England' else 'm1', cloth('helmet paint', steel, deep=0.97), web)
+    p.hair(long=0.013, lift=0.12, curl=0.25 if k < 2 or white else 0.9, triangles=200, few=10, count=1500, under=p.crown().z + 0.010)
+    p.brows()
+    if k == 0 and nation == 'England': p.moustache(0.030, 0.004, count=900, long=0.009)
     return p
 
 
@@ -526,4 +568,85 @@ def joseon(k):
     if k == 2: p.beard(0.034, triangles=220, count=700)
     p.brows()
     p.boots(straw, high=0.060, triangles=170)
+    return p
+
+
+# --- Assyrians of the 9th century BC
+
+def scales(p, look, bottom, top, rows=13, each=46, size=1.0):
+    """A corselet of small plates in rows that overlap, sewn onto leather, laid on whatever the trunk wears. Tall only: for the shirt beneath"""
+    lie, center = p.over(head=False, blouse=False), p.waist + Vector((0, 0.01, 0))
+    b = bmesh.new()
+    for r in range(rows):
+        z = bottom + (top - bottom) * r / (rows - 1)
+        points, normals = craft.around(lie, Vector((center.x, center.y, z)), (0, 0, 1), count=each, off=0.004 + 0.0012 * (r % 2), reach=0.45)
+        for i, (q, n) in enumerate(zip(points, normals)):
+            if r % 2: q, n = (q + points[(i + 1) % len(points)]) / 2, (n + normals[(i + 1) % len(normals)]).normalized()
+            if n.length < 0.5 or abs(n.z) > 0.85: continue
+            side = Vector((0, 0, 1)).cross(n).normalized()
+            up = n.cross(side).normalized()
+            wide, high = 0.0125 * size, (top - bottom) / (rows - 1) * 0.86
+            grid = []
+            for v, (k, out) in enumerate(((0.5, 0.000), (0.0, 0.0022), (-0.42, 0.0040), (-0.62, 0.0036))):
+                w_ = wide * (1.0 if v < 2 else 0.86 if v == 2 else 0.42)
+                grid.append([b.verts.new(q + up * high * k + side * s * w_ + n * (out + (0.0022 if s == 0 else 0))) for s in (-1, 0, 1)])
+            for g, h in zip(grid, grid[1:]):
+                for s in (0, 1): b.faces.new((g[s], g[s + 1], h[s + 1], h[s]))
+    thing = craft.from_bmesh(b, 'scales', look)
+    for f in thing.data.polygons: f.use_smooth = True
+    craft.modify(thing, 'SOLIDIFY', thickness=0.0014, offset=-1)
+    return craft.settle(thing)
+
+
+def assyrian(k):
+    """Two archers in corselets of scales over fringed tunics, pointed helmets, long curled beards; the third pushes, in his tunic with a band round the hair. Dyed wool in the nation's colour"""
+    build, seed, scowl, photo, tint, hair, iris = (
+        ('broad', 311, 0.55, 'middleage_caucasian_male', (0.80, 0.60, 0.46), (0.024, 0.017, 0.013), (0.07, 0.04, 0.02)),
+        ('soldier', 322, 0.40, 'young_caucasian_male', (0.77, 0.58, 0.44), (0.020, 0.014, 0.011), (0.08, 0.045, 0.02)),
+        ('veteran', 333, 0.45, 'middleage_caucasian_male', (0.74, 0.55, 0.41), (0.030, 0.022, 0.017), (0.06, 0.035, 0.02)))[k]
+    p = gunner(build, seed, scowl, k, people={'caucasian': 0.75, 'african': 0.10, 'asian': 0.15}, skin=photo, tint=tint, hair=hair, iris=iris)
+    p.seed = seed
+    leather, bronze, iron_ = M.hide(f'leather {k}', (0.125, 0.062, 0.030), rough=0.6), M.metal('bronze', (0.58, 0.40, 0.20)), M.metal('iron', (0.36, 0.35, 0.34), 0.44, patina=(0.155, 0.070, 0.034), corroded=0.5)
+    wool, blue = cloth('bleached wool', (0.56, 0.50, 0.38)), cloth('blue wool', (0.055, 0.075, 0.170))
+    dyed = dye('dyed wool')
+    coat, team = ((dyed, 0.5), (wool, 1.0), (dyed, 0.5))[k]
+    fringe, fringe_team = ((blue, 1.0), (dyed, 0.5), (wool, 1.0))[k]
+    p.shirt(coat, sleeve=0.52, team=team, triangles=820, folds=0.010)
+    p.skirt(coat, long=0.38, flare=0.26, folds=8, team=team, triangles=380, trim=(0.055, fringe), trim_team=fringe_team)
+    if k < 2:
+        p.parts['shirt'].append(scales(p, iron_ if k else bronze, p.waist.z - 0.02, p.neck.z - 0.085))
+        p.belt(leather, wide=0.070, knot=False, buckle=bronze, triangles=150)
+        p.strap(leather, 'R', wide=0.040, triangles=90)
+        pot = iron_ if k else bronze
+        p.hat([(-0.006, 0.012, 0.10, 0), (0.030, 0.014, 0.15, 0), (0.075, 0.006, 0.35, 0), (0.118, -0.014, 0.62, 0), (0.158, -0.042, 0.88, 0), (0.196, -0.066, 1.0, 0), (0.232, -0.084, 1.0, 0), (0.262, -0.0965, 1.0, 0)], pot, 'bronze' if k == 0 else 'forged', triangles=190, thick=0.003)
+        p.hat([(-0.010, 0.016, 0.10, 0), (0.016, 0.019, 0.12, 0)], bronze if k else iron_, 'bronze', triangles=70, thick=0.003, close=False, name='helmet band')
+    else:
+        p.belt(leather, wide=0.055, knot=False, buckle=bronze, triangles=150)
+        p.hat([(0.022, 0.012, 0.10, 0), (0.046, 0.012, 0.14, 0)], blue, triangles=70, thick=0.005, close=False, name='head band')
+    p.hair(long=(0.090, 0.085, 0.080)[k], lift=0.16, curl=0.85, triangles=420, few=30, count=2200, **(dict(under=p.crown().z) if k < 2 else {}))
+    p.beard((0.085, 0.060, 0.050)[k], triangles=300, count=1700)
+    p.moustache(0.036, 0.016, count=1400, long=0.014)
+    p.brows()
+    p.boots(leather, high=0.17, triangles=180, laces=M.plain('boot lace', (0.34, 0.22, 0.10), 0.8), cap=False)
+    return p
+
+
+def aviator(kind):
+    """From the belt up, in an open or glazed cockpit: '1917' in black leather, '1940' in a flying suit, 'jet' with a hard helmet and mask"""
+    leather, glass = M.hide('strap leather', (0.095, 0.050, 0.026), rough=0.55), M.plain('goggle glass', (0.05, 0.065, 0.07), 0.12, bumps=5)
+    if kind == '1917':
+        p = gunner('lean', 417, 0.35, 0, tint=(0.95, 0.76, 0.66), hair=(0.30, 0.20, 0.10), iris=(0.10, 0.15, 0.21), grime=1.1)
+        coat, cap = M.hide('flying coat', (0.050, 0.034, 0.025), rough=0.50), M.hide('flying cap', (0.090, 0.050, 0.028), rough=0.50)
+    else:
+        p = gunner('soldier', 418, 0.35, 0, skin='young_caucasian_male2', tint=(0.93, 0.76, 0.66), hair=(0.20, 0.12, 0.06), iris=(0.09, 0.14, 0.17))
+        coat, cap = cloth('flying suit', (0.150, 0.130, 0.085)), M.hide('flying helmet', (0.075, 0.042, 0.025), rough=0.5)
+    p.upper = True
+    p.shirt(coat, sleeve=1.90, triangles=700, folds=0.014, bottom=-0.10, slack=0.05)
+    fur = M.hide('fur collar', (0.150, 0.095, 0.055), rough=0.95)
+    p.collar(fur, high=0.055, triangles=90)
+    low = lambda a: -0.072 * abs(math.sin(a)) ** 3 - 0.040 * max(0, -math.cos(a)) + 0.014 * max(0, math.cos(a))
+    p.hat([(-0.012, 0.007, 0.10, 0, low), (0.020, 0.012, 0.10, 0, lambda a: 0.6 * low(a)), (0.050, 0.014, 0.25, 0), (0.088, 0.006, 0.55, 0), (0.108, -0.020, 0.85, 0), (0.119, -0.064, 1.0, 0), (0.120, -0.098, 1.0, 0)], cap, 'leather', triangles=300, thick=0.006, name='flying cap')
+    goggles(p, leather, glass, 0.026)
+    if kind == '1917': p.scarf(dye('silk', gain=1.3) if 'gain' in dye.__code__.co_varnames else dye('silk'), team=0.3)
+    p.brows()
     return p

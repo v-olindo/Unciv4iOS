@@ -592,11 +592,11 @@ def clips(stage):
         st.turn('sling', x=3.0 * math.sin(u), y=2.5 * math.cos(u))
         st.carry('line', LINE, LOOP, (0, 0, 1))
         st.shift('frame', z=0.006 * math.sin(2 * u))
-    behind = 1.99 * k + 0.52
+    behind = 1.99 * k + 0.475
     def pushes(s, shift):
         def make(u):
             g = gait((s * 0.74 * k, behind, 0), u + shift, STRIDE, lean=40, back=0.24, low=0.12, hips=0.42, sway=3,
-                     R=On('frame', (s * 0.74 - 0.09, 1.99, 0.80), (1, 0, 0), (0, 0.5, 1), (-0.6, -0.35, -0.3)), L=On('frame', (s * 0.74 + 0.09, 1.99, 0.80), (1, 0, 0), (0, 0.5, 1), (0.6, -0.35, -0.3)))
+                     R=On('frame', (s * 0.74 - 0.08, 1.925, 0.782), (1, 0, 0), (0, 0.5, 1), (-0.6, -0.35, -0.3)), L=On('frame', (s * 0.74 + 0.08, 1.925, 0.782), (1, 0, 0), (0, 0.5, 1), (0.6, -0.35, -0.3)))
             return g
         return cycle(LAPS, 30, make)
     ahead = -2.9 * k
