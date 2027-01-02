@@ -335,8 +335,8 @@ class Soldier(Somebody):
         return grid(place, *few, name, None, closed)
 
     def fallen(self, name, look, place, columns, rows, few, closed=False, pins=None, bodies=None, frames=30, stiff=8, gap=0.006, shrink=0.0, thick=0.004, made_of='wool', on=None, team=1.0, kind='cloth', lining=False,
-               layers=(), smooth=1, levels=1, trim=None, far=True, mass=0.3, small=1.0, reach=0.020, detail=None):
-        """Cloth that Blender lets fall. [place](u, v): as it is cut and held, [pins](u, v): share with which it is held. [trim]: [(from v, to v, look, team)] borders of other cloth."""
+               layers=(), smooth=1, levels=1, trim=None, far=True, mass=0.3, small=1.0, reach=0.020, detail=None, over=None):
+        """Cloth that Blender lets fall. [place](u, v): as it is cut and held, [pins](u, v): share with which it is held. [trim]: [(from v, to v, look, team)] borders of other cloth. [over]: what must not look through it"""
         cloth = grid(place, columns, rows, name, look, closed)
         count = columns if closed else columns + 1
         held = cloth.vertex_groups.new(name='held')
@@ -344,10 +344,22 @@ class Soldier(Somebody):
             for i in range(count):
                 k = (1.0 if j == 0 else 0.0) if pins is None else pins(i / columns, j / rows)
                 if k > 0: held.add([j * count + i], k, 'REPLACE')
-        craft.drape(cloth, *bodies, frames=frames, pin='held', stiff=stiff, gap=gap, shrink=shrink, mass=mass)
+        if frames: craft.drape(cloth, *bodies, frames=frames, pin='held', stiff=stiff, gap=gap, shrink=shrink, mass=mass)
         if smooth:
             craft.modify(cloth, 'SMOOTH', factor=0.5, iterations=smooth)
             craft.settle(cloth)
+        if over:  # nothing of it may look through
+            under = maps.duplicate(over, 'under')
+            tree = craft.tree_of(under)
+            bpy.data.objects.remove(under)
+            for turn in range(3):
+                cloth.data.update()
+                for v, n in [(v, v.normal.copy()) for v in cloth.data.vertices]:
+                    hit = tree.ray_cast(v.co + n * 0.060, -n, 0.067)[0]
+                    if hit: v.co = hit + n * 0.0075
+                if turn < 2:
+                    craft.modify(cloth, 'SMOOTH', factor=0.5, iterations=1)
+                    craft.settle(cloth)
         low = self._coarse(cloth, columns, rows, few, closed, 'low ' + name, thick)
         low.hide_render = True
         borders = []
@@ -432,6 +444,116 @@ class Soldier(Somebody):
         self.sheet_on(lie, name, look, high=lambda a: mid(a) - half, low=lambda a: mid(a) + half, off=off, columns=72, rows=4, few=(few, 1), thick=thick, made_of=made_of, on='hips', team=team, extra=extra, kind='belt', reach=0.012)
         self.worn.append(self.parts['belt'][-1 - len(extra)])
         return front
+
+    def knob(self, name, look, center, pole, front, part, spread=70.0, off=0.008, form=None, columns=40, rows=22, few=(8, 3), thick=0.0024, made_of='steel', on=None, team=1.0, rolled=True, roll=0.0035, rivets=None, reach=0.20, smooth=1.0,
+             lining=True, least=0.04, extra=(), small=1.0, kind='armour', over=None, most=0.16, bake=0.014):
+        """
+        A plate like a bowl over a shoulder, an elbow or a knee: [pole]: which way its middle looks, [front]: where angle 0 is, [spread](angle): how many degrees from the middle to its edge,
+        [form](angle, s): what it stands off further, s from 0 in the middle to 1 at the edge
+        """
+        tree, c = self.under(part), Vector(center)
+        z = Vector(pole).normalized()
+        x = (Vector(front) - z * Vector(front).dot(z)).normalized()
+        y = z.cross(x)
+        N, K = 36, 12
+        table = np.zeros((K + 1, N))
+        for k in range(K + 1):
+            for i in range(N):
+                a, b = 2 * math.pi * i / N, math.radians(110 * k / K)
+                way = z * math.cos(b) + (x * math.cos(a) + y * math.sin(a)) * math.sin(b)
+                hit = tree.ray_cast(c + way * reach, -way, reach)[0]
+                table[k, i] = min(most, (hit - c).length) if hit else np.nan
+        mean = np.nanmean(table)
+        table = np.maximum(np.where(np.isnan(table), mean, table), least)
+        for _ in range(round(6 * smooth)):
+            table = (np.roll(table, 1, 1) + np.roll(table, -1, 1) + 2 * table) / 4
+            table[1:-1] = (table[:-2] + table[2:] + 2 * table[1:-1]) / 4
+            table[0] = table[0].mean()
+        def far(angle, degrees):
+            k, i = min(K - 1e-6, degrees / 110 * K), (angle % 360) / 360 * N
+            k0, i0 = int(k), int(i)
+            dk, di = k - k0, i - i0
+            at = lambda kk, ii: table[kk, ii % N]
+            return float((at(k0, i0) * (1 - di) + at(k0, i0 + 1) * di) * (1 - dk) + (at(k0 + 1, i0) * (1 - di) + at(k0 + 1, i0 + 1) * di) * dk)
+        def place(u, v, more=0.0):
+            angle = -180 + 360 * u
+            s = 0.04 + 0.96 * v
+            degrees = value(spread, angle) * s
+            a, b = math.radians(angle), math.radians(degrees)
+            way = z * math.cos(b) + (x * math.cos(a) + y * math.sin(a)) * math.sin(b)
+            return c + way * (far(angle, min(109, degrees)) + off + more + (form(angle, s) if form else 0))
+        plate = grid(place, columns, rows, name, look, True)
+        b = bmesh.new()
+        b.from_mesh(plate.data)
+        bmesh.ops.holes_fill(b, edges=[e for e in b.edges if e.is_boundary and (e.verts[0].co - place(0.5, 0)).length < 0.03], sides=0)
+        b.to_mesh(plate.data)
+        b.free()
+        things = [plate]
+        if rolled: things.append(craft.rope([place(i / columns, 1) for i in range(columns)], roll, name + ' edge', look, closed=True, sides=2))
+        if rivets: things.append(many(dome(0.0055, 0.004, 'rivet', look), [(place(a / 360 + 0.5, s, thick), place(a / 360 + 0.5, s, 0.02) - place(a / 360 + 0.5, s)) for a, s in rivets], name + ' rivets'))
+        self._solid(plate, thick)
+        things += list(extra)
+        self.put(kind, *things)
+        if over: self.lids.append((len(self.low), over, plate))
+        def coarse():
+            out = grid(lambda u, v: place(u, v if v else -0.041, thick), *few, 'low ' + name, None, True)
+            craft.modify(out, 'WELD', merge_threshold=0.004)
+            return craft.settle(out)
+        self.piece(coarse, things, made_of, on, team=team, reach=bake, small=small)
+        if lining: self.piece(lambda: flipped(coarse()), things, made_of, on, team=team, far=False, reach=bake, small=0.4)
+        return place
+
+    def taut(self, look, shoulder='R', wide=0.040, made_of='leather', team=1.0, low=-0.03, on='torso', name='sling', off=0.006, few=22, thick=0.005, arms=False, aside=0.52, hip=0.165, kind='belt', fine=None):
+        """Over one shoulder and down to the other hip, drawn tight: across every hollow it goes the short way"""
+        s = -1 if shoulder == 'R' else 1
+        up = self.at('upperarm01.' + shoulder)
+        a = Vector((up.x * aside, self.neck.y + 0.01, up.z + 0.06))
+        b = Vector((-s * hip, self.waist.y, self.waist.z + low))
+        axis = (a - b).cross(Vector((0, 1, 0))).normalized()
+        trees = [self.under('trunk')] + ([self.under('arm' + shoulder)] if arms else [])
+        c = (a + b) / 2
+        x = (a - b).normalized()
+        y = axis.cross(x)
+        flat = []
+        for shift in (-wide * 0.45, 0, wide * 0.45):
+            for i in range(96):
+                t = 2 * math.pi * i / 96
+                way = x * math.cos(t) + y * math.sin(t)
+                for tree in trees:
+                    hit = tree.ray_cast(c + axis * shift + way * 0.6, -way, 0.6)[0]
+                    if hit: flat.append(((hit - c).dot(x), (hit - c).dot(y)))
+        flat = sorted(set((round(p, 5), round(q, 5)) for p, q in flat))
+        def half(points):
+            out = []
+            for p in points:
+                while len(out) > 1 and (out[-1][0] - out[-2][0]) * (p[1] - out[-2][1]) - (out[-1][1] - out[-2][1]) * (p[0] - out[-2][0]) <= 0: out.pop()
+                out.append(p)
+            return out[:-1]
+        hull = half(flat) + half(flat[::-1])
+        steps = [0.0]
+        for p, q in zip(hull, hull[1:] + hull[:1]): steps.append(steps[-1] + math.dist(p, q))
+        def around(u):
+            want = (u % 1.0) * steps[-1]
+            j = min(len(hull) - 1, int(np.searchsorted(steps, want, 'right')) - 1)
+            k = (want - steps[j]) / max(1e-9, steps[j + 1] - steps[j])
+            p, q = hull[j], hull[(j + 1) % len(hull)]
+            return Vector((p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k))
+        def place(u, v, more=0.0):
+            p = sum((around(u + d) for d in (-0.012, 0, 0.012)), Vector((0, 0))) / 3
+            way = (around(u + 0.01) - around(u - 0.01)).normalized()
+            out = Vector((way.y, -way.x))
+            p = p + out * (off + more)
+            return c + x * p.x + y * p.y + axis * wide * (0.5 - v)
+        # Looks outwards whichever shoulder it is
+        probe = (place(0.01, 0.5) - place(0, 0.5)).cross(place(0, 0.6) - place(0, 0.4))
+        turn = 1 if probe.dot(place(0, 0.5) - c) < 0 else -1
+        band = grid(lambda u, v: place(u if turn > 0 else 1 - u, v, fine(u, v) if fine else 0), 96, 4, name, look, True)
+        self._solid(band, thick)
+        self.put(kind, band)
+        self.worn.append(band)
+        if made_of != 'leather' or wide > 0.05: self.lids.append((len(self.low), 'trunk', band))
+        self.piece(lambda: grid(lambda u, v: place(u if turn > 0 else 1 - u, v, thick), few, 1, 'low ' + name, None, True), [band], made_of, on, team=team, reach=0.014)
+        return lambda u, v=0.5, more=0.0: place(u, v, more)
 
     # --- Garments that many wear
 
@@ -568,8 +690,8 @@ class Soldier(Somebody):
         return tree
 
     def cape(self, look, reach=0.16, open_at=None, gap=10, neck=0.072, lift=0.0, team=1.0, made_of='wool', few=(16, 4), columns=96, rows=16, trim=None, thick=0.005, name='cape', fold=0.02, folds=11, on=None, frames=22, stiff=10,
-             lining=True, uneven=None, back=0.0, small=1.0, kind='mantle', start=0.030):
-        """Lies over neck and shoulders and falls: hood, aventail, gorget of mail, short cloak. [open_at]: degrees where it opens, [gap] degrees wide. [back]: how much longer behind"""
+             lining=True, uneven=None, back=0.0, small=1.0, kind='mantle', start=0.030, falls=True):
+        """Lies over neck and shoulders and falls: hood, aventail, gorget of mail, short cloak. [open_at]: degrees where it opens, [gap] degrees wide. [back]: how much longer behind. [falls]: or else it is stiff, as starched linen"""
         trunk = part_of(self.body, lambda i, c: self.bone_of[i] != 'head', 'trunk')
         worn = [t for l in ('trunk', 'armR', 'armL') for t in self.layers[l]]
         under = maps.duplicate([trunk, *worn], 'under')
@@ -600,8 +722,8 @@ class Soldier(Somebody):
             k = (want - steps[j - 1]) / max(1e-6, steps[j] - steps[j - 1]) if j else 0
             return (line[j - 1].lerp(line[j], k) if j else line[0]) + out * fold * v * (0.5 + 0.5 * math.sin(math.radians(angle) * folds + self.seed))
         solid = maps.thin(under, 8000)
-        cloth = self.fallen(name, look, place, columns, rows, few, open_at is None, bodies=[solid], frames=frames, stiff=stiff, thick=thick, made_of=made_of, on=on or self.calm, team=team, kind=kind, lining=lining, trim=trim,
-                            pins=lambda u, v: 1.0 if v <= 1.5 / rows else 0, small=small)
+        cloth = self.fallen(name, look, place, columns, rows, few, open_at is None, bodies=[solid], frames=frames if falls else 0, stiff=stiff, thick=thick, made_of=made_of, on=on or self.calm, team=team, kind=kind, lining=lining, trim=trim,
+                            pins=lambda u, v: 1.0 if v <= 1.5 / rows else 0, small=small, over=[self.body, *worn])
         bpy.data.objects.remove(solid)
         self.layers['trunk'].append(cloth)
         return cloth
@@ -634,10 +756,10 @@ class Soldier(Somebody):
     # --- Feet
 
     def footwear(self, look, high=0.03, toe=0.012, sole=0.010, off=0.0045, point=0.0, heel=0.0, team=1.0, made_of='leather', shaft=0.006, flare=0.0, turned=None, laces=None, sole_look=None, few=(8, 7), wrinkles=0.004, slouch=0.0,
-                 shaft_few=None, cap=None, sides='RL', bones=True):
+                 shaft_few=None, lames=0, sides='RL'):
         """
         Made over a last, not over toes: the foot is measured around a line from heel to toe and bridged. [high]: how far the shaft goes above the ankle; [toe]: how much longer than the foot, [point]: how pointed;
-        [heel]: height of a stacked heel; [turned]: (width, look) of a cuff; [laces]: their material; [slouch]: how much the shaft sags into folds
+        [heel]: height of a stacked heel; [turned]: (width, look) of a cuff; [laces]: their material; [slouch]: how much the shaft sags into folds; [lames]: of steel, in so many strips
         """
         from mathutils import noise
         def shoe(s):
@@ -666,10 +788,11 @@ class Soldier(Somebody):
                 side = math.copysign(1, angle)
                 if abs(angle) <= 112: x, z = math.sin(th) ** 0.72 * w, math.cos(th) ** 0.85 * h
                 else: x, z = (180 - abs(angle)) / 68 * w, -0.001
+                if lames: h_ = 0.0026 * (1 - (t * lames) % 1.0) * smoothly(0.0, 0.05, t); x, z = x * (1 + h_ * 14), z + h_
                 if side * inner > 0: z *= 1 + 0.10 * smoothly(0.45, 0.60, t) * (1 - smoothly(0.9, 1.0, t))
                 x += side * 0.0  # both sides alike but for the curve of the sole
                 return heel_at + along * (long_ * t) + across * (side * x + inner * (0.008 * math.sin(math.pi * t) - 0.004)) + Vector((0, 0, z))
-            upper = grid(lambda u, v: last(-180 + 360 * u, v), 40, 34, 'shoe', look, True)
+            upper = grid(lambda u, v: last(-180 + 360 * u, v), 40, 34 if not lames else 70, 'shoe', look, True)
             b = bmesh.new()
             b.from_mesh(upper.data)
             bmesh.ops.holes_fill(b, edges=[e for e in b.edges if e.is_boundary], sides=0)
@@ -775,7 +898,7 @@ class Soldier(Somebody):
             a = math.radians(angle)
             if v < bowl:
                 phi = (0.03 + 0.97 * v / bowl) * math.pi / 2
-                r, z, s = math.sin(phi) ** top, tall * math.cos(phi) ** square + peak * max(0, 1 - v / bowl * 1.6) ** 2, 0.0
+                r, z, s = math.sin(phi) ** top if v > 0 else 0.0, tall * math.cos(phi) ** square + peak * max(0, 1 - v / bowl * 1.6) ** 2, 0.0
             else:
                 s = (v - bowl) / (1 - bowl)
                 r, z = 1.0, -value(drop, angle) * s
@@ -799,6 +922,19 @@ class Soldier(Somebody):
             out = grid(lambda u, v: place(u, v, False, thick), *few, 'low ' + name, None, True)
             craft.modify(out, 'WELD', merge_threshold=0.006)
             return craft.settle(out)
+        self._helmet_things = things
         self.piece(coarse, things, made_of, on, team=team, reach=0.014, small=small)
         if lining: self.piece(lambda: flipped(coarse()), things, made_of, on, team=team, far=False, reach=0.014, small=0.4)
         return lambda angle, v, more=0.0: place(angle / 360 + 0.5, v, more=more)
+
+    def tall_of_helmet(self):
+        """What is baked onto the last one, to add to"""
+        return self._helmet_things
+
+    def under_head(self):
+        """Neck, head and the helmet on it"""
+        skin = part_of(self.body, lambda i, c: self.bone_of[i] in ('torso', 'head') and abs(c.x) < 0.14, 'neck')
+        whole = maps.duplicate([skin, *self.layers['head']], 'under')
+        tree = craft.tree_of(whole)
+        for t in (skin, whole): bpy.data.objects.remove(t)
+        return tree

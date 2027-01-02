@@ -27,7 +27,7 @@ def _uv(tree, scale=1.0):
 
 
 # What a garment's own UV measures: sheets of armoury.py are in metres, what is cut from the body lies on the picture of MakeHuman's skin
-SHEET, BODY = 1.0, 1.86
+SHEET, BODY = 1.0, 2.5
 
 
 def plate(name, color=(0.56, 0.55, 0.53), rough=0.28, age=0.22, rust=0.0):

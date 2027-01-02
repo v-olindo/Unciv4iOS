@@ -55,9 +55,16 @@ def curve(times, values, t):
     return (2 * s ** 3 - 3 * s * s + 1) * values[i] + (s ** 3 - 2 * s * s + s) * h * tangent(i) + (3 * s * s - 2 * s ** 3) * values[i + 1] + (s ** 3 - s * s) * h * tangent(i + 1)
 
 
+# Out of sight, as an arrow that has been shot
+GONE = ((0.0, 0.0, -99.0), (0.0, 0.0, 0.0))
+
+
 class On:
-    """A hand on the weapon: [along] metres from its origin towards the point, [off]: of its middle from the axis (x, y of the weapon), [flip]: thumb towards the butt, [way]: another axis, as of a pistol grip"""
-    def __init__(self, along, off=(0, 0), flip=False, way=None, pole=None): self.along, self.off, self.flip, self.way, self.pole = along, off, flip, way, pole
+    """
+    A hand on the weapon: [along] metres from its origin towards the point, [off]: of its middle from the axis (x, y of the weapon), [flip]: thumb towards the butt,
+    [way]: another axis, as of a pistol grip; [of]: on another part, such as the fork of a musket
+    """
+    def __init__(self, along, off=(0, 0), flip=False, way=None, pole=None, of=WEAPON): self.along, self.off, self.flip, self.way, self.pole, self.of = along, off, flip, way, pole, of
 
 
 class Free:
@@ -69,7 +76,10 @@ POLES = {'R': (-0.55, -0.45, -0.35), 'L': (0.55, -0.45, -0.25)}
 
 
 class Pose:
-    """[feet]: {side: (aside, ahead, out, lift, pitch)}. [parts]: {bone of the weapon: (shift in the weapon's frame, turn in degrees around its x, y, z)}. Everything is mixed number by number."""
+    """
+    [feet]: {side: (aside, ahead, out, lift, pitch)}. [parts]: {bone of the weapon: (shift in the weapon's frame, turn in degrees around its x, y, z)}, or for those that are apart from it
+    (where its origin is, which way its z points). Everything is mixed number by number.
+    """
     def __init__(self, hips=(0, 0, 0), trunk=(0, 0, 0), look=(0, 0, 0), sink=0.03, aside=0.0, ahead=0.0, R=(0.10, 0.0, 14, 0, 0), L=(0.10, 0.0, 14, 0, 0), at=(0, 1, 0.3), way=(0, 1, 0), top=(0, 0, 1), right=None, left=None, parts=None):
         self.hips, self.trunk, self.look, self.sink, self.aside, self.ahead = hips, trunk, look, sink, aside, ahead
         self.R, self.L, self.at, self.way, self.top, self.right, self.left, self.parts = R, L, at, way, top, right, left, parts or {}
@@ -92,8 +102,9 @@ class Pose:
 
 class Drill:
     """Sets the controls of the armature from poses"""
-    def __init__(self, poser, drop, parts=()):
-        self.p, self.drop, self.parts = poser, drop, list(parts)
+    def __init__(self, poser, drop, parts=(), apart=(), usual=None):
+        """[parts]: bones that move on the weapon, [apart]: those that are held on their own. [usual]: where they are if a pose says nothing"""
+        self.p, self.drop, self.parts, self.apart, self.usual = poser, drop, [*parts, *apart], set(apart), usual or {}
         rig = self.rig = poser.rig
         full = next((o for o in bpy.data.objects if o.type == 'ARMATURE' and o is not rig), None)
         if full:
@@ -201,15 +212,25 @@ class Drill:
         bpy.context.view_layer.update()
         m = frame(pose['at'], pose['way'], pose['top'])
         self._put(WEAPON, m @ resting(self.drop).inverted())
+        places = {WEAPON: m}
+        own = resting(self.drop)
         for name_ in self.parts:
             shift, turn = pose['parts'][name_]
+            if name_ in self.apart:
+                places[name_] = frame(shift, turn, (0, 0.05, 1))
+                self._put(name_, places[name_] @ own.inverted())
+                continue
+            if shift[2] < -50:
+                self._put(name_, Matrix.Translation(Vector((0, -3.0, -9.0))))
+                continue
             at = self.rig.data.bones[name_].head_local
-            own = resting(self.drop)
             local = own @ Matrix.Translation(Vector(shift)) @ own.inverted()
-            around = Matrix.Translation(at) @ own.to_3x3().to_4x4() @ Matrix.Rotation(math.radians(turn[2]), 4, 'Z') @ Matrix.Rotation(math.radians(turn[1]), 4, 'Y') @ Matrix.Rotation(math.radians(turn[0]), 4, 'X') @ own.to_3x3().to_4x4().inverted() @ Matrix.Translation(-at)
-            self._put(name_, m @ resting(self.drop).inverted() @ local @ around)
+            axes = own.to_3x3().to_4x4()
+            around = Matrix.Translation(at) @ axes @ Matrix.Rotation(math.radians(turn[2]), 4, 'Z') @ Matrix.Rotation(math.radians(turn[1]), 4, 'Y') @ Matrix.Rotation(math.radians(turn[0]), 4, 'X') @ axes.inverted() @ Matrix.Translation(-at)
+            self._put(name_, m @ own.inverted() @ local @ around)
+            places[name_] = m
         for s in 'RL':
-            point, shaft, pole, knuckles = pose['hand ' + s](m)
+            point, shaft, pole, knuckles = pose['hand ' + s](places)
             short, miss = self.hand(s, point, shaft, pole, knuckles)
             if miss > 0.02 or short > 20:
                 old = self.worst.get((name, s), (0, 0))
@@ -225,7 +246,8 @@ class Drill:
         hand = which or Free((-0.30 if side == 'R' else 0.30, 0.86, 0.06))
         pole = spot(*(hand.pole or POLES[side]))
         if isinstance(hand, Free): return lambda m: (spot(*hand.at), spot(*hand.shaft).normalized(), pole, spot(*hand.knuckles) if hand.knuckles else None)
-        def on(m):
+        def on(places):
+            m = places[hand.of]
             axes = m.to_3x3()
             way = axes @ Vector(hand.way) if hand.way else axes.col[2] * (-1 if hand.flip else 1)
             return m @ Vector((*hand.off, hand.along)), way.normalized(), pole, None
@@ -256,9 +278,10 @@ class Drill:
                 else: pose[what] = curve(times, values, x)
             pose['parts'] = {}
             for part in self.parts:
-                values = [(*p.parts.get(part, ((0, 0, 0), (0, 0, 0)))[0], *p.parts.get(part, ((0, 0, 0), (0, 0, 0)))[1]) for _, p in keys]
+                still = self.usual.get(part, ((0, 0, 0), (0, 0, 0)))
+                values = [(*p.parts.get(part, still)[0], *p.parts.get(part, still)[1]) for _, p in keys]
                 row = tuple(curve(times, [v[i] for v in values], t) for i in range(6))
-                if any(abs(v[2]) > 2 for v in values): row = values[max(i for i, x in enumerate(times) if x <= t + 1e-6)]  # what goes out of sight is not seen going
+                if any(v[2] < -50 for v in values) and part not in self.apart: row = values[max(i for i, x in enumerate(times) if x <= t + 1e-6)]  # what goes out of sight is not seen going
                 pose['parts'][part] = row[:3], row[3:]
             i = max(j for j in range(len(times) - 1) if times[j] <= t + 1e-9) if t < times[-1] else len(times) - 2
             k = (t - times[i]) / (times[i + 1] - times[i])
@@ -317,6 +340,43 @@ def going(pose, seconds=1.04, moments=12, moved=None, **how):
     return seconds, keys
 
 
-def falling(ready, side=-1, at=None, way=None):
-    """Hit, a step back that does not hold him, on his knees, over onto the side; what he held slips away. For non-cyclic use."""
-    return None
+def going_fast(pose, seconds=0.74, moments=12, moved=None, lean=14.0, **how):
+    """A run: lower, longer steps, the trunk works more"""
+    return going(pose, seconds, moments, moved, **{**dict(step=0.62, lift=0.20, sink=0.075, sway=7.0, bob=0.020, lean=lean), **how})
+
+
+def struck(ready, seconds=0.5, **more):
+    """Thrown back by a hit, and up again"""
+    back = ready.plus(**{**dict(hips=(-10, -6, 4), trunk=(-16, -6, 7), look=(16, 4, -9), sink=0.012, aside=-0.035, ahead=-0.085, at=(-0.02, 0.07, -0.09), way=(0.0, 0.13, 0.0)), **more})
+    return seconds, [(0.0, ready), (0.11, back), (0.21, back), (seconds, ready)]
+
+
+def falling(ready, parts=None, end=((0.42, 0.040, 0.88), (0.62, 0.0, 0.78), (0.3, 1, 0)), reel=((0.02, 1.25, 0.42), (0.25, 0.35, 0.85)), knees=((0.26, 0.55, 0.72), (0.45, -0.05, 0.85))):
+    """Hit, a step back that does not hold him, on his knees, over onto his side; what he held slips out of his hands and lies before him. For clips that do not go round"""
+    how = dict(parts=parts) if parts else {}
+    a = Pose(hips=(-10, -14, 3), trunk=(-15, -14, 8), look=(20, 18, -12), sink=0.10, aside=-0.02, ahead=-0.13, R=(0.150, -0.330, 40, 0, 0), L=(0.120, 0.130, 10, 0.02, -10), at=reel[0], way=reel[1], top=(0, 1, 0),
+             right=Free((-0.380, 1.200, 0.140), (0.1, 0.5, 0.8)), left=ready.left, **how)
+    b = Pose(hips=(16, 6, 4), trunk=(28, 6, 6), look=(20, 0, -8), sink=0.465, aside=-0.01, ahead=-0.140, R=(0.120, -0.440, 8, 0.055, 62), L=(0.120, -0.380, 10, 0.055, 60), at=knees[0], way=knees[1], top=(0, 1, 0),
+             right=Free((-0.330, 0.560, 0.240), (0.1, 0.2, 1)), left=Free((0.340, 0.560, 0.260), (0, 0.3, 1)), **how)
+    c = Pose(hips=(64, 22, -46), trunk=(8, 10, -14), look=(12, 14, -16), sink=0.800, aside=-0.10, ahead=0.07, R=(0.140, -0.560, 20, -0.010, 70), L=(-0.020, -0.480, 10, 0.015, 66), at=end[0], way=end[1], top=end[2],
+             right=Free((-0.470, 0.090, 0.560), (0.3, 0.1, 1), pole=(-0.4, 0.5, 0.2)), left=Free((0.300, 0.200, 0.600), (0.2, 0.2, 1), pole=(0.5, 0.4, -0.2)), **how)
+    return 1.2, [(0.0, ready), (0.16, a), (0.50, b), (0.62, b), (0.90, c), (1.02, c.plus(sink=0.012)), (1.2, c.plus(sink=0.012))]
+
+
+def sitting(at, way, top, right, left, parts=None, breath=0.0, nod=0.0):
+    how = dict(parts=parts) if parts else {}
+    return Pose(hips=(-22, 6, 0), trunk=(34 - 3 * breath + 5 * nod, 4, 3), look=(8 + 16 * nod, -6, 4), sink=0.800, aside=0.0, ahead=-0.16, R=(0.170, 0.340, 14, 0, 0), L=(0.190, 0.250, 20, 0, 0), at=at, way=way, top=top, right=right, left=left, **how)
+
+
+def rested(**how):
+    k = lambda **a: sitting(**how, **a)
+    return 7.0, [(0.0, k()), (1.5, k(breath=1)), (3.0, k(nod=0.7)), (4.2, k(nod=1, breath=0.6)), (5.0, k(nod=0.1)), (6.0, k(breath=1)), (7.0, k())]
+
+
+def all_actions(drill, clips):
+    """{name: (seconds, keys)} → actions, in the way units want them"""
+    out = {}
+    for name, (seconds, keys) in clips.items():
+        slow = {'trunk': 0.04, 'look': -0.08} if name.startswith('idle') or name in ('guard', 'rest') else {}
+        out[name] = drill.action(name, seconds, keys, cyclic=name != 'die', late=slow)
+    return out
