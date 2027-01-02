@@ -205,16 +205,23 @@ def toothed(radius, root, teeth, thick, look, iron_made='tracks', name='sprocket
 FIRES = 0.13  # second of the attack clip in which the shell leaves, as Fight3D has it for those who shoot at close quarters
 
 
-def tank_clips(stage, gear, recoil=0.34, hatch=None, pop=1.0, elevation=0.0):
+def tank_clips(stage, gear, recoil=0.34, hatch=None, pop=1.0, elevation=0.0, rim=None):
     """
     The same for all tanks with a commander in the cupola: bones hull, turret, gun, recoil. [recoil]: metres, [pop]: how high the turret goes when it burns out.
+    [rim]: (middle, radius, height) of the cupola's edge, on which the commander's hands lie.
     The suspension is that of the game: there the hull nods on its wheels when it starts and halts. Here it does so for the shot.
     """
     from moves import HIP
-    from stage import Free, Pose, smooth
+    from stage import Free, On, Pose, smooth
     def soft(a, b, t): return smooth(min(1, max(0, (t - a) / (b - a))))
+    def on_rim(side, degrees=62.0, elbow=-0.25):
+        """A fist around the edge, that many degrees from straight ahead"""
+        middle, radius, height = rim
+        s, a = -1 if side == 'R' else 1, math.radians(degrees)
+        out = Vector((s * math.sin(a), -math.cos(a), 0))
+        return On('turret', tuple(middle + out * (radius + 0.008) + Vector((0, 0, height + 0.022))), (math.cos(a), s * math.sin(a), 0), tuple(out * 0.55 + Vector((0, 0, 1))), (0.75 * s, elbow, -0.35))
     def rest(head=(0, 0, 0), turn=0, lean=(2, 0, 0), up=0.0, R=None, L=None):
-        return Pose(at=(0, 0, turn), trunk=lean, look=head, sink=0.02 - up, R=R or Free((-0.300, 1.060, 0.170), (-0.7, -0.2, -0.5), (-18, 8, 20)), L=L or Free((0.300, 1.060, 0.170), (0.7, -0.2, -0.5), (-18, 8, 20)))
+        return Pose(at=(0, 0, turn), trunk=lean, look=head, sink=0.02 - up, R=R or on_rim('R'), L=L or on_rim('L'))
     glasses = dict(R=Free((-0.085, 1.560, 0.230), (-0.75, -0.45, -0.1), (-12, 4, 40)), L=Free((0.085, 1.560, 0.230), (0.75, -0.45, -0.1), (-12, 4, 40)))
     look = [(0, 0), (2.0, 15), (4.8, 15), (7.2, -12), (9.6, -12), (12.0, 0)]
     def traverse(t):
@@ -226,8 +233,8 @@ def tank_clips(stage, gear, recoil=0.34, hatch=None, pop=1.0, elevation=0.0):
         st.turn('gun', x=-elevation - 0.9 * (1 - math.cos(2 * math.pi * t / 6)))
     still = rest()
     stage.stand(*[still] * len(stage.men))
-    stage.clip('idle', 12.0, idle, [[(0, still), (1.4, rest((2, 26, 0), 12)), (2.9, rest((4, 30, 0), 14, (3, 4, 0))), (3.7, rest((-3, 0, 0), 4, (5, 0, 0), 0.03, **glasses)), (5.9, rest((-3, -8, 0), 0, (5, -4, 0), 0.03, **glasses)), (6.7, rest((6, -30, 0), -14)),
-                                     (8.4, rest((3, -44, 3), -20, (2, -6, 2))), (9.6, rest((12, 10, 0), 0, (6, 0, 0))), (10.8, rest((2, 6, 0), 0)), (12.0, still)]] * len(stage.men), fps=10)
+    stage.clip('idle', 12.0, idle, [[(0, still), (1.4, rest((2, 30, 0), 7)), (2.9, rest((4, 34, 0), 8, (3, 4, 0))), (3.7, rest((-3, 0, 0), 4, (5, 0, 0), 0.03, **glasses)), (5.9, rest((-3, -8, 0), 0, (5, -4, 0), 0.03, **glasses)), (6.7, rest((6, -32, 0), -7)),
+                                     (8.4, rest((3, -52, 3), -5, (2, -3, 1))), (9.6, rest((12, 10, 0), 0, (6, 0, 0))), (10.8, rest((2, 6, 0), 0)), (12.0, still)]] * len(stage.men), fps=10)
 
     def kicked(t):
         """How far the gun has run back, 0 to 1: at once, and home again with a brake"""
@@ -252,7 +259,7 @@ def tank_clips(stage, gear, recoil=0.34, hatch=None, pop=1.0, elevation=0.0):
             if b.name.startswith(('run', 'axle')):
                 rest_ = st.rig.data.bones[b.name].matrix_local
                 b.matrix_basis = rest_.inverted() @ back @ rest_
-    duck = rest((14, 0, 0), 0, (16, 0, 0), -0.17, R=Free((-0.240, 1.000, 0.240), (-0.7, -0.2, -0.5), (-18, 8, 20)), L=Free((0.240, 1.000, 0.240), (0.7, -0.2, -0.5), (-18, 8, 20)))
+    duck = rest((20, 0, 0), 0, (4, 0, 0), -0.13, R=on_rim('R', 66, 0.55), L=on_rim('L', 66, 0.55))
     stage.clip('attack', 0.9, shot, [[(0, still), (0.11, duck), (0.34, duck), (0.9, rest((-2, 0, 0), 0, (4, 0, 0)))]] * len(stage.men), fps=30, cyclic=False)
 
     def links(st, t):

@@ -163,8 +163,8 @@ def build(w, color=OLIVE, metal=None, block=False, wheels=None):
     bucket = turned([(0.0, 0.0), (0.105, 0.0), (0.110, 0.01), (0.135, 0.25), (0.126, 0.25), (0.122, 0.215), (0.0, 0.215)], raw, 'timber', 10, 6, 0.008, 0.02, name='bucket', bevel=0.002)
     for z, r in ((0.05, 0.117), (0.19, 0.131)): bucket[0].tall += put_all(turned([(r, -0.014), (r + 0.005, -0.012), (r + 0.006, 0.012), (r, 0.014)], iron, far=False)[0].tall, T((0, 0, z)))
     bucket[0].tall += put_all(turned([(0.121, 0.216), (0.0, 0.217)], F.flat('water', (0.012, 0.014, 0.014), 0.08), far=False, bevel=0)[0].tall, Matrix.Identity(4))
-    w.add('stores', bucket, T((-1.02, -1.75, 0)))
-    w.add('stores', rod([(-1.15, -1.75, 0.24), (-1.18, -1.81, 0.14), (-1.14, -1.89, 0.06)], 0.008, iron, 'forged', 4, far=False, name='bail'))
+    w.add('stores', bucket, T((-1.36, -2.10, 0)))
+    w.add('stores', rod([(-1.49, -2.10, 0.24), (-1.52, -2.16, 0.14), (-1.48, -2.24, 0.06)], 0.008, iron, 'forged', 4, far=False, name='bail'))
 
     # --- Ropes that two men haul with, from the hooks of the carriage to a loop over the shoulder
     for s, bone in ((1, 'ropeL'), (-1, 'ropeR')):

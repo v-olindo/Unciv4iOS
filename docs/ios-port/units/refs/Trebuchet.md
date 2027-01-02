@@ -12,20 +12,20 @@ Angles of the arm: 0 = the long arm points level to the rear, negative = its tip
 
 ## In short: what to build
 
-The machine of Warwick Castle (2005, replaced by a like one in 2023) is the best photographed, is seen cocked and at rest, and was drawn by the Danish Middelaldercentret after sources of the 13th and 14th century [W][S1]. Build that one, without the visitors' rope and the red paint on the stones.
+The machine of Warwick Castle (2005, replaced by a like one in 2023) and its twin at Nykøbing Falster, by whose makers it was drawn after sources of the 13th and 14th century [W][S1]. Together they are seen square from the side at rest (`mac_trebs`, as good as a drawing), cocked (`warwick_crew_2009`), from the corner and close up. Build that one, without the visitors' rope and the red paint on the stones.
 
 | | |
 |---|---|
-| Axle of the arm above the ground | 7.9 m |
-| Arm, one tapered composite beam | 12.5 m; 10.6 m behind the axle, 1.9 m before it; hinge of the box 1.3 m before it |
-| Arm's depth at the axle / at the tip | 0.54 / 0.23 m |
+| Axle of the arm above the ground | 8.0 m |
+| Arm, one tapered composite beam | 12.4 m; 10.4 m behind the axle, 2.0 m before it; hinge of the box 1.3 m before it |
+| Arm's depth at the axle / at the tip | 0.55-0.8 / 0.25 m |
 | Two A-frames, each with an upright in the middle | feet 8.2 m apart along the machine, the two frames 2.0 m apart between middles |
 | One raking strut on either side | foot 5.8 m from the middle line, head 0.4 m under the axle |
 | Two treadwheels, **outside** the A-frames, under the struts | 4.0 m across, 1.4 m wide, from 1.3 to 2.7 m off the middle line, hub 2.0 m above the ground beams |
 | Box, hinged | 4.0 m along, 2.2 m high, about 1.5 m across (must pass between the frames) |
-| Base | 14 m along, 11.6 m across |
+| Base | 14.5 m along, 11.6 m across |
 | Sling | 8.2 m from the tip to the pouch |
-| Height, arm upright | 18 m published, 18.5 with the lengths above |
+| Height, arm upright | 18 m published, 18.4 with the lengths above |
 
 **Things usually drawn wrong**
 
@@ -65,7 +65,25 @@ All in `/root/refs/trebuchet/`, licence and author beside each as `.json`. @@PIC
 | Sling, tip to the middle of the pouch | (536,174) to (736,140): 203 px | 8.2 |
 | Pouch | about 25 px | 1.0 long |
 
-Then, for what the side view cannot show, 30 corner points and 24 outlines of wheels in the four Warwick photographs fitted together, one shape and four cameras. It is a coarser fit than the onager's (remaining error 5 px; two runs with different points differ by up to 0.4 m), middle values: the two A-frames 2.0 m apart between their middles; wheels from 1.3 to 2.7 m off the middle line; outer post of the wheel's shaft at 3.9 m; foot of the raking strut at 5.8 m; its head 0.4 m below the axle; hub of the wheels 2.0 m, brace 3.65 m and axle 7.6 m above the ground beams. The box of 4.0 x 2.15 x 1.5 m, hung with its lid 1.85 m below the hinge, then covers the box in all four pictures. Ratio of arms: 10.8 : 1.9 = **5.7 : 1** to the end of the beam, 10.8 : 1.3 = **8 : 1** to the hinge.
+Then, for what the side view cannot show, 30 corner points and 24 outlines of wheels in the four Warwick photographs fitted together, one shape and four cameras. It is a coarser fit than the onager's (remaining error 5 px; two runs with different points differ by up to 0.4 m), middle values: the two A-frames 2.0 m apart between their middles; wheels from 1.3 to 2.7 m off the middle line; outer post of the wheel's shaft at 3.9 m; foot of the raking strut at 5.8 m; its head 0.4 m below the axle; hub of the wheels 2.0 m, brace 3.65 m and axle 7.6 m above the ground beams. The box of 4.0 x 2.15 x 1.5 m, hung with its lid 1.85 m below the hinge, then covers the box in all four pictures. Ratio of arms: 10.8 : 1.9 = **5.7 : 1** to the end of the beam (Nykøbing 10.35 : 2.2 = 4.7 : 1), 10.8 : 1.3 = **8 : 1** to the hinge.
+
+**Its twin at Nykøbing** [M], `mac_trebs`, square to the side, arm upright. Scale: treadwheel again 4.0 m = 140 px, so 35 px/m. Check: the height comes out at 18.4 m, published for the type is 18. **This is the picture to lay under the model in Blender.**
+
+| Part | Pixels | metres |
+|---|---|---|
+| Ground / axle / tip of the arm | y 918 / 636 / 274, axle at x 541 | axle 8.05 above ground, long arm 10.35, tip 18.4 |
+| Lower end of the arm | y 714 | 2.2 below the axle |
+| Depth of the arm at y 600 / 540 / 440 / 300 | 28 / 22 / 17 / 10 px | 0.80 / 0.63 / 0.49 / 0.29 |
+| Iron bands with bolts standing out at either side | y 356, 408, 450, 493, 536, 580 | every 1.2 |
+| Pin at the tip, thin, curved | y 274 to 266 | 0.23 |
+| Feet of the A-frame | x 393 and 681, y 890 | 8.2 apart |
+| Legs / post / brace | 10 / 12 / 11 px | 0.29 / 0.34 / 0.31 |
+| Brace | y 770, x 441 to 637 | 4.2 above ground, 5.6 long |
+| Bearing block | x 505 to 575, y 637 to 657 | 2.0 long |
+| Box | x 470 to 608, top y 743, its upper edge slanted over the first 0.5 m | 3.95 long, lid 3.05 below the axle |
+| Sills, two layers | y 888 to 900 and 900 to 918 | 0.35 and 0.5 |
+| Base | x 285 to 800 | 14.7 |
+| Trigger's post | x 769, top y 825 | 6.5 behind the axle, 2.65 high |
 
 ### b) Written sources of the time, and who read them
 
@@ -109,7 +127,7 @@ Seen in `warwick_portrait`, `warwick_treadwheel`, `warwick_burian`, `castelnaud_
 | Braces of the A-frames | 2 | 0.25 x 0.30 | Level, half-way up, through both legs, **ends stand out 0.4 m and are wedged**. |
 | Raking struts | 2 | 0.35 x 0.35 | From under the bearing block outwards at about 50 degrees, over the treadwheel. |
 | Axle of the arm | 1 | 0.28 round | Hornbeam in the Danish machine, hard wood running in wood [S10]; iron elsewhere. Greased with lard under Edward I [S15]. |
-| Arm | 1 | 0.54 deep at the axle to 0.24 | Warwick: several long timbers side by side and one over the other, **held by about 8 iron bands** with bolts standing out. Nykøbing and the French ones likewise, or one round trunk bound with bands (`castelnaud_a`). French manuals: two beams strapped with iron and rope around the axle [S16]. |
+| Arm | 1 | 0.54 deep at the axle to 0.24 | Warwick: several long timbers side by side and one over the other, **held by 7 or 8 iron bands**, 1.2 m apart, with bolts standing out. Nykøbing and the French ones likewise, or one round trunk bound with bands (`castelnaud_a`). French manuals: two beams strapped with iron and rope around the axle [S16]. |
 | Box hangers | 2 | 0.35 x 0.20 | One either side of the arm, down through the lid to the floor of the box; iron or wooden pin. |
 | Box | 1 | planks 0.06-0.08 | Boards laid level between corner posts, **bevelled upper and lower edges at the ends**, 2 vertical iron straps a side. Filled with stones, sand or earth. |
 | Treadwheels | 2 | rims 0.15 x 0.10 | Two rims each from curved pieces, tread of boards with finger-wide gaps; four **pairs of spokes that clasp** the square shaft; diagonal braces on the inner side. Shaft runs through from side to side under the arm, in split wooden bearings strapped with iron on posts. |
@@ -120,7 +138,7 @@ Seen in `warwick_portrait`, `warwick_treadwheel`, `warwick_burian`, `castelnaud_
 
 **Tip of the arm.** Iron sleeve with a pin that goes on in the line of the arm, slightly bent. At Castelnaud three eyes hang under the last metre (`castelnaud_a`, (120-150,30)): for the fixed cord, and for the rope that hauls the arm down. Wooden rings pushed over the pin shorten the sling: 5 m less range for each [S10].
 
-**Sling.** Two cords of 3-4 cm, pouch of leather (red-brown folded leather at Castelnaud) or of netting (Warwick). One cord is fast; the other has an eye or ring on the pin.
+**Sling.** Two cords of 3-4 cm, pouch of leather or of netting (Warwick). At Castelnaud one piece of thick red-brown leather, folded to a V, closed below, each end cut to two ears and laced with rope to its cord (`castelnaud_a`, (110,345)), about as long as three stones. One cord is fast; the other has an eye or ring on the pin.
 
 **Trigger.** The sources do not say how it was done [S10]. Nykøbing: the arm is drawn down into a cross piece with a simple catch. Loades: a pin through the arm's fastening, pulled out with a cord [S9]. Nova and others: iron hook with a long tail that turns. Castelnaud's arm carries an iron bar with a bent end in its middle (`castelnaud_a`, (360,150)-(410,185)).
 
@@ -187,7 +205,10 @@ With `pictures.py measure`, rectangles as fractions of the picture from the top 
 | Oak, weathered silver grey, raking strut in the sun | warwick_treadwheel, 0.79 0.53 0.84 0.60 | 0.128 0.119 0.104 | **0.280 0.261 0.236** | 0.492 0.465 0.436 | 1.07 1 0.90 |
 | Oak boards of the wheel, grey-brown, half shade | warwick_treadwheel, 0.40 0.55 0.46 0.62 | 0.025 0.022 0.015 | **0.156 0.139 0.114** | 0.270 0.262 0.234 | 1.12 1 0.82 |
 | Arm, ash, young and oiled, warm yellow-brown | warwick_crew_2009, 0.306 0.515 0.318 0.532 | (leaves) | **0.345 0.268 0.122** | 0.707 0.446 0.200 | 1.58 1 0.45 (light part) |
-@@COLOURS@@
+| Oak, tarred or oiled, dark brown, leg in the sun | mac_trebs, 0.633 0.60 0.643 0.66 | 0.093 0.050 0.034 | **0.168 0.092 0.059** | 0.230 0.148 0.111 | 1.82 1 0.64 |
+| Arm beside it, lighter | mac_trebs, 0.637 0.36 0.645 0.44 | 0.191 0.143 0.099 | **0.347 0.258 0.198** | 0.465 0.374 0.301 | 1.34 1 0.77 |
+| Oak, new, second machine | castelnaud_a, 0.44 0.505 0.46 0.55 | 0.110 0.046 0.023 | **0.239 0.163 0.111** | 0.285 0.216 0.155 | 1.47 1 0.68 |
+| Leather of the sling's pouch, red-brown, cloudy | castelnaud_a, 0.097 0.455 0.11 0.475 | 0.127 0.028 0.022 | **0.138 0.039 0.032** | 0.204 0.113 0.102 | 3.56 1 0.83 |
 
 Same kind of oak, same place: after four years the frame has lost nearly all its colour (ratio 1.07), a new arm stands out as orange beside it. That difference alone makes the machine believable. Rope, rust and brown oak: see `Catapult.md`, section 6.
 

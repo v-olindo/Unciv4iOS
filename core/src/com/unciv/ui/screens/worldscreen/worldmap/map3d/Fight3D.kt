@@ -615,6 +615,8 @@ class Fight3D(
         const val STRIKE_AT = 0.42f
         const val LOOSE_AT = 0.5f
         const val STRIKE_SECONDS = 0.9f
+        /** The same as a share of the clip "attack", however long that is */
+        const val LOOSED_SHARE = LOOSE_AT / STRIKE_SECONDS
         /** Of the `die` clip, whose last moment is held, and with the time to lie there and sink away */
         const val DIE_CLIP_SECONDS = 1.2f
         const val DEATH_SECONDS = 1.9f

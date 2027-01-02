@@ -257,7 +257,8 @@ def build(w):
 
 # --- Its commander, and what it does
 
-CREW, RIDE = 1, {0: ('turret', tuple(CUPOLA + Vector((0, 0.0, 0.28 - 1.17 * MAN / SCALE))))}
+TOUCH = {('turret', 'trunk'): 'he stands in the hatch: below the rim he goes through the dark floor of its opening'}
+CREW, RIDE = 1, {0: ('turret', tuple(CUPOLA + Vector((0, 0.03, 0.28 - 1.17 * MAN / SCALE))))}
 PICTURE = ((1024, 768), [(0, 0, 768), (768, 0, 256)])
 SKIN, FAR_MAN = 1500, 330
 
@@ -267,4 +268,4 @@ def crew(k):
     return commander('Germany')
 
 
-def clips(stage): tank_clips(stage, GEAR, recoil=0.40)
+def clips(stage): tank_clips(stage, GEAR, recoil=0.40, rim=(CUPOLA, 0.308, 0.283))

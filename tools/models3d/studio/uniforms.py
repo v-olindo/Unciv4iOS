@@ -91,6 +91,14 @@ class Crewman(Somebody):
         self.simple([thing], triangles, made_of, self.legged(), team=team, shape=[sheet])
         return thing
 
+    def _shirt_weights(self):
+        """The hem goes with the hips, but not a cuff that hangs as low as that"""
+        usual = super()._shirt_weights()
+        def on(p, w):
+            arm = {b: x for b, x in w.items() if b.startswith(('arm', 'fore', 'hand'))}
+            return arm if sum(arm.values()) > 0.5 else usual(p, w)
+        return on
+
     def legged(self):
         """As the body beneath, without the trunk's share, or a waistband would tear when he bends"""
         def on(p, w):
@@ -99,7 +107,7 @@ class Crewman(Somebody):
         return on
 
     def hidden(self, i, c):
-        if self.upper and c.z < self.waist.z + 0.02: return True
+        if self.upper and c.z < self.waist.z + 0.02 and not self.bone_of[i].startswith(('hand', 'fore', 'arm')): return True
         for bones, how in self.covers:
             if how == -9.0 and self.bone_of[i] in bones: return True
         kept, self.covers = self.covers, [x for x in self.covers if x[1] != -9.0]

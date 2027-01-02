@@ -2,7 +2,7 @@
 The Tank of whoever has none of their own: the M4A3 as many armies drove it after the war, without markings and in a greener paint. All of it is in m4.py.
 """
 import m4
-from m4 import BONES, CREW, RIDE, PICTURE, SKIN, FAR_MAN, SCALE, MAN, clips
+from m4 import BONES, CREW, RIDE, TOUCH, PICTURE, SKIN, FAR_MAN, SCALE, MAN, clips
 
 MODEL = 'Tank'
 

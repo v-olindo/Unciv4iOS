@@ -195,7 +195,7 @@ With `pictures.py measure`, rectangles as fractions of the picture from the top 
 | Hemp rope on the windlass, in the sun | hjemsted_3, 0.698 0.747 0.708 0.78 | 0.113 0.077 0.048 | **0.638 0.549 0.426** | near white | 1.16 1 0.78 |
 | Canvas of the cushion, in the sun | hjemsted_1, 0.547 0.22 0.556 0.50 | 0.723 0.610 0.464 | **0.877 0.777 0.664** | 0.973 0.862 0.725 | 1.13 1 0.86 |
 
-The same sun lies on all of these, so they may be compared: weathered sill 0.10, upright 0.14, pole 0.24, log 0.46, rope 0.55, canvas 0.78 in green. The canvas is overexposed and modern. Goat's hair would be dark brown to black (g). Hide: @@HIDE@@
+The same sun lies on all of these, so they may be compared: weathered sill 0.10, upright 0.14, pole 0.24, log 0.46, rope 0.55, canvas 0.78 in green. The canvas is overexposed and modern. Goat's hair would be dark brown to black (g). Hide and leather: the red-brown sling pouch measured in `Trebuchet.md`, section 6 (0.138 0.039 0.032).
 
 ## Sources
 

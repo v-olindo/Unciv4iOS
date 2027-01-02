@@ -18,6 +18,9 @@ def main(name, wanted, step):
     from mathutils import Vector
     from mathutils.bvhtree import BVHTree
     d = np.load(f'{WORK}/{name}-film.npz')
+    import importlib
+    module = importlib.import_module(name)
+    unit, ahead = module.SCALE, getattr(module, 'AHEAD', 0)
     names = [str(n) for n in d['names']]
     triangles = d['near_triangles']
     first = d['near_bones'][triangles[:, 0], 0]
@@ -30,7 +33,17 @@ def main(name, wanted, step):
     groups = {k: np.concatenate(v) for k, v in groups.items()}
     men = sorted({k[0] for k in groups if k[0] != 'm'})
     clips = wanted or [str(k)[6:] for k in d.keys() if str(k).startswith('times_') and str(k)[6:] not in ('die', 'rest')]
-    bad = 0
+    bad, fine = 0, {}
+    corners, share = d['near_bones'][triangles], d['near_weight'][triangles]
+    for who in men:
+        def on(*bones): return np.isin(corners, [names.index(PREFIX[who] + b) for b in bones if PREFIX[who] + b in names]) & (np.stack((share, 1 - share), -1) > 0.3)
+        torn = (on('foreR', 'foreL', 'handR', 'handL').any((1, 2)) & on('hips', 'legR', 'legL', 'skirtF', 'skirtL', 'skirtB', 'skirtR').any((1, 2))).sum()
+        if torn: print(f'RAG: {torn} triangles of {who} hang between an arm and the legs')
+        for hand in ('handR', 'handL'):
+            i = names.index(PREFIX[who] + hand)
+            if (first == i).sum() < 100: print(f'HANDLESS: {hand} of {who} has {(first == i).sum()} triangles')
+    allowed = getattr(module, 'TOUCH', {})  # {(part, 'trunk'): why}: contacts that are meant
+    def meant(a, b): return allowed.get((a[1] if a[0] == 'm' else 'man', b[1]))
     for clip in clips:
         worst = {}
         times = d['times_' + clip]
@@ -42,13 +55,19 @@ def main(name, wanted, step):
                 trees[key] = BVHTree.FromPolygons([Vector(p) for p in places[used]], index.reshape(-1, 3).tolist())
             pairs = [(a, b) for a in groups for b in groups if (a[0] == 'm' and b[0] != 'm') or (a[0] != 'm' and b[0] != 'm' and a[0] < b[0])]
             for a, b in pairs:
-                cut = len({i for i, _ in trees[a].overlap(trees[b])})
-                if cut > worst.get((a, b), (3,))[0]: worst[a, b] = (cut, round(float(t), 2))
-        for (a, b), (cut, t) in sorted(worst.items(), key=lambda x: -x[1][0]):
+                through = {i for i, _ in trees[a].overlap(trees[b])}
+                if len(through) > worst.get((a, b), (3,))[0]:
+                    x, y, z = places[triangles[groups[a]][sorted(through)]].reshape(-1, 3).mean(0) / unit
+                    worst[a, b] = (len(through), round(float(t), 2), f'({x:.2f}, {-z + ahead:.2f}, {y:.2f})')
+        for (a, b), (cut, t, at) in sorted(worst.items(), key=lambda x: -x[1][0]):
+            if meant(a, b):
+                fine[a[1], b[1]] = max(fine.get((a[1], b[1]), 0), cut)
+                continue
             bad += 1
             what = a[1] if a[0] == 'm' else f'the {a[1]} of {a[0]}'
-            print(f'{clip}: {what} cuts the {b[1]} of {b[0]}: {cut} triangles at {t}')
+            print(f'{clip}: {what} cuts the {b[1]} of {b[0]}: {cut} triangles at {t}, around {at}')
         if not worst: print(clip, 'clear')
+    for (a, b), cut in fine.items(): print(f'meant: {a} and {b} touch, {allowed[a, b]} ({cut} triangles)')
     print(name, 'pairs that touch:', bad)
 
 

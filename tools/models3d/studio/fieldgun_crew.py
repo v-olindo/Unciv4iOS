@@ -62,7 +62,10 @@ def clips(stage):
     STAND, LOAD, CRATE = (0.66, 1.98, -22), (0.40, 1.44, -14), (0.86, 1.62, 62)
 
     # A shell in two arms
-    def cradled(pose, sway=0.0): return own(pose, 0.02, 0.265, 1.060 + 0.006 * sway), (pose.place(K).to_3x3() @ Vector((0.72, -0.10, 0.55))).normalized()
+    def cradled(pose, sway=0.0):
+        """It goes along with the chest: forwards and down as he bends"""
+        bend = math.radians(pose.hips[0] + pose.trunk[0])
+        return own(pose, 0.02, 0.255 + 0.30 * math.sin(bend) + pose.ahead, 1.060 - 0.30 * (1 - math.cos(bend)) - pose.sink + 0.006 * sway), (pose.place(K).to_3x3() @ Vector((0.72, -0.10, 0.55))).normalized()
     HOLD = dict(R=On('shell', (0.0, 0.0, -2.0 - 0.20), (0, 0, 1), (-0.2, -0.6, 0.0), (-0.6, -0.45, -0.3)), L=On('shell', (0.0, 0.0, -2.0 + 0.10), (0, 0, 1), (0.2, -0.6, 0.0), (0.6, -0.45, -0.3)))
 
     # --- Waiting, a round in the barrel and the next one at hand
@@ -130,7 +133,7 @@ def clips(stage):
         if t < 1.50: return mix((own(at_load(), -0.02, 0.33, 0.98), (aim + Vector((0.3, 0, 0.2))).normalized()), behind, soft(1.28, 1.50, t))
         if t < IN + 0.02: return in_bore(-BREECH - 0.42 + 0.72 * soft(1.50, IN, t)), aim
         if t < 3.10: return UNDER, UP
-        box = (Vector((1.20, 1.98, 0.40)), Vector((0.1, 0.0, -1)).normalized())
+        box = (Vector((1.18, 1.96, 0.46)), Vector((0.1, 0.0, -1)).normalized())
         if t < 3.55: return mix(box, (own(at_crate(), 0.0, 0.34, 0.95), Vector((0.5, 0.2, 0.6)).normalized()), soft(3.18, 3.55, t)) if t > 3.18 else box
         ps = [(3.55, at_crate()), *brought, (5.1, loader())]
         i = max(0, sum(1 for p in ps if p[0] <= t) - 1)
@@ -145,10 +148,10 @@ def clips(stage):
         st.turn('gun', x=0.8 * math.sin(math.pi * soft(2.3, 4.6, t)))
     opens = seated(-1, trunk=(12, 12, 0), look=(8, 24, 0), R=KNEE['R'](), L=lever())
     clear = seated(-1, trunk=(6, 4, 0), look=(8, 30, 0), R=KNEE['R'](), L=low(seated(-1, L=Free((0.220, 1.160, 0.300), (0.6, -0.4, -0.3), (0, 6, 30)))).L)
-    second = [(0.0, after[1]), (0.38, opens), (0.72, opens.but(trunk=(8, 2, 0))), (0.95, clear), (1.76, clear), (1.88, opens.but(trunk=(8, 2, 0))), (2.14, opens), (3.2, opens.but(look=(0, -30, 0), trunk=(10, -2, 0))), (4.6, opens.but(look=(6, 6, 0))), (SECONDS, ready[1])]
+    second = [(0.0, after[1]), (0.38, opens), (0.72, opens.but(trunk=(8, 2, 0))), (0.95, clear), (1.76, clear), (1.88, opens.but(trunk=(8, 2, 0))), (2.14, opens), (3.2, opens.but(look=(0, -30, 0), trunk=(11, 8, 0))), (4.6, opens.but(look=(6, 6, 0))), (SECONDS, ready[1])]
     turns = lambda t: 3.0 * soft(2.3, 4.6, t)
     first = [(0.0, after[0]), (0.6, seated(1, trunk=(10, 12, 0), look=(4, -30, 0), R=lambda t: wheel_hand(t, turns(t)), L=KNEE['L'](1))), (2.2, seated(1, trunk=(20, -10, 0), look=(10, -8, 0), R=lambda t: wheel_hand(t, turns(t)), L=KNEE['L']())), (4.7, seated(1, trunk=(20, -10, 0), look=(10, -8, 0), R=lambda t: wheel_hand(t, turns(t)), L=KNEE['L'](1))), (SECONDS, ready[0].but(R=lambda t: wheel_hand(t, 0)))]
-    push = dict(R=On('shell', (0.0, 0.0, -2.0 - 0.26), (1, 0, 0), (0, -0.4, 1), (-0.6, -0.5, -0.2)), L=On('shell', (0.0, 0.0, -2.0 + 0.02), (0, 0, 1), (0.5, 0.0, 0.0), (0.6, -0.4, -0.3)))
+    push = dict(R=On('shell', (0.0, 0.0, -2.0 - 0.26), (1, 0, 0), (0, -0.4, 1), (-0.6, -0.5, -0.2)), L=On('shell', (0.0, 0.0, -2.0 - 0.08), (0, 0, 1), (0.5, 0.0, 0.0), (0.6, -0.4, -0.3)))
     third = [(0.0, after[2]), (0.62, after[2].but(trunk=(6, -4, 0))), (1.26, at_load(**push)), (1.50, at_load(trunk=(14, -6, 0), **push)), (IN, at_load(hips=(12, 0, 0), trunk=(26, 10, 0), look=(-4, 4, 0), sink=0.08, ahead=0.06, R=push['R'], L=LOOSE['L'](0.04))), (1.95, at_load(R=CHEST['R'](), L=LOOSE['L']())),
              *going([(x * k, y * k) for x, y in (LOAD[:2], (0.66, 1.66), CRATE[:2])], 2.05, 2.80, K, last=CRATE[2]), (3.16, bent.but(**HOLD)), (3.55, at_crate(hips=(0, 0, 0), trunk=(-2, 0, 0), look=(8, 0, 0), sink=0.04, **HOLD)), (3.85, at_crate(trunk=(-4, 0, 0), sink=0.04, **HOLD)),
              *((t, p.but(**HOLD)) for t, p in brought), (5.15, loader(0, 0, (4, -16, 0))), (SECONDS, ready[2])]
@@ -173,7 +176,7 @@ def clips(stage):
         return make
     spike = lambda u: tuple(SPIKE[0].lerp(SPIKE[1], u))
     shaft = tuple(-(SPIKE[1] - SPIKE[0]).normalized())
-    def lifts(u): return gait(P(0.0, 3.58, 0), u + 0.5, STRIDE, lean=17, back=0.04, low=0.07, hips=0.5, look=2, R=On('frame', spike(0.97), shaft, (0.3, 0, 1), (-0.6, -0.3, -0.3)), L=On('frame', spike(1.06), shaft, (-0.3, 0, 1), (0.6, -0.3, -0.3)))
+    def lifts(u): return gait(P(0.0, 3.52, 0), u + 0.5, STRIDE, lean=17, back=0.04, low=0.07, hips=0.5, look=2, R=On('frame', spike(0.97), shaft, (0.3, 0, 1), (-0.6, -0.3, -0.3)), L=On('frame', spike(1.06), shaft, (-0.3, 0, 1), (0.6, -0.3, -0.3)))
     stage.clip('walk', LAPS, rolls, (cycle(LAPS, 30, hauls(1, 0.45)), cycle(LAPS, 30, hauls(-1, 0.0)), cycle(LAPS, 30, lifts)), fps=30)
 
     # Halted: the spade goes into the ground, two climb onto their seats, the third opens the chest
@@ -187,7 +190,7 @@ def clips(stage):
         if t < 0.45:
             for rope in ('ropeL', 'ropeR'): st.shift(rope, y=-AWAY, z=DEEP - 1.6 * soft(0.0, 0.45, t))
         hide(st, 'case')
-        box, arms = (Vector((1.20, 1.98, 0.40)), Vector((0.1, 0.0, -1)).normalized()), cradled(at_crate())
+        box, arms = (Vector((1.18, 1.96, 0.46)), Vector((0.1, 0.0, -1)).normalized()), cradled(at_crate())
         if t < 2.05: st.carry('shell', (0, 0, -2.0), UNDER, UP)
         else:
             v, w_ = soft(2.20, 2.60, t), soft(2.70, 3.30, t)
@@ -204,12 +207,14 @@ def clips(stage):
     # --- Struck, and broken
     def shaken(st, t):
         still(st, 0)
+        st.carry('shell', (0, 0, -2.0), *cradled(where(struck, t)))
         u = math.exp(-t * 9)
         st.turn('frame', x=-2.0 * math.sin(t * 24) * u, y=2.2 * math.sin(t * 19) * u)
     def cowers(rest, s):
         hurt = rest.but(trunk=(34, -14 * s, 8 * s), look=(18, 10 * s, 0), R=_lower(Free((-0.150, 1.480, 0.220), (-0.7, -0.5, -0.1), (10, 6, 30))), L=_lower(Free((0.150, 1.500, 0.220), (0.7, -0.45, -0.1), (10, 6, 30))))
         return [(0.0, rest), (0.11, hurt), (0.24, hurt), (0.5, rest)]
-    stage.clip('hit', 0.5, shaken, (cowers(ready[0].but(R=lambda t: wheel_hand(t, 0)), 1), cowers(ready[1], -1), [(t, p.but(**HOLD)) for t, p in flinching(ready[2], 1)]), fps=30)
+    struck = [(t, p.but(**HOLD)) for t, p in flinching(ready[2], 1)]
+    stage.clip('hit', 0.5, shaken, (cowers(ready[0].but(R=lambda t: wheel_hand(t, 0)), 1), cowers(ready[1], -1), struck), fps=30)
     def breaks(st, t):
         u, v = soft(0.04, 0.40, t), soft(0.06, 0.90, t)
         bounce = math.exp(-max(0, t - 0.40) * 7) * abs(math.sin(max(0, t - 0.40) * 16))

@@ -21,6 +21,7 @@ import com.badlogic.gdx.math.Vector2
 import com.badlogic.gdx.math.Vector3
 import com.badlogic.gdx.math.collision.BoundingBox
 import com.badlogic.gdx.utils.Disposable
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.Fight3D
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.MapPreloader
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.Map3DShaders
 import com.unciv.utils.Concurrency
@@ -296,6 +297,16 @@ class UnitModel internal constructor(private val file: FileHandle, private val c
     fun hasClip(name: String) = name in clips
     /** How long it takes, 0 if there is none of that name */
     fun secondsOf(clip: String) = clips[clip] ?: 0f
+
+    /** Where the stone is at the moment in which the game lets it go: to the left, up, ahead. `null` if it is no machine that throws one. Uses the pose, so not between [pose] and [draw]. */
+    val loosed: Vector3? by lazy(LazyThreadSafetyMode.NONE) { if (isRehearsed && hasClip("attack")) placeOf("shot", "attack", secondsOf("attack") * Fight3D.LOOSED_SHARE - 0.004f) else null }
+
+    private fun placeOf(bone: String, clip: String, time: Float): Vector3? {
+        val body = body() ?: return null
+        val i = body.part.bones.indices.firstOrNull { body.part.invBoneBindTransforms.getKeyAt(it).id == bone } ?: return null
+        pose(clip, time)
+        return body.part.invBoneBindTransforms.getValueAt(i).cpy().inv().getTranslation(Vector3()).mul(Matrix4(body.part.bones[i]))
+    }
 
     /** Poses the figure. Models without this animation keep their pose. */
     fun pose(animation: String, time: Float) {

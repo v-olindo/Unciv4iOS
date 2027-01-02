@@ -343,6 +343,12 @@ class Stage:
         self.p[bone].rotation_quaternion = (own.inverted() @ (turn or Matrix.Identity(3)) @ own).to_quaternion()
         self.p[bone].location = own.inverted() @ (Vector(to) - Vector(self.unit.BONES[bone][1]))
 
+    def put(self, bone, to, turn=None):
+        """The same for a bone that has a parent, whatever that does at the moment"""
+        bpy.context.view_layer.update()
+        own = self.rig.data.bones[bone].matrix_local.to_3x3()
+        self.p[bone].matrix = Matrix.Translation(to) @ ((turn or Matrix.Identity(3)) @ own).to_4x4()
+
     def whole(self, bone):
         """From the machine at rest, in its metres, to where that is on the stage now"""
         return self.rig.matrix_world @ self.p[bone].matrix @ self.rig.data.bones[bone].matrix_local.inverted()

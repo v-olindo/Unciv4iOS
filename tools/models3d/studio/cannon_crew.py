@@ -100,10 +100,10 @@ def clips(stage):
         x = min(1, max(0, (t - HEAVE) / (HOME - HEAVE)))
         return RECOIL * (1 - (x - 0.10 * math.sin(4 * math.pi * x) / 1.0 * 0.6))
     # Where the men are then
-    WA, WB = (-1.20, 0.98), (1.20, 0.98)       # beside the wheels, from behind, when the gun is home
+    WA, WB = (-1.20, 0.98), (1.24, 0.98)       # beside the wheels, from behind, when the gun is home
     D = (0.40, 3.28)                            # at the trail
-    S, L, V = (-0.70, -2.02), (0.74, -1.84), (0.57, 1.42)
-    PLANTED = Vector((1.74, 1.46, -0.05))       # where the corporal sticks his linstock into the ground meanwhile
+    S, L, V = (-0.70, -2.02), (0.74, -1.84), (0.66, 1.46)
+    PLANTED = Vector((1.76, 1.48, -0.05))       # where the corporal sticks his linstock into the ground meanwhile
     # The staff: upright in the hand, or along the bore
     def lies(d, turned=0.0, aside=0.0, lift=0.0):
         """(foot, way) of the staff before the muzzle. [turned] 0: the sponge [d] deep inside, 1: the rammer. In between it swings over its middle."""
@@ -134,7 +134,7 @@ def clips(stage):
         if t < 4.95: return lies(along_(sponge, t))
         if t < 5.75: return lies(OUT, soft(4.95, 5.75, t), -0.26, 0.10)
         if t < 7.60: return lies(along_(ram, t) if t > 5.85 else OUT, 1)
-        return between(lies(OUT, 1), carried(t), soft(7.60, 8.10, t), 0.10) if t < 8.80 else between(carried(8.80), post, soft(8.80, 9.20, t))
+        return between(lies(OUT, 1), carried(t), soft(7.60, 7.92, t), 0.10) if t < 8.80 else between(carried(8.80), post, soft(8.80, 9.20, t))
     def along_staff(t, side):
         """How far from its foot each hand holds the staff"""
         if t < 3.45: return 1.50 if side == 'R' else 1.05
@@ -143,7 +143,7 @@ def clips(stage):
         if 4.95 < t < 5.75:
             a, b = along_staff(4.95, side), along_staff(5.7501, side)
             return a + (b - a) * soft(4.95, 5.75, t)
-        if t > 7.60: return along_([(7.60, along_staff(7.60, side)), (8.10, 1.50 if side == 'R' else 1.05)], t)
+        if t > 7.60: return along_([(7.60, along_staff(7.60, side)), (7.92, 1.50 if side == 'R' else 1.05), (8.45, 1.28 if side == 'R' else 1.05), (8.80, 1.28 if side == 'R' else 1.05), (9.20, 1.50 if side == 'R' else 1.05)], t)
         d = along_(sponge, t) if t <= 4.95 else along_(ram, t)
         u = min(1, max(0, d / IN))
         y = (-2.30 + 0.62 * u) if side == 'R' else (-1.78 + 0.34 * u)
@@ -151,13 +151,13 @@ def clips(stage):
     def on_staff(side):
         def hold(t):
             q = along_staff(t, side)
-            turned_ = soft(3.45, 3.85, t) * (1 - soft(7.6, 8.1, t))
+            turned_ = soft(3.45, 3.85, t) * (1 - soft(7.6, 7.92, t))
             return staff(q, (turned_, -(1 - turned_), 0.001), (-0.5, -0.4, -0.3) if side == 'R' else (0.5, -0.4, -0.3))
         return hold
     # The cartridge: from the pouch to the muzzle, and down the bore before the rammer
     def charge_at(t):
         if t < 4.55 or t > 7.3: return Vector((0, 0, -3.0)), aim
-        pouch, before = Vector((1.00, -1.66, 1.02)), mouth + aim * 0.24
+        pouch, before = Vector((0.92, -1.72, 1.06)), mouth + aim * 0.24
         keys = [(4.55, pouch), (4.95, Vector((0.50, -1.80, 1.34))), (5.30, before), (5.62, mouth - aim * 0.10)]
         at = along_(keys, t)
         if t > 5.85: at = mouth - aim * max(0.10, along_(ram, t) + 0.17 if t < 6.46 else IN + 0.07)
@@ -199,22 +199,22 @@ def clips(stage):
         u = min(1, max(0, d / IN))
         return (t, Pose(at=P(S[0], S[1] + 0.14 * u, 78 + 6 * u), hips=(6, 4, -5 * u), trunk=(12 + 8 * u, 10 * u, -14 * u), look=(6, 14, 4 * u), sink=0.06 + 0.06 * u, aside=0.02 + 0.10 * u, feet=((0.20, 0.06, 18), (0.24 + 0.05 * u, 0.02, 26)), R=on_staff('R'), L=on_staff('L')).but(**more))
     first = [(0.0, after[0].but(R=on_staff('R'))), *run([(-1.50, -1.10), (-1.50, -0.2), (WA[0], WA[1] + RECOIL)], 0.20, 1.00, R=on_staff('R'), last=-2), (HEAVE, at_wheel(WA, -2, hands0)), *heaving(WA, -2, hands0, 0)[1:],
-             *run([(WA[0], WA[1]), (-1.30, -0.9), (-1.10, -1.75), S], HOME + 0.10, 3.42, R=on_staff('R'), last=78),
+             *run([(WA[0], WA[1]), (-1.26, -0.8), (-0.60, -1.48), S], HOME + 0.10, 3.42, R=on_staff('R'), last=78),
              *(at_mouth(t, d) for t, d in sponge), at_mouth(5.35, 0, hips=(-4, 0, 0), trunk=(-6, 0, 0), look=(-14, 0, 0), sink=0.04, L=Free((0.20, 1.20, 0.30), (0.6, -0.4, -0.3), (0, 6, 20))), at_mouth(5.75, 0), *(at_mouth(t, d) for t, d in ram),
-             *run([S, (-1.10, -1.55), (-1.50, -1.10)], 7.95, 8.80, R=on_staff('R'), last=5), (SECONDS, ready[0].but(R=on_staff('R')))]
+             *run([S, (-0.72, -1.50), (-1.15, -1.02), (-1.50, -1.10)], 7.95, 8.80, R=on_staff('R'), last=5), (SECONDS, ready[0].but(R=on_staff('R')))]
     # The second: the other wheel, then the cartridge
     hands1 = dict(R=on_wheel('R', 1), L=Free((0.230, 1.060, 0.200), (0.5, -0.1, -0.5), (0, 6, 20)))
     bag = lambda t: On('charge', (0.02, 0.0, -1.99), (0, 0, 1), (-1, 0, 0), (-0.5, -0.4, -0.3))
     by_gun = lambda **how: Pose(at=P(L[0], L[1], -72), trunk=(6, 0, 0), look=(8, 6, 0), sink=0.04, feet=((0.13, 0.10, 14), (0.13, -0.06, 24))).but(**how)
     second = [(0.0, after[1]), *run([(1.46, -1.00), (1.46, -0.2), (WB[0], WB[1] + RECOIL)], 0.36, 1.03, last=2), (HEAVE, at_wheel(WB, 2, hands1)), *heaving(WB, 2, hands1, 1)[1:],
-              *run([(WB[0], WB[1]), (1.34, -0.8), (1.15, -1.6), L], HOME + 0.10, 3.55, last=-72), (3.9, by_gun(look=(10, 20, 0), R=HIP['R']())), (4.30, by_gun(look=(26, -16, 0), trunk=(10, -8, 0), R=Free((0.120, 1.020, 0.170), (-0.6, -0.4, -0.3), (20, 6, 30)), L=Free((0.270, 1.000, 0.030), (0.9, 0.05, -0.5), (-20, 10, -30)))),
+              *run([(WB[0], WB[1]), (1.48, 0.3), (1.44, -0.8), (1.15, -1.6), L], HOME + 0.10, 3.55, last=-72), (3.9, by_gun(look=(10, 20, 0), R=HIP['R']())), (4.30, by_gun(look=(26, -16, 0), trunk=(10, -8, 0), R=Free((0.120, 1.020, 0.170), (-0.6, -0.4, -0.3), (20, 6, 30)), L=Free((0.270, 1.000, 0.030), (0.9, 0.05, -0.5), (-20, 10, -30)))),
               (4.60, by_gun(look=(26, -14, 0), trunk=(12, -8, 0), R=bag)), (4.95, by_gun(R=bag, L=CHEST['L']())), (5.30, by_gun(hips=(6, 0, 0), trunk=(14, 8, 0), look=(10, 10, 0), sink=0.06, ahead=0.04, R=bag, L=Free((0.10, 1.10, 0.36), (0.6, -0.4, -0.3), (0, 6, 30)))),
               (5.62, by_gun(hips=(8, 4, 0), trunk=(16, 14, 0), look=(10, 10, 0), sink=0.07, ahead=0.07, R=bag, L=LOOSE['L']())), (5.95, by_gun(R=CHEST['R'](), L=LOOSE['L']())), (6.9, by_gun(look=(6, 16, 0), R=HIP['R'](1), L=LOOSE['L'](0.02))),
               *run([L, (1.25, -1.45), (1.46, -1.00)], 7.55, 8.5, last=-10), (SECONDS, ready[1])]
     # The corporal: the trail, then his thumb on the vent, the priming, and the match again
     spike = lambda u, x=0.0: (SPIKE[0].lerp(SPIKE[1], u) + Vector((x, 0, 0)))
     sway_ = (SPIKE[1] - SPIKE[0]).normalized()
-    grips = dict(R=On('frame', tuple(spike(0.78)), tuple(-sway_), (0, 0.3, 1), (-0.6, -0.4, -0.3)), L=On('frame', tuple(spike(0.97)), tuple(-sway_), (0, 0.3, 1), (0.6, -0.4, -0.3)))
+    grips = dict(R=On('frame', tuple(spike(0.78)), tuple(-sway_), (0, 0.3, 1), (-0.6, -0.4, -0.3)), L=On('frame', tuple(spike(0.93)), tuple(-sway_), (0, 0.3, 1), (0.6, -0.4, -0.3)))
     def shoving():
         out = []
         for i in range(13):
@@ -226,14 +226,17 @@ def clips(stage):
     primes = On('tube', tuple(Vector(vent) + Vector((0.0, 0.05, 0.085))), (0.35, 0.2, 1), (-0.6, -0.7, 0.0), (-0.6, -0.4, -0.2))
     tends = lambda **how: Pose(at=P(V[0], V[1], -32), hips=(10, 0, 0), trunk=(22, 0, 0), look=(6, 0, 0), sink=0.08, feet=((0.12, -0.14, 22), (0.13, 0.16, 8)), R=HIP['R'](), L=on_vent).but(**how)
     third = [(0.0, after[2].but(R=match(1.10))), (0.30, Pose(at=P(1.62, 1.00, -100), trunk=(8, 0, 0), sink=0.05, R=match(1.08))), *run([(1.62, 1.00), (1.50, 1.8), (0.98, 2.9), (D[0], D[1] + RECOIL + 0.15), (D[0], D[1] + RECOIL)], 0.38, 1.02, last=-8), (HEAVE, Pose(at=P(D[0], D[1] + RECOIL, -8), hips=(18, 0, 0), trunk=(24, 0, 0), look=(-14, 0, 0), sink=0.14, feet=((0.12, 0.10, 8), (0.12, -0.24, 14)), **grips)), *shoving()[1:],
-             *run([D, (0.66, 2.1), V], HOME + 0.12, 3.30, last=-32), (3.60, tends()), (4.9, tends(look=(-10, -14, 0), trunk=(20, 0, 0))), (6.0, tends(look=(4, 4, 0))), (7.16, tends(look=(-8, -10, 0))),
-             (7.55, tends(R=primes, L=HIP['L'](), trunk=(26, -8, 0), look=(12, 0, 0))), (7.85, tends(R=primes, L=HIP['L'](), trunk=(25, -6, 0), look=(12, 0, 0))), *run([V, (1.00, 1.68), (1.46, 1.66)], 7.95, 8.30, last=-50), (8.50, Pose(at=P(1.50, 1.55, -62), trunk=(6, 0, 0), sink=0.05, R=match(1.10))), *run([(1.50, 1.55), (1.60, 1.15), (1.54, 0.74)], 8.58, 9.05, R=match(1.10), last=-84), (9.35, ready[2]), (SECONDS, ready[2])]
+             *run([D, (0.78, 2.1), V], HOME + 0.12, 3.30, last=-32), (3.60, tends()), (4.9, tends(look=(-10, -14, 0), trunk=(20, 0, 0))), (6.0, tends(look=(4, 4, 0))), (7.16, tends(look=(-8, -10, 0))),
+             (7.55, tends(R=primes, L=HIP['L'](), trunk=(26, -8, 0), look=(12, 0, 0))), (7.85, tends(R=primes, L=HIP['L'](), trunk=(25, -6, 0), look=(12, 0, 0))), *run([V, (1.05, 1.80), (1.58, 1.87)], 7.95, 8.34, last=60), (8.50, Pose(at=P(1.58, 1.87, 60), trunk=(6, 0, 0), sink=0.05, R=match(1.10))), *run([(1.58, 1.87), (1.72, 1.3), (1.54, 0.74)], 8.58, 9.05, R=match(1.10), last=-84), (9.35, ready[2]), (SECONDS, ready[2])]
     stage.clip('reload', SECONDS, serve, (first, second, third), fps=15, cyclic=False)
 
     # --- On the road: two in the ropes, the corporal lifts the trail by the handspike
     STRIDE, LAPS, TILT = 1.50, 0.74, 4.5
     way = STRIDE * K / k
-    SLUNG = (Vector((-0.43, 2.05, 0.62)), Vector((0, -0.945, 0.33)).normalized())   # the staff on hooks along the bracket
+    def shouldered(pose):
+        """The staff as its man carries it on the road: over the right shoulder, the sponge behind him"""
+        way = (pose.place(K).to_3x3() @ Vector((-0.04, 0.80, 0.60))).normalized()
+        return own(pose, -0.215, 0.80, 1.07), way
     TIED = (Vector((0.43, 1.60, 0.62)), Vector((0, -0.935, 0.35)).normalized())
     def rolls(st, t):
         u = 2 * math.pi * t / LAPS
@@ -242,15 +245,15 @@ def clips(stage):
         st.shift('frame', z=0.008 * math.sin(2 * u + 0.8))
         for axle in ('axleL', 'axleR'): st.turn(axle, x=math.degrees(way * t / LAPS / WHEEL) - TILT - nod)
         packed(st)
-        st.carry('rammer', STAFF, SLUNG[0] + UP * 0.10, SLUNG[1] - UP * 0.07)
+        st.carry('rammer', STAFF, *shouldered(pulls(-1, 0.0)(t / LAPS)))
         st.carry('linstock', LINSTOCK, TIED[0] + UP * 0.08, TIED[1] - UP * 0.07)
     def pulls(s, shift):
         def make(u):
             return gait((s * 0.52 * k, -2.42 * k, 0), u + shift, STRIDE, lean=27, back=0.17, low=0.09, hips=0.45, sway=4, look=-4,
-                        R=Free((-0.030 if s < 0 else -0.150, 1.230 if s < 0 else 1.050, 0.280), (-0.6, -0.5, -0.2), (0, 4, 20)), L=Free((0.150 if s < 0 else 0.030, 1.050 if s < 0 else 1.230, 0.280), (0.6, -0.5, -0.2), (0, 4, 20)))
+                        R=staff(0.42, (-0.3, -0.5, 1), (-0.7, -0.3, -0.3)) if s < 0 else Free((-0.150, 1.050, 0.280), (-0.6, -0.5, -0.2), (0, 4, 20)), L=Free((0.150 if s < 0 else 0.030, 1.050 if s < 0 else 1.230, 0.280), (0.6, -0.5, -0.2), (0, 4, 20)))
         return make
     bar = lambda u, side, x: On('frame', tuple(spike(u)), (x, 0.0, 0.0), (0, 0.2, 1), ((0.6 if side == 'L' else -0.6), -0.3, -0.35))
-    def lifts(u): return gait(P(0.0, 3.34, 0), u + 0.5, STRIDE, lean=10, back=0.04, low=0.07, hips=0.5, look=2, R=On('frame', tuple(spike(0.90)), tuple(-sway_), (0.3, 0, 1), (-0.6, -0.3, -0.3)), L=On('frame', tuple(spike(0.99)), tuple(-sway_), (-0.3, 0, 1), (0.6, -0.3, -0.3)))
+    def lifts(u): return gait(P(0.0, 3.29, 0), u + 0.5, STRIDE, lean=10, back=0.04, low=0.07, hips=0.5, look=2, R=On('frame', tuple(spike(0.90)), tuple(-sway_), (0.3, 0, 1), (-0.6, -0.3, -0.3)), L=On('frame', tuple(spike(0.99)), tuple(-sway_), (-0.3, 0, 1), (0.6, -0.3, -0.3)))
     stage.clip('walk', LAPS, rolls, (cycle(LAPS, 30, pulls(-1, 0.0)), cycle(LAPS, 30, pulls(1, 0.45)), cycle(LAPS, 30, lifts)), fps=30)
 
     # Halted: the trail comes down, ropes off, each to his post
@@ -262,14 +265,22 @@ def clips(stage):
         st.shift('stores', z=-0.60 * (1 - soft(0.2, 1.3, t)))
         if t < 0.45:
             for rope in ('ropeL', 'ropeR'): st.shift(rope, y=-AWAY, z=DEEP - 1.6 * soft(0.0, 0.45, t))
-        # Taken from their hooks, carried to where they are needed, set down
-        for bone, rest, (foot, lying), who, (x, ahead, up), (t0, t1, t2, t3) in (('rammer', STAFF, SLUNG, 0, (-0.285, 0.190, 0.09), (1.45, 1.90, 2.70, 2.95)), ('linstock', LINSTOCK, TIED, 2, (-0.20, 0.27, 0.05), (1.45, 1.80, 2.35, 2.60))):
-            v, w_ = soft(t0, t1, t), soft(t2, t3, t)
-            hand = own(where(settle[who], t), x, ahead, up)
-            st.carry(bone, rest, (foot + UP * 0.10 * (1 - u)).lerp(hand, v).lerp(rest, w_) + (UP * 0.60 + Vector((-0.25 if who == 0 else 0.25, 0, 0))) * math.sin(math.pi * v), (lying * (1 - v) + UP * v).normalized())
+        # The staff comes off the shoulder as he walks back, the linstock off its hooks; both are set down where they are needed
+        here = where(settle[0], t)
+        (f0, w0), f1 = shouldered(here), own(here, -0.285, 0.190, 0.09)
+        v, w_ = soft(0.10, 0.60, t), soft(2.05, 2.35, t)
+        way = (w0 * (1 - v) + UP * v).normalized()
+        out = own(here, -0.16, 0.10, 0) - own(here, 0, 0, 0)  # clear of his arm as it comes down
+        st.carry('rammer', STAFF, (f0.lerp(f1, v) + out * math.sin(math.pi * v)).lerp(STAFF, w_), way)
+        foot, lying = TIED
+        v, w_ = soft(1.45, 1.80, t), soft(2.35, 2.60, t)
+        st.carry('linstock', LINSTOCK, (foot + UP * 0.10 * (1 - u)).lerp(own(where(settle[2], t), -0.20, 0.27, 0.05), v).lerp(LINSTOCK, w_) + (UP * 0.60 + Vector((0.25, 0, 0))) * math.sin(math.pi * v), (lying * (1 - v) + UP * v).normalized())
     a0, b0, c0 = pulls(-1, 0.0)(0), pulls(1, 0.45)(0), lifts(0)
     grab = lambda q, t0: lambda t: staff(q) if t >= t0 else staff(1.45, (0, -1, 0.3))
-    settle = ([(0.0, a0), *run([(-0.52, -2.42), (-1.05, -2.0), (-1.60, -0.9), (-1.58, 0.35)], 0.35, 1.45, last=70), (1.90, Pose(at=P(-1.62, 0.22, 50), trunk=(6, 0, 0), look=(10, 0, 0), sink=0.05, R=staff(1.50, (0.9, 0, 0.2)))), (2.70, Pose(at=A, trunk=(4, 0, 0), sink=0.04, R=staff(1.50, (0.4, -0.7, 0)))), (2.95, ready[0].but(R=staff(1.50))), (LASTS, ready[0])],
+    def off_shoulder(t):
+        u = soft(0.10, 0.60, t)
+        return staff(along_([(0.10, 0.42), (0.60, 1.18), (1.90, 1.18), (2.35, 1.50)], t), (-0.3 * (1 - u), -0.5 - 0.5 * u, 1 - 0.9 * u), (-0.7 + 0.2 * u, -0.3, -0.3))
+    settle = ([(0.0, a0), (0.30, a0.but(R=off_shoulder)), *run([(-0.52, -2.42), (-1.00, -2.05), (-1.28, -1.55), (-1.50, -1.10)], 0.35, 1.75, R=off_shoulder, last=5), (2.35, ready[0].but(R=off_shoulder)), (LASTS, ready[0])],
               [(0.0, b0), *run([(0.52, -2.42), (1.10, -1.9), (1.46, -1.02)], 0.40, 1.55, last=-10), (2.3, waiting(B, 1, 1, 0.4, (4, -20, 0), R=LOOSE['R'](), L=LOOSE['L']())), (LASTS, ready[1])],
               [(0.0, c0), (0.5, c0.but(hips=(20, 0, 0), trunk=(24, 0, 0), sink=0.16, feet=((0.12, 0.05, 10), (0.12, -0.12, 14)), lift=(0, 0), pitch=(0, 0))), *run([(0.12, 3.42), (0.80, 3.0), (1.40, 1.30)], 0.75, 1.55, last=-80), (1.80, Pose(at=P(1.50, 1.20, -84), trunk=(6, 0, 0), look=(10, 0, 0), sink=0.05, R=match(1.10, (-1, 0, 0.2)))), (2.35, Pose(at=C, trunk=(4, 0, 0), sink=0.04, R=match(1.10))), (2.60, ready[2].but(R=match(1.10))), (LASTS, ready[2])])
     stage.clip('settle', LASTS, halts, settle, fps=15, cyclic=False)
