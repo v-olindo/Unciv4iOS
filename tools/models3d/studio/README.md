@@ -10,7 +10,14 @@ numpy only measures and packs. Units that are not here yet still come from the o
 
 - `human.py`: the base body of MakeHuman as a Blender character: build, age, people, 1,000 shapes of face and limbs, skin weights, 163 bones. `grip` closes a hand finger by finger around a shaft
 - `human.BUILDS`, `human.somebody`: seven builds and a face of their own for everybody, by descent. Ready for the units to come
-- `horse.py`: the horse of riders and chariots: sculpted from its muscles, 1.46 m at the withers, hooves, mane and tail as strands, a skeleton with IK for four feet, walk, trot and canter. Not in the game yet
+- `horse.py`: the horse, whole, in the build of a people and a coat: `Horse(coat='bay', build='steppe', mane='hogged', tail='plaited')`. Made of `horse_sculpt.py` (body from an open sculpt, `fetch_animals.py`),
+  `horse_rig.py` (30 bones, IK for four hooves), `horse_coat.py` (coats as data), `horse_fur.py` (the coat as 1.3 million hairs, skin, veins, dust, sweat), `horse_hair.py` (mane, tail, whiskers, and `brush` for crests and
+  tassels), `horse_gaits.py` (walk, trot, canter, gallop)
+- `tack.py`, `saddlery.py`: where tack lies, and what it is made like: straps, stitches, buckles, cloth; also wool, mail, leather and paint for garments
+- `rider.py`, `mounted.py`: who sits on an animal, seated by contact, and clothes for the saddle; the bones, low meshes and actions of both
+- `horseman.py`, `horseman_eastasia.py`, `horseman_neareast.py`: a mounted unit, and its versions for other peoples: `unit.py horseman:EastAsia 0`
+- `mounted_tests.py`: every second frame of every action: what goes through what, hooves on the ground, hands on shafts
+- `daylight.py`: pictures in real daylight with every hair, to stand beside photographs
 - `craft.py`: modelling: garments cut from the body (`skin_of`), cloth simulation (`drape`), straps and ropes, lathe, displacement, strands (`coat`)
 - `materials.py`: Principled materials: skin, hide, strands, wood, stone; roughness as in `../matter.py`
 - `warrior.py`: a unit: its people, kit and low pieces. One file for each family of units

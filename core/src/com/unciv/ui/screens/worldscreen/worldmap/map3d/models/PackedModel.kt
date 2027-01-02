@@ -142,7 +142,7 @@ object PackedModel {
 
     /**
      *  People modelled one by one share nothing with each other, so each only needs a stretch of the indices. Where those of each outfit begin and end,
-     *  or `null` if they share triangles, as older models do, or lie mixed up.
+     *  or `null` if they share triangles, as older models do, or lie mixed up. Large things, as riders, come as two: the third is then the first again.
      */
     fun stretches(vertices: FloatArray, indices: ShortArray): IntArray? {
         val out = intArrayOf(-1, -1, -1, -1, -1, -1)
@@ -160,6 +160,10 @@ object PackedModel {
                 last = outfit
             }
             out[outfit * 2 + 1] = i + 1
+        }
+        if (out[4] < 0) {
+            out[4] = out[0]
+            out[5] = out[1]
         }
         return out.takeIf { -1 !in it }
     }

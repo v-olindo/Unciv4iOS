@@ -91,7 +91,7 @@ class Figure(val unit: ForeignMapUnitView, val tile: Int, val offsetX: Float, va
     /** Where its people stand */
     var formation: List<Vector3> = emptyList()
     /** One for each place of the model's formation */
-    val people = List(model?.formation?.size ?: 0) { Individual(unit.id, it, model!!.flagBearer) }
+    val people = List(model?.formation?.size ?: 0) { Individual(unit.id, it, model!!.flagBearer, model.outfits) }
     /** The model's formation, not quite in line. Archers and scouts keep more room than those who fight side by side. */
     val looseFormation: List<Vector3> = if (model == null || people.size < 2) model?.formation ?: emptyList() else {
         val room = if (unit.getBaseUnit().isRanged() || unit.isCivilian()) 0.10f else if (model.isBroadside) 0.04f else 0.055f

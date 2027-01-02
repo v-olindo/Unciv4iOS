@@ -1008,9 +1008,15 @@ leaf by leaf and rendered with Blender (used as a tool only). Nothing is taken f
 
 ## Natural wonders of the 3D map
 
-The people of units made in `tools/models3d/studio` (so far `Warrior`) start from the base body, body shapes, skin weights and skin photographs of [MakeHuman](http://www.makehumancommunity.org),
+The people of units made in `tools/models3d/studio` start from the base body, body shapes, skin weights and skin photographs of [MakeHuman](http://www.makehumancommunity.org),
 by Data Collection AB, Joel Palmius and Jonas Hauquier, released under CC0 1.0, as packed by Joshua Olatunde in [ara3d-data](https://www.npmjs.com/package/ara3d-data) 1.4.0 (CC0 1.0).
 Faces, builds, hair, dress, weapons, poses and movement are original to this project.
+
+The horse of these units (`Horseman-Mediterranean`, `Horseman-EastAsia`, `Horseman-NearEast`) starts from the sculpt ["1801005 - Ping Pong"](https://sketchfab.com/3d-models/f753ec2a20c24063ac0b9bccd04329b2)
+by artylobster, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), changed: clay hair and ears removed and closed, ears new, another stance, other proportions for each people, coats, hair, skeleton and low mesh new.
+How its limbs move within a step was measured from three animated horses by [creatureanimator](https://sketchfab.com/creatureanimator), CC BY 4.0 (walk, trot and run), and its joints were set after the
+["Horse Skeleton"](https://sketchfab.com/3d-models/eaca504567604e879b8ab2cf2763025e) by diegoluga, CC BY 4.0. All were fetched from [Objaverse](https://objaverse.allenai.org/) (Allen Institute for AI, ODC-By 1.0),
+see `tools/models3d/studio/fetch_animals.py`. Proof renders are lit by the sky "Kloofendal 48d Partly Cloudy (Pure Sky)" of [Poly Haven](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky), CC0 1.0. It is not in the game.
 
 `android/assets/Models3D/Landmarks/*.bin` are original to this project and computed by `tools/landmarks3d/`. Photographs and texts were only looked at
 for form and colour, see the links in `docs/ios-port/Natural-wonders.md`; none is included.

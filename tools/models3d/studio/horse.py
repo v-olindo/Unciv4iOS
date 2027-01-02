@@ -10,7 +10,8 @@ import math
 import os
 import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import bpy
+import bpy  # before bmesh, which it brings along
+import bmesh
 from mathutils import Matrix, Vector
 import craft
 import horse_coat
@@ -41,7 +42,7 @@ class Horse:
     [mane], [tail], [forelock], [side]: see horse_hair.grown; [rough]: 0 a groomed parade horse, 1 one that lives outside; [winter]: 1 in its long winter coat
     """
     def __init__(self, coat='bay', build='mediterranean', white=(0, 0, 0, 0), blaze=0.0, mane='long', tail='long', forelock='loose', seed=1, side=-1, rough=0.35, winter=0.0):
-        sources = ''.join(open(os.path.join(HERE, f + '.py')).read() for f in ('horse_coat', 'horse_rig', 'horse_sculpt')) + inspect.getsource(horse_fur.paint) + inspect.getsource(Horse._built)
+        sources = ''.join(open(os.path.join(HERE, f + '.py')).read() for f in ('horse_coat', 'horse_rig', 'horse_sculpt')) + inspect.getsource(horse_fur.paint) + inspect.getsource(Horse._built) + inspect.getsource(Horse._freed)
         name = hashlib.sha1(repr((coat, BUILDS[build], white, blaze, seed, rough, winter, sources)).encode()).hexdigest()[:12]
         path = os.path.join(os.environ.get('STUDIO_WORK') or os.path.join(HERE, 'work'), f'horse-{coat}-{build}-{name}.blend')
         self.hair, self._groom = dict(hair=horse_coat.COATS[coat]['hair'], mane=mane, tail=tail, forelock=forelock, side=side, seed=seed, rough=rough), None
@@ -49,6 +50,7 @@ class Horse:
         self.body, cage = horse_sculpt.kept()
         self.rig = horse_rig.squared(self.body, cage)
         bpy.data.objects.remove(cage)
+        self._freed()
         horse_coat.paint(self.body, horse_coat.COATS[coat], white, blaze, seed)
         horse_fur.paint(self.body, coat, white, blaze, seed, rough, winter)
         self.body.data.materials.clear()
@@ -61,6 +63,19 @@ class Horse:
         for kind, things in self.parts.items():
             for t in things: t['kind'] = kind
         bpy.data.libraries.write(path, {self.rig, *self.things()}, compress=False)
+
+    def _freed(self):
+        """At rest the tip of the dock touches the buttocks, and the sculpt has one skin over both: it is cut there, or it would stretch whenever the tail is lifted"""
+        b = bmesh.new()
+        b.from_mesh(self.body.data)
+        layer = b.verts.layers.deform.verify()
+        index = {g.name: g.index for g in self.body.vertex_groups}
+        def tail(v): return v[layer].get(index['tail2'], 0) + v[layer].get(index['tail'], 0)
+        bmesh.ops.delete(b, geom=list({f for e in b.edges if abs(tail(e.verts[0]) - tail(e.verts[1])) > 0.6 and min(v.co.z for v in e.verts) < 1.2 for f in e.link_faces}), context='FACES')
+        bmesh.ops.holes_fill(b, edges=[e for e in b.edges if e.is_boundary], sides=0)
+        bmesh.ops.triangulate(b, faces=[f for f in b.faces if len(f.verts) > 4])
+        b.to_mesh(self.body.data)
+        b.free()
 
     def groom(self):
         """Mane, forelock and tail as strands; the same each time"""
@@ -77,7 +92,31 @@ class Horse:
         self.parts['hair'] = [horse_fur.coat(self.body, count, avoid=getattr(self, 'tack', None), near=near), *self.groom().curves(), *horse_hair.feelers(self.body, self.size).curves()]
         return self.parts['hair']
 
-    def to_bake(self, count=150000):
+    def posed(self, count=500000, every=3):
+        """All its hair as the animal now stands on its armature: the coat grows from the moved skin, long hair goes along with the bones it hangs on"""
+        import numpy as np
+        bpy.context.view_layer.update()
+        turns = {b.name: np.array(b.matrix @ b.bone.matrix_local.inverted()) for b in self.rig.pose.bones}
+        names = {g.index: g.name for g in self.body.vertex_groups}
+        made = [horse_fur.coat(self.body, count)]
+        bend = self.at('tail2').z + 0.05
+        for kind, lot in {**self.groom(), **horse_hair.feelers(self.body, self.size)}.items():
+            p = lot.points[::every]
+            whole = np.concatenate((p, np.ones((*p.shape[:2], 1), np.float32)), 2)
+            if kind == 'tail':
+                k = np.clip(0.5 + (bend - p[:, :, 2]) / 0.30, 0, 1)[:, :, None]
+                out = (whole @ turns['tail'].T) * (1 - k) + (whole @ turns['tail2'].T) * k
+            else:
+                out = np.zeros_like(whole)
+                for i, root in enumerate(p[:, 0].tolist()):
+                    v = self.body.data.polygons[self.tree.find_nearest(Vector(root))[2]].vertices[0]
+                    groups = [(names[g.group], g.weight) for g in self.body.data.vertices[v].groups if g.weight > 0.02]
+                    total = sum(w for _, w in groups)
+                    out[i] = whole[i] @ sum(turns[n] * (w / total) for n, w in groups).T
+            made.append(horse_hair.Lot(kind, out[:, :, :3], lot.radius[::every] * every ** 0.4, lot.tint[::every]).curves())
+        return made
+
+    def to_bake(self, count=110000):
         """{kind: [things]} that stand for its hair in the pictures of the phone"""
         return {'coat': [self.body, horse_fur.locks(self.body, count, avoid=getattr(self, 'tack', None))], **{k: [lot.bands(9000, 0.0042 * self.size)] for k, lot in self.groom().items()}}
 

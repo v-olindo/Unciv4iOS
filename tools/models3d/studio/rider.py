@@ -330,7 +330,7 @@ class Rider(Somebody):
         self.layer(thing)
         return thing
 
-    def lap(self, look, long=0.42, name='lap', made_of='wool', triangles=620, team=1.0, trim=None, trim_team=0.5, thick=0.006, top=0.0, slit=0.0, folds=11, steep=0.30, frames=46, stiff=8, mass=0.35, off=0.010, edge=None, lining=True, strips=0, shift=0):
+    def lap(self, look, long=0.42, name='lap', made_of='wool', triangles=620, team=1.0, trim=None, trim_team=0.5, thick=0.006, top=0.0, slit=0.0, folds=11, steep=0.30, frames=46, stiff=8, mass=0.35, off=0.010, edge=None, lining=True, strips=0, shift=0, gap=0.006):
         """
         What hangs from the belt of somebody in the saddle: a wide round skirt that Blender lets fall over thighs, cloth and horse. [slit]: metres it is open in front and behind, as mail for riders is.
         [edge]: function of (share of the way around, 0 in front) → share of the length, for points and scallops; [strips]: cut into that many, as pteryges are, [shift]: by how many of 112 parts they are turned against others
@@ -371,7 +371,7 @@ class Rider(Somebody):
         craft.modify(cloth, 'SMOOTH', factor=0.4, iterations=2)
         craft.modify(cloth, 'SUBSURF', levels=1)
         craft.settle(cloth)
-        self.above(cloth)
+        self.above(cloth, gap)
         self.layer(cloth)
         border = None
         if trim:
@@ -403,7 +403,7 @@ class Rider(Somebody):
                 out = Vector((math.sin(a) * (0.60 + 0.25 * abs(u)), 0.45 + 0.55 * math.cos(a), 0))
                 far = long * t * (1 - 0.34 * abs(u) ** 2)
                 level = min(far, 0.30)  # over the shoulders first, then down
-                p = n + near + out * (level * 0.95 + (far - level) * 0.50) + Vector((0, 0, 0.045 * smoothly(0, 0.08, level) - 0.10 * level - (far - level) * 0.85 + 0.016 * t * math.sin(u * 21)))
+                p = n + near + out * (level * 0.95 + (far - level) * 0.50) + Vector((0, 0, 0.045 * smoothly(0, 0.08, level) - 0.10 * level - (far - level) * 0.85 + 0.030 * t * math.sin(u * 19 + 1.3 * math.sin(u * 5 + self.seed))))
                 v = b.verts.new(p)
                 v[down] = max(t, abs(u))
                 line.append(v)
@@ -557,7 +557,7 @@ class Rider(Somebody):
         self.put('cuffs', thing)
         self.simple([thing], triangles, 'wool', 'fore' + side, team=team, reach=0.010, shape=[sheet])
 
-    def vest(self, look, gap=0.020, thick=0.005, triangles=560, made_of='leather', bottom=-0.045, scoop=0.30, neck=-0.012, name='mail', lining=0):
+    def vest(self, look, gap=0.025, thick=0.005, triangles=560, made_of='leather', bottom=-0.045, scoop=0.30, neck=-0.012, name='mail', lining=0):
         """Stiff armour for the trunk, without sleeves: from the shoulders to below the waist, closed at the sides, holes for the arms"""
         b = bmesh.new()
         b.from_mesh(self.body.data)
@@ -604,7 +604,8 @@ class Rider(Somebody):
         for i in range(count):
             j = int((i + turned) / count * len(p)) % len(p)
             way = Vector(n[j]) * 0.55 + Vector((0, 0, -1))
-            g, o = _fallen(tree, Vector(p[j]), way, long, 12, 0.16, off)
+            ahead = max(0.0, 1 - Vector((n[j][0], n[j][1] + 1, 0)).length / 0.75)  # before the pommel there is no room for long ones
+            g, o = _fallen(tree, Vector(p[j]), way, long * (1 - 0.42 * ahead), 12, 0.16, off)
             things += saddlery.strap(g, o, wide, thick, name, look, seed=i)
             rows = []
             for q in (0, 4, 8, 11):

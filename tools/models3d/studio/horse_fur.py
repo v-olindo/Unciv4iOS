@@ -340,7 +340,8 @@ def coat(body, count=900000, seed=1, avoid=None, near=None, name='fur'):
 
 
 def bands(points, side, wide, tint, look, name, turn=0.35, seed=1):
-    """Strands or locks as flat bands, turned a little each, to be baked for the phone. [side], [wide]: of each or of each of its points"""
+    """Strands or locks as flat bands, turned a little each, to be baked for the phone. [side], [wide]: of each or of each of its points; they face away from the skin if it is
+    (way × out of the skin)"""
     rnd = np.random.default_rng(seed)
     n, steps, _ = points.shape
     along = _unit(np.gradient(points, axis=1))
@@ -386,9 +387,11 @@ def locks(body, count=150000, seed=1, avoid=None, wide=0.0042, long=1.7):
     """The coat as the phone can show it: a hair is far smaller than a dot of its picture, a lock of them is not"""
     points, up, side, tint = _grown(body, count, seed, avoid)
     rnd = np.random.default_rng(seed + 2)
-    points = points[:, :1] + (points - points[:, :1]) * long
-    tint = tint * (1 + 0.17 * rnd.normal(0, 1, len(points)))[:, None]
-    return bands(points, side, wide * np.array((0.8, 1.0, 0.8, 0.15))[None] * rnd.uniform(0.7, 1.3, (len(points), 1)), tint, band_look(), 'coat to bake')
+    grown = (points - points[:, :1]) * long
+    grown = grown - up[:, None] * (grown * up[:, None]).sum(2, keepdims=True) * 0.55  # flatter than they grow, or there would be shade between all of them, which looks like dirt from where the phone sees it
+    points = points[:, :1] + up[:, None] * 0.0006 + grown
+    tint = tint * (1 + 0.06 * rnd.normal(0, 1, len(points)))[:, None]
+    return bands(points, -side, wide * np.array((0.8, 1.0, 0.8, 0.15))[None] * rnd.uniform(0.7, 1.3, (len(points), 1)), tint, band_look(), 'coat to bake', turn=0.16)
 
 
 def worn(body, tree, near=0.030, rough=0.4):

@@ -234,6 +234,9 @@ class UnitModel internal constructor(private val file: FileHandle, private val c
     /** Who of a group carries its flag, below 0 if nobody does. Always the one farthest to the right: on the left the unit's badge would hide it. */
     val flagBearer = if (formation.size < 2 || !hasFlag) -1 else formation.indices.maxByOrNull { formation[it].x }!!
 
+    /** How many different people, or riders with their mounts, there are in it */
+    val outfits = if (body!!.stretches?.let { it[4] == it[0] } == true) 2 else 3
+
     /** Long models, such as ships and chariots, rest with their side to the player */
     val isBroadside = body!!.instance.getNode("broadside") != null
 

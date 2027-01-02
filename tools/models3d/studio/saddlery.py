@@ -172,6 +172,7 @@ def blanket(name, color, dirt=0.5, hem=None, threads=430, stripes=None):
     a, b = (do('ABSOLUTE', do('SINE', do('MULTIPLY', do('ADD', x, do('MULTIPLY', slub, 0.0016)), threads * math.pi * k))) for x, k in ((u, 0.55), (v, 1.0)))
     weave = do('MAXIMUM', do('MULTIPLY', a, 0.55), b)  # the weft covers the warp
     tint = M._mixed(tree, color, M._ramp(tree, weave, (0.0, (0.62, 0.60, 0.58)), (0.9, (1.06, 1.05, 1.04))))
+    tint.node.name = 'thread contrast'
     split = tree.nodes.new('ShaderNodeSeparateXYZ')
     tree.links.new(_read(tree, 'where'), split.inputs[0])
     def band(a, b):
@@ -215,6 +216,21 @@ def painted(name, color=(0.80, 0.80, 0.80), under=(0.34, 0.22, 0.12), worn=0.5):
     M._bump(tree, shader, M._mixed(tree, gone, (1, 1, 1), 'DIFFERENCE'), 0.0011, 0.9)
     M._bump(tree, shader, M._noise(tree, place, 30, 4), 0.0016, 0.4)
     return m
+
+
+def coarser(things):
+    """
+    For the bake: patterns finer than two dots of the phone's picture would only sparkle there. Mail gets rings it can hold, and less contrast; threads are evened out.
+    """
+    was = bpy.data.materials.get('mail')
+    if was:
+        new = ringmail('mail for the phone', (0.20, 0.195, 0.19), rings=46, rust=0.25, deep=0.45)
+        for t in things:
+            for i, m in enumerate(t.data.materials):
+                if m == was: t.data.materials[i] = new
+    for m in bpy.data.materials:
+        for n in m.node_tree.nodes if m.node_tree else ():
+            if n.name.startswith('thread contrast'): n.inputs[0].default_value = 0.35
 
 
 def boxed(thing, size=1.0):
@@ -271,6 +287,7 @@ def wool(name, color, threads=900, folds=1.0, dirt=0.25, soft=0.3, rough=0.9):
     over = do('GREATER_THAN', do('SINE', do('MULTIPLY', do('ADD', u, v), threads * math.pi)), 0.0)  # twill
     weave = do('MAXIMUM', do('MULTIPLY', a, do('ADD', 0.72, do('MULTIPLY', over, 0.28))), do('MULTIPLY', b, do('SUBTRACT', 1.0, do('MULTIPLY', over, 0.28))))
     tint = M._mixed(tree, color, M._ramp(tree, weave, (0.0, (0.60, 0.58, 0.56)), (0.9, (1.05, 1.04, 1.03))))
+    tint.node.name = 'thread contrast'
     stretched = tree.nodes.new('ShaderNodeMapping')
     stretched.inputs['Scale'].default_value = (12, 900, 1)
     tree.links.new(uv, stretched.inputs[0])
@@ -289,7 +306,7 @@ def wool(name, color, threads=900, folds=1.0, dirt=0.25, soft=0.3, rough=0.9):
     return m
 
 
-def ringmail(name, color=(0.36, 0.35, 0.34), rings=118, rust=0.35):
+def ringmail(name, color=(0.36, 0.35, 0.34), rings=118, rust=0.35, deep=0.10):
     """Riveted rings, each through four others, for things that are boxed(): dark between, polished where they rub, a little rust where they do not"""
     m, tree, shader = M._new(name, 0.38)
     if not tree: return m
@@ -302,7 +319,7 @@ def ringmail(name, color=(0.36, 0.35, 0.34), rings=118, rust=0.35):
         wire = do('SUBTRACT', 1.0, do('MINIMUM', do('MULTIPLY', do('ABSOLUTE', do('SUBTRACT', r, 0.47)), 7.0), 1.0))
         return do('MULTIPLY', do('SQRT', do('MAXIMUM', wire, 0.0)), do('ADD', 0.70, do('MULTIPLY', a, 0.55 if shift else -0.55)))  # every ring leans: one side over its neighbour, one under
     high = do('MAXIMUM', row(0.0), row(0.5))
-    tint = M._ramp(tree, high, (0.10, tuple(c * 0.10 for c in color)), (0.50, color), (0.95, tuple(min(1, c * 1.5) for c in color)))
+    tint = M._ramp(tree, high, (0.10, tuple(c * deep for c in color)), (0.50, color), (0.95, tuple(min(1, c * (1.1 + 4 * (0.2 - min(0.2, deep)))) for c in color)))
     tint = M._mixed(tree, tint, M._ramp(tree, M._noise(tree, place, 6, 6, 0.7), (0.32, (0.62, 0.60, 0.58)), (0.60, (1, 1, 1))))
     tint = M._blend(tree, tint, (0.13, 0.055, 0.022), M._ramp(tree, M._noise(tree, place, 15, 8, 0.75), (0.56, (0, 0, 0)), (0.74, (rust,) * 3)))
     tree.links.new(tint, shader.inputs['Base Color'])

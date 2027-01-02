@@ -53,7 +53,9 @@ class FarShape private constructor(
         fun of(vertices: FloatArray, indices: ShortArray, passing: List<Int>, cell: Float = CELL, raised: List<Int> = emptyList()): List<FarShape> {
             val isDressedAlike = (0 until vertices.size / STRIDE).all { maskOf(vertices, it) == 0 }
             if (isDressedAlike) return build(vertices, indices, passing, raised, 1, cell).let { listOf(it, it, it) }
-            return List(3) { build(vertices, indices, passing, raised, 1 shl it, cell) }
+            val isPair = (0 until vertices.size / STRIDE).none { maskOf(vertices, it) and 4 != 0 }
+            val shapes = List(if (isPair) 2 else 3) { build(vertices, indices, passing, raised, 1 shl it, cell) }
+            return if (isPair) shapes + shapes[0] else shapes
         }
 
         private fun looks(vertices: FloatArray, vertex: Int, k: Int) = java.lang.Float.floatToRawIntBits(vertices[vertex * STRIDE + k])

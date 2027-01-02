@@ -359,7 +359,7 @@ def join(name, edited=False):
         actions = unit.actions(armature)
         open_file(name, armature, people, common)
     clips = {n: getattr(unit, 'sampled', rigging.sampled)(armature, a) for n, a in sorted(actions.items())}
-    head = export.skeleton({b: common[i] for i, b in enumerate(bones)}, unit.SLOTS, clips)
+    head = export.skeleton({b: common[i] for i, b in enumerate(bones)}, unit.SLOTS, clips, getattr(unit, 'BROADSIDE', False))  # with the flank to the player, as whatever is long
     path = export.write(unit.MODEL, head, meshes['far'], meshes['near'], PICTURED)
     export.same(unit.MODEL, unit.ALSO)
     colour = np.concatenate([d['colour'] for d in people], 1)[::-1]

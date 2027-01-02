@@ -11,11 +11,11 @@ import craft
 import materials as M
 import saddlery
 import tack
-from horseman import _man, helmet, in_hand, spear, sword
+from horseman import _man, held, helmet, in_hand, spear, sword
 from wardrobe import smoothly
 
 MEN = (_man('soldier', 7, 0.35, {'asian': 1.0}, skin='young_asian_male', tint=(0.86, 0.72, 0.60), hair=(0.016, 0.012, 0.011), iris=(0.050, 0.028, 0.016)),
-       _man('veteran', 23, 0.50, {'asian': 1.0}, skin='old_asian_male', tint=(0.84, 0.69, 0.56), hair=(0.020, 0.016, 0.014), iris=(0.045, 0.025, 0.015)))
+       _man('veteran', 23, 0.50, {'asian': 1.0}, skin='old_asian_male', tint=(1.05, 0.92, 0.80), hair=(0.020, 0.016, 0.014), iris=(0.045, 0.025, 0.015)))
 HORSES = (dict(coat='dun', build='steppe', blaze=0.0, mane='hogged', tail='plaited', forelock='parted', seed=3, rough=0.55),
           dict(coat='dark bay', build='steppe', white=(0, 0, 0, 0.16), blaze=0.12, mane='hogged', tail='plaited', forelock='parted', seed=8, rough=0.5))
 
@@ -98,7 +98,7 @@ def dress(k, h, r, tied):
     r.trousers(white, 0.007, bottom=0.020, triangles=430)
     r.boots(boot, high=0.055, triangles=220, toe=0.006)
     r.shirt(dye, sleeve=1.84, slack=0.05, triangles=900, folds=0.012, team=0.5)
-    r.lap(dye, long=0.47, trim=(0.075, white), trim_team=1.0, name='lap', triangles=560, team=0.5, folds=15, steep=0.26, mass=0.30)
+    r.lap(dye, long=0.47, trim=(0.075, white), trim_team=1.0, name='lap', triangles=560, team=0.5, folds=15, steep=0.26, mass=0.30, gap=0.013)
     # White turned cuffs
     for s in 'LR': r.turnup(white, s)
     n = len(r.low)
@@ -125,7 +125,7 @@ def dress(k, h, r, tied):
     tuft = []
     if not k:  # a red tassel under the point keeps rain and blood from the hand
         import horse_hair
-        from wardrobe import grasp, held
+        from wardrobe import grasp
         m, top = grasp(*held(r.rig, 'R')), 2.55 * 0.56 - 0.11
         lot = horse_hair.brush([m @ Vector((0, 0, top)), m @ Vector((0, 0.006, top - 0.03)), m @ Vector((0, 0.010, top - 0.09)), m @ Vector((0, 0.012, top - 0.15))], [0.015, 0.024, 0.030, 0.022], (0.36, 0.035, 0.018), 7000, 9, kind='tassel')
         r.put('spear', lot.curves())

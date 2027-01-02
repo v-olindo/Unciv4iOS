@@ -6,6 +6,7 @@ import math
 import os
 import urllib.request
 import bpy
+import numpy as np
 from mathutils import Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -13,13 +14,27 @@ SKY = 'kloofendal_48d_partly_cloudy_puresky'  # by Greg Zaal and Jarod Guest
 SUN = -34  # where its sun stands in the picture, degrees
 
 
-def _sky():
-    path = os.path.join(HERE, 'data', SKY + '.hdr')
+def _sky(name=SKY, size='1k'):
+    path = os.path.join(HERE, 'data', f'{name}_{size}.hdr')
     if not os.path.exists(path):
         os.makedirs(os.path.dirname(path), exist_ok=True)
-        ask = urllib.request.Request(f'https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/{SKY}_1k.hdr', headers={'User-Agent': 'asset-fetch/1.0'})
+        ask = urllib.request.Request(f'https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/{size}/{name}_{size}.hdr', headers={'User-Agent': 'asset-fetch/1.0'})
         with urllib.request.urlopen(ask) as answer, open(path, 'wb') as out: out.write(answer.read())
     return path
+
+
+def outdoors(name, size='4k', strength=1.0):
+    """Another place of Poly Haven, seen behind as well"""
+    global SUN
+    tree = bpy.context.scene.world.node_tree
+    sky = next(n for n in tree.nodes if n.type == 'TEX_ENVIRONMENT')
+    sky.image = bpy.data.images.load(_sky(name, size))
+    w, h = sky.image.size
+    light = np.empty(w * h * 4, np.float32)
+    sky.image.pixels.foreach_get(light)
+    SUN = -(int(light.reshape(h, w, 4)[:, :, :3].sum(2).argmax()) % w / w - 0.5) * 360
+    tree.nodes['Background'].inputs[1].default_value = strength
+    tree.links.new(tree.nodes['Background'].outputs[0], next(n for n in tree.nodes if n.type == 'OUTPUT_WORLD').inputs[0])
 
 
 def sun(angle):

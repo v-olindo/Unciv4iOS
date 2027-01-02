@@ -155,7 +155,7 @@ def reins(h, tied, hand, look, wide=0.014, knot=True):
             t = i / 12
             p = a.lerp(b, t) + Vector((0, 0, -0.085 * 4 * t * (1 - t)))
             near, normal, _, far = h.tree.find_nearest(p)
-            if near is not None and (p - near).dot(normal) < 0.016: p = near + normal * 0.016
+            if near is not None and (p - near).dot(normal) < 0.026: p = near + normal * 0.026
             rows.append(p)
         things += saddlery.strap(rows, [Vector((k, 0, 0.35)).normalized()] * 13, wide, 0.0036, 'rein', look, seed=6 + k)
     if knot:

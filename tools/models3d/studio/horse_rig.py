@@ -152,6 +152,33 @@ def _weight(cage, rig):
     rig.select_set(True)
     bpy.context.view_layer.objects.active = rig
     bpy.ops.object.parent_set(type='ARMATURE_AUTO')
+    _slid(cage)
+
+
+def _slid(cage):
+    """Skin slides over hip, shoulder and ribs: there each point moves with what lies a hand's breadth around it, or a thigh would turn under the coat like a disc. Below elbow and stifle joints stay crisp."""
+    import numpy as np
+    mesh, groups = cage.data, cage.vertex_groups
+    w = np.zeros((len(mesh.vertices), len(groups)), np.float32)
+    for v in mesh.vertices:
+        for g in v.groups: w[v.index, g.group] = g.weight
+    w /= np.maximum(w.sum(1, keepdims=True), 1e-6)
+    e = np.empty(len(mesh.edges) * 2, np.int32)
+    mesh.edges.foreach_get('vertices', e)
+    e = e.reshape(-1, 2)
+    p = np.empty(len(mesh.vertices) * 3, np.float32)
+    mesh.vertices.foreach_get('co', p)
+    y, z = p.reshape(-1, 3)[:, 1:].T
+    def ramp(a, b, x): return np.clip((x - a) / (b - a), 0, 1)
+    soft = ramp(0.66, 0.98, z) * ramp(-1.05, -0.80, y)  # not head and throat
+    count = np.maximum(np.bincount(e.ravel(), minlength=len(w)), 1)[:, None]
+    k = (0.5 * soft)[:, None]
+    for _ in range(110):
+        total = np.stack([np.bincount(e[:, 0], w[e[:, 1], j], len(w)) + np.bincount(e[:, 1], w[e[:, 0], j], len(w)) for j in range(w.shape[1])], 1)
+        w = w * (1 - k) + total / count * k
+    for g in groups: g.remove(range(len(mesh.vertices)))
+    for i, row in enumerate(w):
+        for j in np.nonzero(row > 0.004)[0]: groups[int(j)].add((i,), float(row[j]), 'REPLACE')
 
 
 def bind(high, cage, rig):

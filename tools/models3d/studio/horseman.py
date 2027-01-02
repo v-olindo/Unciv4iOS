@@ -23,12 +23,13 @@ import tack
 import mounted
 from mounted import Poser, armature, joints, sampled
 from rider import Rider
-from wardrobe import grasp, held, part_of, shield_place, smoothly
+from wardrobe import grasp, part_of, shield_place, smoothly
+import wardrobe
 
 PEOPLE = 'Mediterranean'
 COUNT, MODEL, ALSO = 2, 'Horseman-Mediterranean', ['Horseman']
 FAR, PICTURE = 2200, 768
-SLOTS = [(-0.28, 0, 0.17), (0.28, 0, -0.17)]
+SLOTS, BROADSIDE = [(-0.28, 0, 0.17), (0.28, 0, -0.17)], True
 
 
 mounted.install()
@@ -80,6 +81,16 @@ def spear(long, look, head, butt=None, behind=0.42, blade=0.26, wide=0.021, thic
     things.append(craft.lathe([(0.0, top - 0.115), (thick * 1.0, top - 0.110), (thick * 1.25, top - 0.100), (thick * 0.95, top - 0.085), (thick * 0.72, top + 0.010), (0.0, top + 0.02)], 'spear socket', head, 14))
     if butt: things.append(craft.lathe([(0.0, low - 0.10), (0.0045, low - 0.07), (thick * 1.1, low + 0.01), (thick * 1.15, low + 0.07), (0.0, low + 0.075)], 'spear butt', butt, 14))
     return things
+
+
+def held(rig, side):
+    """As wardrobe.held; but a shaft that is to point ahead lies a little aslant in the fist, from the heel of the hand to the forefinger, or no wrist could bring it level"""
+    middle, out, back = wardrobe.held(rig, side)
+    if side == 'R': out = (out * math.cos(math.radians(ASLANT)) + out.cross(back).normalized() * math.sin(math.radians(ASLANT))).normalized()
+    return middle, out, back
+
+
+ASLANT = 10
 
 
 def in_hand(r, things, side='R', turn=None):
@@ -138,9 +149,11 @@ def round_shield(r, size, face, rim, boss, dish=0.10, side='L', boss_size=0.30, 
     for t in things: t.data.transform(place)
     r.put('shield', *things)
     bone = 'hand' + side
-    r.simple([front, *(things[4:] if emblem else [])], 130, 'leather', bone, team=0.5, alone=True, reach=0.012)
+    r.simple([front], 110, 'leather', bone, team=0.5, alone=True, reach=0.012)
+    if emblem: r.simple(things[4:], 130, 'bronze', bone, alone=True, reach=0.008, far=False)
     r.simple([back], 60, 'wood', bone, alone=True, reach=0.012, far=False)
-    r.simple([edge, knob], 190, 'bronze', bone, alone=True, reach=0.010)
+    r.simple([edge], 150, 'bronze', bone, alone=True, reach=0.010)
+    r.simple([knob], 130, 'bronze', bone, alone=True, reach=0.010)
 
 
 def sword(at, turn, long, hilt, blade_wide, sheath, metal, grip, r, on='hips', triangles=170, pommel='ball', wide=0.030, lay=False):
@@ -197,7 +210,7 @@ def _mediterranean(k, h, r, tied):
     r.hair(long=0.035, count=900, triangles=240, few=20, under=c.z - 0.01)
     r.brows()
     ash = M.wood('ash', (0.44, 0.31, 0.17), 0.55)
-    shaft = in_hand(r, spear(2.35, ash, iron, bronze, behind=0.46, blade=0.27, wide=0.024, thick=0.0140))
+    shaft = in_hand(r, spear(2.35, ash, iron, bronze, behind=0.46, blade=0.27, wide=0.024, thick=0.0125))
     r.put('spear', *shaft)
     r.simple(shaft, 190, 'wood', 'handR', alone=True, reach=0.008)
     def ribs(size, high):
@@ -206,7 +219,7 @@ def _mediterranean(k, h, r, tied):
             a = math.pi / 4 * i
             star.append(craft.rope([(math.cos(a) * size * q, math.sin(a) * size * q, high * (1 - q * q) + 0.004) for q in (0.32, 0.55, 0.80)], [0.014, 0.022, 0.004], 'emblem', bronze))
         return star
-    round_shield(r, 0.335, saddlery.painted('painted hide'), bronze, bronze, dish=0.17, emblem=ribs)
+    round_shield(r, 0.400, saddlery.painted('painted hide'), bronze, bronze, dish=0.14, emblem=ribs)
 
 
 def _doubling(r, coat, rings, leather, bronze):
@@ -330,25 +343,33 @@ def pieces(body, rig, parts, k):
     for o in bpy.data.objects:
         if o.type == 'CURVES': o.hide_render = True
     for kind in parts: parts[kind] = [t for t in parts[kind] if t.type == 'MESH']  # strands are for pictures; bands stand for them in the bake
+    saddlery.coarser([t for things in parts.values() for t in things])
     out = mounted.folded(r.pieces(3500))
     on = mounted.coat_weights(h.body)
     for kind, (things, made_of, triangles, bone, *team) in kinds.items():
         things = [t for t in things if t.type == 'MESH']
         if not triangles: continue
-        out.append(Piece(maps.thin(maps.duplicate(things, 'low ' + kind), triangles), things, made_of, bone or on, team=team[0] if team else 1.0, reach=0.010))
-    out.append(Piece(maps.thin(maps.duplicate(lines, 'low reins'), 130), lines, 'leather', pull, alone=True, reach=0.006))
+        solid = [t for t in things if not t.name.startswith(('rivet', 'hole', 'keeper', 'buckle tongue')) and 'stitches' not in t.name]  # the rest is only in the picture
+        out.append(Piece(maps.thin(maps.duplicate(solid, 'low ' + kind), triangles), things, made_of, bone or on, team=team[0] if team else 1.0, reach=0.010))
+    out.append(Piece(maps.thin(maps.duplicate([t for t in lines if 'stitches' not in t.name], 'low reins'), 130), lines, 'leather', pull, alone=True, reach=0.006))
     return out + mounted.pieces(h)
 
 
 # --- How they move
 
+def _reins(p, up=0.0, ahead=0.0, aside=0.0):
+    """The fist over the withers, thumb up; whoever carries a shield holds it further out and lower, where it covers thigh and flank"""
+    if PEOPLE == 'Mediterranean': p.arm('L', (0.215 + aside, 0.130 + up, 0.290 + ahead), knuckles=(1, 0, 0.30), pole=(0.15, -0.60, -0.35))
+    else: p.arm('L', (0.060 + aside, 0.170 + up, 0.300 + ahead), knuckles=(0.81, 0, 0.58), pole=(0.20, -0.60, -0.35))
+
+
 def _arms(p, t, jolt, gait):
     """Reins low over the withers, shield at the side; the spear upright, and lower the faster they go"""
     give = 0.010 * math.sin(4 * math.pi * t) if gait == 'walk' else 0.0
-    p.arm('L', (0.085, 0.235 + 0.003 * jolt, 0.330 + give), shaft=(-0.35, 0.92, 0.15), knuckles=(0.90, 0.30, 0.20))
-    if gait == 'gallop': p.arm('R', (-0.300, 0.300 + 0.004 * jolt, 0.060), shaft=(0.06, 0.06, 1), knuckles=(-0.95, -0.2, 0.0), pole=(-0.25, 0.10, -0.5))
-    elif gait == 'canter': p.arm('R', (-0.305, 0.270 + 0.004 * jolt, 0.110), shaft=(0.02, 0.62, 0.80), knuckles=(-0.95, 0.0, 0.1), pole=(-0.3, 0.05, -0.5))
-    else: p.arm('R', (-0.300, 0.240 + 0.003 * jolt, 0.190), shaft=(-0.06, 1, 0.16), knuckles=(-0.95, 0.0, 0.2), pole=(-0.3, -0.05, -0.5))
+    _reins(p, 0.003 * jolt, give)
+    if gait == 'gallop': p.arm('R', (-0.300, 0.205 + 0.004 * jolt, 0.060), shaft=(0.05, 0.08, 1), pole=(-0.30, 0.22, -0.45))
+    elif gait == 'canter': p.arm('R', (-0.305, 0.270 + 0.004 * jolt, 0.110), shaft=(0.02, 0.62, 0.80), pole=(-0.3, 0.05, -0.5))
+    else: p.arm('R', (-0.300, 0.240 + 0.003 * jolt, 0.190), shaft=(-0.06, 1, 0.16), pole=(-0.3, -0.05, -0.5))
 
 
 def _idles():
@@ -372,7 +393,7 @@ def _idles():
 
 def _blow():
     """A thrust from the hip, as riders without stirrups fought: the horse gathers itself and half rears, the arm goes back, and he leans his weight into the spear as it plunges ahead"""
-    def pose(front, lean, twist, hand, shaft, reach=0.0, nod=0, fold=(0, 0), up=0.0, back=0.0, knuckles=(-0.9, 0.35, 0.1), head=(0, 0, 0)):
+    def pose(front, lean, twist, hand, shaft, reach=0.0, nod=0, fold=(0, 0), up=0.0, head=(0, 0, 0), elbow=(-0.30, 0.22, -0.45)):
         def set_(p):
             h = p.horse
             h.shift(up=-0.02 - 0.22 * math.sin(math.radians(front)) * 0.6, ahead=reach)
@@ -388,15 +409,16 @@ def _blow():
             for side, k in (('L', 0), ('R', 1)): h.leg('fore', side, ahead=(0.20 if fold[k] else 0.05) + reach + 0.10 * k, up=rise * (1.0 if fold[k] else 0.9), hoof=fold[k], pastern=fold[k], cannon=fold[k] * 0.95)
             for side, k in (('L', 0.10), ('R', -0.06)): h.leg('hind', side, ahead=k + reach * 0.4, cannon=-6)
             p.rider(lean=lean + front * 0.75, twist=twist, up=up, ahead=0.02, look=(-lean * 0.5 - front * 0.5 + head[0], head[1], 0), cloak=(20 - lean * 0.8, 0, 0))
-            p.arm('L', (0.10, 0.26, 0.32), shaft=(-0.30, 0.93, 0.20), knuckles=(0.92, 0.25, 0.25))
-            p.arm('R', hand, shaft=shaft, knuckles=knuckles, pole=(-0.55, -0.10, -0.25))
+            _reins(p, 0.02 + 0.0015 * front, 0.03)
+            p.arm('R', hand, shaft=shaft, pole=elbow)
         return set_
-    at_hip = dict(hand=(-0.300, 0.300, 0.060), shaft=(0.06, 0.06, 1), knuckles=(-0.95, -0.2, 0))
+    # The hand stays low: with the forearm sloping down and ahead a wrist can bring the shaft level. Further up it would point at the sky
+    at_hip = dict(hand=(-0.300, 0.205, 0.060), shaft=(0.05, 0.05, 1))
     return 0.9, [(0.0, pose(2, 6, 0, **at_hip)),
-                 (0.20, pose(17, -2, -26, (-0.330, 0.360, -0.190), (0.10, 0.02, 1), fold=(66, 48), up=0.03, reach=-0.06, nod=-6, knuckles=(-0.95, -0.2, 0))),
-                 (0.36, pose(1, 27, 24, (-0.150, 0.390, 0.560), (0.08, -0.13, 1), up=0.02, reach=0.14, nod=13, head=(4, 0, 0), knuckles=(-0.95, 0.1, 0))),
-                 (0.50, pose(0, 25, 20, (-0.170, 0.385, 0.500), (0.08, -0.12, 1), reach=0.12, nod=10, knuckles=(-0.95, 0.1, 0))),
-                 (0.72, pose(2, 10, 2, (-0.290, 0.330, 0.140), (0.06, 0.02, 1), reach=0.04, nod=2, knuckles=(-0.95, -0.1, 0))),
+                 (0.20, pose(17, 0, -28, (-0.325, 0.235, -0.150), (0.10, 0.06, 1), fold=(66, 48), up=0.03, reach=-0.06, nod=-6, elbow=(-0.22, 0.30, -0.45))),
+                 (0.36, pose(1, 27, 26, (-0.175, 0.165, 0.545), (0.07, -0.04, 1), up=0.02, reach=0.14, nod=13, head=(4, 0, 0), elbow=(-0.30, 0.25, -0.35))),
+                 (0.50, pose(0, 25, 22, (-0.180, 0.165, 0.505), (0.07, -0.03, 1), reach=0.12, nod=10, elbow=(-0.30, 0.25, -0.35))),
+                 (0.72, pose(2, 10, 2, (-0.285, 0.215, 0.160), (0.06, 0.02, 1), reach=0.04, nod=2)),
                  (0.9, pose(2, 6, 0, **at_hip))]
 
 
@@ -407,8 +429,8 @@ def _flinch():
             p.horse.shift(up=-0.03 * k, ahead=-0.05 * k)
             p.horse.turn('body', down=-4 * k)
             p.rider(lean=-15 * k, twist=14 * k, look=(10 * k, 6 * k, 0), cloak=(8 * k, 0, 0))
-            p.arm('L', (0.10 - 0.02 * k, 0.24 + 0.14 * k, 0.33), shaft=(-0.35, 0.92, 0.15), knuckles=(0.90 - 0.5 * k, 0.30, 0.20 + 0.6 * k))
-            p.arm('R', (-0.300 - 0.05 * k, 0.240 + 0.06 * k, 0.190 - 0.1 * k), shaft=(-0.06 - 0.3 * k, 1, 0.16), knuckles=(-0.95, 0.0, 0.2), pole=(-0.3, -0.05, -0.5))
+            _reins(p, 0.15 * k, 0.03 * k, -0.04 * k)
+            p.arm('R', (-0.300 - 0.05 * k, 0.240 + 0.06 * k, 0.190 - 0.1 * k), shaft=(-0.06, 1, 0.16 + 0.30 * k), pole=(-0.3, -0.05, -0.5))
         return set_
     return 0.5, [(0.0, pose(0)), (0.12, pose(1)), (0.28, pose(0.45)), (0.5, pose(0))]
 
@@ -433,11 +455,11 @@ def _fall():
                     lie = math.sin(math.radians(roll))
                     h.leg(leg, side, ahead=(0.30 if leg == 'fore' else 0.22) * k / 90 + slide * 0.7 + 0.10 * s * lie, up=lie * (0.05 + 0.20 * (s > 0)) + 0.10 * k / 90 * (1 - lie), hoof=k, pastern=k * 0.9, cannon=k * (0.95 if leg == 'fore' else -0.25), aside=lie * (0.66 if s > 0 else -0.92))
             p.rider(lean=lean, tilt=-tilt, look=(18 * limp, 10 * limp, 0), trunk=(14 * limp, 0, -10 * limp), cloak=(-10, 0, 20 * limp))
-            p.arm('L', (0.12 + 0.06 * limp, 0.235 - 0.05 * limp, 0.33), shaft=(-0.35, 0.92, 0.15), knuckles=(0.90, 0.30, 0.20))
-            p.arm('R', (-0.30 - 0.10 * limp, 0.24 - 0.10 * limp, 0.19 + 0.20 * limp), shaft=(-0.06 - 0.5 * limp, 1 - 0.7 * limp, 0.16 + 0.8 * limp), knuckles=(-0.95, 0.0, 0.2), pole=(-0.3, -0.05, -0.5))
+            _reins(p, -0.04 * limp, 0.03, 0.05 * limp)
+            p.arm('R', (-0.30 - 0.10 * limp, 0.24 - 0.10 * limp, 0.19 + 0.20 * limp), shaft=(-0.06, 1 - 0.95 * limp, 0.16 + 0.84 * limp), pole=(-0.3, -0.05, -0.5))
         return set_
     return 1.2, [(0.0, pose(0.0, 0, 0, 4, 0, 0, 0, 0)), (0.16, pose(0.02, 0, -6, -22, 10, 6, -10, 0.2)), (0.45, pose(0.30, 6, 13, 16, 84, 18, 22, 0.5, 0.10)), (0.72, pose(0.58, 30, 9, 26, 96, 50, 34, 0.8, 0.16, 8)),
-                 (0.95, pose(0.90, 76, 2, 20, 50, 34, 30, 1.0, 0.18, 10)), (1.06, pose(0.94, 87, 0, 12, 34, 22, 28, 1.0, 0.18, 8)), (1.2, pose(0.94, 85, 0, 14, 36, 24, 28, 1.0, 0.18, 8))]
+                 (0.95, pose(0.80, 76, 2, 20, 50, 34, 30, 1.0, 0.18, 10)), (1.06, pose(0.86, 87, 0, 12, 34, 22, 28, 1.0, 0.18, 8)), (1.2, pose(0.86, 85, 0, 14, 36, 24, 28, 1.0, 0.18, 8))]
 
 
 def actions(rig):

@@ -26,14 +26,15 @@ class Lot:
         look = fur.hair_look('long hair', 0.24, 0.30, 0.0, 0.08)
         return fur.strands(self.kind + ' strands', self.points[::every], self.radius[::every] * wide, np.clip(self.tint[::every], 0.002, 0.9), look)
 
-    def bands(self, count, wide, seed=1):
-        """[count] of the strands, as broad as small bunches, for the bake"""
+    def bands(self, count, wide, seed=1, upto=1.0):
+        """[count] of the strands, as broad as small bunches, for the bake; [upto]: share of their length"""
         rnd = np.random.default_rng(seed)
         pick = rnd.choice(len(self.points), min(count, len(self.points)), replace=False)
-        p = self.points[pick]
-        side = np.cross(np.gradient(p, axis=1), self.outward[pick])
+        n = max(3, round(self.points.shape[1] * upto))
+        p = self.points[pick][:, :n]
+        side = np.cross(np.gradient(p, axis=1), self.outward[pick][:, :n])
         taper = np.linspace(1.0, 0.30, p.shape[1])[None] * rnd.uniform(0.6, 1.3, (len(p), 1))
-        return fur.bands(p, fur._unit(side), wide * taper, self.tint[pick], fur.band_look(), self.kind, 0.45, seed)
+        return fur.bands(p, fur._unit(side), wide * taper, self.tint[pick][:, :n], fur.band_look(), self.kind, 0.45, seed)
 
 
 class Groom(dict):

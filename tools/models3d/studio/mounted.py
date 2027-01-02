@@ -65,7 +65,7 @@ def folded(pieces):
     return pieces
 
 
-def pieces(h, body=4500, mane=520, tail=420):
+def pieces(h, body=5300, mane=520, tail=420):
     """Low meshes of the horse itself, for unit.py"""
     from unit import Piece
     import maps
@@ -90,11 +90,41 @@ def pieces(h, body=4500, mane=520, tail=420):
         lot = h.groom()[kind]
         n = {'mane': mane, 'tail': tail, 'forelock': mane // 3}[kind]
         loose = ends(lot, {'mane': 20, 'tail': 16, 'forelock': 5}[kind], {'mane': 0.030, 'tail': 0.040, 'forelock': 0.024}[kind] * h.size) if lot.guides else None
-        low = maps.shell(things, n - (maps.count(loose) if loose else 0), 'low ' + kind, 0.013 if kind == 'tail' else 0.010, 12)
+        low = _closed(lot, n - (maps.count(loose) if loose else 0), kind, h.size)
         backing = backed(low, within, 0.010)  # or what shows between the strands would be nothing
         if loose: low = craft.join([low, loose], 'low ' + kind)
         out.append(Piece(low, [*things, backing], 'coat', hangs if kind == 'tail' else on, reach=0.040))
     return out
+
+
+def _closed(lot, triangles, kind, size):
+    """One closed form around the strands, without their thin ends"""
+    import maps
+    shape = lot.bands(1500, 0.020 * size, seed=4, upto=0.80 if lot.guides else 1.0)
+    craft.modify(shape, 'SOLIDIFY', thickness=0.010 * size, offset=0)
+    craft.modify(shape, 'REMESH', mode='VOXEL', voxel_size=0.0095 * size)
+    craft.modify(shape, 'SMOOTH', factor=0.5, iterations=10)
+    craft.settle(shape)
+    b = bmesh.new()
+    b.from_mesh(shape.data)
+    left, islands = set(b.verts), []
+    while left:
+        stack, island = [left.pop()], []
+        while stack:
+            v = stack.pop()
+            island.append(v)
+            for e in v.link_edges:
+                o = e.other_vert(v)
+                if o in left:
+                    left.discard(o)
+                    stack.append(o)
+        islands.append(island)
+    most = max(len(i) for i in islands)
+    bmesh.ops.delete(b, geom=[v for i in islands if len(i) < most * 0.25 for v in i], context='VERTS')
+    b.to_mesh(shape.data)
+    b.free()
+    shape.name = 'low ' + kind
+    return maps.thin(shape, max(80, triangles))
 
 
 def ends(lot, count, wide):
@@ -195,6 +225,7 @@ class Poser(rigging.Poser):
         self.horse = horse_rig.Poser(rig)
         self.seat = rig.data.bones['hips'].head_local.copy()
         self.size = rig.get('size', 1.0)
+        self.rolled = {}  # how far each hand is turned around what it holds
 
     CONTROLS = ('hips', 'torso', 'head', 'cloak', *(c + s for s in 'RL' for c in ('hand.ik.', 'elbow.', 'heel.', 'rknee.')))
 
@@ -213,9 +244,29 @@ class Poser(rigging.Poser):
         self.p['hips'].location = self.rig.data.bones['hips'].matrix_local.to_3x3().inverted() @ Vector((0, -ahead, up))
 
     def arm(self, side, at, shaft=None, knuckles=None, pole=None, wrist=None):
-        """[at]: aside, up and ahead of the seat"""
+        """
+        [at]: aside, up and ahead of the seat. Of [shaft] and [knuckles] one can be left open: a spear may roll in the air, a shield may hang aslant, and a wrist takes what it can do best, as near as may be to what it did before
+        """
         s = self.seat
-        self.hand(side, (at[0], s.z + at[1], -s.y + at[2]), shaft, knuckles, pole or ((0.35 if side == 'L' else -0.35), -0.25, -0.35), wrist)
+        at, pole = (at[0], s.z + at[1], -s.y + at[2]), pole or ((0.35 if side == 'L' else -0.35), -0.25, -0.35)
+        if wrist is None and (shaft is None or knuckles is None):
+            self.hand(side, at, shaft or (0, 1, 0), knuckles or (1 if side == 'L' else -1, 0, 0), pole)
+            fore, (s0, k0), first = self._whole('fore' + side).inverted(), self.grips[side], self.short.pop(side, 0)
+            rest = Matrix((s0, k0, s0.cross(k0)))
+            fixed = rigging.spot(*(shaft or knuckles)).normalized()
+            near = Vector((0, 0, 1)) if shaft is None else Vector((1 if side == 'L' else -1, 0, 0))  # thumb up, back of the hand outwards
+            near = (near - fixed * near.dot(fixed)).normalized()
+            best = None
+            before = self.rolled.get(side)
+            for degrees in range(-100, 101, 4):
+                other = Matrix.Rotation(math.radians(degrees), 3, fixed) @ near
+                a, b = (fixed, other) if knuckles is None else (other, fixed)
+                turn = Matrix((a, b, a.cross(b))).transposed() @ rest
+                cost = self.wrists[side].possible(fore @ turn)[1] + 0.02 * abs(degrees) + (0.10 * abs(degrees - before) if before is not None else 0)
+                if best is None or cost < best[0]: best = (cost, degrees, a, b)
+            _, self.rolled[side], a, b = best
+            shaft, knuckles = ((v.x, v.z, -v.y) for v in (a, b))
+        self.hand(side, at, shaft, knuckles, pole, wrist)
 
     def key(self, frame, late={}):
         for c in self.CONTROLS:
@@ -235,6 +286,7 @@ def action(rig, name, seconds, keys, fps=30, cyclic=True, late=None, sharp=()):
     act.use_fake_user = True
     rig.animation_data.action = act
     poser, last = rigging.action.poser, {}
+    poser.rolled = {}
     for second, pose in keys:
         poser.reset()
         poser.short = {}
@@ -341,5 +393,5 @@ def stand(p, t=0.0, nod=0.0, look=0.0, ears=0.0, swish=0.0, rest=None, breath=0.
     h.turn('tail2', down=2, left=swish)
     for leg in ('fore', 'hind'):
         for side in 'LR':
-            if leg == 'hind' and side == rest: h.leg(leg, side, ahead=0.10, up=0.012, hoof=28, pastern=6, cannon=-4)
+            if leg == 'hind' and side == rest: h.leg(leg, side, ahead=0.10, up=0.044, hoof=28, pastern=6, cannon=-4)
             else: h.leg(leg, side, ahead={'foreL': 0.03, 'foreR': -0.02, 'hindL': 0.04, 'hindR': -0.03}[leg + side])

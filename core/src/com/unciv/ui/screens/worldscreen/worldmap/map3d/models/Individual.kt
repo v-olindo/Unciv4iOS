@@ -6,8 +6,11 @@ import com.badlogic.gdx.graphics.glutils.ShaderProgram
  *  What sets one person of a group apart from the next: build, colouring, place in the group, and how it passes the time.
  *  All of it follows from the unit's id, so that everybody looks the same tomorrow. One model file serves all of them.
  */
-/** @param flagBearer which of the group carries a flag, below 0 if nobody does */
-class Individual(unitId: Int, index: Int, flagBearer: Int = -1) {
+/**
+ *  @param flagBearer which of the group carries a flag, below 0 if nobody does
+ *  @param outfits how many different people the model has: 3, or 2 of large things
+ */
+class Individual(unitId: Int, index: Int, flagBearer: Int = -1, outfits: Int = 3) {
     private var seed = (unitId * 73_856_093) xor ((index + 1) * 19_349_663)
 
     /** Between -1 and 1 */
@@ -37,8 +40,8 @@ class Individual(unitId: Int, index: Int, flagBearer: Int = -1) {
     /** From paler to more tanned; from fair or grey to dark */
     internal val skinTone = floatArrayOf(1f + skin * 0.09f, 1f + skin * 0.12f, 1f + skin * 0.14f)
     internal val hairTone = floatArrayOf(0.92f + hair * 0.20f, 0.94f + hair * 0.19f, 0.98f + hair * 0.17f)
-    /** Which of the three it wears */
-    internal val outfit get() = stance
+    /** Which of the three it wears. Of two, neighbours never are the same. */
+    internal val outfit = if (outfits == 3) stance else (unitId + index).mod(outfits)
 
     fun clip(clip: String, isAsleep: Boolean, isDugIn: Boolean, model: UnitModel): String {
         if (clip != "idle") return clip
@@ -73,5 +76,5 @@ class Individual(unitId: Int, index: Int, flagBearer: Int = -1) {
     }
 
     /** Also for shadows. Everybody in a group wears something else, see tools/models3d/outfits.py. */
-    fun setOutfit(shader: ShaderProgram) = shader.setUniformf("u_outfit", OUTFITS[stance])
+    fun setOutfit(shader: ShaderProgram) = shader.setUniformf("u_outfit", OUTFITS[outfit])
 }

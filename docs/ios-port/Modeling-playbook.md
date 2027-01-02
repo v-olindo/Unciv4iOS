@@ -295,3 +295,22 @@ More in [PBR-materials.md](PBR-materials.md).
 - **Look at a sheet before the game:** `tools/ways3d/build.py --preview sheet.png quay@1 mole@1` renders pieces in Cycles in a few seconds.
 - **After every merge, test that the packs can be read.** One was merged in the old format, and no bridge was drawn; nothing failed until `CoastsTest` asked for every piece in every age.
 - **Same map, same nations on both sides of a pair,** or the picture proves nothing.
+
+### Mounted units (branch `claude/units-mounted`, January 2027)
+
+- **A coat is a field of directions.** 45 places with the way hair lies there, three whorls, evened over the skin, then 1.3 million hairs of 9 mm: the plastic highlight breaks up by itself. What lies under the hair must be dark and
+  matt, or it glints through. Hairs root in the finished pose, so tack can press them flat and keep them out.
+- **Long hair: guides, bunches, locks.** 84 guides fall over the crest and lie on the neck; strands start at their own roots, gather into bunches, those into locks, and 5 to 10 % go astray. Ready in seconds with numpy, as Blender's hair
+  curves, in any build of horse. The same function makes crests, plaits, tassels and knots.
+- **For the phone a hair is far smaller than a dot of its picture, a lock is not:** 110,000 flat bands of 4 mm are baked in place of the hair. Check which way bands face: turned inwards they bake black blotches into the normals.
+- **Stitches and rivets belong on the picture, never in the low mesh:** thousands of crumbs cannot be thinned, and eat up everybody else's triangles.
+- **A strap is a small cross-section swept along a line** (rounded edges, creased line, uneven width), with its stitches, in one function. Everything that lies on an animal is cast onto its surface, so it fits every build.
+- **Cloth over cloth:** after the simulation lift the outer sheet over the inner ones, twice while it is smoothed and once after, and count the inner one's thickness. Cloaks fall over one remeshed form of all that is beneath.
+  Strips under a belt are better laid one by one along guides than simulated.
+- **Weave and mail in a texture need box-mapped coordinates in metres,** or they are stretched at the sides.
+- **Let a wrist choose.** A spear may roll in the fist and a round shield may hang aslant: search that free angle for what the wrist can do, and say which way the forearm must slope. To point a shaft ahead the hand stays low and the
+  forearm slopes down; held high, no wrist brings it level. That took shortfalls of up to 100 degrees to none.
+- **Gaits: put the frames beside the plates.** Muybridge's gallop showed at once that one hind leg ran a metre ahead of the other; the numbers alone had looked right.
+- **Look at the full mesh in the extreme pose,** not only at the low one: a hip that moved like a disc and a sliver of skin between dock and thigh were invisible at rest.
+- **The game draws three differently dressed people unless told otherwise.** Pairs are supported since this branch (`PackedModel.stretches`, `UnitModel.outfits`).
+

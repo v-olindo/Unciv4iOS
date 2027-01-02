@@ -190,7 +190,7 @@ def bake(low, tall, pictures, reach=0.022, samples=12):
     for name in PASSES:
         for o in others: o.hide_render = name != 'hollow'  # only shade needs them, and they take long to sort
         node.image = pictures[name]
-        scene.cycles.samples = samples if name == 'hollow' else 4
+        scene.cycles.samples = samples  # weave, rings and hair are finer than a dot of the picture: fewer would leave grain
         if name == 'colour': bpy.ops.object.bake(type='DIFFUSE', pass_filter={'COLOR'}, **common)
         elif name == 'normal': bpy.ops.object.bake(type='NORMAL', normal_space='TANGENT', **common)
         else: bpy.ops.object.bake(type='AO', **common)

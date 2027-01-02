@@ -17,7 +17,7 @@ GAITS = {
     'walk': dict(seconds=1.08, stride=1.72, beats=dict(hindL=0.0, foreL=0.25, hindR=0.50, foreR=0.75), down=dict(fore=0.61, hind=0.63), limbs='walk', sink=0.020, vigour=1.0),
     'trot': dict(seconds=0.72, stride=2.45, beats=dict(hindL=0.0, foreR=0.0, hindR=0.50, foreL=0.50), down=dict(fore=0.41, hind=0.42), limbs='trot', sink=0.045, vigour=0.72),
     'canter': dict(seconds=0.60, stride=3.10, beats=dict(hindR=0.0, hindL=0.25, foreR=0.27, foreL=0.48), down=dict(fore=0.36, hind=0.37), limbs='gallop', sink=0.060, vigour=0.55),
-    'gallop': dict(seconds=0.46, stride=4.60, beats=dict(hindR=0.0, hindL=0.12, foreR=0.36, foreL=0.52), down=dict(fore=0.225, hind=0.24), limbs='gallop', sink=0.085, vigour=1.0),
+    'gallop': dict(seconds=0.46, stride=4.60, beats=dict(hindR=0.0, hindL=0.12, foreR=0.33, foreL=0.50), down=dict(fore=0.225, hind=0.24), limbs='gallop', sink=0.085, vigour=1.0),
 }
 LEADING = 'L'  # foreleg of canter and gallop
 CENTRE = {'fore': 0.05, 'hind': 0.15}  # how far ahead of where it stands at rest the middle of a hoof's time on the ground is
@@ -49,11 +49,22 @@ def _depth(fold):
     return -min(y * math.sin(a) + z * math.cos(a) for y, z in _HOOF)
 
 
+_PAIRS = {}
+
+
+def _pair(a, b):
+    """Hind legs swing ahead almost together, one a little behind the other, as Muybridge's plates show; in the animation that was measured one ran far ahead of its fellow. So both do what they do on average."""
+    key = frozenset((id(a), id(b)))
+    if key not in _PAIRS: _PAIRS[key] = {k: (v + b[k]) / 2 if k == 'down' else [(x + y) / 2 for x, y in zip(v, b[k])] for k, v in a.items()}
+    return _PAIRS[key]
+
+
 def limb(gait, leg, side, t):
     """What Poser.leg takes, at the share [t] of the stride"""
     g = GAITS[gait]
     name = f"{g['limbs']} {leg}" + ('' if g['limbs'] != 'gallop' else ' leading' if side == LEADING else ' trailing')
     c = CURVES[name]
+    if g['limbs'] == 'gallop' and leg == 'hind': c = _pair(c, CURVES[name.replace('leading', '*').replace('trailing', 'leading').replace('*', 'trailing')])
     p = (t - g['beats'][leg + side]) % 1
     down, was = g['down'][leg], c['down']
     at = p / down * was if p < down else was + (p - down) / (1 - down) * (1 - was)  # the same moment of the measured step
@@ -74,6 +85,7 @@ def limb(gait, leg, side, t):
         calm = 1 - 0.45 * (1 - g['vigour']) * math.sin(math.pi * k)
         fold, pastern, cannon = _mix(fold, 0.0, _ease(0.90, 1.0, k)) * calm, pastern * calm, cannon * calm
         up = _depth(fold) - _depth(0) + _read(c['up'], at) * 0.915 * g['vigour'] * _ease(0.0, 0.10, k) * _ease(1.0, 0.90, k)
+    up += 0.032 * _ease(4, 34, fold) * (1 if p < down else _ease(0.45, 0.0, (p - down) / (1 - down)))  # the toe, over which the hoof rolls, is lower than the joint tells
     return dict(ahead=ahead, up=up, hoof=fold, pastern=pastern, cannon=cannon)
 
 
@@ -83,7 +95,7 @@ def trunk(gait, t):
     a = 2 * math.pi * t
     if gait == 'walk':
         pitch, up = 0.35 * _read(CURVES['walk trunk']['turn'], t), 0.011 * math.cos(2 * a + 0.4)
-        return dict(pitch=pitch, up=up, croup=0.4 * math.sin(2 * a), nod=4.6 * math.sin(2 * a + 2.1), head=-1.5 * math.sin(2 * a + 1.7), roll=1.5 * math.sin(a + 0.4), yaw=1.2 * math.sin(a), lift=0, flow=4 * math.sin(a))
+        return dict(pitch=pitch, up=up, croup=0.4 * math.sin(2 * a), nod=4.6 * math.sin(2 * a + 2.1), head=-1.5 * math.sin(2 * a + 1.7), roll=1.5 * math.sin(a + 0.4), yaw=1.2 * math.sin(a), lift=5, flow=4 * math.sin(a))
     if gait == 'trot':
         # lowest in the middle of each pair's time on the ground, highest while it flies
         up = -0.040 * math.cos(2 * (a - math.pi * g['down']['fore']))
