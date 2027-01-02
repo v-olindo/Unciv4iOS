@@ -8,7 +8,7 @@ Marks: **[W]** read in Wikipedia or Commons, **[S]** excerpt of a web search (pa
 
 **Mark IV male, standard of late 1917: short 6-pounder guns, unditching rails and beam.** For England and as the generic landship.
 - It was the most numerous British tank of the war: 1,220 built, 420 of them males [W]; 460 went forward at Cambrai [W]. It also met the first German tank, at Villers-Bretonneux [W].
-- One stands in Brussels in the paint of 1918, never restored (Lodestar III, number 4093) [S]: the only honest colour there is.
+- One stands in Brussels in the paint of 1918, never restored (Lodestar III, number 4093) [S]: the only original colour there is. Most call it chocolate brown, one line of the landships site dark green. Of our two photographs the newer one reads clearly brown, the older one neutral grey with a green tinge on the nose: brown is the better founded, not proven.
 - Male, not female: guns in the sponsons are what the eye looks for. The hull, tracks and sponson are the same on the **Mark V male**, of which Commons has an almost square-on side view 1,144 pixels wide. That picture gives the outline below.
 
 Mark V instead? Same outline. It adds a second cabin with hinged sides on the roof behind the driver's cab, a louvred radiator opening low on each side towards the rear, and a machine gun in the rear wall [W]. Leave all three off a Mark IV.
@@ -33,7 +33,8 @@ Mark V instead? Same outline. It adds a second cabin with hinged sides on the ro
 | `Mark_IV_03.jpg` | rear left | Original brown, number 4093, round covers over the sprocket shaft and gears, roller guards, track seen from behind, rails running down the back, beam | [Mark IV 03.jpg](https://commons.wikimedia.org/wiki/File:Mark_IV_03.jpg), W2k2, CC BY-SA 3.0 |
 | `MarkIVTankWithUnditchingBeam1917.jpg` | front right, in use | The front between the horns, visors, beam hanging in its chains before the tracks take it under, trench | [MarkIVTankWithUnditchingBeam1917.jpg](https://commons.wikimedia.org/wiki/File:MarkIVTankWithUnditchingBeam1917.jpg), British Government, public domain |
 | `Mark_V.jpg` | front left, clean | Red and white stripes, "H41", rivet lines, rollers behind their slotted guards, shield from outside, sponson with vision slits and ball mount | [Mark V.jpg](https://commons.wikimedia.org/wiki/File:Mark_V.jpg), TankMuseum, CC BY-SA 4.0 |
-@@MOREPICS@@
+
+Only five pictures: Commons and Wikipedia asked several times to come back later, and the agreed number of returns was used up. **To fetch next**, in this order (`pictures.py get "File:<title>" /root/refs/landship 960`; titles from the Commons categories, not looked at): `Mark IV (Excellent) left 2017 Bovington.jpg` (a true side view of our tank), `Mark IV (Excellent) rear-left 2017 Bovington.jpg`, `Mark IV (Excellent) front-left 2017 Bovington.jpg`, `Munster A7V Wotan Seite (dark1).jpg`, `Mephisto A7V in AWM front view.jpg`, `Sturmpanzerwagen Oberschlesien (Zeichnung).png` (drawing), `Bundesarchiv Bild 104-0941A, Bei Cambrai, zerstörter englischer Panzer Mark I.jpg` (wreck), `The Battle of Cambrai, November-december 1917 Q6433.jpg`. Never ask for a width above the picture's own: for small drawings that path is refused with a wait of 600 seconds.
 
 ## Dimensions
 
@@ -41,7 +42,7 @@ Mark V instead? Same outline. It adds a second cabin with hinged sides on the ro
 |---|---|---|
 | Length over the tracks | **8.05** (26 ft 5 in) | [S] Wikipedia, tanks-encyclopedia, historyofwar |
 | Width over the sponsons, male | **4.12** (13 ft 6 in). Others: 4.19, 3.91 | [S] |
-| Width over the tracks, without sponsons | @@W@@ | [M] |
+| Width over the tracks, without sponsons | 2.50 ± 0.10 | [M] perspective of the horns in `MarkIVTankWithUnditchingBeam1917.jpg`, track width taken as 0.52 |
 | Height, cab roof | 2.66. Published: 2.70 [S], 2.49 [S] | [M], see above |
 | Height of the tracks at their highest | 2.38, at y = -1.2 | [M] side view, 2.44 with mud |
 | Track width | 0.52 (20 1/2 in) | (g); ratio to length fits [M] |
@@ -77,9 +78,9 @@ Method: in the side view the tracks measure 942 px from tail to horn; 942 px = 8
 
 On soft ground let it sink 0.10 to 0.15: then 3 to 4 m of track touch, and it stops looking like a rocking chair.
 
-**Track frame** (the side wall): the same outline drawn in by 0.09, as a flat box from x = @@XI@@ to x = @@XO@@. Plates of it meet at upright rows of rivets at y = -2.9, -2.3, -1.6, -0.9 (front edge of the sponson), +1.35 (its rear edge), +2.3, +3.0 [M, ±0.1]. Double rows of rivet heads 0.025 wide, 0.08 to 0.10 apart; one row along the whole edge.
+**Track frame** (the side wall): the same outline drawn in by 0.09, as a flat box from x = 0.73 to x = 1.25. Plates of it meet at upright rows of rivets at y = -2.9, -2.3, -1.6, -0.9 (front edge of the sponson), +1.35 (its rear edge), +2.3, +3.0 [M, ±0.1]. Double rows of rivet heads 0.025 wide, 0.08 to 0.10 apart; one row along the whole edge.
 
-**Hull between the frames** (x up to @@XI@@) [M, ±0.1, from the two front quarter views]:
+**Hull between the frames** (x up to 0.73) [M, ±0.1, from the two front quarter views]:
 
 | Plate | from (y, z) | to (y, z) |
 |---|---|---|
@@ -92,17 +93,17 @@ On soft ground let it sink 0.10 to 0.15: then 3 to 4 m of track touch, and it st
 
 **Driver's cab**: x = ±0.68, y = -2.95 to -1.60, roof 2.66 in front falling to 2.60. Side walls upright, the front corners square. In the front two visor flaps 0.33 wide and 0.28 high, hinged above, at x = ±0.40; between them the ball for a Lewis gun; narrow slits 0.02 x 0.20 in the front and sides; one round pistol port 0.18 across on each side [M from `Mark_IV.jpg`].
 
-**Sponson** (x = @@XO@@ is the hull wall) [M]:
+**Sponson** (x = 1.25 is the hull wall) [M]:
 
 | Corner | x | y | z |
 |---|---|---|---|
-| Top, hull wall, front | @@XO@@ | -0.88 | 2.03 |
+| Top, hull wall, front | 1.25 | -0.88 | 2.03 |
 | Top, outer, front | 2.06 | -0.20 | 2.00 |
 | Top, outer, rear | 2.06 | 1.34 | 1.97 |
-| Top, hull wall, rear | @@XO@@ | 1.34 | 2.00 |
+| Top, hull wall, rear | 1.25 | 1.34 | 2.00 |
 | Lower edge of the upright walls | as above | as above | 0.89 |
 | Bottom, outer, front / rear | 1.62 | -0.50 / 0.95 | 0.44 |
-| Bottom, hull wall | @@XO@@ | -0.75 / 1.20 | 0.44 |
+| Bottom, hull wall | 1.25 | -0.75 / 1.20 | 0.44 |
 
 Opening for the gun: the front corner is cut out from z = 0.95 to 1.88, in the slanting front face and 0.55 along the outer face. In it stands the **shield**: an upright cylinder, 0.75 across, 0.93 high, with an oval slot 0.22 wide and 0.45 high for the barrel and a sight slit beside it. Behind it in the outer face, at y = 1.02, z = 1.53, a ball 0.22 across for the Lewis gun. In the rear wall a door 0.55 x 1.15 that opens to the rear (open in `Mark_IV.jpg`).
 
@@ -134,11 +135,11 @@ Opening for the gun: the front corner is cut out from z = 0.95 to 1.88, in the s
 - Machine guns in their balls: ±45° (g). Visors and doors on hinges.
 
 ## Firing
-One man lays the gun with his shoulder, one loads by hand from racks. Aimed shots every 5 to 6 s (g). Recoil about 0.10 m, back at once (g); hardly any muzzle flash, thin white smoke that clings to the shield. Between shots the machine guns stutter. Range shown in the game far beyond 1,000 m would be wrong for this gun.
+One man lays the gun with his shoulder, one loads by hand from racks. Aimed shots every 5 to 6 s (g). Recoil about 0.10 m, back at once (g); hardly any muzzle flash, thin white smoke that clings to the shield. Between shots the machine guns stutter.
 
 ## Wrecked
 - Petrol stood high in the horns on the Mark I; the Mark IV has the tank outside at the rear (g). Burnt tanks are brown all over, plates bulged, rivets sprung, roof blown open.
-- Typical poses (g, all seen in war photographs of Cambrai and Flanders): nose down in a shell hole with the tail in the air; one track off and lying behind like a carpet; sponson torn off and the square hole open; sunk to the sponsons in mud.
+- Typical poses (g): nose down in a shell hole with the tail in the air; one track off and lying behind like a carpet; sponson torn off and the square hole open; sunk to the sponsons in mud.
 - Smoke: black and greasy from the roof and rear, a low flame behind the cab.
 
 ## Crew
