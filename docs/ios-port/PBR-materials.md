@@ -382,12 +382,12 @@ Economy keeps the old shading and the old atlas.
 
 ## Checks
 
-`scripts/preflight.sh`, all of it, on 3c77deeb8, with the packs as they are now (after it only `tools/buildings3d/materials.py` and this document changed): **READY**.
+`scripts/preflight.sh`, all of it, on 90fbe3a7a (after it only this document changed): **READY**.
 
-- 1,858 unit tests, 25 skipped; only `LocalModTransferServerTest` fails, which depends on the machine. RoboVM knows all that is used.
+- 1,876 unit tests, 25 skipped; only `LocalModTransferServerTest` fails, which depends on the machine. RoboVM knows all that is used.
 - Benchmark in both orientations and all three qualities within the limits. Textures at most 26.1 / 32.2 / 56.2 MB (Economy / Balanced / Full; warning at 27 / 35 / 61), half a megabyte less than after the first stage.
-- Three scenes with a warning, all of them `stress`, for 34 to 37 texture bindings (Balanced limit 37, Full 41; warning above 31 and 34), as the relief is bound twice for each picture.
-- Nothing grows over four rounds. 115 of 115 shaders compile and link as GLSL ES 1.00.
+- Five scenes with a warning. Four are `stress`, for 34 to 37 texture bindings (Balanced limit 37, Full 41; warning above 31 and 34), as the relief is bound twice for each picture. One is `turn-282` lying, Balanced: 191.2 MB of Java heap (warning at 188, limit 213).
+- Nothing grows over four rounds. 117 of 117 shaders compile and link as GLSL ES 1.00.
 - `validate.py`: 457 materials, no error. `tools/blender3d/check.py`: passes.
 - In Full, with the shadow map: buildings 463 steps (296 before), streets 672 (460), units 649 (575).
 
