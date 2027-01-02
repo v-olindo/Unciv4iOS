@@ -1981,17 +1981,26 @@ internal class Map3DView(
         } else hits.add(MuzzleBlast(shooter.x + towards.x * halfLength * 0.9f, height, shooter.z + towards.y * halfLength * 0.9f, towards.x, towards.y, scale * 0.85f, 0f))
     }
 
+    /** One side of a ship that has just fired: its guns are thrown back then, see [UnitModel.recoil] */
+    private class Broadside(val unit: Int, val model: UnitModel, val isPort: Boolean, val since: Float)
+    private val broadsides = ArrayList<Broadside>()
+
     /** Gun after gun from the bow to the stern, out of the side that looks at the enemy. The bones say where each third of a side is; its guns stand side by side there. */
-    private fun fireBroadside(shooter: Figure, battery: List<Vector3>, towards: Vector2, scale: Float) =
+    private fun fireBroadside(shooter: Figure, battery: List<Vector3>, towards: Vector2, scale: Float) {
+        broadsides.removeAll { time - it.since > BROADSIDE_SECONDS || it.unit == shooter.unit.id }
+        broadsides.add(Broadside(shooter.unit.id, shooter.model!!, sideTowards(shooter, towards.x, towards.y) > 0f, time))
         forEachGun(shooter, battery, towards.x, towards.y, scale, if (isEconomy) 1 else GUNS_TOGETHER) { x, y, z, outX, outZ, _, delay ->
             hits.add(MuzzleBlast(x, y, z, outX, outZ, scale * 0.85f, delay))
         }
+    }
+
+    /** 1 for the port side of a ship, which is +x in her model, if that is the one that looks there, and -1 for the other */
+    private fun sideTowards(shooter: Figure, x: Float, z: Float) = if (x * MathUtils.cosDeg(shooter.facing) - z * MathUtils.sinDeg(shooter.facing) >= 0f) 1f else -1f
 
     private inline fun forEachGun(shooter: Figure, battery: List<Vector3>, towardsX: Float, towardsZ: Float, scale: Float, each: Int, action: (x: Float, y: Float, z: Float, outX: Float, outZ: Float, index: Int, delay: Float) -> Unit) {
         val headX = MathUtils.sinDeg(shooter.facing)
         val headZ = MathUtils.cosDeg(shooter.facing)
-        // Her port side is +x in the model
-        val side = if (towardsX * headZ - towardsZ * headX >= 0f) 1f else -1f
+        val side = sideTowards(shooter, towardsX, towardsZ)
         val guns = battery.filter { it.x * side > 0f }.sortedByDescending { it.z }
         val apart = if (guns.size > 1) abs(guns[0].z - guns[1].z) else 0.4f
         for ((i, gun) in guns.withIndex()) for (k in 0 until each) {
@@ -4089,6 +4098,7 @@ internal class Map3DView(
             motion.write(movements.step, i, person, figure.bearing!!, figure.leg)
             model.stride(movements.step, moving)
         }
+        for (k in broadsides.indices) broadsides[k].let { if (it.unit == figure.unit.id && it.model === model) model.recoil(it.isPort, time - it.since, RIPPLE_SECONDS) }
         if (!figure.isAircraft) movements.fit(figure, i)
         world.setToTranslation(x, if (figure.isAircraft) figure.y else figure.heights[i], z)
             .rotate(Vector3.Y, figure.facing + person.turn * turnShare * (1f - moving))
@@ -5144,9 +5154,10 @@ internal class Map3DView(
         private const val MOST_CLAIMS = 6
         /** Between the guns of a ship */
         private const val SALVO_SECONDS = 0.13f
-        /** Of a broadside under sail: blasts for each third of her guns, and how long after the one before the next third fires. As in the clip, see `battery` in tools/models3d/studio/sailing.py. */
+        /** Of a broadside under sail: blasts for each third of her guns, and how long after the one before the next third fires */
         private const val GUNS_TOGETHER = 3
-        private const val RIPPLE_SECONDS = 0.09f
+        private const val RIPPLE_SECONDS = 0.13f
+        private const val BROADSIDE_SECONDS = 2.2f
         /** Of a machine gun */
         private const val BURST_SHOTS = 8
         private const val BURST_SECONDS = 0.075f

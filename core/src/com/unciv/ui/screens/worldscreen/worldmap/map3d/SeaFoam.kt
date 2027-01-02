@@ -14,6 +14,32 @@ import kotlin.math.pow
 class Waterline(val bow: Float, val stern: Float, val half: Float, val aside: Float) {
     val length get() = bow - stern
     val middle get() = (bow + stern) / 2
+
+    companion object {
+        /** Where triangles of the hull cross the surface of the sea, or `null` for what has no hull */
+        fun of(vertices: FloatArray, stride: Int, indices: ShortArray, isHull: (Int) -> Boolean): Waterline? {
+            var bow = -Float.MAX_VALUE
+            var stern = Float.MAX_VALUE
+            var left = -Float.MAX_VALUE
+            var right = Float.MAX_VALUE
+            for (t in 0 until indices.size / 3) for (k in 0..2) {
+                val a = (indices[t * 3 + k].toInt() and 0xFFFF) * stride
+                val b = (indices[t * 3 + (k + 1) % 3].toInt() and 0xFFFF) * stride
+                val ya = vertices[a + 1]
+                val yb = vertices[b + 1]
+                if (ya < 0f == yb < 0f || !isHull(a) || !isHull(b)) continue
+                val share = ya / (ya - yb)
+                val x = mix(vertices[a], vertices[b], share)
+                val z = mix(vertices[a + 2], vertices[b + 2], share)
+                bow = max(bow, z)
+                stern = kotlin.math.min(stern, z)
+                left = max(left, x)
+                right = kotlin.math.min(right, x)
+            }
+            if (bow - stern < 0.05f || left - right < 0.02f) return null
+            return Waterline(bow, stern, (left - right) / 2, (left + right) / 2)
+        }
+    }
 }
 
 /**
@@ -46,30 +72,6 @@ internal object SeaFoam {
         at(line.bow + 0.03f * long - long / 2, effects.bowWave, long, beam * (1.5f + 1.6f * wake), 0.95f * wake)
         // Churned water under the counter
         at(line.stern - beam * 0.35f, effects.froth, beam * 2.0f, beam * 1.15f, 0.75f * wake)
-    }
-
-    /** Where triangles of the hull cross the surface of the sea, or `null` for what has no hull */
-    fun waterlineOf(vertices: FloatArray, stride: Int, indices: ShortArray, isHull: (Int) -> Boolean): Waterline? {
-        var bow = -Float.MAX_VALUE
-        var stern = Float.MAX_VALUE
-        var left = -Float.MAX_VALUE
-        var right = Float.MAX_VALUE
-        for (t in 0 until indices.size / 3) for (k in 0..2) {
-            val a = (indices[t * 3 + k].toInt() and 0xFFFF) * stride
-            val b = (indices[t * 3 + (k + 1) % 3].toInt() and 0xFFFF) * stride
-            val ya = vertices[a + 1]
-            val yb = vertices[b + 1]
-            if (ya < 0f == yb < 0f || !isHull(a) || !isHull(b)) continue
-            val share = ya / (ya - yb)
-            val x = mix(vertices[a], vertices[b], share)
-            val z = mix(vertices[a + 2], vertices[b + 2], share)
-            bow = max(bow, z)
-            stern = kotlin.math.min(stern, z)
-            left = max(left, x)
-            right = kotlin.math.min(right, x)
-        }
-        if (bow - stern < 0.05f || left - right < 0.02f) return null
-        return Waterline(bow, stern, (left - right) / 2, (left + right) / 2)
     }
 }
 

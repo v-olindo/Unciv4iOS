@@ -2,11 +2,13 @@
 From a ship modelled in Blender (shipwright.py, galleys.py, boats.py, sailing.py) to a model of the game:
   blender/bin/python studio/shipyard.py trireme          models, bakes, rigs, writes the model, its pictures and blend/trireme.blend
   blender/bin/python studio/shipyard.py trireme draft    the same with small, quick pictures
+  blender/bin/python studio/shipyard.py trireme check    without pictures and without touching the game's files, for shipcheck.py trireme
   blender/bin/python studio/shipyard.py trireme look     only builds and keeps <work>/trireme.blend, to look at with shiplook.py
 What people have in unit.py, for things that are many pieces on few bones: hulls that are the same on both sides are baked once, oars and crews are placed many times, spars and ropes
 lie on a swatch of their timber or hemp. A sail has two shapes of the simulation, which a bone blends between.
 """
 import importlib
+import json
 import math
 import os
 import sys
@@ -81,6 +83,7 @@ def soft(thing, degrees):
     """Edges sharper than that stay sharp"""
     thing.data.polygons.foreach_set('use_smooth', [True] * len(thing.data.polygons))
     if degrees: thing.data.set_sharp_from_angle(angle=math.radians(degrees))
+    if 'look' in thing.data.attributes: thing.data.normals_split_custom_set_from_vertices([d.vector[:] for d in thing.data.attributes['look'].data])
 
 
 def laid_out(thing):
@@ -123,6 +126,7 @@ class Arrays:
     def __init__(self):
         self.places, self.normals, self.triangles, self.loops, self.faces = [], [], [], [], []
         self.kinds, self.team, self.weights, self.uv, self.colors, self.owner = [], [], [], [], [], []
+        self.instances, self.places_of = [], []  # of each face: the how manyeth thing that was added; and of each of those: (piece, matrix, mirrored, back)
 
     def add(self, thing, number, matrix, kind, team, on, uv=None, mirrored=False, back=False, color=None):
         m = thing.data
@@ -146,6 +150,8 @@ class Arrays:
         self.kinds += kind
         self.team += list(team)
         self.owner += [number] * len(m.polygons)
+        self.instances += [len(self.places_of)] * len(m.polygons)
+        self.places_of.append((number, [list(r) for r in matrix], mirrored, back))
         self.uv += uv if uv is not None else [(0.0, 0.0)] * len(m.loops)
         if color is not None: self.colors += color if isinstance(color, list) else [color] * len(m.loops)
 
@@ -295,7 +301,7 @@ def whole_ship(ship):
         for t in {p.low, *p.tall}: t.hide_render = True
 
 
-def make(name, draft=False, only_look=False):
+def make(name, draft=False, only_look=False, only_check=False):
     module = importlib.import_module(FAMILY.get(name, name))
     bpy.ops.wm.read_factory_settings(use_empty=True)
     ship = getattr(module, name.replace(' ', '_').replace('-', '_'))()
@@ -356,13 +362,14 @@ def make(name, draft=False, only_look=False):
     for i in sorted(larger, key=lambda k: size[k] if k < len(pieces) else 1e9):
         parts[i] = part_of(whole, i, f'part {i}')
         # Joining gave these layers to all, empty where there were none
-        for layer in ('team', 'made'):
+        for layer in ('team', 'made', 'look'):
             if layer in parts[i].data.attributes and (i >= len(pieces) or layer not in pieces[i].low.data.attributes): parts[i].data.attributes.remove(parts[i].data.attributes[layer])
+        if 'look' in parts[i].data.attributes: soft(parts[i], pieces[i].sharp)
         tall = pieces[i].tall if i < len(pieces) else laid[swatches[i - len(pieces)]][1]
         alone = i >= len(pieces) or pieces[i].alone
         if not tall: raise SystemExit(f'{pieces[i].name} has nothing to be baked from')
         for t in every: t.hide_render = t not in tall if alone else t not in fixed
-        maps.bake(parts[i], tall, pictures, pieces[i].reach if i < len(pieces) else 0.05, samples=6 if draft else 24)
+        if not only_check: maps.bake(parts[i], tall, pictures, pieces[i].reach if i < len(pieces) else 0.05, samples=6 if draft else 24)
         parts[i].hide_render = True
     import export
     export.SORTS.update({'canvas': 0, 'hull paint': 5, 'sail': 5})
@@ -448,6 +455,7 @@ def make(name, draft=False, only_look=False):
     size = (ship.hull_of or (max(ys) - min(ys)))
     scale = ship.length / export.METRE / size  # metres of a figure for each of the ship's
     def scaled(v): return tuple(c * scale for c in v)
+    if only_check: return open_file(name, rig, near, ship, colour, normal, pieces, f'{WORK}/check')
     small = {n: [(t, {b: (q, None if s is None else scaled(s)) for b, (q, s) in row.items()}) for t, row in rows] for n, rows in clips.items()}
     head = export.skeleton({b: Vector(scaled(at)) for b, (_, at) in ship.bones.items()}, [(0, 0, 0)], small, broadside=True)
     def rows(a, pictured):
@@ -456,15 +464,19 @@ def make(name, draft=False, only_look=False):
         return r + fr, o + [len(r) + k for k in fo]
     far_rows, near_rows = rows(away, False), rows(near, True)
     assert len(near_rows[0]) < 65536, f'{len(near_rows[0])} corners'
-    path = export.write(ship.model, head, far_rows, near_rows, True)
-    export.same(ship.model, ship.also)
+    # Writing one model reads all others, so two ships built at the same time have to wait for each other here
+    import fcntl
+    with open(f'{WORK}/writing.lock', 'w') as door:
+        fcntl.flock(door, fcntl.LOCK_EX)
+        path = export.write(ship.model, head, far_rows, near_rows, True)
+        export.same(ship.model, ship.also)
     from PIL import Image
     relief = np.concatenate((normal[:, :, :2], hollow[:, :, :1]), 2)
     for picture, suffix, shrink in ((colour, '', 1), (relief, '-relief', 2)):
         image = Image.fromarray((np.clip(picture[::-1], 0, 1) * 255 + 0.5).astype(np.uint8)).resize((ship.picture // shrink,) * 2, Image.LANCZOS)
         export.ktx(path[:-4] + suffix + '.ktx', image)
     np.savez_compressed(f'{WORK}/{name}.npz', colour=colour, normal=normal, hollow=hollow)
-    open_file(name, rig, near, ship, colour, normal)
+    open_file(name, rig, near, ship, colour, normal, pieces)
     import collections
     by = collections.Counter(pieces[near.owner[f]].name for f in near.faces)
     byfar = collections.Counter(pieces[away.owner[f]].name for f in away.faces)
@@ -473,7 +485,7 @@ def make(name, draft=False, only_look=False):
     print(' far:', dict(byfar.most_common()))
 
 
-def open_file(name, rig, near, ship, colour, normal):
+def open_file(name, rig, near, ship, colour, normal, pieces, folder=BLENDS):
     """<ship>.blend to open and to look at: what the phone draws, with its pictures, on the armature with all actions"""
     for o in list(bpy.data.objects):
         if o is not rig: bpy.data.objects.remove(o)
@@ -488,6 +500,9 @@ def open_file(name, rig, near, ship, colour, normal):
         k = near.team[f]
         if k < 0.9: values[i * 3:i * 3 + 3, :3] = (0.05, 0.13, 0.45) if k > 0.25 else (0.85, 0.80, 0.70)
     nation.data.foreach_set('color', values.ravel())
+    # For shipcheck.py: what each triangle belongs to
+    mesh.attributes.new('instance', 'INT', 'FACE').data.foreach_set('value', [near.instances[f] for f in near.faces])
+    mesh['things'] = json.dumps([[pieces[i].name, m, mirrored, back, getattr(pieces[i], 'pose', None)] for i, m, mirrored, back in near.places_of])
     thing = bpy.data.objects.new(name, mesh)
     bpy.context.scene.collection.objects.link(thing)
     for b in ship.bones:
@@ -527,11 +542,11 @@ def open_file(name, rig, near, ship, colour, normal):
     rig.animation_data.action = bpy.data.actions['idle']
     if bpy.data.actions['idle'].slots: rig.animation_data.action_slot = bpy.data.actions['idle'].slots[0]
     bpy.ops.outliner.orphans_purge(do_recursive=True)
-    os.makedirs(BLENDS, exist_ok=True)
-    bpy.ops.wm.save_as_mainfile(filepath=f'{BLENDS}/{name}.blend', compress=True)
+    os.makedirs(folder, exist_ok=True)
+    bpy.ops.wm.save_as_mainfile(filepath=f'{folder}/{name}.blend', compress=True)
 
 
 # In which file each ship is
 FAMILY = {'trireme': 'galleys', 'galley': 'galleys', 'work boats': 'boats', 'caravel': 'sailing', 'frigate': 'sailing'}
 
-if __name__ == '__main__': make(sys.argv[1], 'draft' in sys.argv[2:], 'look' in sys.argv[2:])
+if __name__ == '__main__': make(sys.argv[1], 'draft' in sys.argv[2:] or 'check' in sys.argv[2:], 'look' in sys.argv[2:], 'check' in sys.argv[2:])

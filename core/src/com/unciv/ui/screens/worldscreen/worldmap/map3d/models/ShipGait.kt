@@ -69,7 +69,7 @@ class ShipGait private constructor(private val skeleton: GaitSkeleton, private v
     companion object {
         private const val MOMENTS = 24
         /** The clip that only those of the Blender studio have */
-        internal const val SLACK = "slack"
+        const val SLACK = "slack"
         /** What the code above moves by itself */
         private val STEERED = setOf("hull", "sway", "steer", "steerL")
 

@@ -1,5 +1,5 @@
 """
-Pictures of a ship: shiplook.py <name> <out.jpg> [high|low|wire] [views: side,bow,stern,top,quarter,front,astern or yaw:pitch:metres:x:y:z] [pose: clip:second]
+Pictures of a ship: shiplook.py <name> <out.jpg> [high|low|wire|check] [views: side,bow,stern,top,quarter,front,astern or yaw:pitch:metres:x:y:z] [pose: clip:second]
 high: as modelled (work folder, after `shipyard.py <name> look`); low: what the phone draws, from blend/; wire: its triangles. Water is a flat dark plane, as in the game.
 """
 import math
@@ -59,13 +59,25 @@ def shoot(path, at, yaw, pitch, tall, size, samples):
 
 
 def main(name, out, kind='low', views='quarter,side', pose=None, size=(1000, 620), samples=8, sea=True):
-    bpy.ops.wm.open_mainfile(filepath=f'{WORK}/{name}.blend' if kind == 'high' else f'{BLENDS}/{name}.blend')
+    bpy.ops.wm.open_mainfile(filepath=f'{WORK}/{name}.blend' if kind == 'high' else f'{WORK}/check/{name}.blend' if kind == 'check' else f'{BLENDS}/{name}.blend')
     scene = bpy.context.scene
     if kind == 'high':
         for o in bpy.data.objects:
             if o.type == 'MESH': o.hide_render = not o.get('whole')
         shown = [o for o in bpy.data.objects if o.get('whole')]
     else: shown = [o for o in bpy.data.objects if o.type == 'MESH']
+    if kind == 'check':
+        # No pictures yet: each thing in a colour of its own
+        import random
+        for o in shown:
+            rnd = random.Random(1)
+            o.data.materials.clear()
+            for i in range(24):
+                m = bpy.data.materials.new(f'thing {i}')
+                m.use_nodes = True
+                next(q for q in m.node_tree.nodes if q.type == 'BSDF_PRINCIPLED').inputs['Base Color'].default_value = (rnd.uniform(0.1, 0.9), rnd.uniform(0.1, 0.9), rnd.uniform(0.1, 0.9), 1)
+                o.data.materials.append(m)
+            o.data.polygons.foreach_set('material_index', [d.value % 24 for d in o.data.attributes['instance'].data])
     if kind == 'wire':
         for o in shown:
             clay, line = bpy.data.materials.new('clay'), bpy.data.materials.new('line')

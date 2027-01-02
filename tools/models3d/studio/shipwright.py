@@ -374,15 +374,15 @@ class Sail:
     that the cloth is larger than its frame, [wind]: where to. [held]: which edges are bent to a spar: 'head', 'foot', 'luff'.
     [tall], [low] have the shape in the wind; [give] tells for a place of the low one how much it moves (0 to 1) when it goes slack by [way].
     """
-    def __init__(self, name, corners, wind=(0, -1, 0), full=0.10, held=('head',), cells=(26, 26), low=(8, 8), material=None, force=9.0, frames=44, slack=0.16):
+    def __init__(self, name, corners, wind=(0, -1, 0), full=0.10, held=('head',), cells=(26, 26), low=(8, 8), material=None, force=9.0, frames=44, slack=0.16, calm=0):
         self.name = name
         a, b, c, d = (Vector(p) for p in corners)
         self.corners, self.wind = (a, b, c, d), Vector(wind).normalized()
         self.cells = cells
         def flat(u, v): return a.lerp(b, u).lerp(d.lerp(c, u), v)
         self.flat = flat
-        filled = self._blown(flat, full, held, force, frames)
-        hanging = self._blown(flat, full, held, force * slack, frames)
+        filled = self._calmed(self._blown(flat, full, held, force, frames), calm, held)
+        hanging = self._calmed(self._blown(flat, full, held, force * slack, frames), calm, held)
         self.filled, self.hanging = filled, hanging
         # The way most of it goes between the two
         total = Vector()
@@ -396,6 +396,20 @@ class Sail:
         self.low = self._mesh(low, name + ' low')
         # For the bake: a little over its edges, or the straight sides of the low one would find nothing there
         self.cut = self._mesh(cells, name + ' to bake', material, beyond=0.05)
+
+    def _calmed(self, spots, times, held):
+        """Irons out the pinched folds that large sails get near narrow corners. Edges stay edges, and what is bent to a spar stays there."""
+        nu, nv = self.cells
+        row = nu + 1
+        for _ in range(times):
+            old = [p.copy() for p in spots]
+            for j in range(nv + 1):
+                for i in range(nu + 1):
+                    sides, ends = i in (0, nu), j in (0, nv)
+                    if sides and ends or j == 0 and 'head' in held or j == nv and 'foot' in held or i == 0 and 'luff' in held or i == nu and 'leech' in held: continue
+                    around = [(i, j - 1), (i, j + 1)] if sides else [(i - 1, j), (i + 1, j)] if ends else [(i - 1, j), (i + 1, j), (i, j - 1), (i, j + 1)]
+                    spots[j * row + i] = old[j * row + i].lerp(sum((old[y * row + x] for x, y in around), Vector()) / len(around), 0.6)
+        return spots
 
     def _blown(self, flat, full, held, force, frames):
         nu, nv = self.cells
@@ -587,8 +601,8 @@ def canvas(name, color=(0.74, 0.66, 0.50), cloth=0.62, stains=0.30, reefs=(), ac
     tree.links.new(calc('FLOOR', widths), number.inputs['W'])
     each = M._ramp(tree, number.outputs[0], (0.0, tuple(c * 0.91 for c in color)), (1.0, tuple(min(1, c * 1.06) for c in color)))
     seam = calc('ABSOLUTE', calc('SUBTRACT', calc('FRACT', widths), 0.5))
-    seam = _scaled(tree, seam, 0.455, 0.49)
-    base = M._mixed(tree, each, M._ramp(tree, seam, (0.0, (1, 1, 1)), (1.0, (0.68, 0.64, 0.58))))
+    seam = _scaled(tree, seam, 0.40, 0.49)
+    base = M._mixed(tree, each, M._ramp(tree, seam, (0.0, (1, 1, 1)), (1.0, (0.76, 0.73, 0.68))))
     for reef in reefs:
         band = calc('ABSOLUTE', calc('ADD', v, reef))
         base = M._mixed(tree, base, M._ramp(tree, _scaled(tree, band, 0.16, 0.12), (0.0, (1, 1, 1)), (1.0, (0.80, 0.77, 0.72))))

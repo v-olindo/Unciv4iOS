@@ -7,6 +7,8 @@ import random
 import bpy  # before bmesh, which it brings along
 import bmesh
 from mathutils import Matrix, Vector
+from mathutils.bvhtree import BVHTree
+from mathutils.geometry import barycentric_transform
 import crew
 import craft
 import materials as M
@@ -180,8 +182,13 @@ class Build:
         if east.dot(b - a) < 0: east = -east
         mid = (a + b + c + d) / 4
         def cut(thing, shapes_):
+            # Cuts leave slivers, whose corners would look anywhere. So every corner looks where the whole sail did before.
+            thing.data.calc_loop_triangles()
+            spots, looks, tris = [v.co.copy() for v in thing.data.vertices], [v.normal.copy() for v in thing.data.vertices], [tuple(t.vertices) for t in thing.data.loop_triangles]
+            whole = BVHTree.FromPolygons(spots, tris)
             bm = bmesh.new()
             bm.from_mesh(thing.data)
+            bmesh.ops.triangulate(bm, faces=bm.faces)
             flat = lambda p: ((p - mid).dot(east), (p - mid).dot(north))
             def near(f, box):
                 q = [flat(v.co) for v in f.verts]
@@ -193,6 +200,7 @@ class Build:
                     geom = list({*faces, *(e for f in faces for e in f.edges), *(v for f in faces for v in f.verts)})
                     along = east * (x1 - x0) + north * (z1 - z0)
                     bmesh.ops.bisect_plane(bm, geom=geom, plane_co=mid + east * x0 + north * z0, plane_no=along.cross(out).normalized(), dist=0.01)
+            bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.07)
             mark = bm.faces.layers.float.get('team') or bm.faces.layers.float.new('team')
             for f in bm.faces:
                 x, z = flat(f.calc_center_median())
@@ -200,6 +208,11 @@ class Build:
                 for corners, t in shapes_:
                     turns = [(q[0] - p[0]) * (z - p[1]) - (q[1] - p[1]) * (x - p[0]) for p, q in zip(corners, corners[1:] + corners[:1])]
                     if all(k >= 0 for k in turns) or all(k <= 0 for k in turns): f[mark] = t
+            look = bm.verts.layers.float_vector.get('look') or bm.verts.layers.float_vector.new('look')
+            for v in bm.verts:
+                at, _, i, _ = whole.find_nearest(v.co)
+                t = tris[i]
+                v[look] = barycentric_transform(at, *(spots[k] for k in t), *(looks[k] for k in t)).normalized()
             bm.to_mesh(thing.data)
             bm.free()
         cut(piece.low, shapes)
@@ -233,7 +246,7 @@ class Build:
         a, b, c = Vector(low_end), Vector(peak), Vector(clew)
         way = (b - a).normalized()
         d = a + Vector((0, 0.15, -tack))
-        sail = S.Sail(name, (a + way * 0.3, b - way * 0.4, c, d), wind, full, low=low, material=material)
+        sail = S.Sail(name, (a + way * 0.3, b - way * 0.4, c, d), wind, full, low=low, material=material, calm=4)
         self._hang(name, bone, sail, far, team, larger)
         bow = (b - a).length * 0.02
         pts = [a.lerp(b, i / 4) + Vector((0, 0, bow * 4 * (i / 4) * (1 - i / 4))) - sail.wind * 0.12 for i in range(5)]
@@ -257,13 +270,65 @@ class Build:
 
     # --- People
 
-    def people(self, kind, pose, places, people='south', build='lean', seed=1, triangles=300, far=0.22, larger=1.1, height=1.9, bone='sway', made='wool', dress=None, how=None, cut=None, every=1, hair=(0.05, 0.035, 0.025), size=1.0, rest='hull'):
+    def people(self, kind, pose, places, people='south', build='lean', seed=1, triangles=300, far=0.22, larger=1.1, height=1.9, bone='sway', made='wool', dress=None, how=None, cut=None, every=1, hair=(0.05, 0.035, 0.025), size=1.0, rest='hull', holds=None):
         """[places]: (y, x, z, turn). All of them are the same figure, so turn them differently"""
         self.bones.setdefault(bone, ('hull', (0, 0, 3.5)))
         tall, low = crew.figure(kind, pose, people=people, build=build, seed=seed, triangles=triangles, dress=dress, how=how, hair=hair)
         if cut: low = above(low, cut)
-        return self.add(f'{kind} {pose} {seed}', low, [tall], made, places=[(spun(y, x, z, turn, size), leaning(bone, z + (0.5 if pose in ('rowing', 'sitting') else 0), z + height, rest)) for y, x, z, turn in places],
+        spots = []
+        for y, x, z, turn in places:
+            at, on = spun(y, x, z, turn, size), leaning(bone, z + (0.5 if pose in ('rowing', 'sitting') else 0), z + height, rest)
+            spots.append((at, crew.holding(at, pose, how, on, holds) if holds else on))
+        piece = self.add(f'{kind} {pose} {seed}', low, [tall], made, places=spots,
                         larger=larger, far=far, every=every, sharp=0)
+        piece.pose = (pose, how or {}, size)  # for shipcheck.py
+        return piece
+
+    def haul(self, kind, places, lead, r=0.045, low=0.0, bone='sway', **k):
+        """Men one behind the other on one rope, which comes along [lead] and runs through all their hands; the first of [places] is the nearest to it. Its end lies on the deck behind the last one."""
+        how = dict(low=low, aside=0.30)
+        men = self.people(kind, 'hauling', places, bone=bone, how=how, **k)
+        line, near = [Vector(p) for p in lead], []
+        for at, on in men.places:
+            hands = crew.grips('hauling', how)
+            for side in 'LR':
+                line.append(at @ hands[side])
+                near.append((line[-1], on))
+        last = men.places[-1][0]
+        line += [last @ Vector((-0.44, 0.45, 0.55)), last @ Vector((-0.40, 0.85, 0.06)), last @ Vector((-0.1, 1.3, 0.05))]
+        def on(p):
+            spot, his = min(near, key=lambda e: (e[0] - p).length_squared)
+            t = clamp(1.6 - (spot - p).length / 0.9)
+            w = {b: v * t for b, v in his(spot).items()}
+            w['hull'] = w.get('hull', 0) + 1 - t
+            return w
+        # In pieces of no more than a metre near the men, so that it can give way with them
+        full = [line[0]]
+        for a, b in zip(line, line[1:]):
+            n = max(1, min(4, round((b - a).length / 1.2)))
+            full += [a.lerp(b, i / n) for i in range(1, n + 1)]
+        self.add('hauled rope', S.line(full, r, 'hauled rope'), None, 'rope', on=on, swatch=self.hemp, sharp=0)
+        return men
+
+    def climb(self, kind, feet, head, t, seed, flip=False, **k):
+        """Up the shrouds between two of them, [feet] on the channel, that meet at [head]; [t]: how far up, chosen so that the two are as far apart as his hands"""
+        a, b, head = (Vector(p) for p in (*feet, head))
+        p, up = ((a + b) / 2).lerp(head, t), (head - (a + b) / 2).normalized()
+        inward = Vector((-1 if p.x > 0 else 1, 0, 0))
+        ahead = up.cross(b - a).normalized()
+        if ahead.dot(inward) < 0: ahead = -ahead
+        beside = (-ahead).cross(up)
+        at = Matrix((beside, -ahead, up)).transposed().to_4x4()
+        at.translation = p - ahead * 0.565
+        men = self.people(kind, 'climbing', [(0, 0, 0, 0)], seed=seed, **k)
+        men.places = [(at, 'hull')]
+        return men
+
+
+def spot_on(place, *points):
+    """Where [points] of the ship are for somebody at [place] (y, x, z, turn): for how=dict(at=...)"""
+    inside = spun(*place).inverted()
+    return [(round(q.x, 3), round(q.z, 3), round(-q.y, 3)) for q in (inside @ Vector(p) for p in points)]
 
 
 def rest(**bones): return bones

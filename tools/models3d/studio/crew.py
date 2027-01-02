@@ -39,12 +39,12 @@ def standing(p, lean=0, look=(4, 0, 0), wide=0.16, hands=None, turn=0, step=0.0)
         p.hand(s, at[:3], at[3] if len(at) > 3 else (0, 0.1, 1), at[4] if len(at) > 4 else (0, -1, 0.1) if len(at) < 4 else None, (0.25 * k, -0.25, -0.35))
 
 
-def rowing(p, pull=0.0, out=0.0):
-    """On a thwart. [pull]: 0 arms stretched ahead, 1 drawn to the chest"""
+def rowing(p, pull=0.0, out=0.0, legs=0.52, slope=0.0):
+    """On a thwart. [pull]: 0 arms stretched ahead, 1 drawn to the chest, [slope]: how steep the handle rises towards his left"""
     p.body((0, 0, 0), (22 - 40 * pull, 0, 0), (-8 + 22 * pull, 0, 0), sink=0.50, ahead=-0.06)
-    for s in 'LR': p.foot(s, 0.13, 0.52, out=8)
+    for s in 'LR': p.foot(s, 0.13, legs, out=8)
     for s, k in (('L', 1), ('R', -1)):
-        p.hand(s, (0.15 * k + out, 0.80 + 0.06 * pull, 0.62 - 0.40 * pull), (-k, 0, 0), (0, 0.5, 1), (0.35 * k, -0.25, -0.3))
+        p.hand(s, (0.15 * k + out, 0.755 + 0.06 * pull + 0.15 * k * slope, 0.62 - 0.40 * pull), (-k, 0, 0), (0, 0.5, 1), (0.35 * k, -0.25, -0.3))
 
 
 def sitting(p, look=(6, 20, 0)):
@@ -54,13 +54,13 @@ def sitting(p, look=(6, 20, 0)):
     p.hand('R', (-0.17, 0.62, 0.34), (1, 0, 0.3), (0, 0.5, 1), (-0.4, -0.1, -0.3))
 
 
-def hauling(p, low=0.0, side=1):
-    """Leaning back on a rope or a net, one hand before the other"""
+def hauling(p, low=0.0, side=1, aside=0.0):
+    """Leaning back on a rope or a net, one hand before the other. [aside]: how far to his right the rope runs, as it does not go through him"""
     p.body((-14, 0, 0), (-6 + 46 * low, 0, 0), (10, 0, 0), sink=0.16 + 0.12 * low, ahead=-0.14)
     p.foot('L', 0.13, 0.34, out=6)
     p.foot('R', 0.15, -0.20, out=24)
-    p.hand('L', (0.06 * side, 1.16 - 0.45 * low, 0.56), (-0.4, 1, 0), (0, 0, 1), (0.5, -0.3, -0.3))
-    p.hand('R', (-0.05 * side, 1.05 - 0.45 * low, 0.28), (0.4, 1, 0), (0, 0, 1), (-0.5, -0.3, -0.3))
+    p.hand('L', (0.06 * side - aside, 1.14 - 0.45 * low, 0.46 - 0.25 * aside), (-0.4, 1, 0), (0, 0, 1), (0.5, -0.3, -0.3))
+    p.hand('R', (-0.05 * side - aside, 1.05 - 0.45 * low, 0.22 - 0.35 * aside), (0.4, 1, 0), (0, 0, 1), (-0.5, -0.3, -0.3))
 
 
 def bending(p):
@@ -72,8 +72,9 @@ def bending(p):
     p.hand('R', (-0.17, 0.46, 0.46), (1, 0.2, 0.3), (0, -1, 0.4), (-0.5, 0, -0.2))
 
 
-def steering(p, side=0, up=1.02, out=0.30):
-    """A tiller in each hand, or both hands on one at his [side]: 1 left, -1 right"""
+def steering(p, side=0, up=1.02, out=0.30, at=None):
+    """A tiller in each hand, or both hands on one at his [side]: 1 left, -1 right. [at]: or where exactly the left and the right hand are"""
+    if at: return standing(p, lean=5, look=(2, -12 * side, 0), wide=0.19, hands={s: (*at[i], (-k, 0.1, 0), (0, 0.5, 1)) for i, (s, k) in enumerate((('L', 1), ('R', -1)))}, step=0.14)
     standing(p, lean=4, look=(2, -8 * side, 0), wide=0.19, hands={s: (out * k if side == 0 else 0.25 * side + 0.13 * k, up, 0.34, (-k, 0.1, 0), (0, 0.5, 1)) for s, k in (('L', 1), ('R', -1))}, step=0.14)
 
 
@@ -93,7 +94,35 @@ def climbing(p, k=0):
     p.body((6, 0, 0), (4, 0, 0), (-24, 0, 0), sink=0.02)
     p.foot(a, 0.12, 0.16, lift=0.38, pitch=20)
     p.foot(b, 0.12, 0.10, lift=0.0, pitch=20)
-    for s, k_, up in ((a, 1 if a == 'L' else -1, 1.42), (b, 1 if b == 'L' else -1, 1.72)): p.hand(s, (0.17 * k_, up, 0.34), (1, 0, 0), (0, 0.3, 1), (0.4 * k_, -0.4, -0.2))
+    for s, k_, up in ((a, 1 if a == 'L' else -1, 1.42), (b, 1 if b == 'L' else -1, 1.72)): p.hand(s, (0.17 * k_, up, 0.46), (1, 0, 0), (0, 0.3, 1), (0.4 * k_, -0.4, -0.2))
+
+
+class Hands:
+    """Takes the place of a man's rig when a pose is only asked where it puts the hands"""
+    def __init__(self): self.at = {}
+    def hand(self, side, at, *a, **k): self.at[side] = at
+    def __getattr__(self, name): return lambda *a, **k: None
+
+
+def grips(pose, how=None):
+    """{'L', 'R': where that hand is}, in the coordinates of figure(...)"""
+    stub = Hands()
+    POSES[pose](stub, **(how or {}))
+    return {s: Vector((p[0], -p[2], p[1])) for s, p in stub.at.items()}
+
+
+def holding(place, pose, how, base, bones, reach=0.55):
+    """Weights of somebody whose hands go wherever that goes which they hold: [bones] {'L', 'R': bone, or {bone: share}}. The rest of him follows [base], arms are in between."""
+    hands = {s: place @ v for s, v in grips(pose, how).items() if s in bones}
+    def on(p):
+        side, far = min(((s, (p - v).length) for s, v in hands.items()), key=lambda e: e[1])
+        k = max(0.0, min(1.0, (reach - far) / (reach - 0.17)))
+        k = k * k * (3 - 2 * k)
+        out = {b: w * (1 - k) for b, w in base(p).items()}
+        goes = bones[side] if isinstance(bones[side], dict) else {bones[side]: 1.0}
+        for b, w in goes.items(): out[b] = out.get(b, 0) + k * w
+        return out
+    return on
 
 
 POSES = dict(standing=standing, rowing=rowing, sitting=sitting, hauling=hauling, bending=bending, steering=steering, on_guard=on_guard, pointing=pointing, climbing=climbing)

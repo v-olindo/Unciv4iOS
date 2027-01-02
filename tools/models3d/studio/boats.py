@@ -9,11 +9,12 @@ import random
 import bpy  # before bmesh, which it brings along
 import bmesh
 from mathutils import Matrix, Vector
+import crew
 import craft
 import maps
 import materials as M
 import shipwright as S
-from fittings import Build, above, between, clamp, curve, leaning, patch, spun
+from fittings import Build, above, between, clamp, curve, leaning, patch, spot_on, spun
 from galleys import _flipped, oar, oarlock, stroke
 from shipyard import Act, Ship
 
@@ -133,28 +134,30 @@ def work_boats():
         rope(top, ends[0 if s_ > 0 else 1], sag=0.0)
 
     # Oars: four, by two men; they trail while the net is hauled
-    tall_oar, low_oar, simple = oar(long=3.2, inboard=0.85, blade=0.64, wide=0.15)
+    tall_oar, low_oar, simple = oar(long=3.3, inboard=1.02, blade=0.64, wide=0.15)
     places = []
     for y in (-2.0, 1.1):
         for side in (1, -1):
-            at, on, (hx, hz), _ = oarlock(big.half(y, 0.70) + 0.03, 0.80, 0, 0.16, long=3.2, inboard=0.85, side=side)
+            at, on, (hx, hz), _ = oarlock(big.half(y, 0.70) + 0.03, 0.80, 0, 0.16, long=3.3, inboard=1.02, side=side)
             at = Matrix.Translation(o + Vector((0, y, 0))) @ at
-            tip, near = hx + (big.half(y, 0.70) + 0.03 - hx) / 0.85 * 3.2, hx
-            def on(p, hx=hx, tip=hx + 3.2 * math.cos(math.asin(clamp(0.96 / 2.35))), s_='L' if side > 0 else 'R'):
+            def on(p, hx=hx, tip=hx + 3.3 * math.cos(math.asin(clamp(0.96 / 2.28))), s_='L' if side > 0 else 'R'):
                 t = round(clamp((abs(p.x - o.x) - hx) / (tip - hx)) * 15) / 15
                 return {'blade' + s_: t, 'loom' + s_: 1 - t}
             places.append((at, on))
     b.add('oars', low_oar, [tall_oar], places=places, larger=1.0, reach=0.05, sharp=0, far=1.0)
-    hx, hz = 0.14, 1.12
-    b.people('fisher', 'rowing', [(-2.0 + 0.66 + o.y, o.x, hz - 0.84, 180)], seed=71, bone='rowers', triangles=520, larger=1.5, far=0.34, how=dict(pull=0.35), dress=dict(bare=True, color=(0.66, 0.56, 0.40)))
-    b.people('fisher', 'rowing', [(1.1 + 0.66 + o.y, o.x, hz - 0.84, 180)], seed=72, build='broad', bone='rowers', triangles=520, larger=1.5, far=0.34, how=dict(pull=0.35), dress=dict(color=(0.50, 0.20, 0.10), straw=False))
-    b.people('fisher', 'steering', [(3.15 + o.y, o.x + 0.04, 0.85, 0)], seed=73, bone='sway', triangles=620, larger=1.6, far=0.34, how=dict(side=-1, up=1.0), dress=dict(color=(0.34, 0.36, 0.34)))
-    helm = craft.join([S.spar((-0.28, 3.05, 1.92), (-0.95, 4.55, 0.30), (0.035, 0.035), 'loom', None, 5), S.beam([(-0.93, 4.5, 0.36), (-1.05, 4.80, 0.05), (-1.22, 5.15, -0.36)], 'blade', None, 0.24, 0.04, (1, 0, 0), tall=False)], 'steering oar')
+    # One man at two oars, the handles of both before his chest
+    hand = crew.grips('rowing', dict(pull=0.35))['L']
+    for y, k in ((-2.0, dict(seed=71, dress=dict(bare=True, color=(0.66, 0.56, 0.40)))), (1.1, dict(seed=72, build='broad', dress=dict(color=(0.50, 0.20, 0.10), straw=False)))):
+        b.people('fisher', 'rowing', [(y + hand.y + o.y, o.x, hz - 0.03 - hand.z, 180)], bone='loomR', triangles=520, larger=1.5, far=0.34, height=2.6, how=dict(pull=0.35), holds={'L': 'loomR', 'R': 'loomL'}, **k)
+        b.add('thwart of the rower', S.box((o.x, y + hand.y + o.y, hz - 0.03 - hand.z + 0.38), (2 * big.half(y + hand.y, 0.5) - 0.08, 0.24, 0.05), 'thwart', tall=False), None, swatch=b.pine, far=1.0)
+    helmsman = (3.02 + o.y, o.x + 0.06, 0.85, 0)
+    b.people('fisher', 'steering', [helmsman], seed=73, bone='sway', triangles=620, larger=1.6, far=0.34, how=dict(side=-1, at=spot_on(helmsman, o + Vector((-0.31, 2.72, 1.80)), o + Vector((-0.26, 2.48, 1.96)))), holds={'L': 'steer', 'R': 'steer'}, dress=dict(color=(0.34, 0.36, 0.34)))
+    helm = craft.join([S.spar((-0.235, 2.36, 2.045), (-0.95, 4.55, 0.30), (0.035, 0.035), 'loom', None, 5), S.beam([(-0.93, 4.5, 0.36), (-1.05, 4.80, 0.05), (-1.22, 5.15, -0.36)], 'blade', None, 0.24, 0.04, (1, 0, 0), tall=False)], 'steering oar')
     add('steering oar', helm, bone='steer', swatch=b.pine, far=1.0)
     b.bones['steer'] = ('hull', tuple(o + Vector((-0.6, 3.8, 1.1))))
 
     # Hauling the net over the quarter: one pulls, one shakes out the fish
-    b.people('fisher', 'hauling', [(2.45 + o.y, o.x + 0.52, 0.13, 62)], seed=74, build='soldier', bone='haul', triangles=620, larger=1.6, far=0.34, how=dict(low=0.45), dress=dict(bare=True, color=(0.24, 0.30, 0.42)))
+    puller1 = b.people('fisher', 'hauling', [(2.45 + o.y, o.x + 0.46, 0.13, 62)], seed=74, build='soldier', bone='haul', holds={'L': 'haul', 'R': 'haul'}, triangles=620, larger=1.6, far=0.34, how=dict(low=0.45), dress=dict(bare=True, color=(0.24, 0.30, 0.42)))
 
     # --- The skiff on the other wing of the net
     small = S.Lines([
@@ -171,7 +174,7 @@ def work_boats():
     for y in (-1.1, 0.5): add('skiff thwart', S.box((0, y, 0.34), (2 * small.half(y, 0.34) - 0.05, 0.22, 0.04), 'thwart', tall=False), 'hull2', b.pine, there, far=1.0)
     add('skiff boards', S.sheet(lambda y: max(0.02, small.half(y, 0.10) - 0.02), lambda x, y: 0.10, 'boards', (2.25, -2.2), 6, 2), 'hull2', b.pine, there, far=1.0)
     p = there.translation
-    b.people('fisher', 'hauling', [(1.1 + p.y, p.x - 0.12, 0.11, -52)], rest='hull2', seed=75, bone='haul', triangles=620, larger=1.6, far=0.34, how=dict(low=0.35), dress=dict(color=(0.62, 0.50, 0.30)))
+    puller2 = b.people('fisher', 'hauling', [(1.1 + p.y, p.x - 0.12, 0.11, -52)], rest='hull2', seed=75, bone='haul', holds={'L': 'haul', 'R': 'haul'}, triangles=620, larger=1.6, far=0.34, how=dict(low=0.35), dress=dict(color=(0.62, 0.50, 0.30)))
     b.people('fisher', 'sitting', [(-0.75 + p.y, p.x, 0.30 - 0.42, 168)], rest='hull2', seed=76, people='africa', bone='haul', triangles=520, larger=1.5, far=0.34, dress=dict(color=(0.58, 0.24, 0.12), straw=False))
 
     # --- The seine: floats of cork in a wide bight astern of both, a little rope between them
@@ -187,14 +190,16 @@ def work_boats():
     nets = b.swatch('net', (0.33, 0.235, 0.13), 'rope', 0.95)
     nets.material = netting
     # From the hands over the gunwale into the water
-    for root, side, at in ((o + Vector((1.06, 2.35, 0.86)), 1, o), (p + Vector((-0.68, 1.45, 0.60)), -1, p)):
-        rows = []
+    for man, root, side in ((puller1, o + Vector((1.06, 2.35, 0.90)), 1), (puller2, p + Vector((-0.68, 1.45, 0.62)), -1)):
+        hands = [man.places[0][0] @ v for v in (crew.grips('hauling', man.pose[1])[s_] for s_ in 'RL')]
+        rows = [[h + Vector((0, (k - 2.5) * 0.035, 0.02 * math.sin(k * 2.0))) for k in range(6)] for h in hands]
+        rows.insert(0, [hands[0] + Vector((-side * 0.10, (k - 2.5) * 0.07 + 0.05, -0.28)) for k in range(6)])
         for i in range(6):
             t = i / 5
             drop = Vector((side * (0.02 + 0.26 * t ** 0.7 + 0.05 * math.sin(i * 2.1)), 0.30 * t, -(root.z + 0.15) * t ** 1.4))
-            rows.append([root + drop + Vector((side * 0.05 * math.sin(k * 2.3 + i), (k - 2.5) * (0.13 + 0.07 * t), 0)) for k in range(6)])
-        b.add('net over the side', patch(rows, 'net', towards=(side, 0, 0.3)), None, 'rope', on='haul' if side > 0 else 'hull2', swatch=nets, both=True, far=1.0, sharp=0)
-    for name, at, size, seed, bone in (('net in the boat', o + Vector((0.12, 2.15, 0.10)), (0.62, 0.48, 0.30), 3, 'hull'), ('net in the skiff', p + Vector((0.0, 1.75, 0.08)), (0.34, 0.42, 0.24), 5, 'hull2')):
+            rows.append([root + drop + Vector((side * 0.05 * math.sin(k * 2.3 + i), (k - 2.5) * (0.10 + 0.10 * t), 0)) for k in range(6)])
+        b.add('net over the side', patch(rows, 'net', towards=(side, 0, 0.3)), None, 'rope', on=leaning('haul', 0.45, 1.05, 'hull' if side > 0 else 'hull2'), swatch=nets, both=True, far=1.0, sharp=0)
+    for name, at, size, seed, bone in (('net in the boat', o + Vector((-0.10, 1.72, 0.10)), (0.62, 0.48, 0.30), 3, 'hull'), ('net in the skiff', p + Vector((0.0, 1.75, 0.08)), (0.34, 0.42, 0.24), 5, 'hull2')):
         t, l = heap(at, size, seed, name, netting, 80)
         b.add(name, l, [t], 'rope', on=bone, far=0.3, reach=0.06, larger=0.8, sharp=0)
 
@@ -219,11 +224,11 @@ def work_boats():
     b.rigging()
     b.add('flagstaff', S.spar(o + Vector((0.0, 4.15, 1.2)), o + Vector((0.0, 4.35, 3.1)), (0.03, 0.022), 'flagstaff', None, 4), None, swatch=b.pine, far=1.0)
     flags = [('hull', tuple(o + Vector((0, 4.35, 3.06))), (0, 0.95, 0), (0, 0, -0.62))]
-    b.bones.update(bladeR=('hull', (-4.5, 0, 0)), bladeL=('hull', (1.5, 0, 0)), loomR=('hull', (-1.9, 0, 1.0)), loomL=('hull', (-1.1, 0, 1.0)), rowers=('hull', (-1.5, 0, 1.0)), haul=('hull', (0, 3, 0.9)))
+    b.bones.update(bladeR=('hull', (-4.5, 0, 0)), bladeL=('hull', (1.5, 0, 0)), loomR=('hull', (-1.9, 0, 1.0)), loomL=('hull', (-1.1, 0, 1.0)), haul=('hull', (0, 3, 0.9)))
 
     def actions(rig):
         # The oars trail along the sides while they fish
-        rest = {n + s_: v for s_ in 'LR' for n, v in (('blade', (0, 1.0, 0.06)), ('loom', (0, -0.36, -0.02)))}
+        rest = {n + s_: v for s_ in 'LR' for n, v in (('blade', (0, 0.42, 0.20)), ('loom', (0, -0.19, -0.09)))}
         out = {}
         a = Act(rig, 'idle', 4.8, True)
         for i in range(13):
@@ -231,7 +236,7 @@ def work_boats():
             # Three pulls on the net, hand over hand, all together
             pull = max(0.0, math.sin(3 * t)) ** 0.8
             a.key(4.8 * i / 12, hull=(0, 0, 0.018 * math.sin(t + 0.6), 1.0 * math.sin(t), 0, 2.4 * math.sin(t + 1.1) + 0.9 * pull), hull2=(0, 0, 0.030 * math.sin(t + 2.2), 1.2 * math.sin(t + 2), 0, 2.6 * math.sin(t + 2.9) - 1.0 * pull),
-                  net=(0, -0.02 * pull, 0.02 * math.sin(2 * t)), haul=(-0.04 * math.sin(t), -0.16 * pull, 0), sway=(-0.02 * math.sin(t + 1.1), 0, 0), steer=(0, 0, 0, 0, 3 * math.sin(t), 0), rowers=(0, 0.06, 0),
+                  net=(0, -0.02 * pull, 0.02 * math.sin(2 * t)), haul=(-0.04 * math.sin(t), -0.16 * pull, 0), sway=(-0.02 * math.sin(t + 1.1), 0, 0), steer=(0, 0, 0, 0, 3 * math.sin(t), 0),
                   **b.slack(0.30 + 0.22 * math.sin(t) + 0.12 * math.sin(2 * t + 1)), **rest)
         out['idle'] = a.done()
         a = Act(rig, 'walk', 1.7, True)

@@ -22,8 +22,8 @@ import com.badlogic.gdx.math.Vector3
 import com.badlogic.gdx.math.collision.BoundingBox
 import com.badlogic.gdx.utils.Disposable
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.MapPreloader
-import com.unciv.ui.screens.worldscreen.worldmap.map3d.SeaFoam
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.Waterline
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.smoothStep
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.Map3DShaders
 import com.unciv.utils.Concurrency
 import com.unciv.utils.Log
@@ -270,7 +270,7 @@ class UnitModel internal constructor(private val file: FileHandle, private val c
         val indices = ShortArray(mesh.numIndices)
         mesh.getIndices(indices)
         // Of timber, steel or paint: neither the net over the side nor the feet of who sits low in a boat
-        return SeaFoam.waterlineOf(vertices, stride, indices) { PackedModel.boneOf(vertices, it) == hull && PackedModel.materialOf(vertices, it).let { kind -> kind == 2 || kind == 3 || kind == 5 } }
+        return Waterline.of(vertices, stride, indices) { PackedModel.boneOf(vertices, it) == hull && PackedModel.materialOf(vertices, it).let { kind -> kind == 2 || kind == 3 || kind == 5 } }
     }
 
     private fun hasFlag(body: Body): Boolean {
@@ -333,6 +333,29 @@ class UnitModel internal constructor(private val file: FileHandle, private val c
         isFleetingSeen = isLoaded || isFleetingSeen && share < 1f
     }
 
+    /**
+     *  The guns of one side a moment after they have been fired, one third of it after the other: thrown back, held by their tackle, run out again. To be called when the figure is posed.
+     *  @param isPort which side
+     *  @param seconds since the first of them went off
+     *  @param apart between one third and the next
+     */
+    internal fun recoil(isPort: Boolean, seconds: Float, apart: Float) {
+        val body = body() ?: return
+        val bones = body.part.invBoneBindTransforms
+        for (i in 0 until bones.size) {
+            val node = bones.getKeyAt(i)
+            if (!node.id.startsWith(if (isPort) "gunL" else "gunR")) continue
+            // From the bow to the stern, as they fire
+            val before = battery.count { it.x > 0f == isPort && it.z > node.translation.z + 0.01f }
+            val since = seconds - apart * before
+            val back = smoothStep(0f, 0.07f, since) * smoothStep(RUN_OUT_SECONDS, 0.45f, since)
+            if (back <= 0f) continue
+            // Inboard, as she lies: along the x of what the bone carries
+            val shift = (if (isPort) -RECOIL else RECOIL) * abs(battery.first().x) * back
+            for (k in 0..2) body.boneValues[i * 16 + 12 + k] += body.boneValues[i * 16 + k] * shift
+        }
+    }
+
     fun draw(shader: ShaderProgram, world: Matrix4, inDetail: Boolean, outfit: Int = 0) {
         triangles = 0
         vertices = 0
@@ -393,6 +416,9 @@ class UnitModel internal constructor(private val file: FileHandle, private val c
         val PASSING = setOf("flash", "smoke", "shot")
         /** Away from its place: a good deal less than the 6 metres of `BURIED` in tools/models3d/rigs.py, as models are written smaller than life */
         const val BURIED = 2f
+        /** How far guns are thrown back, as a share of half the ship's breadth, and when they are run out again. Crews took longer, but nobody looks that long. */
+        const val RECOIL = 0.34f
+        const val RUN_OUT_SECONDS = 1.6f
     }
 }
 
