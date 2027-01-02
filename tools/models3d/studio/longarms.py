@@ -284,3 +284,70 @@ def musket_bones(fork=True):
     out = {'rod': ((0, 0.035, 0.30), (0, 0.035, 0.60)), 'flash': ((0, 0, 1.0), (0, 0, 1.2))}
     if fork: out['fork'] = ((0, 0, 0), (0, 0, 0.3))
     return out
+
+
+RIFLES = {
+    # (muzzle, barrel radius at the breech and at the muzzle, places of the bands, lock, colour of the stock, bright barrel, length of the bayonet)
+    'springfield': (1.065, 0.0150, 0.0105, (0.34, 0.62, 0.90), 'hammer', (0.17, 0.080, 0.035), True, 0.46),
+    'martini': (0.885, 0.0160, 0.0110, (0.36, 0.70), 'lever', (0.15, 0.065, 0.030), False, 0.50),
+    'chassepot': (0.955, 0.0150, 0.0105, (0.40, 0.76), 'bolt', (0.19, 0.10, 0.045), True, 0.50),
+    'mauser': (0.945, 0.0150, 0.0105, (0.40, 0.76), 'bolt', (0.19, 0.095, 0.04), False, 0.40),
+}
+
+
+def rifle(p, style='springfield', bayonet=True, larger=1.05, sling=None, mounts=None):
+    """Full-stocked, with bands, lock or breech as the real one has it, and its bayonet fixed"""
+    w = Weapon(p, larger)
+    muzzle, r0, r1, bands_at, lock, wood, bright, long_ = RIFLES[style]
+    shape = [(z if z < 0.5 else muzzle - 0.10, x, m, h) for z, x, m, h in STOCKS['rifle']]
+    walnut = M.wood('stock ' + style, wood, 0.45, stretch=(18, 18, 1.5))
+    iron = S.plate('barrel ' + style, (0.46, 0.455, 0.45) if bright else (0.10, 0.105, 0.125), rough=0.30)
+    dark, brass = S.plate('lock', (0.33, 0.325, 0.32), rough=0.4), mounts or S.plate('mounts', (0.46, 0.455, 0.45), rough=0.3)
+    stock = loft(shape, 'stock', walnut, 16, 60, 2.3)
+    barrel = tube(0.03, muzzle, r0, r1, 'barrel', iron, 16, 0.014)
+    plate = box(0, -0.088, -0.349, (0.045, 0.118, 0.005), 'butt plate', brass, turn=(-3, 0, 0))
+    rod = craft.move(craft.lathe([(0.0, 0.30), (0.0040, 0.30), (0.0040, muzzle - 0.02), (0.0060, muzzle - 0.015), (0.0060, muzzle + 0.004), (0.0, muzzle + 0.005)], 'rod', S.plate('rod steel', (0.46, 0.455, 0.45), rough=0.3), 8), at=at(0, -0.022, 0))
+    guard = craft.rope([at(0, -0.044, 0.060), at(0, -0.074, 0.035), at(0, -0.076, 0.0), at(0, -0.050, -0.030)], 0.0036, 'trigger guard', dark, sides=1)
+    trigger = craft.rope([at(0, -0.040, 0.008), at(0, -0.060, 0.004), at(0, -0.066, 0.012)], 0.0032, 'trigger', dark, sides=1)
+    sights = [box(0, 0.033, 0.16, (0.012, 0.012, 0.030), 'rear sight', dark), box(0, 0.029, muzzle - 0.045, (0.003, 0.010, 0.012), 'front sight', dark)]
+    small = [plate, guard, trigger, *sights]
+    if lock == 'hammer': small += [box(0.0235, -0.015, 0.02, (0.004, 0.032, 0.13), 'lock plate', dark), craft.rope([at(0.027, -0.018, 0.0), at(0.032, 0.018, -0.022), at(0.028, 0.040, -0.008), at(0.019, 0.034, 0.020)], [0.007, 0.0062, 0.0058, 0.0070], 'hammer', dark, sides=2), box(0.016, 0.020, 0.034, (0.014, 0.014, 0.014), 'nipple', dark)]
+    elif lock == 'lever':
+        small += [box(0, -0.008, 0.0, (0.040, 0.066, 0.150), 'breech', dark, 0.15), craft.rope([at(0, -0.050, 0.045), at(0, -0.082, 0.010), at(0, -0.086, -0.050), at(0, -0.072, -0.150), at(0, -0.080, -0.195), at(0, -0.092, -0.190)], [0.0055, 0.0052, 0.0050, 0.0050, 0.0055, 0.0055], 'lever', dark, sides=2)]
+    else: small += [tube(-0.085, 0.060, 0.0135, 0.0135, 'receiver', dark, 12, 0.014), craft.rope([at(0.006, 0.018, -0.030), at(0.034, 0.014, -0.032), at(0.058, 0.004, -0.034)], [0.0050, 0.0046, 0.0095], 'bolt handle', dark, sides=2)]
+    bands = []
+    for z in bands_at:
+        _, x, m, h = section(shape, (z - shape[0][0]) / (shape[-1][0] - shape[0][0]))[:4]
+        ring = [at((x + 0.0018) * math.copysign(abs(math.sin(a)) ** 0.85, math.sin(a)), (m + 0.008) + (h + 0.0105) * math.cos(a), z) for a in [2 * math.pi * i / 20 for i in range(20)]]
+        bands.append(craft.strap(ring, [Vector((q.x, q.y + m, 0)).normalized() for q in ring], 0.014, 0.0022, 'band', brass, closed=True))
+    straps = []
+    if sling:
+        a, b = section(shape, (bands_at[0] - shape[0][0]) / (shape[-1][0] - shape[0][0])), section(shape, 0.13)
+        path = [at(0, a[2] - a[3] - 0.004 - 0.016 * math.sin(math.pi * i / 10), bands_at[0] - 0.01 + (-0.20 - bands_at[0]) * i / 10) for i in range(11)]
+        path = [Vector((0, max(q.y, 0.040 if -0.06 < q.z < 0.1 else q.y) + (0.030 if -0.10 < q.z < 0.08 else 0), q.z)) for q in path]
+        straps.append(craft.strap(path, [Vector((0, 1, 0))] * 11, 0.026, 0.0028, 'sling', sling))
+    knife = []
+    if bayonet:
+        bright_steel = S.plate('bayonet', (0.60, 0.595, 0.585), rough=0.22, age=0.10)
+        knife = [tube(muzzle - 0.075, muzzle + 0.004, 0.0125, 0.0125, 'socket', bright_steel, 14, 0.014), craft.rope([at(0.0, 0.002, muzzle - 0.015), at(0.014, -0.014, muzzle + 0.004), at(0.016, -0.020, muzzle + 0.030)], [0.0055, 0.0060, 0.0065], 'elbow', bright_steel, sides=2),
+                 craft.rope([at(0.016, -0.020, muzzle + 0.022), at(0.015, -0.019, muzzle + long_ * 0.5), at(0.014, -0.018, muzzle + long_)], [0.0092, 0.0068, 0.0008], 'bayonet', bright_steel, sides=0)]
+    w.tall(stock, barrel, rod, *small, *bands, *straps, *knife)
+    places = [shape[i][0] for i in (0, 2, 3, 4, 5, 6, 7)]
+    w.piece(lambda: loft(shape, 'low stock', None, 8, square=2.3, rows_at=places), [stock, *bands, plate, *(small[5:6] if lock == 'hammer' else [])], 'varnish',
+            away=lambda: loft([(z, x * 1.3, m, h * 1.15) for z, x, m, h in shape], 'far stock', None, 4, square=2, rows_at=[shape[0][0], shape[3][0], shape[7][0]]), reach=0.010)
+    def low_barrel(more=1.06, sides=7): return grid(lambda u, v: at((r1 + (r0 - r1) * v) * more * math.sin(2 * math.pi * u), 0.014 + (r1 + (r0 - r1) * v) * more * math.cos(2 * math.pi * u), muzzle + (0.03 - muzzle) * v), sides, 1, 'low barrel', None, True)
+    w.piece(low_barrel, [barrel, *bands], 'steel' if bright else 'blued', away=lambda: low_barrel(1.7, 3), reach=0.008)
+    w.thinned(small, 190, 'steel', reach=0.006)
+    w.thinned([rod], 20, 'steel', 'rod', reach=0.006, small=0.5)
+    if straps: w.thinned(straps, 44, 'leather', reach=0.008)
+    if knife: w.piece(lambda: maps.thin(w_copy(knife), 70), knife, 'steel', away=lambda: craft.rope([at(0.012, -0.012, muzzle - 0.03), at(0.014, -0.018, muzzle + long_)], [0.013, 0.004], 'far bayonet', None, sides=0), reach=0.006)
+    flash(w, muzzle, at(0.018, 0.030, 0.034) if lock == 'hammer' else None, big=0.8)
+    w.done()
+    return Gun(muzzle * larger, hand=0.32, butt=shape[0][0] * larger)
+
+
+def w_copy(things):
+    """Copies of what was put in its place already, brought back, as Weapon.low() puts it there again"""
+    out = maps.duplicate(things, 'copy')
+    out.data.transform((drills.resting() @ Matrix.Scale(1.05, 4)).inverted())
+    return out
