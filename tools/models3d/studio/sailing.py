@@ -181,7 +181,7 @@ def caravel():
     b.spar('windlass', (-1.5, -6.6, waist(-6.6) + 0.55), (1.5, -6.6, waist(-6.6) + 0.55), (0.20, 0.24, 0.24, 0.20), b.oak, 8, far=False)
     for x in (-1.5, 1.5): b.add('bitt', S.box((x, -6.6, waist(-6.6) + 0.5), (0.22, 0.28, 1.1), 'bitt', tall=False), None, swatch=b.oak)
     barrel = craft.lathe([(0.0, 0.0), (0.24, 0.0), (0.31, 0.25), (0.32, 0.42), (0.31, 0.60), (0.24, 0.84), (0.0, 0.84)], 'barrel', S.timber('staves', (0.36, 0.23, 0.12), 'Z', change=0.1), steps=24)
-    hoops = [craft.lathe([(r + 0.012, z - 0.03), (r + 0.018, z), (r + 0.012, z + 0.03)], 'hoop', M.metal('iron hoops', (0.12, 0.115, 0.11), 0.6), steps=24) for r, z in ((0.27, 0.12), (0.318, 0.33), (0.318, 0.52), (0.27, 0.72))]
+    hoops = [craft.lathe([(r + 0.012, z - 0.03), (r + 0.018, z), (r + 0.012, z + 0.03)], 'hoop', M.metal('iron hoops', (0.12, 0.115, 0.11), 0.6, patina=(0.12, 0.05, 0.02)), steps=24) for r, z in ((0.27, 0.12), (0.318, 0.33), (0.318, 0.52), (0.27, 0.72))]
     b.add('barrels', craft.lathe([(0.0, 0.0), (0.25, 0.0), (0.33, 0.42), (0.25, 0.84), (0.0, 0.84)], 'barrel low', None, steps=8), [barrel, *hoops], far=None, places=[spun(-5.0, 1.9, waist(-5)), spun(-5.7, 1.75, waist(-5.7)), spun(3.9, -1.9, waist(3.9)), spun(3.2, -2.1, waist(3.2))], larger=0.8)
     # Her boat, bottom up would hide it: it lies upright on chocks in the waist
     dinghy = S.Lines([(1.9, [(0.05, 0.0, 0.25), (0.30, 0.10, 0.1), (0.45, 0.35, 0.0), (0.50, 0.62, 0.0)]), (0.9, [(0.05, -0.05), (0.42, 0.06), (0.62, 0.30), (0.68, 0.56)]), (-0.6, [(0.05, -0.05), (0.42, 0.06), (0.62, 0.30), (0.68, 0.56)]), (-1.9, [(0.03, 0.10, 0.0), (0.04, 0.25, 0.10), (0.05, 0.45, 0.22), (0.06, 0.72, 0.30)])])
@@ -354,7 +354,7 @@ def frigate():
             rows.append(row)
         return patch(rows, name, towards=(0, 1, 0))
     b.add('stern', stern(1.2, None, 7, 10, 'stern low', 0.03), None, 'paint', team=0.5, swatch=b.paint, far=[stern(1.2, None, 2, 4, 'stern far', 0.04)], both=True)
-    glass, gilt, pale_ = M.plain('glass', (0.10, 0.15, 0.17), 0.1, bumps=3), M.metal('gilded carving', (0.72, 0.50, 0.14), 0.4), M.plain('white frames', (0.75, 0.72, 0.62), 0.5)
+    glass, gilt, pale_ = M.plain('glass', (0.10, 0.15, 0.17), 0.1, bumps=3), M.metal('gilded carving', (0.72, 0.50, 0.14), 0.4, patina=(0.50, 0.33, 0.09)), M.plain('white frames', (0.75, 0.72, 0.62), 0.5)
     low_row, high_row = 3.42, 4.92
     ground = stern(low_row, high_row, 6, 24, 'window ground', 0.06)
     ground.data.materials.append(M.plain('yellow paint', (0.66, 0.43, 0.06), 0.5, bumps=6))

@@ -43,7 +43,8 @@ class Individual(unitId: Int, index: Int, flagBearer: Int = -1) {
     fun clip(clip: String, isAsleep: Boolean, isDugIn: Boolean, model: UnitModel): String {
         if (clip != "idle") return clip
         val wanted = when {
-            isAsleep -> if (stance < 2) "rest" else "idle3"
+            // Not everybody can sit down in what they wear
+            isAsleep -> if (stance == 1 && model.hasClip("rest2")) "rest2" else if (stance < 2) "rest" else "idle3"
             isDugIn -> if (stance < 2) "guard" else "idle2"
             else -> STANCES[stance]
         }

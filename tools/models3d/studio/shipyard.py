@@ -360,6 +360,8 @@ def make(name, draft=False, only_look=False, only_check=False):
         for layer in [l.name for l in o.data.uv_layers if l.name != 'atlas']: o.data.uv_layers.remove(o.data.uv_layers[layer])
     whole = craft.join(lows, 'atlas of all')
     owner = [d.value for d in whole.data.attributes['piece'].data]
+    # Hulls and sails are long, and stay in one piece: people's straps are what that is for
+    maps._shorten = lambda thing: None
     maps.pack(whole, lambda f: larger[owner[f.index]], margin=4.0 / side)
     pictures = maps.pictures(side, name)
     scene = bpy.context.scene
@@ -385,13 +387,18 @@ def make(name, draft=False, only_look=False, only_check=False):
         if not tall: raise SystemExit(f'{pieces[i].name} has nothing to be baked from')
         for t in every: t.hide_render = t not in tall if alone else t not in fixed
         target = parts[i]
-        if i < len(pieces) and getattr(pieces[i], 'plain', None): target = on_its_place(pieces[i].plain, pieces[i].low, parts[i])
+        if i < len(pieces) and getattr(pieces[i], 'plain', None):
+            target = on_its_place(pieces[i].plain, pieces[i].low, parts[i])
+            parts[i].hide_render = True  # it lies in the same place, and would keep the light off
         if not only_check: maps.bake(target, tall, pictures, pieces[i].reach if i < len(pieces) else 0.05, samples=6 if draft else 24)
         parts[i].hide_render = target.hide_render = True
     import export
     export.SORTS.update({'canvas': 0, 'hull paint': 5, 'sail': 5})
     export.matter.KINDS['sail'] = export.matter.KINDS['canvas']  # from afar sails count as painted, or the crowd would fade their colours like those of clothes
-    colour, normal, hollow = (maps.pixels(pictures[p]) for p in maps.PASSES)
+    # Colours run on over the edges of their pieces, into what is empty
+    covered = maps.coverage(whole, side)
+    known = maps.found(maps.pixels(pictures['colour']), covered)
+    colour, normal, hollow, rough = (maps.filled(maps.pixels(pictures[p]), known, covered) for p in maps.PASSES)
     for k, s in enumerate(swatches):
         layer = parts[len(pieces) + k].data.uv_layers['atlas'].data
         m = parts[len(pieces) + k].data
@@ -488,7 +495,7 @@ def make(name, draft=False, only_look=False, only_check=False):
         path = export.write(ship.model, head, far_rows, near_rows, True)
         export.same(ship.model, ship.also)
     from PIL import Image
-    relief = np.concatenate((normal[:, :, :2], hollow[:, :, :1]), 2)
+    relief = np.concatenate((normal[:, :, :2], hollow[:, :, :1], rough[:, :, :1]), 2)
     for picture, suffix, shrink in ((colour, '', 1), (relief, '-relief', 2)):
         image = Image.fromarray((np.clip(picture[::-1], 0, 1) * 255 + 0.5).astype(np.uint8)).resize((ship.picture // shrink,) * 2, Image.LANCZOS)
         export.ktx(path[:-4] + suffix + '.ktx', image)

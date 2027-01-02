@@ -97,6 +97,8 @@ internal class Froth(
 
     companion object {
         private const val DRAG = 2.2f
+        /** On either side of a ship with oars, as many as can be told apart */
+        private const val SWIRLS = 5
         private val color = Color()
 
         /** As steep as the waves of every ship lie behind her, whatever her speed: Kelvin's 19.5 degrees */
@@ -128,11 +130,12 @@ internal class Froth(
 
         /** Two rows of swirls where the oars have left the water */
         fun puddles(put: (Effect) -> Unit, effects: GeneratedTextures.Effects, line: Waterline, reach: Float, x: Float, z: Float, headX: Float, headZ: Float, scale: Float, number: Int) {
-            val flip = if (number % 2 == 0) 1f else -1f
-            for (to in -1..1 step 2) {
+            val each = line.length * 0.80f / SWIRLS
+            for (to in -1..1 step 2) for (i in 0 until SWIRLS) {
                 val out = (line.aside + to * reach) * scale
-                val middle = line.middle * scale
-                put(Froth(effects.froth, x + headX * middle + headZ * out, z + headZ * middle - headX * out, headX * flip, headZ * flip, line.length * 0.86f * scale, abs(reach - line.half) * 0.55f * scale, 0.46f, 1.7f, 0.5f))
+                val on = (line.middle + (i - (SWIRLS - 1) / 2f) * each) * scale
+                val flip = if ((number + i) % 2 == 0) 1f else -1f
+                put(Froth(effects.froth, x + headX * on + headZ * out, z + headZ * on - headX * out, headX * flip, headZ * flip, each * 0.95f * scale, abs(reach - line.half) * 0.62f * scale, 0.55f, 1.5f, 0.6f))
             }
         }
     }

@@ -109,7 +109,7 @@ class Build:
         return self.pieces[-1]
 
     def swatch(self, name, color, made_of='paint', rough=0.5, metal=False, **how):
-        look = M.metal(name, color, rough) if metal else M.plain(name, color, rough, bumps=8, deep=0.006)
+        look = M.metal(name, color, rough, patina=tuple(c * 0.7 for c in color)) if metal else M.plain(name, color, rough, bumps=8, deep=0.006)
         return Swatch(name, look, made_of, 2.0, 0.4, **how)
 
     # --- Timbers and spars

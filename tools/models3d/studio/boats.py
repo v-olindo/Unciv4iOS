@@ -208,7 +208,7 @@ def work_boats():
     basket_tall = [craft.lathe([(0.17 + 0.05 * z / 0.3 + 0.010 * (k % 2), z), (0.19 + 0.05 * z / 0.3 + 0.012 * (k % 2), z + 0.012), (0.17 + 0.05 * z / 0.3 + 0.010 * (k % 2), z + 0.024)], 'wicker', wicker, steps=24) for k, z in enumerate([0.025 * i for i in range(12)])]
     fish = []
     rnd = random.Random(4)
-    silver = M.metal('scales', (0.56, 0.60, 0.62), 0.25, dents=0.002)
+    silver = M.metal('scales', (0.56, 0.60, 0.62), 0.25, dents=0.002, patina=(0.20, 0.25, 0.28))
     for i in range(34):
         bm = bmesh.new()
         bmesh.ops.create_uvsphere(bm, u_segments=10, v_segments=8, radius=1.0)

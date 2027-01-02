@@ -115,7 +115,7 @@ def leaning(bone, low, high, rest='hull'):
     return on
 
 
-def eye(at, normal, size=0.42):
+def eye(at, normal, size=0.42, ground=(0.40, 0.20, 0.075)):
     """A painted almond that runs out into a point upwards and astern, as on vases and on Olympias: black rim, white, iris and pupil"""
     n = Vector(normal).normalized()
     x = Vector((0, 1, 0))  # astern
@@ -132,7 +132,9 @@ def eye(at, normal, size=0.42):
             out.append((c * long * k, (s_ * 0.62 * (1 - 0.72 * max(0, c) ** 1.5) + lift) * k))
         return out
     def ring(k): return [(k * math.cos(2 * math.pi * i / 28) - 0.10, k * math.sin(2 * math.pi * i / 28) + 0.02) for i in range(28)]
-    out = []
+    # The planks around it, for the corners of what it is baked onto
+    out = [_disc(Vector(at) + n * 0.012 + Vector((0, 0.1, 0.05)), n, size * 2.0, 24)]
+    out[0] = craft.from_bmesh(out[0], 'ground of eyes', M.plain('ground of eyes ' + str(ground[0]), ground, 0.7, bumps=14, deep=0.003))
     for shape, lift, color, name in ((almond(1.14), 0.03, (0.015, 0.014, 0.013), 'rim of eyes'), (almond(1.0), 0.045, (0.84, 0.81, 0.73), 'white of ships\' eyes'), (ring(0.50), 0.055, (0.05, 0.16, 0.34), 'iris of ships\' eyes'), (ring(0.27), 0.065, (0.01, 0.01, 0.01), 'pupil of ships\' eyes')):
         b = bmesh.new()
         b.faces.new([b.verts.new(Vector(at) + n * lift + (x * p + y * q) * size) for p, q in shape])
@@ -147,7 +149,7 @@ def eye(at, normal, size=0.42):
 
 def ram(y, z, back=1.15, long=2.5, wide=0.66):
     """Cast bronze after the one found at Athlit: a sleeve over the ends of wale and keel, three fins across, one upright, a raised edge where it is nailed on. Tip at [y]."""
-    metal = M.metal('bronze of rams', (0.66, 0.47, 0.17), 0.30, dents=0.006, worn=0.35)
+    metal = M.metal('bronze of rams', (0.66, 0.47, 0.17), 0.30, dents=0.006, corroded=0.3)
     def sleeve(sides, rows, k=1.0):
         b = bmesh.new()
         layer = b.loops.layers.uv.new('atlas')
@@ -344,7 +346,7 @@ def trireme():
     add('epotis', ear('epotis low'), None, swatch=light, mirror=True, far=1.0)
     for z_ in (1.10, 2.02): add('frame of the epotis', S.beam([(1.05, -13.72, z_), (2.24, -12.88, z_), (2.30, -12.35, z_)], 'frame', None, 0.10, 0.10, tall=False), None, swatch=timber_, mirror=True)
     # The anchor hangs from it
-    iron = Swatch('iron', M.metal('iron', (0.075, 0.075, 0.08), 0.6), 'black iron', 2.0, 0.4)
+    iron = Swatch('iron', M.metal('iron', (0.075, 0.075, 0.08), 0.6, patina=(0.10, 0.045, 0.02)), 'black iron', 2.0, 0.4)
     anchor = craft.join([S.beam([(0, 0, 0), (0, 0, -1.35)], 'shank', None, 0.09, 0.09, (0, 1, 0), tall=False), S.beam([Vector((0, 0.45 * math.sin(a), -0.95 - 0.42 * math.cos(a))) for a in (-1.2, 0, 1.2)], 'arms', None, 0.09, 0.09, (1, 0, 0), tall=False)], 'anchor')
     add('anchor', anchor, None, 'black iron', swatch=iron, places=[Matrix.Translation((1.92, -13.30, 2.15)) @ Matrix.Rotation(math.radians(50), 4, 'Z')], mirror=True)
 
@@ -430,7 +432,8 @@ def trireme():
         n = low[0]
         def painted(f):
             # A middle cloth in the nation's first colour between two stripes in its second
-            x = abs(f.center.x) / (wide / 2)
+            across = 5 if len(f.id_data.polygons) == 15 else n
+            x = abs((f.index % across + 0.5) / across * 2 - 1)
             return 0.5 if x < 0.40 else 0.0 if x < 0.60 else 1.0
         far_ = sail._mesh((5, 3), name + ' far')
         add(name, sail.low, [sail.cut], 'canvas', on=on, team=painted, far=[far_], larger=0.9, both=True, sharp=0, reach=0.15 + 0.06 * wide)
@@ -439,8 +442,8 @@ def trireme():
         for a, b in ((0, 4), (8, 4)): pass
         add(name + "'s yard", craft.join([S.spar(yard[0], yard[4], (r * 0.55, r * 1.2), 'yard low', None, 5), S.spar(yard[4], yard[8], (r * 1.2, r * 0.55), 'yard low', None, 5)], 'yard low'), None, swatch=light, far=[S.spar(yard[0], yard[8], (r * 1.3, r * 1.3), 'yard far', None, 3)])
         return sail, yard
-    sail, yard = set_sail('mainsail', 'belly', -1.95, 12.0, 7.3, 11.0, (11, 8))
-    fore, yard2 = set_sail('foresail', 'belly2', -11.75, 6.3, 3.7, 7.5, (7, 5), 0.2)
+    sail, yard = set_sail('mainsail', 'belly', -1.95, 12.0, 7.3, 11.0, (10, 8))
+    fore, yard2 = set_sail('foresail', 'belly2', -11.75, 6.3, 3.7, 7.5, (6, 5), 0.2)
     ropes, thin = [], []
     def lead(a, b, r=0.030, sag=0.02, n=5): ropes.append(S.line(S.sagging(a, b, sag, n), r * 1.9, 'rope'))  # as thick as a pixel where one is as close as one can be
     lead((0, -1.6, 12.0), (0, -15.25, 4.0), 0.036, 0.01)
@@ -630,7 +633,7 @@ def galley():
     b.add('boar of the ram', craft.join(parts, 'boar'), None, 'bronze', swatch=metal, far=[boar(5, shape[::2] + shape[-1:])], sharp=35)
     e = lines.s_of(-8.95)
     at, normal = lines.at(e, lines.v_of(e, 1.19)), lines.normal(e, lines.v_of(e, 1.19))
-    b.add('eye', craft.from_bmesh(_disc(at + normal * 0.06 + Vector((0, 0.10, 0.05)), normal, 0.44, 10), 'eye low'), eye(at, normal, 0.33), 'stone', mirror=True,
+    b.add('eye', craft.from_bmesh(_disc(at + normal * 0.06 + Vector((0, 0.10, 0.05)), normal, 0.44, 10), 'eye low'), eye(at, normal, 0.33, (0.15, 0.088, 0.05)), 'stone', mirror=True,
           far=[craft.from_bmesh(_disc(at + normal * 0.07 + Vector((0, 0.1, 0.05)), normal, 0.42, 6), 'eye far')], larger=2.2, reach=0.08)
     # Round the bow a railing with hides, behind which boarders wait
     def bow_rail(h): return [lines.at(clamp(lines.s_of(y)), 1.0, 1, 0.0) + Vector((0.02, 0, h)) for y in (-7.4, -8.2, -9.0, -9.75)]

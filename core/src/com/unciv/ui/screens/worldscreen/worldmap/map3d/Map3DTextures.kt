@@ -574,9 +574,28 @@ internal object GeneratedTextures {
         return front * max(thick, tail * tail * (0.25f + 0.75f * lace)) * (1f - back).pow(0.75f) * smoothStep(0f, 0.03f, back) * 1.15f
     }
 
+    /** How far the nearest of scattered bubbles is, 0 to about 1 */
+    private fun bubbleAt(x: Float, y: Float, seed: Int): Float {
+        val column = floor(x)
+        val row = floor(y)
+        var nearest = 9f
+        for (i in -1..1) for (j in -1..1) {
+            val atX = column + i
+            val atY = row + j
+            val awayX = atX + 0.5f + 0.9f * (Noise3D.fractal(atX * 3.7f + 60f, atY * 5.3f + 60f, seed, 1) - 0.5f) - x
+            val awayY = atY + 0.5f + 0.9f * (Noise3D.fractal(atX * 4.9f + 90f, atY * 3.1f + 90f, seed + 1, 1) - 0.5f) - y
+            nearest = min(nearest, hypot(awayX, awayY))
+        }
+        return nearest
+    }
+
+    /** Churned water: a white body that has come open in round holes, large and small */
     private fun frothAt(x: Float, y: Float): Float {
-        val edge = smoothStep(1f, 0.25f, hypot(x, y) + 0.34f * (Noise3D.fractal(x * 2.4f + 40f, y * 2.4f + 40f, 31, 3) - 0.5f))
-        return edge * (0.16f + 0.84f * laceAt(x * 2.0f, y * 2.0f, 41))
+        val edge = smoothStep(1f, 0.15f, hypot(x, y) + 0.50f * (Noise3D.fractal(x * 2.4f + 40f, y * 2.4f + 40f, 31, 3) - 0.5f))
+        val body = smoothStep(0.30f, 0.62f, Noise3D.fractal(x * 2.6f + 50f, y * 2.6f + 50f, 41, 3))
+        val large = smoothStep(0.22f, 0.50f, bubbleAt(x * 4.5f + 20f, y * 4.5f + 20f, 43))
+        val small = smoothStep(0.16f, 0.46f, bubbleAt(x * 11f + 20f, y * 11f + 20f, 47))
+        return edge * (0.18f + 0.82f * body * large * (0.45f + 0.55f * small))
     }
 
     /** Two tracks of a tank: cross bars pressed into the ground, over their full width and length */
