@@ -385,7 +385,7 @@ Rules for every model:
 - Proportions are stylised: about 4.5 heads tall with big hands, thick limbs and enlarged gear. Kit is authored for a realistic body; the rig's `_SHAPE` table
   exaggerates it per bone, so proportions of every unit are changed in one place.
 - Shading is painted into the vertex colours: lighter on top, darker below.
-- Rigid skinning: each vertex belongs to one bone. At most 24 bones (96 of the 128 uniform vectors GLES 2 guarantees).
+- Rigid skinning: each vertex belongs to one bone. At most 64 bones (`MAX_BONES`; 192 of the 256 uniform vectors GLES 3 guarantees, three rows each, below the 4 KB Metal takes without a buffer).
 - Vertex alpha marks team colour: 1 = plain, 0.5 = nation's outer colour, 0 = nation's inner colour.
 - Budget: 4,500 triangles per unit, all its figures together: three soldiers of up to 1,500, of which each shows about 1,200, or one chariot.
 - A node called `broadside` makes a long model (ship, chariot, horse) rest with its side to the player.

@@ -100,6 +100,8 @@ class UnitModel internal constructor(private val file: FileHandle, private val c
         val controller = AnimationController(instance)
         val part: NodePart = instance.nodes.first { it.id == "figure" }.parts.first()
         val boneValues = FloatArray(part.bones.size * 16)
+        /** The same as the shader takes them */
+        val boneRows = FloatArray(part.bones.size * 12)
         val passing = part.bones.indices.filter { part.invBoneBindTransforms.getKeyAt(it).id in PASSING }
         private val raised = part.bones.indices.filter { part.invBoneBindTransforms.getKeyAt(it).id.let { name -> name.startsWith("fore") || name.startsWith("hand") } && "Leg" !in part.invBoneBindTransforms.getKeyAt(it).id && "Shin" !in part.invBoneBindTransforms.getKeyAt(it).id }
         /** Those of them that wait under the ground. Shots do fly far. */
@@ -314,7 +316,12 @@ class UnitModel internal constructor(private val file: FileHandle, private val c
         vertices = 0
         val body = body() ?: return
         shader.setUniformMatrix("u_world", world)
-        shader.setUniformMatrix4fv("u_bones[0]", body.boneValues, 0, body.boneValues.size)
+        // The rows of each matrix, without the last one, which is always the same
+        val bones = body.boneValues
+        val rows = body.boneRows
+        var to = 0
+        for (from in bones.indices step 16) for (row in from..from + 2) for (column in 0..12 step 4) rows[to++] = bones[row + column]
+        shader.setUniform4fv("u_bones[0]", rows, 0, rows.size)
         val near = if (inDetail) detail else null
         // Economy quality has no use for them, and keeps the colours in the corners
         if (shader.hasUniform("u_picture")) {

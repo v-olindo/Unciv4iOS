@@ -97,8 +97,11 @@ class Map3DShaders(val isEconomical: Boolean, val hasShadowMap: Boolean, val has
     }
 
     companion object {
-        /** Bones per model. Four uniform vectors each; GLES 2 guarantees 128 vectors in total. */
-        const val MAX_BONES = 24
+        /**
+         *  Bones per model: a gun with a crew of three, each with hands and feet, takes some fifty. Three uniform vectors each, the rows of its matrix, so 192 of the 256 that GLES 3 guarantees.
+         *  With everything else that stays below 4 KB, up to which Metal takes such values along with a draw call and needs no buffer for them.
+         */
+        const val MAX_BONES = 64
 
         private const val PRECISION_VERTEX = """
 #ifdef GL_ES
@@ -1235,6 +1238,13 @@ vec3 embossed(vec3 normal, vec2 bump) {
 }
 """
 
+        /** Where a bone takes a point (w: 1) or a direction (w: 0), and its third axis */
+        private const val BONES = """
+uniform vec4 u_bones[${MAX_BONES * 3}];
+vec3 boned(int bone, vec4 at) { int row = bone * 3; return vec3(dot(u_bones[row], at), dot(u_bones[row + 1], at), dot(u_bones[row + 2], at)); }
+vec3 boneAhead(int bone) { int row = bone * 3; return vec3(u_bones[row].z, u_bones[row + 1].z, u_bones[row + 2].z); }
+"""
+
         private const val MODEL_VERTEX = """
 attribute vec3 a_position;
 attribute vec4 a_normal;      // w: what it is made of, see UnitMaterials
@@ -1243,7 +1253,6 @@ attribute vec4 a_boneWeight0; // two bones, and the material + 8 * outfits, all 
 attribute vec2 a_texCoord0;   // / 128
 uniform mat4 u_projView;
 uniform mat4 u_world;
-uniform mat4 u_bones[$MAX_BONES];
 uniform vec3 u_nation1;
 uniform vec3 u_nation2;
 uniform vec3 u_skin;         // what sets this person apart, see Individual
@@ -1251,7 +1260,7 @@ uniform vec3 u_hair;
 uniform float u_pictured;     // above 0: modelled and baked in Blender, and how much is seen of its pictures. See UnitModel.draw
 uniform vec2 u_cloth;         // depth of the dye, how much of it has faded: 0 to 1
 uniform vec4 u_flag;         // see FlagTexture
-${OUTFIT}${FLAGS}${WIND}${UnitMaterials.VERTEX}varying vec3 v_color;
+${BONES}${OUTFIT}${FLAGS}${WIND}${UnitMaterials.VERTEX}varying vec3 v_color;
 varying vec3 v_normal;
 varying vec3 v_world;
 
@@ -1268,8 +1277,8 @@ void main() {
     float size = onFlag.z * 2.0 - 1.0;
     int first = int(a_boneWeight0.x * 255.0 + 0.5);
     int second = int(a_boneWeight0.y * 255.0 + 0.5);
-    vec3 at = mix((u_bones[second] * vec4(a_position, 1.0)).xyz, (u_bones[first] * vec4(a_position, 1.0)).xyz, a_boneWeight0.z);
-    vec3 turned = mix((u_bones[second] * vec4(a_normal.xyz, 0.0)).xyz, (u_bones[first] * vec4(a_normal.xyz, 0.0)).xyz, a_boneWeight0.z);
+    vec3 at = mix(boned(second, vec4(a_position, 1.0)), boned(first, vec4(a_position, 1.0)), a_boneWeight0.z);
+    vec3 turned = mix(boned(second, vec4(a_normal.xyz, 0.0)), boned(first, vec4(a_normal.xyz, 0.0)), a_boneWeight0.z);
     vec3 normal = normalize((u_world * vec4(turned, 0.0)).xyz);
     vec3 nation = a_color.a > 0.25 ? u_nation1 : u_nation2;
     vec3 own = mix(a_color.rgb, vec3(1.0), u_pictured);
@@ -1283,7 +1292,7 @@ void main() {
     if (isFlag) v_color = vec3(foldOf(onFlag.xy, size, u_world[3].x));
     vec4 placed = u_world * vec4(at, 1.0);
     if (isFlag) {
-        vec3 back = -(u_world * vec4(u_bones[first][2].xyz, 0.0)).xyz;
+        vec3 back = -(u_world * vec4(boneAhead(first), 0.0)).xyz;
         float scale = length(back);
         vec3 wind = windOf(back / scale);
         v_normal = vec3(-wind.z, 0.0, wind.x) * sign(size);
@@ -1517,13 +1526,12 @@ attribute vec4 a_color;
 attribute vec4 a_boneWeight0;
 uniform mat4 u_projView;
 uniform mat4 u_world;
-uniform mat4 u_bones[$MAX_BONES];
-${OUTFIT}${WIND}varying float v_depth;
+${BONES}${OUTFIT}${WIND}varying float v_depth;
 void main() {
     int bone = int(a_boneWeight0.x * 255.0 + 0.5);
-    vec4 placed = u_world * u_bones[bone] * vec4(a_position, 1.0);
+    vec4 placed = u_world * vec4(boned(bone, vec4(a_position, 1.0)), 1.0);
     if (materialOf(a_boneWeight0.w) > 5.5) {
-        vec3 back = -(u_world * vec4(u_bones[bone][2].xyz, 0.0)).xyz;
+        vec3 back = -(u_world * vec4(boneAhead(bone), 0.0)).xyz;
         placed.xyz += flagMove(back, a_color.rg * 1.0119, abs(a_color.b * 2.0238 - 1.0));
     }
     gl_Position = !isWorn(a_boneWeight0.w) ? vec4(2.0, 2.0, 2.0, 1.0) : u_projView * placed;
