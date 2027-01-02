@@ -150,7 +150,7 @@ object MapCamera {
                     order.renameTo(recordOrder)
                     while (recordOrder.exists()) { Gdx.graphics.requestRendering(); Thread.sleep(40) }
                     ProcessBuilder("ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgba", "-s", "${words[5]}x${words[6]}", "-r", "12.5", "-i", raw.path, "-vf",
-                        "vflip,format=rgb24,scale=${words[7]}:-2:flags=lanczos,split[a][b];[a]palettegen=stats_mode=full:max_colors=200[p];[b][p]paletteuse=dither=none:diff_mode=rectangle", words[1]).inheritIO().start().waitFor()
+                        "vflip,format=rgb24,scale=${words[7]}:-2:flags=lanczos,split[a][b];${colours(200)}", words[1]).inheritIO().start().waitFor()
                     raw.delete()
                 }
                 "cost" -> {
@@ -250,7 +250,7 @@ object MapCamera {
                         }
                     }
                     ProcessBuilder("ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgba", "-s", "${words[5]}x${words[6]}", "-r", "12.5", "-i", raw.path, "-vf",
-                        "vflip,format=rgb24,scale=${words[7]}:-2:flags=lanczos,split[a][b];[a]palettegen=stats_mode=full:max_colors=160[p];[b][p]paletteuse=dither=none:diff_mode=rectangle", words[1]).inheritIO().start().waitFor()
+                        "vflip,format=rgb24,scale=${words[7]}:-2:flags=lanczos,split[a][b];${colours(160)}", words[1]).inheritIO().start().waitFor()
                     raw.delete()
                 }
                 "fly" -> {
@@ -279,7 +279,7 @@ object MapCamera {
                     var frame = 0
                     while (recordOrder.exists()) lookAt((frame++ / frames.toDouble()).coerceAtMost(0.9999) * (stops.size - 1))
                     ProcessBuilder("ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgba", "-s", "${words[5]}x${words[6]}", "-r", "12.5", "-i", raw.path, "-vf",
-                        "vflip,format=rgb24,scale=${words[7]}:-2:flags=lanczos,split[a][b];[a]palettegen=stats_mode=full:max_colors=160[p];[b][p]paletteuse=dither=none:diff_mode=rectangle", words[1]).inheritIO().start().waitFor()
+                        "vflip,format=rgb24,scale=${words[7]}:-2:flags=lanczos,split[a][b];${colours(160)}", words[1]).inheritIO().start().waitFor()
                     raw.delete()
                 }
                 "march" -> {
@@ -301,7 +301,7 @@ object MapCamera {
                     }
                     while (recordOrder.exists()) { Gdx.graphics.requestRendering(); Thread.sleep(100) }
                     fun write(file: String, everySecond: Boolean) = ProcessBuilder("ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgba", "-s", "${words[5]}x${words[6]}", "-r", if (everySecond) "50" else "25", "-i", raw.path, "-vf",
-                        "vflip,format=rgb24,${if (everySecond) "fps=25," else ""}scale=${words[7]}:-2:flags=lanczos,split[a][b];[a]palettegen=stats_mode=full:max_colors=112[p];[b][p]paletteuse=dither=none:diff_mode=rectangle", file).inheritIO().start().waitFor()
+                        "vflip,format=rgb24,${if (everySecond) "fps=25," else ""}scale=${words[7]}:-2:flags=lanczos,split[a][b];${colours(112)}", file).inheritIO().start().waitFor()
                     if (step < 0.03f) write(words[1].replace(".gif", "-slow.gif"), everySecond = false)
                     write(words[1], everySecond = step < 0.03f)
                     raw.delete()
@@ -578,4 +578,9 @@ object MapCamera {
         }
         return times.sorted()[times.size / 2]
     }
+
+    /** What GIFs are painted with: one palette of [count] for the whole film; with CAMERA_COLOURS=all in the environment a full one for every picture, for films that are cut again */
+    private fun colours(count: Int) =
+        if (System.getenv("CAMERA_COLOURS") == "all") "[a]palettegen=stats_mode=single:max_colors=255[p];[b][p]paletteuse=new=1:dither=none"
+        else "[a]palettegen=stats_mode=full:max_colors=$count[p];[b][p]paletteuse=dither=none:diff_mode=rectangle"
 }

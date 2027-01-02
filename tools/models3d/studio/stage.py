@@ -477,22 +477,51 @@ def acted(stage, unit, name, wanted):
 
 
 def _unspiked(d, kind, names):
-    """A shirt takes its weights from the nearest skin, and at the waist that is now and then the arm that hangs beside it: two or three corners went with the elbow and stood out as thorns.
-    Who hangs on an arm while those around him do not goes with them."""
-    arms = [i for i, b in enumerate(names) if b.startswith(('arm', 'fore', 'hand'))]
-    triangles, weights = d[kind + '_triangles'], np.array(d[kind + '_bones'])
+    """A shirt takes its weights from the nearest skin. At the waist that is often the arm that hangs beside it, and its side went with the elbow and stood out in thorns. What belongs to a sleeve
+    looks away from the bone in it; the side of the trunk looks towards it, and gets the weights of what is around it. Corners of the trunk that were drawn into the sleeve come back to their neighbours."""
+    triangles, weights, places = d[kind + '_triangles'], np.array(d[kind + '_bones']), d[kind + '_places']
     d[kind + '_bones'] = weights
+    looks = np.zeros_like(places)
+    for c in range(3): np.add.at(looks, triangles[:, c], d[kind + '_normals'][d[kind + '_loops'][:, c]])
+    looks /= np.maximum(1e-6, np.linalg.norm(looks, axis=1))[:, None]
+    wrong, inside = np.zeros(len(places), bool), np.zeros(len(places), bool)
+    of = {b: i for i, b in enumerate(names)}
+    for s in 'RL':
+        share = weights[:, [of['arm' + s], of['fore' + s]]].sum(1)
+        best, away = np.full(len(places), np.inf), np.zeros_like(places)
+        for a, b in (('arm' + s, 'fore' + s), ('fore' + s, 'hand' + s)):
+            a, b = d['joints'][of[a]], d['joints'][of[b]]
+            t = np.clip((places - a) @ (b - a) / ((b - a) @ (b - a)), 0, 1)
+            off = places - (a + t[:, None] * (b - a))
+            far = np.linalg.norm(off, axis=1)
+            nearer = far < best
+            best[nearer], away[nearer] = far[nearer], (off / np.maximum(1e-6, far)[:, None])[nearer]
+        under = places[:, 2] < d['joints'][of['arm' + s]][2] - 0.05
+        inside |= under & (best < 0.078)
+        wrong |= under & (share > 0.15) & (weights[:, of['hand' + s]] < 0.1) & ((looks * away).sum(1) < -0.25)
+    arms = [i for b, i in of.items() if b.startswith(('arm', 'fore', 'hand'))]
     around = {}
-    for a, b, c in triangles.tolist():
-        for v, *others in ((a, b, c), (b, a, c), (c, a, b)): around.setdefault(v, set()).update(others)
-    count = 0
-    for _ in range(3):
-        share = weights[:, arms].sum(1)
-        odd = [v for v, others in around.items() if share[v] > 0.2 and share[list(others)].mean() < 0.5 * share[v]]
-        fixed = {v: weights[[o for o in around[v] if share[o] <= share[v]] or [v]].mean(0) for v in odd}
-        for v, w in fixed.items(): weights[v] = w / max(1e-6, w.sum())
-        count += len(odd)
-    if count: print(kind, count, 'corners of clothes taken off the arms')
+    for t in triangles.tolist():
+        for v in t: around.setdefault(v, set()).update(t)
+    left = set(np.nonzero(wrong)[0].tolist())
+    count = len(left)
+    while left:
+        known = {v: w for v in left if (w := [weights[o] for o in around.get(v, ()) if o not in left and weights[o, arms].sum() < 0.3])}
+        if not known: break
+        for v, w in known.items(): weights[v] = np.mean(w, 0) / np.mean(w, 0).sum()
+        left -= set(known)
+    for v in left:  # a whole panel of it: then the trunk has it
+        weights[v, arms] = 0
+        if weights[v].sum() < 1e-3: weights[v, of['torso']] = 1
+        weights[v] /= weights[v].sum()
+    thorns = set(np.nonzero(inside & (weights[:, arms].sum(1) < 0.3))[0].tolist())
+    print(kind, count, 'corners of clothes taken off the arms,', len(thorns), 'pulled out of the sleeves')
+    if thorns: d[kind + '_places'] = places = places.copy()
+    while thorns:
+        known = {v: w for v in thorns if (w := [places[o] for o in around.get(v, ()) if o not in thorns and weights[o, arms].sum() < 0.3])}
+        if not known: break
+        for v, w in known.items(): places[v] = np.mean(w, 0)
+        thorns -= set(known)
 
 
 def join(name, *wanted):

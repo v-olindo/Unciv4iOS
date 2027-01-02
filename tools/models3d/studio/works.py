@@ -477,13 +477,23 @@ def body(name, only_build=False):
     tall = {t.name: t for p in works.parts for t in p.bit.tall}.values()
     print(f'built in {time.time() - began:.0f} s:', len(works.parts), 'pieces,', len(tall), 'tall meshes of', sum(maps.count(t) for t in tall), 'triangles')
     if only_build:  # with its twins, for a look at the whole
+        outwards(works.parts)
+        there = set()  # several low pieces may look at the same tall one
         for p in works.parts:
             for i, (m, _) in enumerate(p.places()):
                 if not i: continue
                 for t in p.bit.tall:
+                    key = (t.name, *(round(x, 3) for row in m for x in row))
+                    if key in there: continue
+                    there.add(key)
                     o = t.copy()
                     scene = bpy.context.scene.collection.objects.link(o)
                     o.matrix_world = m @ t.matrix_world
+                    if o.matrix_world.determinant() < 0:  # the materials ask for edges and hollows, and take a mirrored thing for one turned inside out
+                        o.data = t.data.copy()
+                        o.data.transform(o.matrix_world)
+                        o.data.flip_normals()
+                        o.matrix_world = Matrix.Identity(4)
         bpy.ops.wm.save_as_mainfile(filepath=f'{WORK}/{name}-tall.blend')
         print(f'saved after {time.time() - began:.0f} s')
         return
