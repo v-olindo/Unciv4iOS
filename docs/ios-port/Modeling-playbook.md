@@ -321,7 +321,7 @@ Files: `tools/models3d/studio` (`armoury.py`, `drills.py`, `later.py`, `evidence
 - **Bake four places for each pixel of the game and shrink the picture.** A bake asks one ray a pixel: rings of mail, studs, weave and stubble become dots and blotches. At 1,024 for 512 mail is mail again.
 - **Only slivers that lie alone take the colour of a neighbour.** Triangles narrower than a pixel were all given one colour; within an island they do not need it, as their neighbours on the picture are their neighbours on the face. 2,000 of 8,000
   triangles were flat that way, most of them in ears, nostrils and chins: a face with dark splinters at 400 pixels, and nothing wrong to be seen in the game (`maps.widen`).
-- **Gloss wears like colour.** Mud, rust, rubbed edges and sweat drive the roughness by the same masks. Since then steel does not look like wax, and no render has one broad highlight.
+- **Gloss wears like colour.** Mud, rust, rubbed edges and sweat drive the roughness by the same masks. It is not enough: a judge who knew nothing still saw one broad highlight and the same horizontal scratches on every piece of steel.
 - **Measure every baked picture for every garment, not only the one that renders show.** The shade (ambient occlusion) is used by the game alone, so no studio picture has it. Skin had 0.12 to 0.17 instead of 0.3 to 0.5, as a second copy of the
   body lay in the same place and threw its shade on it: all faces were half as light as they should be, from afar too. A table of means, garment by garment, showed it in a minute after days of "why are the faces so dark".
 - **Shrink colour and alpha apart.** Pillow multiplies alpha into the colours when it resizes RGBA: whatever had alpha 0 turned black in every size but the largest (`export.ktx`). White coats had black patches in the game and nowhere else.
@@ -329,6 +329,10 @@ Files: `tools/models3d/studio` (`armoury.py`, `drills.py`, `later.py`, `evidence
 - **Look at the low mesh in clay before baking,** every garment in a colour of its own, inner sides red (40 seconds a person instead of four minutes). It showed shoes, scabbards and shirts that were inside out,
   plates that stood off the shoulder blades, holes at armpits: all of them hidden by textures for two days, as odd shading that nobody could name.
 - **The same clay view in the poses of a fight** (`evidence.py holes`, 30 seconds a person). At rest all 45 people were whole; with lifted arms nearly all had torn flanks and open armpits, and no render at rest had shown it.
+- **Put sixty units on one map before calling any of them done.** Only there the game draws people with the simple mesh at a near zoom. There, black triangles half a man high hung from every musket and rifle: corners of the barrel had taken a share
+  of the weights of the muzzle flash, which waits under the ground. 15 films of single units had not shown it (`unit.parts_whole`; `CrowdTest.nothingThatLastsHangsOnAShotOrSmoke` checks it, so run all tests of the map, not the two that seem to matter).
+- **What lies in the hand may be thin, what thins it may not see it as loose bits.** Cords wound around the grip of a sabre fell to shreds when they were thinned for the game: the grip is a tube of its own there, the cords are in its relief.
+- **Place the rest after the gun has been aimed.** The fork stood where the gun had been before a solver moved it to the eye: 20 cm beside it, seen from above only.
 - **A garment weighs what the skin weighs that it was cut from.** Weights from the nearest skin take the side of a coat from the arm that hangs next to it, and a lifted arm pulls spikes out of the chest. Each corner of a cut garment
   remembers its corner of the body (`armoury._by_origin`).
 - **Close armholes and the tops of sleeves with a cone to the joint of the shoulder.** The joint does not move, so the cone is right in every pose: 25 triangles a side, and nobody looks into a coat any more.

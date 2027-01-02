@@ -468,6 +468,36 @@ def open_file(name, armature, people, common):
     bpy.ops.wm.save_as_mainfile(filepath=f'{BLENDS}/{name}.blend', compress=True)
 
 
+def parts_whole(d, bones, own):
+    """Weights of the mesh for afar. They come from the nearest corners of the near one, and beside the muzzle these are of the barrel and of the flash, which waits under the ground until somebody fires:
+    triangles half a man long hang between both. A part that is a thing of its own in the near mesh stays one: each of its loose bits belongs to it wholly or not at all."""
+    w = d['far_bones'].copy()
+    own = [bones.index(b) for b in own if b in bones]
+    near, main = d['near_triangles'], d['near_bones'].argmax(1)
+    own = [i for i in own if (main == i).any() and not ((main[near] == i).any(1) & ~(main[near] == i).all(1)).any()]
+    if not own: return w
+    bit, triangles = np.arange(len(w)), d['far_triangles']
+    while True:  # every corner takes the lowest number of its triangles until nothing changes
+        low = bit[triangles].min(1)
+        new = bit.copy()
+        for c in range(3): np.minimum.at(new, triangles[:, c], low)
+        if (new == bit).all(): break
+        bit = new
+    w /= np.maximum(w.sum(1, keepdims=True), 1e-9)
+    for one in np.unique(bit):
+        mine = bit == one
+        for i in own:
+            share = w[mine, i].mean()
+            if not 0 < share < 1: continue
+            if share > 0.5: w[mine] = np.eye(len(bones))[i]
+            else:
+                rest = w[mine].copy()
+                rest[:, i] = 0
+                if (rest.sum(1) <= 0).any(): rest[rest.sum(1) <= 0] = rest.sum(0)  # corners that had nothing else move as the others of their bit
+                w[mine] = rest / rest.sum(1, keepdims=True)
+    return w
+
+
 def join(name, edited=False):
     import export
     from PIL import Image
@@ -479,7 +509,7 @@ def join(name, edited=False):
     meshes = {'near': ([], []), 'far': ([], [])}
     for k, d in enumerate(people):
         for kind, (rows, order) in meshes.items():
-            w = d[kind + '_bones']
+            w = d[kind + '_bones'] if kind == 'near' else parts_whole(d, bones, getattr(unit, 'BONES', ()))
             places = (d[kind + '_places'] + (w / w.sum(1, keepdims=True)) @ (common - d['joints'])) * scale
             weights = [{b: x for b, x in zip(bones, row) if x > 0} for row in w]
             uv = (d['near_uv'] * (1 / len(people), 1) + (k / len(people), 0)) if kind == 'near' else None

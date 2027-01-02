@@ -73,7 +73,7 @@ class Rifleman:
             return Pose(hips=(2, 0, 0), trunk=(7 + 5 * low, 0, 0), look=look, sink=0.034, aside=0.0, ahead=-0.01, R=(0.130, -0.040, 26, 0, 0), L=(0.120, 0.050, 20, 0, 0), at=(0.045, stand, 0.330), way=(-0.035, 1, 0.065), top=(0.1, 0, -1), right=right, left=On(m - 0.30, off=(0, 0.0), pole=(0.60, -0.45, -0.10)), parts=self.parts(rod))
         # From the hip to the ground and back he brings it upright before himself
         poise = r().but(hips=(0, -14, 1), trunk=(2, -6, -1), look=(8, 16, 0), at=(-0.045, 1.030, 0.430), way=(-0.02, 1, 0.05), top=(0.1, 0.05, -1), right=On(**GRIP, pole=(-0.60, -0.35, -0.25)), left=On(0.300, off=(0, 0.0), pole=(0.60, -0.45, -0.10)))
-        mouth = Free((-0.045, 1.560, 0.215), (0.8, 0.5, 0.2), pole=(-0.60, -0.55, -0.05))
+        mouth = Free((-0.060, 1.530, 0.305), (0.8, 0.5, 0.2), pole=(-0.60, -0.55, -0.05))
         over = On(m + 0.045, off=(-0.01, -0.01), pole=(-0.62, -0.30, -0.15))
         def ram(out, barrel, grip, **k): return load(On(m + out - grip, off=(0, -0.012 if barrel else 0.022), pole=(-0.62, -0.20, -0.15)), ((0, -0.036 * barrel, out), (0, 0, 0)), **k)
         cap = Free((-0.030, 1.150, 0.315), (0.55, 0.1, 0.8), pole=(-0.60, -0.10, -0.35))
