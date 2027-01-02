@@ -311,6 +311,32 @@ def canvas(name, color, rough=0.9, dust=0.3, stains=0.6):
     return m
 
 
+def pelt(name, color, patch=None, rough=0.92, dust=0.16, long=0.0030):
+    """Raw hide with its hair on: fine streaks the way the hair lies (down, along y of the piece), darker towards the back of the beast, [patch]: white or dun spots with sharp edges"""
+    m, tree, shader = _new(name, rough)
+    if not tree: return m
+    hair = _noise(tree, _own(tree, (1.0, 0.085, 1.0)), 150, 3, 0.7)
+    locks = _noise(tree, _own(tree, (1.0, 0.22, 1.0)), 26, 4, 0.65)
+    clouds = _noise(tree, _own(tree), 2.4, 4, 0.6)
+    def coat(c): return _ramp(tree, clouds, (0.30, tuple(x * 0.55 for x in c)), (0.66, tuple(min(1, x * 1.25) for x in c)))
+    base = coat(color)
+    if patch:
+        n = tree.nodes.new('ShaderNodeMix')
+        n.data_type = 'RGBA'
+        edge = _math(tree, 'ADD', _noise(tree, _own(tree), 2.1, 3, 0.45), _math(tree, 'MULTIPLY', _math(tree, 'SUBTRACT', locks, 0.5), 0.10))
+        tree.links.new(_between(tree, edge, 0.515, 0.535), n.inputs[0])
+        tree.links.new(base, n.inputs[6])
+        tree.links.new(coat(patch), n.inputs[7])
+        base = n.outputs[2]
+    base = _mixed(tree, base, _ramp(tree, hair, (0.30, (0.45, 0.43, 0.42)), (0.70, (1.30, 1.28, 1.24))))
+    base = _mixed(tree, base, _ramp(tree, locks, (0.28, (0.62, 0.60, 0.58)), (0.60, (1.06, 1.06, 1.06))))
+    base = _mixed(tree, base, _ramp(tree, _open(tree, 0.09, 0.25, 0.9), (0.0, (0.34, 0.31, 0.28)), (1.0, (1, 1, 1))))
+    tree.links.new(_weather(tree, base, dust, 0.35, 0.8), shader.inputs['Base Color'])
+    _bump(tree, shader, hair, long, 0.8)
+    _bump(tree, shader, locks, long * 2.5, 0.6)
+    return m
+
+
 def stone(name='shot stone', color=(0.33, 0.31, 0.275)):
     """Round shot of limestone, dressed with a point"""
     m, tree, shader = _new(name, 0.9)

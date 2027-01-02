@@ -19,26 +19,26 @@ Still from the older generator: Tank for Austria, China, France, Japan and the S
 
 For each: a photograph, the high mesh from the same side, and the mesh with its pictures as the game gets it.
 
-[Catapult](../screenshots/units/machines/onager-beside.jpg) · [Trebuchet](../screenshots/units/machines/trebuchet-beside.jpg) · [Cannon](../screenshots/units/machines/cannon-beside.jpg) · [Cannon, France](../screenshots/units/machines/cannon_france-beside.jpg) · [Cannon, England](../screenshots/units/machines/cannon_england-beside.jpg) · [Artillery](../screenshots/units/machines/fieldgun-beside.jpg) · [Artillery, France](../screenshots/units/machines/fieldgun_france-beside.jpg) · [Artillery, America](../screenshots/units/machines/fieldgun_america-beside.jpg) · [Artillery, Germany](../screenshots/units/machines/fieldgun_germany-beside.jpg) · [Artillery, England](../screenshots/units/machines/fieldgun_england-beside.jpg) · [Artillery, Russia](../screenshots/units/machines/fieldgun_russia-beside.jpg) · [Tank, Russia](../screenshots/units/machines/t34-beside.jpg) · [Tank, America](../screenshots/units/machines/m4-beside.jpg) · [Tank, England](../screenshots/units/machines/cromwell-beside.jpg) · [Panzer](../screenshots/units/machines/panzer4-beside.jpg)
+[Catapult](../screenshots/units/machines/onager-beside.jpg) · [Trebuchet](../screenshots/units/machines/trebuchet-beside.jpg) · [Cannon](../screenshots/units/machines/cannon-beside.jpg) · [Cannon, England](../screenshots/units/machines/cannon_england-beside.jpg) · [Artillery](../screenshots/units/machines/fieldgun-beside.jpg) · [Artillery, France](../screenshots/units/machines/fieldgun_france-beside.jpg) · [Artillery, Germany](../screenshots/units/machines/fieldgun_germany-beside.jpg) · [Artillery, England](../screenshots/units/machines/fieldgun_england-beside.jpg) · [Artillery, Russia](../screenshots/units/machines/fieldgun_russia-beside.jpg) · [Tank, Russia](../screenshots/units/machines/t34-beside.jpg) · [Tank, America](../screenshots/units/machines/m4-beside.jpg) · [Tank, England](../screenshots/units/machines/cromwell-beside.jpg) · [Panzer](../screenshots/units/machines/panzer4-beside.jpg)
 
 
 ### In the game, at true pixels of an iPhone 16 Pro
 
-Left the old model, right the new one, zoom 7. No lens.
+Zoom 7, no lens. Waiting: left the old model, right the new one. Moving and fighting: above the old one, below the new one. What the crew does afterwards to make it ready again is new: before, nobody did.
 
-| Unit | Waiting | Moving (above old, below new) | Fighting |
-|---|---|---|---|
-| Catapult, Rome | [idle](../screenshots/units/machines/Catapult-idle-7.gif) | [move](../screenshots/units/machines/Catapult-move-7.gif) | [fight](../screenshots/units/machines/Catapult-fight-7.gif) |
-| Trebuchet, England | [idle](../screenshots/units/machines/Trebuchet-idle-7.gif) | [move](../screenshots/units/machines/Trebuchet-move-7.gif) | [fight](../screenshots/units/machines/Trebuchet-fight-7.gif) |
-| Cannon, Rome | [idle](../screenshots/units/machines/Cannon-idle-7.gif) | [move](../screenshots/units/machines/Cannon-move-7.gif) | [fight](../screenshots/units/machines/Cannon-fight-7.gif) |
-| Artillery, Germany | [idle](../screenshots/units/machines/Artillery-Germany-idle-7.gif) | [move](../screenshots/units/machines/Artillery-Germany-move-7.gif) | [fight](../screenshots/units/machines/Artillery-Germany-fight-7.gif) |
-| Artillery, France | [idle](../screenshots/units/machines/Artillery-France-idle-7.gif) | [move](../screenshots/units/machines/Artillery-France-move-7.gif) | [fight](../screenshots/units/machines/Artillery-France-fight-7.gif) |
-| Tank, Russia | [idle](../screenshots/units/machines/Tank-Russia-idle-7.gif) | [move](../screenshots/units/machines/Tank-Russia-move-7.gif) | [fight](../screenshots/units/machines/Tank-Russia-fight-7.gif) |
-| Tank, America | [idle](../screenshots/units/machines/Tank-America-idle-7.gif) | [move](../screenshots/units/machines/Tank-America-move-7.gif) | [fight](../screenshots/units/machines/Tank-America-fight-7.gif) |
-| Tank, England | [idle](../screenshots/units/machines/Tank-England-idle-7.gif) | [move](../screenshots/units/machines/Tank-England-move-7.gif) | [fight](../screenshots/units/machines/Tank-England-fight-7.gif) |
-| Panzer, Germany | [idle](../screenshots/units/machines/Panzer-idle-7.gif) | [move](../screenshots/units/machines/Panzer-move-7.gif) | [fight](../screenshots/units/machines/Panzer-fight-7.gif) |
+| Unit | Waiting | Moving | Fighting | Made ready again |
+|---|---|---|---|---|
+| Catapult, Rome | [idle](../screenshots/units/machines/Catapult-idle-7.gif) | [move](../screenshots/units/machines/Catapult-move-7.gif) | [fight](../screenshots/units/machines/Catapult-fight-7.gif) | [reload](../screenshots/units/machines/Catapult-reload-7.gif) |
+| Trebuchet, England | [idle](../screenshots/units/machines/Trebuchet-idle-7.gif) | [move](../screenshots/units/machines/Trebuchet-move-7.gif) | [fight](../screenshots/units/machines/Trebuchet-fight-7.gif) | [reload](../screenshots/units/machines/Trebuchet-reload-7.gif) |
+| Cannon, Rome | [idle](../screenshots/units/machines/Cannon-idle-7.gif) | [move](../screenshots/units/machines/Cannon-move-7.gif) | [fight](../screenshots/units/machines/Cannon-fight-7.gif) | [reload](../screenshots/units/machines/Cannon-reload-7.gif) |
+| Artillery, Germany | [idle](../screenshots/units/machines/Artillery-Germany-idle-7.gif) | [move](../screenshots/units/machines/Artillery-Germany-move-7.gif) | [fight](../screenshots/units/machines/Artillery-Germany-fight-7.gif) | [reload](../screenshots/units/machines/Artillery-Germany-reload-7.gif) |
+| Artillery, France | [idle](../screenshots/units/machines/Artillery-France-idle-7.gif) | [move](../screenshots/units/machines/Artillery-France-move-7.gif) | [fight](../screenshots/units/machines/Artillery-France-fight-7.gif) | [reload](../screenshots/units/machines/Artillery-France-reload-7.gif) |
+| Tank, Russia | [idle](../screenshots/units/machines/Tank-Russia-idle-7.gif) | [move](../screenshots/units/machines/Tank-Russia-move-7.gif) | [fight](../screenshots/units/machines/Tank-Russia-fight-7.gif) | |
+| Tank, America | [idle](../screenshots/units/machines/Tank-America-idle-7.gif) | [move](../screenshots/units/machines/Tank-America-move-7.gif) | [fight](../screenshots/units/machines/Tank-America-fight-7.gif) | |
+| Tank, England | [idle](../screenshots/units/machines/Tank-England-idle-7.gif) | [move](../screenshots/units/machines/Tank-England-move-7.gif) | [fight](../screenshots/units/machines/Tank-England-fight-7.gif) | |
+| Panzer, Germany | [idle](../screenshots/units/machines/Panzer-idle-7.gif) | [move](../screenshots/units/machines/Panzer-move-7.gif) | [fight](../screenshots/units/machines/Panzer-fight-7.gif) | |
 
-All of them [at today's closest zoom](../screenshots/units/machines/all-3.5.gif) (3.5) and [at the default one](../screenshots/units/machines/all-default.gif), above as it was, below as it is.
+Side by side [at today's closest zoom](../screenshots/units/machines/all-3.5.gif) (3.5) and [at the default one](../screenshots/units/machines/all-default.gif), and [a cannon that fires at 3.5](../screenshots/units/machines/Cannon-fight-3.5.gif): above as it was, below as it is.
 
 ### Every action from three sides, and every hand
 
@@ -67,14 +67,43 @@ The wires of the near and the far mesh: [Catapult](../screenshots/units/machines
 
 `mtest.py`, over all clips but falling and resting, every third moment of a clip for cuts, every moment for grips. Measures are centimetres of the real thing.
 
-@@TABLE@@
+| Model | Triangles near / far | Bones | Moving parts | File, colour, relief (KB) | Grips held / worst miss | Cuts through, worst | Contacts meant | Shot leaves |
+|---|---|---|---|---|---|---|---|---|
+| Catapult | 36,448 / 3,125 | 57 | 12 | 337, 682, 170 | 875 / 6 cm (idle) | 5: frame, the legs of 2, 28 triangles (reload) | 3 | from the sling |
+| Trebuchet | 36,588 / 4,180 | 60 | 15 | 357, 682, 170 | 518 / 7 cm (settle) | 22: treadL, the legs of 0, 85 triangles (reload) | 0 | from the sling |
+| Cannon | 26,264 / 2,736 | 55 | 10 | 306, 682, 170 | 858 / 6 cm (reload) | 3: rammer, the legs of 0, 13 triangles (reload) | 7 | 0.0 cm from the mouth |
+| Cannon, France | 26,314 / 2,765 | 55 | 10 | 307, 682, 170 | 858 / 6 cm (reload) | 3: rammer, the legs of 0, 13 triangles (reload) | 5 | 0.0 cm from the mouth |
+| Cannon, England | 25,405 / 2,678 | 55 | 10 | 300, 682, 170 | 858 / 6 cm (reload) | 3: rammer, the legs of 0, 27 triangles (reload) | 5 | 0.0 cm from the mouth |
+| Artillery | 24,842 / 2,445 | 57 | 12 | 255, 682, 170 | 903 / 8 cm (reload) | 26: frame, the legs of 1, 54 triangles (settle) | 7 | 0.0 cm from the mouth |
+| Artillery, France | 26,314 / 2,501 | 57 | 12 | 266, 682, 170 | 903 / 8 cm (reload) | 17: frame, the legs of 1, 54 triangles (settle) | 7 | 0.0 cm from the mouth |
+| Artillery, America | 25,546 / 2,451 | 57 | 12 | 256, 682, 170 | 903 / 8 cm (reload) | 23: frame, the legs of 0, 55 triangles (settle) | 7 | 0.0 cm from the mouth |
+| Artillery, Germany | 24,358 / 2,472 | 57 | 12 | 252, 682, 170 | 903 / 8 cm (reload) | 18: frame, the legs of 0, 46 triangles (settle) | 7 | 0.0 cm from the mouth |
+| Artillery, England | 27,158 / 2,592 | 57 | 12 | 263, 682, 170 | 903 / 8 cm (reload) | 21: frame, the legs of 0, 54 triangles (settle) | 7 | 0.0 cm from the mouth |
+| Artillery, Russia | 25,055 / 2,469 | 57 | 12 | 256, 682, 170 | 903 / 8 cm (reload) | 16: frame, the legs of 0, 45 triangles (settle) | 7 | 0.0 cm from the mouth |
+| Tank | 33,285 / 2,798 | 48 | 33 | 165, 457, 115 | 268 / 3 cm (walk) | 0 | 2 | 2.4 cm from the mouth |
+| Tank, Russia | 32,980 / 3,298 | 46 | 31 | 163, 457, 115 | 268 / 5 cm (idle) | 1: turret, the arms of 0, 7 triangles (idle) | 1 | 2.7 cm from the mouth |
+| Tank, America | 33,287 / 2,796 | 48 | 33 | 165, 457, 115 | 268 / 3 cm (walk) | 0 | 2 | 2.4 cm from the mouth |
+| Tank, England | 31,320 / 2,683 | 46 | 31 | 158, 457, 115 | 268 / 1 cm (hit) | 3: turret, the arms of 0, 24 triangles (attack) | 1 | 2.6 cm from the mouth |
+| Panzer | 32,298 / 3,308 | 52 | 37 | 172, 457, 115 | 268 / 2 cm (idle) | 0 | 1 | 3.0 cm from the mouth |
 
 How to read it. *Grips*: moments at which a hand is on something, and the farthest it ever is from it, most often for a tenth of a second while it takes hold or lets go. *Cuts through*: pairs of a part of the machine and a part of somebody, or of
 two people, that cross in any clip. *Contacts meant* are those of `TOUCH` in the unit's file. *Shot leaves*: how far the mouth of the barrel is, at the moment of the shot, from where the game lets the shell go; stones are handed over where the sling has them.
 
 ### What it costs
 
-@@COST@@
+A field of 60 machines with their crews, ten kinds mixed (`cost unit` of `scripts/map3d-camera.sh`, quality Full, 2622 x 1206):
+
+| | Whole picture before | now | Units before | now |
+|---|---|---|---|---|
+| Default zoom (1.2) | 60 draw calls, 397,654 triangles | 59, 366,953 | 174,649 triangles in 4 draw calls | 143,948 in 3 |
+| Today's closest (3.5) | 62, 550,520 | 62, 547,322 | 401,852 in 46 | 398,654 in 46 |
+| Zoom 7 | 38, 468,159 | 38, 473,278 | 319,491 in 22 | 324,610 in 22 |
+
+For a battle of 180 this has to be reckoned, it was not filmed: the far meshes of these ten have 2,976 triangles on average, so 180 of them, all in view, are 536,000 triangles. By the same reckoning it would be 655,000 with
+the old ones (the field above, before against now). A third mesh for zooms below 1 would be the remedy, if a phone asks for it.
+
+Memory for each kind of machine: 813 to 1,153 KB for the near mesh and 85 to 173 KB for the far one (before: 372 to 1,004 KB for the near one), and the pictures, which come only past zoom 3.5: 853 KB for those with three men, 572 KB for the
+tanks (before: none). All sixteen models at once, near, with their pictures: 29 MB.
 
 ### What changed in the game
 

@@ -309,4 +309,9 @@ Files: `tools/models3d/studio/works.py`, `stage.py`, `mtest.py`. Record: [units/
 - **Reload is where a machine comes alive**, and nobody sees it in a clip of 0.9 s. Three clips more (reload after the shot, settle after the march, rest when the turn has nothing for them) cost 20 to 60 KB.
 - **Stand machines on real measures and photographs, both.** Measures alone gave a turret that was 7 per cent too narrow, because a published width was that of the ring. Put a render beside the photograph in the same view for every unit, and change what differs.
 - **The game lets go of a shot where the model does.** It asks the model: the mouth of the barrel, or where the bone `shot` is at five ninths of the clip. No numbers in Kotlin.
+- **A bake looks inwards from a skin around the low mesh.** Where a rack, a grille or a shield stands further out than that skin, its box comes out pitch black. `_cage` looks first how far the high mesh stands proud at each corner and begins further out there.
+- **Two identical things in one place bake a black rim.** A pair of wheels that shares a mesh, built twice, lies in itself: count what stands at the same place with the same mesh, and keep one.
+- **The far mesh takes its colours from the finished picture, and only from texels that are covered.** Averaged with the empty ground between the strips, tanks were two thirds as bright from afar as from near.
+- **Somebody who pulls must hold the rope, and the rope must go somewhere.** The catapult's front man pulled one that ended in the air; only the side view of the contact sheet shows it.
+- **Let a failed export fail loudly.** One empty file left behind by a crash kept sixteen models from being written, and the script that wrote them said "final" sixteen times. Check the time of the file, not the word of the script.
 - **Two files named alike in two branches cost an hour.** Say in the brief which names a session uses in shared folders.

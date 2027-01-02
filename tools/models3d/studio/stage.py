@@ -525,7 +525,7 @@ def _unspiked(d, kind, names):
 
 
 def join(name, *wanted):
-    """[wanted]: clips to work out anew, the others as they were last time; nothing said: all of them; `none`: none; `open`: all in one go, and <work>/<name>-stage.blend with everybody's actions"""
+    """[wanted]: clips to work out anew, the others as they were last time; nothing said: all of them; `none`: none; `open`: all in one go, and blend/<name>.blend with everybody's actions"""
     import export
     import share
     from PIL import Image
@@ -591,7 +591,11 @@ def join(name, *wanted):
     if hasattr(unit, 'flags'): _flags(unit.flags(stage), near, far, names, rest)
     if 'film' not in wanted:  # only for film.py and the tests, in a quarter of the time
         head = export.skeleton({b: rest[b] for b in bones}, getattr(unit, 'SLOTS', [(0, 0, 0)]), clips, broadside=True)
-        path = export.write(unit.MODEL, head, far, near, True)
+        try: path = export.write(unit.MODEL, head, far, near, True)
+        except Exception:  # an empty file left behind would keep every other model from being written
+            left = os.path.join(export.OUTPUT, unit.MODEL + '.u3d')
+            if os.path.exists(left) and not os.path.getsize(left): os.remove(left)
+            raise
         export.same(unit.MODEL, getattr(unit, 'ALSO', []))
         for data, suffix in ((picture, ''), (relief, '-relief')): export.ktx(path[:-4] + suffix + '.ktx', Image.fromarray((np.clip(data, 0, 1) * 255 + 0.5).astype(np.uint8)))
         print(unit.MODEL, len(bones), 'bones,', 'near', len(near[1]) // 3, 'far', len(far[1]) // 3, 'triangles;', {n: f'{s[-1][0]:.1f} s' for n, s in stage.clips.items()},
@@ -639,9 +643,24 @@ def _flags(flags, near, far, names, rest):
 
 
 def keep_open(stage, unit, name):
-    """blend/<name>.blend: all armatures with the actions of all clips, and the tall machine, to open in Blender"""
-    for m in stage.men:
-        with bpy.data.libraries.load(f'{WORK}/{name}_crew{m.k}-low.blend') as (source, into): into.meshes = [n for n in source.meshes if n.startswith('low')][:1]
+    """
+    blend/<name>.blend, to open in Blender: the machine as the game has it, without its pictures, on its bones; the armatures of machine and crew with the actions of all clips; and apart from them, in the collection `tall`, the
+    tall machine with its materials. The people themselves are made by unit.py, from what the crew's file says.
+    """
+    d = np.load(f'{WORK}/{name}-body.npz')
+    mesh = bpy.data.meshes.new('near')
+    mesh.from_pydata([tuple(v) for v in d['near_places']], [], [tuple(int(k) for k in t) for t in d['near_triangles']])
+    near = bpy.data.objects.new('near', mesh)
+    bpy.context.scene.collection.objects.link(near)
+    for b, weights in zip(unit.BONES, d['near_bones'].T):
+        group = near.vertex_groups.new(name=b)
+        for v in np.flatnonzero(weights > 0): group.add([int(v)], float(weights[v]), 'REPLACE')
+    near.modifiers.new('rig', 'ARMATURE').object = stage.rig
+    with bpy.data.libraries.load(f'{WORK}/{name}-tall.blend') as (source, into): into.objects = [n for n in source.objects if ' high' in n]
+    tall = bpy.data.collections.new('tall')
+    bpy.context.scene.collection.children.link(tall)
+    for o in into.objects: tall.objects.link(o)
+    bpy.context.view_layer.layer_collection.children['tall'].hide_viewport = True
     os.makedirs(people.BLENDS, exist_ok=True)
     first = 'idle'
     for o in bpy.data.objects:
@@ -650,4 +669,5 @@ def keep_open(stage, unit, name):
             o.animation_data.action = act
             if act.slots: o.animation_data.action_slot = act.slots[0]
     bpy.context.preferences.filepaths.save_version = 0
-    bpy.ops.wm.save_as_mainfile(filepath=f'{WORK}/{name}-stage.blend', compress=True)
+    bpy.ops.outliner.orphans_purge(do_recursive=True)
+    bpy.ops.wm.save_as_mainfile(filepath=f'{people.BLENDS}/{name}.blend', compress=True)

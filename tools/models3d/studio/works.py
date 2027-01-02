@@ -442,6 +442,42 @@ def far(works, low, of, slots, count, colour, hollow):
     return whole
 
 
+def tints(d):
+    """
+    The colours of the far mesh once more, from the finished pictures: of each corner what is around the nearest place of the same piece, and of nothing else. Thin pieces lie in thin strips of the picture, and with the
+    empty ground between the strips mixed in, a trebuchet was dark as chocolate from afar and grey oak from near.
+    """
+    side = d['colour'].shape[0]
+    lit = d['colour'] * np.sqrt(0.30 + 0.70 * d['hollow'][:, :, :1])
+    covered = np.zeros((side, side), bool)
+    uv = d['near_uv'][d['near_loops']] * side
+    for a, b, c in uv:
+        x0, y0 = np.maximum(0, np.floor(np.minimum(np.minimum(a, b), c)).astype(int))
+        x1, y1 = np.minimum(side - 1, np.ceil(np.maximum(np.maximum(a, b), c)).astype(int))
+        y, x = np.mgrid[y0:y1 + 1, x0:x1 + 1]
+        x, y = x + 0.5, y + 0.5
+        e = [(q[0] - p[0]) * (y - p[1]) - (q[1] - p[1]) * (x - p[0]) for p, q in ((a, b), (b, c), (c, a))]
+        covered[y0:y1 + 1, x0:x1 + 1] |= ((e[0] >= 0) & (e[1] >= 0) & (e[2] >= 0)) | ((e[0] <= 0) & (e[1] <= 0) & (e[2] <= 0))
+    r = side // 170
+    soft = blurred(lit * covered[:, :, None], r) / np.maximum(blurred(covered[:, :, None].astype(float), r), 0.02)
+    corners = d['near_places'][d['near_triangles']]
+    out = np.array(d['far_colors'], dtype=float)
+    for bit in np.unique(d['far_bits']):
+        mine = np.flatnonzero(d['near_bits'] == bit)
+        if not len(mine): continue
+        tree = BVHTree.FromPolygons([tuple(c) for c in corners[mine].reshape(-1, 3)], [(3 * k, 3 * k + 1, 3 * k + 2) for k in range(len(mine))])
+        for f in np.flatnonzero(d['far_bits'] == bit):
+            t, l = d['far_triangles'][f], d['far_loops'][f]
+            middle = d['far_places'][t].mean(0)
+            for v, k in zip(t, l):
+                hit, _, g, _ = tree.find_nearest(Vector(d['far_places'][v] * 0.66 + middle * 0.34))
+                if g is None: continue
+                w = _inside(np.array(hit), *corners[mine[g]])
+                x, y = np.clip((uv[mine[g]] * w[:, None]).sum(0), 0, side - 1).astype(int)
+                out[k] = soft[y, x]
+    return np.clip(out, 0, 1)
+
+
 def _inside(p, a, b, c):
     v0, v1, v2 = b - a, c - a, p - a
     d00, d01, d11, d20, d21 = v0 @ v0, v0 @ v1, v1 @ v1, v2 @ v0, v2 @ v1
@@ -502,13 +538,24 @@ def body(name, only_build=False):
     out.update({'far_' + k: v for k, v in away.items() if k != 'weights'})
     bones = list(unit.BONES)
     for kind, mesh in (('near', near), ('far', away)): out[kind + '_bones'] = np.array([[w.get(b, 0.0) for b in bones] for w in mesh['weights']])
+    out['far_colors'] = tints({**out, **pictures})
     np.savez_compressed(f'{WORK}/{name}-body.npz', **out, **pictures)
     print(name, 'near', len(near['triangles']), 'far', len(away['triangles']))
+
+
+def people_colors(d):
+    from unit import corner_colors
+    return corner_colors(d)
 
 
 if __name__ == '__main__':
     what = sys.argv[2]
     if what in ('body', 'build'): body(sys.argv[1], what == 'build')
+    elif what == 'tint':  # only the colours from afar
+        kept = dict(np.load(f'{WORK}/{sys.argv[1]}-body.npz', allow_pickle=True))
+        before, kept['far_colors'] = kept['far_colors'], tints(kept)
+        np.savez_compressed(f'{WORK}/{sys.argv[1]}-body.npz', **kept)
+        print('from afar', before.mean(0).round(3), 'to', kept['far_colors'].mean(0).round(3), 'the near ones', people_colors(kept).mean(0).round(3))
     else:
         import stage
         if what == 'man': stage.man(sys.argv[1], int(sys.argv[3]))

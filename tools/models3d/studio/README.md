@@ -34,10 +34,12 @@ Siege engines, guns and vehicles: a machine with up to some fifteen moving parts
     blender/bin/python tools/models3d/studio/works.py onager body         # baked: one to two minutes
     blender/bin/python tools/models3d/studio/works.py onager man 0        # each of the crew, as unit.py makes soldiers
     blender/bin/python tools/models3d/studio/works.py onager join         # all actions, side by side, and the files of the game
-    blender/bin/python tools/models3d/studio/works.py onager join open    # also blend/onager.blend, to open in Blender
+    blender/bin/python tools/models3d/studio/works.py onager join open    # also blend/onager.blend, to open in Blender: the mesh of the game on its bones, all actions, and the tall machine in the collection `tall`
+    blender/bin/python tools/models3d/studio/works.py onager tint         # only the colours of the far mesh anew, from the finished picture
     blender/bin/python tools/models3d/studio/mtest.py onager              # grip, clip, release and carry test. Run it after every join
 
 - `hard.py`, `finish.py`, `matter_more.py`: modelling and materials of hard things: timber, slabs, turned parts, ropes, rivets, welds, bevels; paint that chips, rust, mud that stays below
+- `cover.py`: roofs and walls of hide, wicker and planks for siege sheds
 - `tank.py`: what tanks share: running gear whose links lie around the wheels at their true pitch, cast and welded armour, tools, the commander's cupola, all clips. `t34.py`, `panzer4.py`, `m4.py`, `cromwell.py`, `tank_any.py`
 - `onager.py`; `trebuchet.py`, `trebuchet_crew.py`; `cannon.py`, `cannon_crew.py` (`cannon_france.py`, `cannon_england.py`); `fieldgun.py`, `fieldgun_crew.py` (`fieldgun_germany.py` and four more): one file for a family, a few lines for a nation
 - `crews.py`, `uniforms.py`: who serves them, dressed for nation and time: ballistarii, engineers, gunners of 1800 and 1914, tankers
