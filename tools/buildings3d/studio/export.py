@@ -22,6 +22,10 @@ FOOT = -3.6                 # metres that walls reach into the ground
 REACH = 9.0                 # how far away something still takes light away
 
 
+# How many times the height of its strip a part may be and still get the picture only once. Courses of stone and rows of tiles would be seen to be too tall.
+STRETCH = {"tiles": 1.5, "shingles": 1.5, "ashlar": 1.35, "rubble": 1.5, "thatch": 1.3, "paving": 1.5, "brick_upper": 1.0, "flutes": 99}
+
+
 def unwrap(thing):
     """Coordinates in strips: u goes around with the picture, v from 0 to 1 over its height. Written to the layer "strip".
     flat: along the level and up the slope of each face; round: around z; along: along the axis of a pole. "fit" squeezes v into one strip."""
@@ -61,8 +65,13 @@ def unwrap(thing):
             pairs = [(p.dot(level), p.dot(up)) for p in points]
             if thing.get("turned") and abs(n.z) < 0.5: pairs = [(b, a) for a, b in pairs]        # boards that lie
         for loop, (u, v) in zip(f.loop_indices, pairs): layer.data[loop].uv = (u * k / slots.WIDTH + shift, v * k / height)
+    v = np.array([d.uv[1] for d in layer.data]); low, high = v.min(), v.max()
+    # A picture that is a little too low for a part is stretched over it: every cut at its edge costs as many triangles again
+    if not fit and high - low <= 0.96:                  # fits, but may lie across an edge
+        for d in layer.data: d.uv[1] += 0.02 - low
+        return
+    if not fit and "fit" not in thing: fit = high - low < min(STRETCH.get(m["strip"], 2.6) for m in mesh.materials if m)
     if fit:
-        v = np.array([d.uv[1] for d in layer.data]); low, high = v.min(), v.max()
         for d in layer.data: d.uv[1] = 0.03 + (d.uv[1] - low) / max(1e-6, high - low) * 0.94
 
 

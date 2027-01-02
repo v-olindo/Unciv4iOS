@@ -20,6 +20,9 @@ def main(family, models):
         if not folder: return
         file = os.path.join(folder, name.replace("/", "_"))
         for o in bpy.context.scene.objects: o.hide_render = False
+        if "-q" in sys.argv:            # a quick look while modelling
+            look.shoot(file + ("-near.png" if level == craft.NEAR else "-far.png"), [thing], size=(700, 560) if level == craft.NEAR else (350, 280), samples=10)
+            return
         if level == craft.NEAR:
             look.bakes(file + "-bakes.png", export.LAST)
             if source: look.shoot(file + "-high.png", [source] + fuzz)
