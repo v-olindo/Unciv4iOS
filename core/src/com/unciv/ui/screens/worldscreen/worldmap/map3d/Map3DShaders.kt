@@ -2,6 +2,7 @@ package com.unciv.ui.screens.worldscreen.worldmap.map3d
 
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.Crowd
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.FlagTexture
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.PackedModel
 import com.badlogic.gdx.graphics.glutils.ShaderProgram
 import com.badlogic.gdx.utils.Disposable
 import com.unciv.utils.DebugUtils
@@ -50,6 +51,8 @@ class Map3DShaders(val isEconomical: Boolean, val hasShadowMap: Boolean, val has
     val billboard = compile("billboard", BILLBOARD_VERTEX, BILLBOARD_FRAGMENT)
     private val unitMaterial = if (hasMaterials) "#define MATERIAL\n" else ""
     val model = compile("model", unitMaterial + MODEL_VERTEX, unitMaterial + MODEL_FRAGMENT)
+    /** For cards of hair on units with pictures, or `null` where there are no physical materials: then they have their caps only */
+    val hair = if (hasMaterials) compile("hair", HairShader.DEFINES + MODEL_VERTEX, HairShader.DEFINES + HairShader.FRAGMENT) else null
     /** Many of them in one mesh, see models.Crowd */
     val crowd = compile("crowd", unitMaterial + CROWD_VERTEX, "$unitMaterial#define CROWD\n$MODEL_FRAGMENT")
     private val buildingVertex = if (hasMaterials) MaterialShader.VERTEX else BuildingShader.VERTEX
@@ -1218,6 +1221,22 @@ uniform float u_time;
 float waveOf(vec2 at, float size, float phase) { return sign(size) * abs(size) * 0.11 * at.x * sin(at.x * 7.0 + at.y * 1.3 - u_time * 5.0 + phase); }
 float foldOf(vec2 at, float size, float phase) { return 1.0 - sign(size) * 0.20 * min(at.x * 3.0, 1.0) * cos(at.x * 7.0 + at.y * 1.3 - u_time * 5.0 + phase); }
 """
+        /** What units modelled in Blender have on top, see tools/models3d/studio */
+        private const val PICTURED = """
+uniform float u_pictured;
+uniform sampler2D u_picture; // its colours
+uniform sampler2D u_relief;  // red, green: normals against the surface, blue: hollows
+#ifdef MATERIAL
+${MaterialShader.BUMPED}#endif
+vec3 embossed(vec3 normal, vec2 bump) {
+#ifdef MATERIAL
+    return bumped(normal, v_world, v_surface.xy, bump);
+#else
+    return normal;
+#endif
+}
+"""
+
         private const val MODEL_VERTEX = """
 attribute vec3 a_position;
 attribute vec4 a_normal;      // w: what it is made of, see UnitMaterials
@@ -1231,6 +1250,7 @@ uniform vec3 u_nation1;
 uniform vec3 u_nation2;
 uniform vec3 u_skin;         // what sets this person apart, see Individual
 uniform vec3 u_hair;
+uniform float u_pictured;     // above 0: modelled and baked in Blender, and how much is seen of its pictures. See UnitModel.draw
 uniform vec2 u_cloth;         // depth of the dye, how much of it has faded: 0 to 1
 uniform vec4 u_flag;         // see FlagTexture
 ${OUTFIT}${FLAGS}${WIND}${UnitMaterials.VERTEX}varying vec3 v_color;
@@ -1254,13 +1274,14 @@ void main() {
     vec3 turned = mix((u_bones[second] * vec4(a_normal.xyz, 0.0)).xyz, (u_bones[first] * vec4(a_normal.xyz, 0.0)).xyz, a_boneWeight0.z);
     vec3 normal = normalize((u_world * vec4(turned, 0.0)).xyz);
     vec3 nation = a_color.a > 0.25 ? u_nation1 : u_nation2;
-    v_color = a_color.a > 0.75 ? a_color.rgb : a_color.rgb * dyed(nation);
+    vec3 own = mix(a_color.rgb, vec3(1.0), u_pictured);
+    v_color = a_color.a > 0.75 ? own : own * dyed(nation);
     v_color *= material < 0.5 ? vec3(u_cloth.x) : material < 1.5 ? u_skin : material > 3.5 && material < 4.5 ? u_hair : vec3(1.0);
     v_normal = normal;
 #ifdef MATERIAL
-    v_matter = matterOf(material, floor(a_normal.w * 127.0 + 0.5));
+    v_matter = matterOf(material, mod(floor(a_normal.w * 127.0 + 0.5), 64.0));
 #endif
-    v_surface = vec3(isFlag ? u_flag.xy + onFlag.xy * u_flag.zw : a_texCoord0 * 128.0, material);
+    v_surface = vec3(isFlag ? u_flag.xy + onFlag.xy * u_flag.zw : a_texCoord0 * (u_pictured > 0.0 ? ${PackedModel.UV_SCALE} : 128.0), material);
     if (isFlag) v_color = vec3(foldOf(onFlag.xy, size, u_world[3].x));
     vec4 placed = u_world * vec4(at, 1.0);
     if (isFlag) {
@@ -1341,6 +1362,8 @@ void main() {
 #ifdef MATERIAL
 ${MaterialShader.LIGHT}${UnitMaterials.FUNCTIONS}#endif
 uniform sampler2D u_surface; // pattern of each material: r cloth, g leather, b metal, a fur
+#ifndef CROWD
+${PICTURED}#endif
 void main() {
     vec3 flag = texture2D(u_flags, v_surface.xy, -1.0).rgb;
     if (v_surface.z > 5.5) {
@@ -1358,6 +1381,25 @@ void main() {
     float grain = dot(is, patterns) + isSkin * 0.5 - 0.5;
     float relief = dot(is, slopes * vec4(0.50, 1.00, 0.45, 0.80));
     vec3 normal = normalize(v_normal);
+    float hollow = 1.0;
+    float polish = 1.0;
+#ifndef CROWD
+    vec3 picture = vec3(1.0);
+    // The same way for a whole unit, so mipmaps are chosen as they should be, and all others read nothing
+    if (u_pictured > 0.0) {
+        picture = texture2D(u_picture, v_surface.xy, -0.5).rgb;
+        vec4 carved = texture2D(u_relief, v_surface.xy, -0.5);
+        // Oily foreheads, worn leather: a factor on how rough it is
+        polish = mix(1.0, carved.a, u_pictured);
+        // All patterns are in the picture already. Hollows are never quite black: light gets between hairs
+        patterns = vec4(0.5);
+        slopes = vec4(0.0);
+        patches = vec4(0.5);
+        // Coming in over the colours of the corners, which have the shade of hollows in them already
+        hollow = mix(1.0, 0.22 + 0.78 * sqrt(carved.z), u_pictured);
+        normal = embossed(normal, (carved.xy * 2.0 - 1.0) * u_pictured);
+    }
+#endif
 #ifdef SHADOW_MAP
     float sunlit = sunlitAt(v_world, normal);
 #else
@@ -1369,11 +1411,14 @@ void main() {
     float grey = dot(base, vec3(0.30, 0.59, 0.11));
     base = mix(base, vec3(1.06, 1.00, 0.90) * grey, clamp(is.x * worn * 1.1, 0.0, 0.5) + is.y * 0.22);
     base *= 1.0 - 0.18 * is.y;
+#ifndef CROWD
+    base *= mix(vec3(1.0), picture, u_pictured);
+#endif
     // Weathered: less pink than paint makes it
     base *= mix(vec3(1.0), vec3(0.90, 0.83, 0.74), isSkin);
 #ifdef MATERIAL
 ${UnitMaterials.LIGHT}#else
-    vec3 light = lit(base, normal, sunlit, 1.0, dot(is, vec4(0.0, 0.26, 0.30, 0.05)) + isSkin * 0.16 + isPaint * 0.22, u_toEye);
+    vec3 light = lit(base, normal, sunlit, hollow, dot(is, vec4(0.0, 0.26, 0.30, 0.05)) + isSkin * 0.16 + isPaint * 0.22, u_toEye);
 #endif
     // Light goes a little way into skin: soft and reddish where it turns away from the sun
     float toSun = dot(normal, SUN);

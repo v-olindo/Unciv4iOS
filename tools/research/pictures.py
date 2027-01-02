@@ -56,6 +56,12 @@ SPACING, TRIES = 1.5, 5
 FREE = re.compile(r"^(cc0|cc[ -]by|public domain|pd|no restrictions|fal|attribution|gfdl|mit|ogl)", re.I)
 
 
+def refused(about):
+    """Why a picture may not go into the library, or None: what has an author's licence needs the author's name beside it"""
+    if not FREE.match(about["licence"]): return f"licence is '{about['licence']}', not known to be free"
+    if not about["author"].strip() and not re.match(r"(cc0|public domain|pd|no restrictions)", about["licence"], re.I): return "nobody is named as its author"
+
+
 # --- asking ---
 
 def fetch(url, keep=True):
@@ -162,7 +168,7 @@ def know(path):
         for page in ask(titles="|".join(titles[i:i + 50]), iiurlwidth=960, **INFO)["query"]["pages"].values():
             if "imageinfo" not in page: print("not there:", page["title"]); continue
             e = describe(page)
-            if not FREE.match(e["licence"]): print(f'not free ({e["licence"]}):', page["title"]); continue
+            if refused(e): print(f'{page["title"]}: {refused(e)}'); continue
             found[page["title"]] = {"source": page["title"], **e}
         # At once, as they may ask us to come back later for the rest
         with open(INDEX, "a", encoding="utf-8") as f:
@@ -179,7 +185,7 @@ def picture(source, describe, url_of):
         if have["on"] == "branch": return git("show", f"{LIBRARY}:pictures/{number}.jpg").stdout, have
         with open(os.path.join(CACHE, "pictures", number + ".jpg"), "rb") as f: return f.read(), have
     about = have or describe()
-    if not FREE.match(about["licence"]): sys.exit(f"{source}: licence is '{about['licence']}', not known to be free. Not fetched.")
+    if refused(about): sys.exit(f"{source}: {refused(about)}. Not fetched.")
     from PIL import Image
     out = io.BytesIO()
     image = Image.open(io.BytesIO(fetch(url_of(about)))).convert("RGB")

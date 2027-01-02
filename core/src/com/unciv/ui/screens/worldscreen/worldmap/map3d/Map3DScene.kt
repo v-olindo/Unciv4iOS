@@ -1150,7 +1150,11 @@ internal class Map3DScene private constructor(
         gl.glDepthMask(true)
         gl.glDisable(GL20.GL_BLEND)
         stats.part = Part.Units
-        if (drawModels != null) drawModels(begin(shaders.model, camera, time))
+        if (drawModels != null) {
+            drawModels(begin(shaders.model, camera, time))
+            // After all bodies, as their soft edges need what is behind them
+            if (models.areCardsInView) shaders.hair?.let { drawModels(begin(it, camera, time)) }
+        }
         if (drawModels != null && !crowd.isEmpty) {
             if (crowd.hasTransparent) gl.glEnable(GL20.GL_BLEND)
             drawCrowd(begin(shaders.crowd, camera, time))

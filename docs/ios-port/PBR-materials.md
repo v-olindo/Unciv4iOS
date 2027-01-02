@@ -289,6 +289,46 @@ BRONZE = made_of(Metal(rgb('bronze')), 'bronze')
 
 So a large battle costs about a quarter of a percent of a picture more, **by arithmetic; on a phone it has not been measured**. What limits big battles is what it was: animating people and their triangles, both as before.
 
+## Hair
+
+For the unit sessions. Hair, beards, manes and fur as cards: strips with pictures of many strands over a smooth cap. `HairShader.kt` draws them, `tools/blender3d/haircards.py` makes the pictures.
+
+**The map has no multisampling**, so alpha-to-coverage would do nothing. Each person's cards are drawn twice instead, after all bodies: what is covered by more than 0.55 with its depth, then the soft edges blended over that without depth (after Scheuermann 2004). It is a program of its own, as one that leaves out pixels would make the GPU draw hidden parts of bodies as well.
+
+**When:** only with the unit's pictures, so beyond zoom 3.5 and not in Economy, and only with PBR materials on. In all other cases the cap is all there is, for the crowd and the shadow as well: it has to look like hair by itself.
+
+**Mesh** (the detailed one; the file format is the same)
+
+- Material 4 (fur), and 0 in the low two bits of the last look, where `studio/export.py` writes 3. That marks a card. `u_hair` tints it like all fur.
+- The game puts the cards of each person last when it loads them and keeps the order among them (`PackedModel.cardsLast`). So write them in the order in which they are to be painted: hairline, base, volume, breakup, flyaways, and within each from the inside out. No corner of a card may lie at exactly the place of a corner of something else, or `pack.py` mixes them up.
+- Normals as of a smooth cap around the head, not of the flat card. They are seen from both sides.
+- Roughness by the code of the vertex, as everywhere: 6 (0.38) is healthy hair, 10 dry fur.
+
+**Pictures** (the two files there are, now with alpha; the same size in ASTC)
+
+| | red, green | blue | alpha |
+|---|---|---|---|
+| colour, cards | the colour, with blue | | how much is covered |
+| relief, cards | the way of the strand from tip to root, x to the right and y up in the picture, times 0.5 plus 0.5: (0.5, 1) for straight hair | hollows | a number for each strand: moves its highlight, and makes it lighter or darker |
+| relief, all else | normal, as before | hollows, as before | a factor on the roughness of the vertex |
+
+Roots on top, all cards turned the same way. Colours go on beyond the strands, or smaller copies of the picture get dark fringes. Each shade lies where its strand does: `haircards.sheet()` does all that, from real strands 0.09 mm thick that are groomed by Blender's own hair nodes.
+
+**Skin:** give the vertex the roughness of the driest place and paint oily ones below 1 into the alpha of the relief. Redness that shines through belongs into the picture; the shader has its soft red edge where skin turns from the sun. Files without alpha look as they did.
+
+**Seen** on a copy of the Warrior with cards strewn over his old hair, which is not in the game ([left at true size at zoom 7, right 6 times enlarged by the camera and then halved](screenshots/pbr/hair-cards-test.jpg)). It shows that strands, soft tips and highlights arrive; it is no hairstyle.
+
+**What it costs:** a battle of 180, 60 units of three Warriors, with 1,224 triangles of cards on each group of three, counted in the sim:
+
+| Zoom | Balanced: draw calls without, with | Full: without, with |
+|---|---|---|
+| 3.5 and below | no difference | no difference |
+| 3.6 | 126, 138 | 126, 156 |
+| 5 | 105, 117 | 105, 135 |
+| 7 | 71, 83 | 71, 101 |
+
+That is 2 units with pictures in Balanced and 5 in Full, at 6 calls each. Triangles do not rise, as cards count against what units may take. Steps for each pixel, by `scripts/shader-cost.py` and only to compare: hair 294, with the shadow map 380; bodies with pictures 664 and 750. Pictures are as large as before if the cards fit onto the atlas of the unit; half as much again costs 0.3 MB a unit. Not measured on a phone.
+
 ## Memory
 
 One atlas for colour and one for relief, with all smaller copies:

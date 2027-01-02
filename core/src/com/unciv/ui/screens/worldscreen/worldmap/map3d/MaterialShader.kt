@@ -19,10 +19,8 @@ internal object MaterialShader {
 #endif
 """
 
-    private const val PATCH = """
-uniform sampler2D u_relief;
-varying vec3 v_matter;       // factor on the roughness, 1 for metal, 1 for what has no material yet
-
+    /** Also for units that have pictures of their own */
+    const val BUMPED = """
 #if !defined(GL_ES) || defined(GL_OES_standard_derivatives)
 // The relief lies on the surface as the picture does, whichever way that is turned
 vec3 bumped(vec3 normal, vec3 world, vec2 at, vec2 bump) {
@@ -41,6 +39,12 @@ vec3 bumped(vec3 normal, vec3 world, vec2 at, vec2 bump) {
 vec3 bumped(vec3 normal, vec3 world, vec2 at, vec2 bump) { return normal; }
 #endif
 """
+
+    private const val PATCH = """
+uniform sampler2D u_relief;
+varying vec3 v_matter;       // factor on the roughness, 1 for metal, 1 for what has no material yet
+
+${BUMPED}"""
 
     /** Also for units, see [UnitMaterials] */
     const val LIGHT = """

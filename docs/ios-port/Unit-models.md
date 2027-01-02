@@ -3,7 +3,55 @@
 The owner, about the remodelled [Mount Fuji](screenshots/wonders/MountFuji-moment-after.jpg): "That's the kind of quality I'm looking for across the board with our 3D models." Earlier: units are "blocky and without detail".
 This is the plan and the record for units. How models are built: `tools/models3d/README.md`. How they move: [Unit-locomotion.md](Unit-locomotion.md).
 
-**State: stage 1 of several.** The ten units seen most in the first hour are done, for all 14 groups of cultures. All other units are as they were. Nothing of this has been seen on a phone.
+**State: the method has changed.** Units are now modelled in Blender, one by one: [tools/models3d/studio](../../tools/models3d/studio/README.md). Made that way: **1** of the 729 model files, the Warrior
+(three men; also worn by the nations of Northern Europe). Still from the older generator: all others. [High mesh, phone mesh, wires and maps](screenshots/unit-models/studio/Warrior-modelled.jpg),
+[closest zoom that can be reached, in real pixels of an iPhone 16 Pro](screenshots/unit-models/studio/Warrior-closest-zoom.jpg) (a man is some 100 pixels tall), [through a test lens, five times as close](screenshots/unit-models/studio/Warrior-magnified.jpg), [hands](screenshots/unit-models/studio/Warrior-hands.jpg); before and after side by side, through the same lens: [waiting](screenshots/unit-models/studio/Warrior-idle.gif),
+[running](screenshots/unit-models/studio/Warrior-walk.gif), [fighting](screenshots/unit-models/studio/Warrior-fight.gif). What is below tells how it was before.
+
+| 60 Warriors, 180 men ([picture](screenshots/unit-models/studio/Warrior-battle.jpg)), Full quality | Before | Now |
+|---|---|---|
+| Default zoom: draw calls / triangles of units | 56 / 110,587 | 55 / 152,867 |
+| Close: draw calls / triangles of units | 100 / 381,441 | 100 / 367,473 |
+| One model: file, pictures | 86 KB, none | 365 KB, 574 KB |
+| Its pictures on the GPU while it is seen close, with mipmaps | none | 0.57 MB |
+
+**Are pictures worth it?** The same Warrior [with pictures and with the same colours in the corners of its triangles](screenshots/unit-models/studio/Warrior-pictures-or-not.jpg), at the closest zoom in real pixels of an
+iPhone 16 Pro, and [four times enlarged](screenshots/unit-models/studio/Warrior-pictures-or-not-enlarged.jpg). Fur, hair and hide are livelier with them; faces, skin and outline are the same. First they took 5 MB. In ASTC, as the
+materials of buildings are stored, it is **0.57 MB** for a unit in sight, with no loss to be seen. Devices that do not take them, and Economy quality, show the colours in the corners.
+
+Light is that of `claude/pbr-foundation` ([PBR-materials.md](PBR-materials.md), "Units"). The pattern sheet, table of materials and shader that this branch had for itself are gone, and the older generator is back at the sources its
+models were made from.
+
+Measured on a desktop driver; nothing of this has been seen on a phone. Strong: faces, hands, muscles, stance, weight in the run and the blow, three different men. Since then: the kilt rides on the thighs and
+hair swings (three more bones), a sash and headbands show the nation's colour. Weak: hair up close is a few dozen stiff locks. Against Mount Fuji: as well modelled and lit as it, but smaller on the screen.
+
+## Closer, for whoever wants to look
+
+The owner: "We can allow zoom if the user so chooses." Up to zoom 3.5 everything is as it was. Whoever pinches on comes as close as 7 (`Map3DView.MAX_ZOOM`): the camera comes down from 44 to 35 degrees, units grow as fast as the land, and a
+man is some 200 pixels tall on an iPhone 16 Pro instead of 100. No setting: unused, it costs nothing. All of these are true pixels of that phone, without a lens: [waiting](screenshots/unit-models/studio/True-idle-7.gif) and
+[running](screenshots/unit-models/studio/True-walk-7.gif) at 7, [fighting](screenshots/unit-models/studio/True-fight-7.gif) at 6.5, [at 3.5](screenshots/unit-models/studio/True-idle-3.5.gif), [at 1.2](screenshots/unit-models/studio/True-idle-1.2.gif),
+[with and without pictures at 7](screenshots/unit-models/studio/Zoom7-pictures-or-not.jpg), [a city at 7](screenshots/unit-models/studio/Zoom7-city.jpg), [a late game at 7](screenshots/unit-models/studio/Zoom7-late.jpg).
+
+Pictures of units are read only beyond 3.5, for units in view, the nearest first, one a frame; they fade in over a third of a second and go again on the way out or 90 frames after their unit left the view. At most 2 MB in Balanced and 4 MB in Full, which
+is three and seven kinds of unit; others keep the colours of their mesh. None in Economy. Full quality, Warriors:
+
+| | Draw calls of units / all | Triangles of units / all | Pictures |
+|---|---|---|---|
+| 1 unit, zoom 7 | not listed apart / 18 | not listed apart / 156,704 | 0.57 MB |
+| 40 units on neighbouring tiles, zoom 7 (those in view) | 63 / 79 | 335,106 / 483,774 | 0.57 MB, as they are of one kind |
+| 180 men in 60 units, zoom 1.2 | 7 / 55 | 153,293 / 369,930 | none |
+
+Ten units were not measured apart: fewer than ten tiles fit into the view at 7.
+
+Seen at 7, for those whom it belongs to: flowers are blocks of pixels; grass and ground are soft; edges of fields are cut off straight and ragged on bare ground; people at work in fields are pegs with a cone; the gilded roof of the American palace is flat yellow;
+city banners cover much of the town; a worker is as tall as a three-storey house, as units are out of proportion on purpose. Units of the older generator show their plain hands and faces.
+
+**Ready for the next units, not in the game yet:** [a horse](screenshots/unit-models/studio/Horse.jpg) sculpted from its muscles, with IK for four feet and [canter and trot](screenshots/unit-models/studio/Horse-gaits.jpg) (and a walk);
+[seven builds and a face for everybody](screenshots/unit-models/studio/Faces.jpg), by descent. The gaits follow general knowledge of how horses move, not measured footage.
+
+Wrists, elbows and knees are measured in every frame (`studio/wrists.py`, `PosesTest`), after the owner saw a wrist that no one could bend that way.
+
+**Stage 1 of several.** The ten units seen most in the first hour are done, for all 14 groups of cultures. All other units are as they were. Nothing of this has been seen on a phone.
 
 ## Stage 1 at a glance
 
@@ -48,6 +96,29 @@ Read for form, colours and what makes a thing recognisable. No picture is in thi
 | **Trireme** | [Trireme](https://en.wikipedia.org/wiki/Trireme), [Olympias](https://en.wikipedia.org/wiki/Olympias_(trireme)): 36.9 m long, 5.5 m with its outriggers; 170 oars in three rows; two masts with square sails; painted eyes; [ram](https://en.wikipedia.org/wiki/Naval_ram) with three fins (picture) | All of it; 25 oars a side instead of 85, rowers under a narrow deck, curled stern. Some 1.6 times too wide for its length, or it would not fit a tile |
 
 Dress of the other thirteen groups of cultures is that of before (`tools/models3d/REFERENCES.md`); skirts, head cloths and ways of carrying of their women are from general knowledge.
+
+### Stage 2
+
+From the summaries of web search over the pages named (Wikimedia refused pictures and texts to this machine with HTTP 429 during the whole stage; other pages were not opened one by one). **(g)**: general knowledge, not confirmed by anything read.
+
+| Unit | What the sources say | In the model |
+|---|---|---|
+| **Battering Ram** | The Huns before [Naissus](https://en.wikipedia.org/wiki/Battle_of_Naissus): beams with heads of metal hung from chains, on wagons, crews behind screens of wicker and hides | All of it. The horned skull on the gable is invented |
+| **Ballista** | Carts with bolt throwers on Trajan's Column; springs in cases of bronze ([carroballista](https://en.wikipedia.org/wiki/Carroballista), [Roman artillery](https://www.worldhistory.org/article/649/roman-artillery/)) | Two skeins in a frame plated with bronze, slider, winch, bolts in a case. The frame is that of the older, wooden kind. Four wheels, where the column has two: the skeleton has two axles |
+| **Persian Immortal** | [Glazed bricks of Susa](https://www.britishmuseum.org/collection/image/574786001): robe with patterns, twisted fillet round the head, spear, quiver, bow | Robes in yellow, white and orange, silver fruit at the foot of the spear, shield like a violin (g), felt cap instead of the fillet (g) |
+| **Hoplite** | | Two with a bell cuirass, one in linen; crested Corinthian helmets, greaves with a ridge (g) |
+| **Companion Cavalry** | [Boeotian helmets](https://en.wikipedia.org/wiki/Boeotian_helmet) on the Alexander Sarcophagus, linen or bronze on the body, a xyston of 3 m with a point at both ends, no shield ([Companions](https://en.wikipedia.org/wiki/Companion_cavalry)) | All of it. No source for the leopard skin was found (g) |
+| **Cataphract** | [Dura-Europos](https://en.wikipedia.org/wiki/Cataphract): one horse's armour of iron scales, one of bronze; a scratched drawing with mail over the face; lance of some 4 m in both hands | One horse in iron, one in bronze, mail over the face. A small shield on the arm is a liberty of this model: with it the nation's colour is seen |
+| **Pictish Warrior** | [Eassie](https://www.historicenvironment.scot/visit-a-place/places/eassie-sculptured-stone/history/), Birsay: small square shields and spears. Painted or tattooed skin is often told and [hardly proven](https://en.wikipedia.org/wiki/Picts) | Both; the paint stays, as it is what the unit is known by |
+| **Jaguar** | Suit, shield of feathers, [macuahuitl](https://en.wikipedia.org/wiki/Aztec_warfare); decorated more the more captives were taken | Three coats, from pale to orange |
+| **Maori Warrior** | [Taiaha](https://teara.govt.nz/en/traditional-maori-warfare-riri/page-3) of 1.5 to 1.8 m, a short patu at the belt; greenstone is for chiefs | Two with a taiaha, one with a patu of greenstone |
+| **Mohawk Warrior** | Hair cut to a strip ([roach](https://en.wikipedia.org/wiki/Roach_(headdress))). Clubs, leggings and paint were not in what was read (g) | As before, larger, with tomahawk or ball-headed club |
+| **Slinger, Atlatlist** | Slings of [braided llama wool](https://brooklynmuseum.org/opencollection/print/object/124496); Maya figurines in [quilted cotton](https://www.clevelandart.org/print/art/1963.93), dart throwers with feathers | Two-coloured sling with a stone in its cradle, bag of stones; darts as long as a man, one of three in quilted cotton |
+| **War Chariot, Chariot Archer** | [Six spokes](https://www.metmuseum.org/art/collection/search/571749), driver and archer | Nave caps, quivers on the car, plumes, better horses |
+| **Quinquereme** | Some 45 m long, oars perhaps in three rows with two men to some oars ([Hellenistic warships](https://en.wikipedia.org/wiki/Hellenistic-era_warships)); up to 120 marines on Roman ones | Marines, hatches, spears in racks, bolt thrower on the foredeck. **Two rows of oars, not three** |
+| **Dromon** | Two banks of oars, lateen sails, castles, a [siphon tipped with bronze at the bow](https://en.wikipedia.org/wiki/Dromon), a spur above the water instead of a ram | All of it; jars behind the siphon are invented |
+| **Great Engineer** | [Groma](https://en.wikipedia.org/wiki/Groma_(surveying)): staff, cross and four plumb lines, one found at Pompeii | Carried by all cultures, though it is Roman |
+| Barbarians, other great people, clergy, boats | | Designed for this game, of no certain people (g) |
 
 ## What it costs
 

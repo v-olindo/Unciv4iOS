@@ -25,9 +25,9 @@ vec2 matterOf(float material, float code) {
 #endif
 """
 
-    /** In place of `lit` and of what was painted on metal. is, isSkin, grain, relief, base, normal and sunlit are those of `MODEL_FRAGMENT`. */
+    /** In place of `lit` and of what was painted on metal. is, isSkin, grain, relief, polish, hollow, base, normal and sunlit are those of `MODEL_FRAGMENT`. */
     const val LIGHT = """
-    float rough = clamp(v_matter.x - grain * (is.y * 0.5 + is.z * 0.25), 0.10, 1.0);
+    float rough = clamp(v_matter.x * polish - grain * (is.y * 0.5 + is.z * 0.25), 0.10, 1.0);
     float metal = v_matter.y;
     // Triangles are as small as pixels here. Where the surface turns within a pixel, its glint is spread, or armour would sparkle while it moves:
     // after Tokuyoshi and Kaplanyan, "Improved Geometric Specular Antialiasing", 2019
@@ -39,7 +39,7 @@ vec2 matterOf(float material, float code) {
     albedo = mix(albedo, min(albedo * METAL_LIGHT, vec3(0.96)), metal);
     // From the sunny ground in front of them, as for walls
     vec3 bounce = vec3(0.31, 0.27, 0.20) * (max(normal.z, 0.0) * (1.0 - abs(normal.y)));
-    vec3 light = physical(albedo, normal, rough, metal, sunlit, 1.0, 1.0, bounce);
+    vec3 light = physical(albedo, normal, rough, metal, sunlit, 1.0, hollow, bounce);
 """
 
     const val FUNCTIONS = """

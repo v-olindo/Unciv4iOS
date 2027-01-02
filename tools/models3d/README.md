@@ -1,5 +1,7 @@
 # 3D unit model generator
 
+**Being replaced by [studio/](studio/README.md), where units are modelled in Blender. Nothing new is made here.** What the studio has made is skipped by `build.py` (`STUDIO`).
+
 `python3 tools/models3d/build.py` writes `android/assets/Models3D/Units/*.u3d`. Standard library only; output is deterministic.
 
 - `geometry.py`: vectors, matrices and the solids models are made of

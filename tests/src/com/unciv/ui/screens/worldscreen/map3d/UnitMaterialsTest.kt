@@ -16,7 +16,7 @@ class UnitMaterialsTest {
         for (file in Gdx.files.internal("Models3D/Units").list(PackedModel.EXTENSION)) {
             val meshes = listOf(PackedModel.load(file).meshes[0]) + (if (PackedModel.hasDetail(file)) listOf(PackedModel.loadDetail(file)) else emptyList())
             for (mesh in meshes) for (at in mesh.vertices.indices step 7) {
-                val code = java.lang.Float.floatToRawIntBits(mesh.vertices[at + 3]) ushr 24
+                val code = java.lang.Float.floatToRawIntBits(mesh.vertices[at + 3]) ushr 24 and PackedModel.CARD.inv()
                 assertTrue("${file.name()}: $code", code in 0..31)
                 // The unused byte of the texture coordinates must be a number that survives copying
                 assertTrue(file.name(), !mesh.vertices[at + 6].isNaN())
