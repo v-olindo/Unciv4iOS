@@ -19,6 +19,9 @@ internal class CulturalModels(val culture: String, val era: Int) {
     }
 
     companion object {
+        /** Whether a culture has been given Classical towns. Without, its second era looks like the ones after it. */
+        fun hasClassical(culture: String) = Prefabs["$culture/palace@=1"] != null
+
         /** Made for one era alone: straw in place of tiles takes its colour from the culture, not from what its roofs look like later */
         fun isOfOneEra(model: Prefab) = model.name.endsWith("@0") || "@=" in model.name
     }

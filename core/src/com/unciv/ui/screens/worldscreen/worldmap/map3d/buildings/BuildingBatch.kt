@@ -81,7 +81,8 @@ internal class BuildingBatch(private val shadows: ShadowCasters, private val has
      *  @param isSmall Not worth drawing from afar
      *  @param standIn Drawn from afar instead, in the same size
      */
-    /** @param slope Rises by this along its x, while all that is upright stays upright: for bridges */
+    /** @param slope Rises by this along its x, while all that is upright stays upright: for bridges
+     *  @param scaleZ Negative: mirrored */
     fun add(prefab: Prefab, x: Float, y: Float, z: Float, turn: Float, tints: Tints, scaleX: Float = 1f, scaleY: Float = scaleX, scaleZ: Float = scaleX, isSmall: Boolean = false, isCasting: Boolean = true, standIn: Prefab? = null, slope: Float = 0f) {
         if (hasDetails && !isDistant) near.copy(prefab.near, x, y, z, turn, tints, scaleX, scaleY, scaleZ, prefab.height * rise, slope)
         if (standIn != null) {
@@ -96,6 +97,9 @@ internal class BuildingBatch(private val shadows: ShadowCasters, private val has
         }
         if (isCasting) cast(prefab, x, z, turn, scaleX, scaleY, scaleZ)
     }
+
+    /** A shadow for something put together of pieces that were added without one */
+    fun cast(x: Float, z: Float, radius: Float, height: Float) = shadows.add(x, z, radius, height)
 
     /** As one or two posts along its longer side */
     private fun cast(prefab: Prefab, x: Float, z: Float, turn: Float, scaleX: Float, scaleY: Float, scaleZ: Float) {
@@ -137,6 +141,7 @@ internal class BuildingBatch(private val shadows: ShadowCasters, private val has
         private val full = ArrayList<MeshWriter>()
 
         fun copy(shape: Prefab.Shape, x: Float, y: Float, z: Float, turn: Float, tints: Tints, scaleX: Float, scaleY: Float, scaleZ: Float, top: Float, slope: Float = 0f) {
+            val isMirrored = scaleZ < 0f
             if (!writer.hasRoomFor(shape.x.size)) {
                 full.add(writer)
                 writer = MeshWriter(FLOATS_PER_VERTEX)
@@ -163,9 +168,10 @@ internal class BuildingBatch(private val shadows: ShadowCasters, private val has
                 kept = 0
             }
             for (face in faces.indices step 3) {
-                if (isTrimmed && !isEverSeen(corners, faces, face)) continue
+                if (isTrimmed && !isMirrored && !isEverSeen(corners, faces, face)) continue
                 for (k in 0..2) {
-                    val corner = faces[face + k].toInt() and 0xFFFF
+                    // In a mirror corners go around the other way
+                    val corner = faces[face + if (isMirrored) 2 - k else k].toInt() and 0xFFFF
                     seen[faceCount++] = corner
                     if (isTrimmed && numbers[corner] < 0) {
                         numbers[corner] = 0
@@ -184,7 +190,7 @@ internal class BuildingBatch(private val shadows: ShadowCasters, private val has
                 target[at + 1] = corners[i * 3 + 1]
                 target[at + 2] = corners[i * 3 + 2]
                 val nx = shape.normalX[i] / 254f
-                val nz = shape.normalZ[i] / 254f
+                val nz = (if (isMirrored) -1 else 1) * shape.normalZ[i] / 254f
                 target[at + 3] = MeshWriter.packBytes(nx * c + nz * s + 0.5f, shape.normalY[i] / 254f + 0.5f, -nx * s + nz * c + 0.5f, (shape.matter[i].toInt() and 0xFF) / 255f)
                 // The upper half stays far below 0x7F80, so this is never read as "not a number", which some hardware would alter
                 target[at + 4] = Float.fromBits(shape.uv[i])
@@ -311,6 +317,12 @@ internal class GroundBatch(private val field: TerrainField, private val grid: He
     fun height(tile: Int, localX: Float, localZ: Float) = field.surfaceHeight(tile, grid.x[tile] + localX, grid.z[tile] + localZ, sample)
     fun measure() = intArrayOf(writer.indexCount / 3, writer.fingerprint())
 
+    /** How much is seen of what lies on the ground: less where a river runs over it */
+    fun dryness(tile: Int, localX: Float, localZ: Float): Float {
+        field.surfaceHeight(tile, grid.x[tile] + localX, grid.z[tile] + localZ, sample)
+        return mix(0.34f, 1f, smoothStep(0.26f, 0.42f, sample.river))
+    }
+
     /** @param v 0 to 1 across the strip
      *  @param u in repeats of the atlas */
     fun vertex(tile: Int, localX: Float, localZ: Float, strip: Prefabs.Strip, u: Float, v: Float, paint: Paint, alpha: Float, lift: Float = 0f): Int {
@@ -353,6 +365,43 @@ internal class GroundBatch(private val field: TerrainField, private val grid: He
     fun nearTriangle(a: Int, b: Int, c: Int) = writer.nearTriangle(a, b, c)
     fun farTriangle(a: Int, b: Int, c: Int) = writer.farTriangle(a, b, c)
 
+    /**
+     *  A triangle covered with a material that has no direction, always in line with the map, so that several of them make one surface. Only to be seen from nearby.
+     *  @param width Of the strip of the atlas where it lies. Every other one is mirrored, so that no seam shows.
+     */
+    fun area(tile: Int, xs: FloatArray, zs: FloatArray, ys: FloatArray, strip: Prefabs.Strip, width: Float, paint: Paint, lift: Float) {
+        val repeats = repeatsPerUnit(width)
+        val originX = kotlin.math.floor(grid.x[tile])
+        val from = kotlin.math.floor((grid.z[tile] + zs.minOrNull()!!) / width).toInt()
+        val to = kotlin.math.floor((grid.z[tile] + zs.maxOrNull()!!) / width).toInt()
+        for (band in from..to) {
+            // Cut to what lies in this band
+            var corners = List(3) { floatArrayOf(xs[it], zs[it], ys[it]) }
+            for (isLower in booleanArrayOf(true, false)) {
+                val edge = (if (isLower) band else band + 1) * width - grid.z[tile]
+                fun inside(point: FloatArray) = if (isLower) point[1] - edge else edge - point[1]
+                val kept = ArrayList<FloatArray>()
+                for (i in corners.indices) {
+                    val a = corners[i]
+                    val b = corners[(i + 1) % corners.size]
+                    val ia = inside(a)
+                    val ib = inside(b)
+                    if (ia >= 0f) kept.add(a)
+                    if (ia > 0f && ib < 0f || ia < 0f && ib > 0f) (ia / (ia - ib)).let { t -> kept.add(FloatArray(3) { mix(a[it], b[it], t) }) }
+                }
+                corners = kept
+            }
+            if (corners.size < 3 || !hasRoomFor(corners.size)) continue
+            var first = -1
+            for (corner in corners) {
+                val across = ((grid.z[tile] + corner[1]) / width - band).coerceIn(0f, 1f)
+                val id = vertex(tile, corner[0], corner[1], strip, (grid.x[tile] - originX + corner[0] + 2f) * repeats, if (band and 1 == 0) across else 1f - across, paint, 1f, max(0f, corner[2] - height(tile, corner[0], corner[1])) + lift)
+                if (first < 0) first = id
+            }
+            for (i in 1 until corners.size - 1) nearTriangle(first, first + i, first + i + 1)
+        }
+    }
+
     /** What was entered as [rows] of [columns] rectangles from [first] on, each row from its lower to its upper edge, as one row of larger ones */
     fun farStrip(first: Int, columns: Int, rows: Int, step: Int) {
         val upper = (rows - 1) * (columns + 1) * 2 + 1
@@ -386,7 +435,12 @@ internal class GroundBatch(private val field: TerrainField, private val grid: He
             }
             for (across in LANE_ACROSS) {
                 val side = (across - 0.5f) * 2 * halfWidth
-                vertex(tile, point[0] - dz / length * side, point[1] + dx / length * side, strip, u, across, paint, if (isSoft && (across == 0f || across == 1f)) 0f else alpha, 0.003f + lift)
+                val x = point[0] - dz / length * side
+                val z = point[1] + dx / length * side
+                val cover = if (isSoft && (across == 0f || across == 1f)) 0f else alpha
+                // Tracks go on over the edge of their tile
+                if (isBeaten) vertexAnywhere(tile, x, z, strip, u, across, paint, cover, 0.003f + lift, isLevel = true)
+                else vertex(tile, x, z, strip, u, across, paint, cover, 0.003f + lift)
             }
         }
         for (i in 0 until points.size - 1) for (c in 0 until 3) {

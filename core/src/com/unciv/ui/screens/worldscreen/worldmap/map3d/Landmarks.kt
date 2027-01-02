@@ -9,6 +9,7 @@ import com.unciv.view.TileView
 import java.io.BufferedInputStream
 import java.io.ByteArrayInputStream
 import java.io.DataInputStream
+import java.io.EOFException
 import java.util.concurrent.FutureTask
 import java.util.zip.InflaterInputStream
 import kotlin.concurrent.thread
@@ -27,7 +28,9 @@ internal class Landmark private constructor(
     val look: Float,
     val wallAlong: Float, val wallUp: Float,
     private val reach: Float, private val size: Int, private val heights: ByteArray,
-    val plants: List<Plant>, private val packed: List<ByteArray>
+    val plants: List<Plant>,
+    /** Where each level of detail begins in the file. Packed they are 300 KB for each wonder, and read again only when one comes near. */
+    private val starts: IntArray
 ) {
     class Plant(val kind: Int, val x: Float, val y: Float, val z: Float, val size: Float)
 
@@ -46,7 +49,12 @@ internal class Landmark private constructor(
     }
 
     private val levels = arrayOfNulls<FutureTask<Level>>(LEVELS)
-    private fun task(level: Int): FutureTask<Level> = levels[level] ?: FutureTask { read(packed[level]) }.also { levels[level] = it }
+    private fun task(level: Int): FutureTask<Level> = levels[level] ?: FutureTask { read(level) }.also { levels[level] = it }
+
+    private fun read(level: Int): Level = DataInputStream(BufferedInputStream(fileOf(name).read(), 16384)).use {
+        it.skipAll(starts[level])
+        unpack(ByteArray(it.readInt()).also(it::readFully))
+    }
 
     fun level(level: Int): Level = task(level).let { it.run(); it.get() }
 
@@ -69,21 +77,35 @@ internal class Landmark private constructor(
         const val LEVELS = 3
         const val UNIT = 1 / 20000f
         private const val MAGIC = 0x4C4E4431 // "LND1"
+        /** Of the file before the heights: [MAGIC], seven numbers, and a byte for how many heights there are on each side */
+        private const val HEADER_BYTES = 4 + 7 * 4 + 1
+        private const val PLANT_BYTES = 1 + 3 * 2 + 1
         private val known = HashMap<String, Landmark?>()
 
         /** `null` for those that have none, like all of mods */
         fun of(name: String): Landmark? = known.getOrPut(name) {
-            val file = Gdx.files.internal("$FOLDER/${name.replace("'", "")}.bin")
+            val file = fileOf(name)
             if (!file.exists()) return@getOrPut null
             try {
-                DataInputStream(BufferedInputStream(file.read(), 16384)).use { it.readLandmark(name) }
+                DataInputStream(BufferedInputStream(file.read(), 16384)).use { it.readLandmark(name, file.length()) }
             } catch (ex: Exception) {
                 Log.error("Could not read the model of $name", ex)
                 null
             }
         }
 
-        private fun DataInputStream.readLandmark(name: String): Landmark {
+        private fun fileOf(name: String) = Gdx.files.internal("$FOLDER/${name.replace("'", "")}.bin")
+
+        private fun DataInputStream.skipAll(count: Int) {
+            var left = count
+            while (left > 0) {
+                val skipped = skipBytes(left)
+                if (skipped <= 0) throw EOFException()
+                left -= skipped
+            }
+        }
+
+        private fun DataInputStream.readLandmark(name: String, fileLength: Long): Landmark {
             require(readInt() == MAGIC) { "Not a landmark" }
             val radius = readFloat()
             val top = readFloat()
@@ -95,10 +117,20 @@ internal class Landmark private constructor(
             val size = readUnsignedByte()
             val heights = ByteArray(size * size).also { readFully(it) }
             val plants = List(readUnsignedShort()) { Plant(readUnsignedByte(), readShort() * UNIT, readShort() * UNIT, readShort() * UNIT, readUnsignedByte() / 500f) }
-            return Landmark(name, radius, top, look, wallAlong, wallUp, reach, size, heights, plants, List(LEVELS) { ByteArray(readInt()).also { readFully(it) } })
+            var at = HEADER_BYTES + heights.size + 2 + plants.size * PLANT_BYTES
+            val starts = IntArray(LEVELS)
+            for (level in 0 until LEVELS) {
+                starts[level] = at
+                val length = readInt()
+                at += 4 + length
+                // Better to do without it from the start than to fail in the middle of a game
+                require(length >= 0 && at <= fileLength) { "Not all of it is there" }
+                skipAll(length)
+            }
+            return Landmark(name, radius, top, look, wallAlong, wallUp, reach, size, heights, plants, starts)
         }
 
-        private fun read(packed: ByteArray) = DataInputStream(BufferedInputStream(InflaterInputStream(ByteArrayInputStream(packed)), 16384)).use {
+        private fun unpack(packed: ByteArray) = DataInputStream(BufferedInputStream(InflaterInputStream(ByteArrayInputStream(packed)), 16384)).use {
             val vertices = it.readUnsignedShort()
             val triangles = it.readUnsignedShort()
             fun differences(count: Int): ShortArray {

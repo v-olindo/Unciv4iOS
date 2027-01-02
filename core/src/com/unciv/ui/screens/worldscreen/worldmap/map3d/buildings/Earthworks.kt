@@ -83,7 +83,8 @@ internal class Earthworks(private val grid: HexGrid3D) : Groundworks {
         mouths[tile] = if (portals.isEmpty()) null else portals.toFloatArray()
     }
 
-    private fun isNear(x: Float, z: Float) = x * x + z * z < 1.45f * 1.45f
+    /** Everything that can change the land up to the corners of a tile. The tiles around it have to agree about that, or there would be a crack between them. */
+    private fun isNear(x: Float, z: Float) = x * x + z * z < (1 + REACH) * (1 + REACH)
 
     override fun isNear(tile: Int) = piecesOf(tile) != null
 
@@ -114,7 +115,7 @@ internal class Earthworks(private val grid: HexGrid3D) : Groundworks {
                     if (isBridge && along in 0f..1f && beyond < 0.03f) under = min(under, height - 0.05f)
                     if (isBridge) highest = min(highest, height - 0.05f + max(0f, beyond - 0.04f) * CUT)
                     else {
-                        highest = min(highest, height + beyond * CUT)
+                        highest = min(highest, height + beyond * CUT + max(0f, beyond - FACE) * CLIFF)
                         // Nothing is heaped up in a river
                         if (out.river > 0.66f) lowest = max(lowest, height - beyond * FILL)
                         if (away < least) {
@@ -205,8 +206,11 @@ internal class Earthworks(private val grid: HexGrid3D) : Groundworks {
         /** How steep a cut and a bank are */
         const val CUT = 1.45f
         const val FILL = 1.0f
+        /** Deep cuts are blasted out of rock: from that far beside the level ground on they are so much steeper. So they end within [REACH], however high the mountain. */
+        private const val FACE = 0.22f
+        private const val CLIFF = 8f
         private const val DRY = 0.035f
         /** Farther away nothing changes */
-        private const val REACH = 0.75f
+        private const val REACH = 0.64f
     }
 }

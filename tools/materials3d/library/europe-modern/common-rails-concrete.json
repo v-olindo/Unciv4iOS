@@ -31,7 +31,7 @@
   "generator": "rail_track",
   "params": {
    "sleeper": "concrete",
-   "sleeperSpacing": 0.6,
+   "sleeperSpacing": 0.65,
    "sleeperWidth": 0.3,
    "dust": 0.5
   },
@@ -64,5 +64,5 @@
   "https://commons.wikimedia.org/wiki/File:EB1911_Railways_-_Half_of_English_Double_Track.jpg",
   "https://en.wikipedia.org/wiki/Track_spacing"
  ],
- "notes": "Sleeper B70: 2.60 x 0.30 m. Base colour: physicallybased entry Iron (.53 .513 .494, metal). Photographs only confirm that it is a nearly neutral mirror of the sky (medians equal the sky's brightness, slightly blue), so they give no reflectance. light/dark and roughness .25 (.2 busy main line to .4 little used) are estimates."
+ "notes": "Sleeper B70: 2.60 x 0.30 m. Base colour: physicallybased entry Iron (.53 .513 .494, metal). Photographs only confirm that it is a nearly neutral mirror of the sky (medians equal the sky's brightness, slightly blue), so they give no reflectance. light/dark and roughness .25 (.2 busy main line to .4 little used) are estimates. Sleepers 0.65 m apart, 64 in a repeat of the atlas, so that junctions, which are laid sleeper by sleeper, meet them."
 }

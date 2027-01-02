@@ -9,6 +9,7 @@ import com.unciv.logic.GameInfo
 import com.unciv.logic.GameStarter
 import com.unciv.logic.battle.MapUnitCombatant
 import com.unciv.logic.battle.Nuke
+import com.unciv.logic.civilization.CivFlags
 import com.unciv.logic.civilization.Civilization
 import com.unciv.logic.civilization.PlayerType
 import com.unciv.logic.files.UncivFiles
@@ -340,8 +341,25 @@ internal class BenchmarkScenes(private val run: BenchmarkRun, private val game: 
 
     /** What would cover the map, or keep a replay waiting */
     internal fun tidy(world: WorldScreen) {
-        if (game.worldScreen === world && game.screen !== world && game.screen !is com.unciv.ui.screens.LoadingScreen) game.popScreen()
-        for (popup in world.popups.toList()) popup.close()
+        val popups = world.popups.toList()
+        for (popup in popups) popup.close()
+        val isCovered = game.worldScreen === world && game.screen !== world && game.screen !is com.unciv.ui.screens.LoadingScreen
+        // Whatever only goes away unanswered is back with the next frame, and the world screen updates itself in every one
+        if (run.isNatural && (isCovered || popups.isNotEmpty())) answer(world.gameInfo)
+        if (isCovered) game.popScreen()
+    }
+
+    /** As a player would who reads none of it: no to all offers, and on with the game */
+    private fun answer(gameInfo: GameInfo) {
+        val civ = gameInfo.getCurrentPlayerCivilization()
+        for (request in civ.tradeRequests.toList()) request.decline(civ)
+        civ.tradeRequests.clear()
+        civ.popupAlerts.clear()
+        civ.greatPeople.freeGreatPeople = 0
+        // What the button of the screen with the votes does
+        if (civ.shouldShowDiplomaticVotingResults()) civ.addFlag(CivFlags.ShowDiplomaticVotingResults.name, -1)
+        // Somebody may have won
+        gameInfo.oneMoreTurnMode = true
     }
 
     /** Waits until everything in view is built */
@@ -353,7 +371,9 @@ internal class BenchmarkScenes(private val run: BenchmarkRun, private val game: 
             still = if (map?.isAtRest != false && !world.shouldUpdate && !world.mapHolder.isScrolling()) still + 1 else 0
             still > SETTLED_FRAMES
         }
-        if (!isSettled) result.warnings.add("Not all was built after $SETTLE_SECONDS seconds")
+        if (!isSettled) result.warnings.add("Not all was built after $SETTLE_SECONDS seconds: ${listOfNotNull(
+            mapOf(world, result)?.whatGoesOn?.ifEmpty { null }, if (world.shouldUpdate) "the world screen wants an update" else null, if (world.mapHolder.isScrolling()) "the map is scrolling" else null
+        ).joinToString()}")
     }
 
     /** @param at `null`: where the view is */
@@ -597,7 +617,10 @@ internal class BenchmarkScenes(private val run: BenchmarkRun, private val game: 
         var wasBlasting = false
         var quiet = 0
         run.recorder = replay
-        while (quiet < QUIET_FRAMES && replay.count < MOST_REPLAY_FRAMES) {
+        val begun = System.nanoTime()
+        // At the pace of a game it takes its time, however many frames that is
+        fun isTooLong() = if (run.isNatural) millisSince(begun) > MOST_REPLAY_MILLIS else replay.count >= MOST_REPLAY_FRAMES
+        while (quiet < QUIET_FRAMES && !isTooLong()) {
             yield(Unit)
             tidy(world)
             val map = mapOf(world, result) ?: break
@@ -625,8 +648,8 @@ internal class BenchmarkScenes(private val run: BenchmarkRun, private val game: 
         }
         result.facts["nuclearWeaponsAfter"] = countNukes(world.gameInfo).toString()
         result.facts["units"] = world.gameInfo.civilizations.sumOf { it.units.getCivUnits().count() }.toString()
-        if (replay.count >= MOST_REPLAY_FRAMES) result.warnings.add("The replay was still going on after $MOST_REPLAY_FRAMES frames")
-        count(result, world, "after the replay", world.gameInfo.tileMap[home], 1f)
+        if (isTooLong()) result.warnings.add("The replay was still going on after ${replay.count} frames")
+        if (!run.isNatural) count(result, world, "after the replay", world.gameInfo.tileMap[home], 1f)
         return world
     }
 
@@ -643,6 +666,7 @@ internal class BenchmarkScenes(private val run: BenchmarkRun, private val game: 
         const val REST_MILLIS = 5000f
         const val NUKE = "Nuclear Missile"
         const val MOST_REPLAY_FRAMES = 1500
+        private const val MOST_REPLAY_MILLIS = 60_000
         const val LOAD_SECONDS = 180
         const val SETTLE_SECONDS = 60
         const val TURN_SECONDS = 600

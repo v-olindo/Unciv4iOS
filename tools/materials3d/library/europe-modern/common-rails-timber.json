@@ -18,11 +18,11 @@
  },
  "secondColor": {
   "linear": [
-   0.28,
-   0.28,
-   0.27
+   0.42,
+   0.41,
+   0.385
   ],
-  "srgb": "#90908E"
+  "srgb": "#ADABA7"
  },
  "roughness": 0.25,
  "metallic": 1,
@@ -30,7 +30,9 @@
  "pattern": {
   "generator": "rail_track",
   "params": {
-   "sleeperSpacing": 0.72
+   "sleeperSpacing": 0.65,
+   "sleeperWidth": 0.3,
+   "dust": 0.15
   },
   "enlarge": 1.0,
   "smallest": 0.25
@@ -61,5 +63,5 @@
   "https://en.wikipedia.org/wiki/Rail_fastening_system",
   "https://en.wikipedia.org/wiki/Rail_profile"
  ],
- "notes": "Only the band where wheels run is bare metal. Everything else is dielectric: rust (.107 .074 .052), tarred wood (.052 .045 .038), stone. Sleeper spacing between the British 0.787 and the American 0.495 m. Base colour: physicallybased entry Iron (.53 .513 .494, metal). Photographs only confirm that it is a nearly neutral mirror of the sky (medians equal the sky's brightness, slightly blue), so they give no reflectance. light/dark and roughness .25 (.2 busy main line to .4 little used) are estimates."
+ "notes": "Only the band where wheels run is bare metal. Everything else is dielectric: rust (.107 .074 .052), tarred wood (.052 .045 .038), stone. Sleeper spacing between the British 0.787 and the American 0.495 m. Base colour: physicallybased entry Iron (.53 .513 .494, metal). Photographs only confirm that it is a nearly neutral mirror of the sky (medians equal the sky's brightness, slightly blue), so they give no reflectance. light/dark and roughness .25 (.2 busy main line to .4 little used) are estimates. Sleepers 0.65 m apart, 64 in a repeat of the atlas, so that junctions, which are laid sleeper by sleeper, meet them. The stones between the rails are paler than in photographs (.13 there, brown with dust), and sleepers 0.05 m wider than most: with stones as dark as tarred wood one saw no sleepers from the height of the game."
 }

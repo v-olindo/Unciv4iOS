@@ -106,6 +106,16 @@ def front_of(strip):
     return name if name in table()[1] else None
 
 
+def light_of(a):
+    """Models made in Blender say how each corner is painted, but not what of that is the paint and what wear or shade from one part to the next, which materials keep:
+    that is how much brighter or darker a corner is than most of the same kind"""
+    bright = a["col"] @ np.array((0.3, 0.6, 0.1))
+    kind = np.array([f"{s} {k}" for s, k in zip(a["strip"], a["slot"])])
+    usual = np.ones(len(bright))
+    for k in np.unique(kind): usual[kind == k] = np.median(bright[kind == k])
+    return np.repeat(np.clip(bright / np.maximum(usual, 1e-3), 0.7, 1.3)[:, None], 3, 1)
+
+
 def assign(name, a):
     """Adds place (top and rows in the atlas), col2, slot2 and matter for each vertex"""
     strips, found, _ = table()
@@ -120,6 +130,14 @@ def assign(name, a):
     for i in range(n):
         strip, s = a["strip"][i], int(a["slot"][i])
         place[i] = strips[strip]
+        # A model may say itself what it is made of: a["role"], for each vertex a role or None. Then its strip and colour are only for the look without materials
+        named = a["role"][i] if "role" in a else None
+        if named:
+            material = wanted("common", era, named)
+            assert material, f"{name}: nobody has a material for {named} in era {era}"
+            place[i], tint, matter[i] = found[material]
+            color[i] = tint * a["light"][i]
+            continue
         # Metal is metal wherever it is, in the colour it was painted with: gilding, bronze, iron
         if strip == "metal" and s == mesh.PLAIN: matter[i] = 128 + 80
         roles = [r for r in roles_of(strip, s, what, era) if r]

@@ -13,6 +13,7 @@ import com.badlogic.gdx.utils.Array
 import com.badlogic.gdx.utils.Disposable
 import com.badlogic.gdx.utils.IntArray
 import com.badlogic.gdx.utils.LongMap
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.ArrayPool
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.MeshWriter
 import kotlin.math.abs
 import kotlin.math.floor
@@ -247,7 +248,8 @@ class Crowd : Disposable {
     /** One mesh. Indices have 16 bits, so there may have to be more. */
     private class Part {
         var vertices = FloatArray(0)
-        var spare = FloatArray(0)
+        /** Where they were until now, only while ranks are closed */
+        var old = FloatArray(0)
         var indices = ShortArray(0)
         var vertexCount = 0
         var indexCount = 0
@@ -333,16 +335,19 @@ class Crowd : Disposable {
     /** Everybody anew, without holes. They take their vertices with them. */
     private fun closeRanks() {
         for (part in parts) {
-            val swap = part.vertices
-            // At once as large as it will be, not little by little
-            part.vertices = if (part.spare.size >= swap.size) part.spare else FloatArray(swap.size)
-            part.spare = swap
+            part.old = part.vertices
+            // At once as large as it will be, not little by little. Borrowed, as with very many units these are megabytes, and only needed here.
+            part.vertices = ArrayPool.floats(part.vertexCount * STRIDE)
             part.vertexCount = 0
             part.indexCount = 0
         }
         filled = 0
         holes = 0
-        for (member in members) if (member.part >= 0) place(member, parts[member.part].spare, member.first)
+        for (member in members) if (member.part >= 0) place(member, parts[member.part].old, member.first)
+        for (part in parts) {
+            ArrayPool.give(part.old)
+            part.old = NONE
+        }
     }
 
     /** At the end of the last mesh, or of a new one */
@@ -594,6 +599,7 @@ class Crowd : Disposable {
             VertexAttribute(Usage.TextureCoordinates, 2, GL20.GL_SHORT, true, ShaderProgram.TEXCOORD_ATTRIBUTE + 0)
         )
 
+        private val NONE = FloatArray(0)
         private const val STRIDE = 7
         private const val MATERIALS = 7
         private const val MAX_BONES = 24

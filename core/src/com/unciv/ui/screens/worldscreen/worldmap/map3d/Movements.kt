@@ -229,8 +229,9 @@ internal class Movements(private val scene: Map3DScene, private val groundAt: Gr
     private fun heightAt(figure: Figure, x: Float, z: Float): Float {
         val tile = grid.tileAt(x, z)
         val ground = groundAt.height(if (tile >= 0) tile else figure.tile, x, z)
-        val bridge = bridgeAt(figure, x, z)
-        return if (bridge.isNaN()) ground else max(ground, bridge)
+        val way = if (figure.isAircraft || figure.isAfloat) Float.NaN else scene.wayAt(tile, x, z)
+        // Where a road was cut into the land its surface lies on that
+        return if (way.isNaN()) ground else max(ground, way)
     }
 
     /** 0 in the middle of a river, 1 away from any */

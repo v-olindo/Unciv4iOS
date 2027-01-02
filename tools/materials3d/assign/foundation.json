@@ -9,6 +9,9 @@
    "rail_ballast": "common-ballast",
    "rail_sleeper": "rail-sleeper-timber",
    "rail_steel": "rail-steel-plain"
+  },
+  "6": {
+   "rail_sleeper": "rail-sleeper-concrete"
   }
  }
 }
