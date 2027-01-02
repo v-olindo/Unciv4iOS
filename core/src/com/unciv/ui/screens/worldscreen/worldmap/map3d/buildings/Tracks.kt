@@ -29,6 +29,8 @@ internal class Tracks(private val grid: HexGrid3D, private val field: TerrainFie
 
     /** All tracks from a place on a tile, as x and z of their points relative to its middle */
     fun from(tile: Int, x: Float, z: Float): List<List<FloatArray>> {
+        val rails = railPoints(tile, 0f, 0f)
+        if (rails.isNotEmpty() && roadPoints(tile, 0f, 0f).isEmpty()) return listOfNotNull(toRails(tile, x, z, rails))
         val own = roadPoints(tile, 0f, 0f)
         if (own.isNotEmpty()) {
             // Where a road just stops, it is because of this place
@@ -56,8 +58,29 @@ internal class Tracks(private val grid: HexGrid3D, private val field: TerrainFie
             return ring.before(x - NEIGHBOR_X[k], z - NEIGHBOR_Z[k], CityBuilder.PATH_BEFORE_WALL).let { route(tile, x, z, NEIGHBOR_X[k] + it[0], NEIGHBOR_Z[k] + it[1]) }
         }
         val points = open.flatMap { k -> roadPoints(beside(tile, k), NEIGHBOR_X[k], NEIGHBOR_Z[k]) }
-        if (points.isEmpty()) return null
+        if (points.isEmpty()) return toRails(tile, x, z, open.flatMap { k -> railPoints(beside(tile, k), NEIGHBOR_X[k], NEIGHBOR_Z[k]) })
         return points.nearest(0f, 0f).let { route(tile, x, z, it[0], it[1]) }
+    }
+
+    /** Up to the ballast, where wagons are loaded */
+    private fun toRails(tile: Int, x: Float, z: Float, points: List<FloatArray>): List<FloatArray>? {
+        val goal = points.nearestOrNull(x, z) ?: return null
+        val length = hypot(goal[0] - x, goal[1] - z)
+        if (length < BESIDE_TRACK + 0.15f) return null
+        return route(tile, x, z, goal[0] - (goal[0] - x) / length * BESIDE_TRACK, goal[1] - (goal[1] - z) / length * BESIDE_TRACK)
+    }
+
+    private fun railPoints(tile: Int, x: Float, z: Float): List<FloatArray> =
+        if (ways.kind(tile) != WayKind.Rail) emptyList()
+        else ways.strands(tile).filter { it.isRail }.flatMap { track -> (0 until track.size).filter { !track.isInTunnel(it) && !track.isOnBridge(it) }.map { floatArrayOf(x + track.x(it), z + track.z(it)) } }
+
+    /** Whether a way of any kind passes a tile or one next to it, so that whoever works there gets his goods away */
+    fun isServed(tile: Int) = ways.kind(tile) != WayKind.None || (0 until 6).any { ways.kind(beside(tile, it)) != WayKind.None && !field.hasRiverOn(tile, it) }
+
+    /** Whoever lives behind others goes over their land: over that of the first of them who has a way himself */
+    private fun isNeeded(tile: Int, side: Int): Boolean {
+        fun helps(k: Int) = beside(tile, k).let { it >= 0 && !field.hasRiverOn(tile, k) && isWorked(it) && isServed(it) }
+        return helps(side) && !isServed(tile) && (0 until side).none(::helps)
     }
 
     /** Whether there is a track over one side of a tile. The same from both, or it would end at the edge. It depends on these two tiles only, or a change would reach tiles that do not know of it. */
@@ -66,14 +89,14 @@ internal class Tracks(private val grid: HexGrid3D, private val field: TerrainFie
     /** As far as can be said without looking for a way */
     private fun mayBeLane(tile: Int, side: Int): Boolean {
         val there = beside(tile, side)
-        if (there < 0 || field.hasRiverOn(tile, side) || !isWorked(tile) || !isWorked(there) || hasRoad(tile) || hasRoad(there)) return false
-        return Noise3D.hash(min(tile, there), max(tile, there), 431) < NEIGHBORLY
+        if (there < 0 || field.hasRiverOn(tile, side) || !isWorked(tile) || !isWorked(there) || hasWay(tile) || hasWay(there)) return false
+        return Noise3D.hash(min(tile, there), max(tile, there), 431) < NEIGHBORLY || isNeeded(tile, side) || isNeeded(there, (side + 3) % 6)
     }
 
     /** Of those that [from] will ask [isOpen] about and that take a while to find out about: to [explore] one at a time, so that no frame has to wait for all of them */
     fun unexplored(tile: Int): List<Int> {
         val tiles = ArrayList<Int>()
-        if (!isWorked(tile) || roadPoints(tile, 0f, 0f).isNotEmpty()) return tiles
+        if (!isWorked(tile) || hasWay(tile)) return tiles
         for (side in 0 until 6) if (mayBeLane(tile, side)) {
             if (tiles.isEmpty()) tiles.add(tile)
             tiles.add(beside(tile, side))
@@ -104,7 +127,10 @@ internal class Tracks(private val grid: HexGrid3D, private val field: TerrainFie
 
     private fun beside(tile: Int, side: Int) = grid.neighbors[tile * 6 + side]
     private fun hasRoad(tile: Int) = ways.kind(tile) == WayKind.Road || ways.kind(tile) == WayKind.City || ways.roadSides(tile).isNotEmpty()
+    /** Who has one on his own land needs no lane over that of others */
+    private fun hasWay(tile: Int) = ways.kind(tile) == WayKind.Rail || hasRoad(tile)
     private fun isHilly(tile: Int) = tile >= 0 && (field.isHill(tile) || field.isMountain(tile))
+    private fun List<FloatArray>.nearestOrNull(x: Float, z: Float) = minByOrNull { hypot(it[0] - x, it[1] - z) }
     private fun List<FloatArray>.nearest(x: Float, z: Float) = minByOrNull { hypot(it[0] - x, it[1] - z) }!!
     private fun lengthOf(points: List<FloatArray>) = points.zipWithNext().sumOf { (a, b) -> hypot(b[0] - a[0], b[1] - a[1]).toDouble() }.toFloat()
 
@@ -240,6 +266,8 @@ internal class Tracks(private val grid: HexGrid3D, private val field: TerrainFie
     }
 
     companion object {
+        /** From the middle of a railway to where a track to it ends */
+        private const val BESIDE_TRACK = 0.12f
         /** Share of neighbours with a track between them */
         private const val NEIGHBORLY = 0.36f
         /** Rise per length */

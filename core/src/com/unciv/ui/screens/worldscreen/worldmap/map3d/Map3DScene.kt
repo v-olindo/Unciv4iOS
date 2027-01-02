@@ -523,6 +523,42 @@ internal class Map3DScene private constructor(
         return height + DECK_LIFT
     }
 
+    /** Both for a place from the middle of a city's tile */
+    fun isInWalls(tile: Int, localX: Float, localZ: Float) = decorator.isInWalls(tile, localX, localZ)
+    fun isQuay(tile: Int, localX: Float, localZ: Float) = !decorator.quayAt(tile, grid.x[tile] + localX, grid.z[tile] + localZ).isNaN()
+
+    /** Height of the surface of a road, a railway or a quay at a place, or no number if there is none: where the bed has been heaped up, feet have to be on top of it */
+    fun wayAt(tile: Int, x: Float, z: Float): Float {
+        if (tile < 0) return Float.NaN
+        decorator.quayAt(tile, x, z).let { if (!it.isNaN()) return it + DECK_LIFT }
+        val kind = ways.kind(tile)
+        if (kind == WayKind.None || kind == WayKind.City) return Float.NaN
+        val localX = grid.wrapNear(x, grid.x[tile]) - grid.x[tile]
+        val localZ = z - grid.z[tile]
+        val strands = ways.strands(tile)
+        var nearest = Float.MAX_VALUE
+        var height = Float.NaN
+        for (n in strands.indices) {
+            val strand = strands[n]
+            val half = if (strand.isRail) 0.075f else 0.095f
+            for (i in 1 until strand.size) {
+                if (strand.isInTunnel(i) || strand.isInTunnel(i - 1)) continue
+                val ax = strand.x(i - 1)
+                val az = strand.z(i - 1)
+                val dx = strand.x(i) - ax
+                val dz = strand.z(i) - az
+                val t = (((localX - ax) * dx + (localZ - az) * dz) / (dx * dx + dz * dz).coerceAtLeast(1e-6f)).coerceIn(0f, 1f)
+                val awayX = localX - ax - dx * t
+                val awayZ = localZ - az - dz * t
+                val away = awayX * awayX + awayZ * awayZ
+                if (away >= nearest || away > half * half) continue
+                nearest = away
+                height = mix(strand.y(i - 1), strand.y(i), t) + if (strand.isRail) RAIL_LIFT else DECK_LIFT
+            }
+        }
+        return height
+    }
+
     private fun updateTraffic() = traffic.update(ways, ::isNavigable, isBusy = { tileViews[it].getShownImprovement() != null }, trade = tradeOverseas()) { tile ->
         val view = tileViews[tile]
         val owner = view.getOwner()
@@ -1821,6 +1857,7 @@ internal class Map3DScene private constructor(
         /** From the middle of a bridge to its rail, and a little more for whoever leans on that */
         private const val BRIDGE_REACH = 0.15f
         private const val DECK_LIFT = 0.012f
+        private const val RAIL_LIFT = 0.018f
         private const val CHUNK_TILES = 8
         /** So many chunks wide and deep is what is drawn at once from high above, see [FarMeshes] */
         private const val BLOCK_CHUNKS = 2

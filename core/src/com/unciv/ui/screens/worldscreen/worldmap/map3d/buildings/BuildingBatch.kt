@@ -81,18 +81,22 @@ internal class BuildingBatch(private val shadows: ShadowCasters, private val has
      *  @param isSmall Not worth drawing from afar
      *  @param standIn Drawn from afar instead, in the same size
      */
-    /** @param slope Rises by this along its x, while all that is upright stays upright: for bridges */
-    fun add(prefab: Prefab, x: Float, y: Float, z: Float, turn: Float, tints: Tints, scaleX: Float = 1f, scaleY: Float = scaleX, scaleZ: Float = scaleX, isSmall: Boolean = false, isCasting: Boolean = true, standIn: Prefab? = null, slope: Float = 0f) {
-        if (hasDetails && !isDistant) near.copy(prefab.near, x, y, z, turn, tints, scaleX, scaleY, scaleZ, prefab.height * rise, slope)
+    /** What is covered with one strip of the atlas gets another: a bridge the paving of the road that leads over it, whatever that is in this country and age */
+    class Cover(val from: Prefabs.Strip, val to: Prefabs.Strip)
+
+    /** @param slope Rises by this along its x, while all that is upright stays upright: for bridges
+     *  @param scaleZ Negative: mirrored */
+    fun add(prefab: Prefab, x: Float, y: Float, z: Float, turn: Float, tints: Tints, scaleX: Float = 1f, scaleY: Float = scaleX, scaleZ: Float = scaleX, isSmall: Boolean = false, isCasting: Boolean = true, standIn: Prefab? = null, slope: Float = 0f, cover: Cover? = null) {
+        if (hasDetails && !isDistant) near.copy(prefab.near, x, y, z, turn, tints, scaleX, scaleY, scaleZ, prefab.height * rise, slope, cover)
         if (standIn != null) {
             fun copyTo(output: Output, shape: Prefab.Shape) =
                 output.copy(shape, x, y, z, turn, tints, scaleX * prefab.width / standIn.width, scaleY * prefab.height / standIn.height, scaleZ * prefab.depth / standIn.depth, standIn.height * rise)
             if (!isDistant) copyTo(far, standIn.far)
             copyTo(distant, standIn.distant)
         } else if (!isSmall) {
-            if (!isDistant) far.copy(prefab.far, x, y, z, turn, tints, scaleX, scaleY, scaleZ, prefab.height * rise, slope)
+            if (!isDistant) far.copy(prefab.far, x, y, z, turn, tints, scaleX, scaleY, scaleZ, prefab.height * rise, slope, cover)
             // A few pixels at most
-            if (max(prefab.width * scaleX, prefab.depth * scaleZ) > SMALLEST) distant.copy(prefab.distant, x, y, z, turn, tints, scaleX, scaleY, scaleZ, prefab.height * rise, slope)
+            if (max(prefab.width * scaleX, prefab.depth * scaleZ) > SMALLEST) distant.copy(prefab.distant, x, y, z, turn, tints, scaleX, scaleY, scaleZ, prefab.height * rise, slope, cover)
         }
         if (isCasting) cast(prefab, x, z, turn, scaleX, scaleY, scaleZ)
     }
@@ -139,7 +143,8 @@ internal class BuildingBatch(private val shadows: ShadowCasters, private val has
         private var writer = MeshWriter(FLOATS_PER_VERTEX)
         private val full = ArrayList<MeshWriter>()
 
-        fun copy(shape: Prefab.Shape, x: Float, y: Float, z: Float, turn: Float, tints: Tints, scaleX: Float, scaleY: Float, scaleZ: Float, top: Float, slope: Float = 0f) {
+        fun copy(shape: Prefab.Shape, x: Float, y: Float, z: Float, turn: Float, tints: Tints, scaleX: Float, scaleY: Float, scaleZ: Float, top: Float, slope: Float = 0f, cover: Cover? = null) {
+            val isMirrored = scaleZ < 0f
             if (!writer.hasRoomFor(shape.x.size)) {
                 full.add(writer)
                 writer = MeshWriter(FLOATS_PER_VERTEX)
@@ -166,9 +171,10 @@ internal class BuildingBatch(private val shadows: ShadowCasters, private val has
                 kept = 0
             }
             for (face in faces.indices step 3) {
-                if (isTrimmed && !isEverSeen(corners, faces, face)) continue
+                if (isTrimmed && !isMirrored && !isEverSeen(corners, faces, face)) continue
                 for (k in 0..2) {
-                    val corner = faces[face + k].toInt() and 0xFFFF
+                    // In a mirror corners go around the other way
+                    val corner = faces[face + if (isMirrored) 2 - k else k].toInt() and 0xFFFF
                     seen[faceCount++] = corner
                     if (isTrimmed && numbers[corner] < 0) {
                         numbers[corner] = 0
@@ -187,16 +193,18 @@ internal class BuildingBatch(private val shadows: ShadowCasters, private val has
                 target[at + 1] = corners[i * 3 + 1]
                 target[at + 2] = corners[i * 3 + 2]
                 val nx = shape.normalX[i] / 254f
-                val nz = shape.normalZ[i] / 254f
-                target[at + 3] = MeshWriter.packBytes(nx * c + nz * s + 0.5f, shape.normalY[i] / 254f + 0.5f, -nx * s + nz * c + 0.5f, (shape.matter[i].toInt() and 0xFF) / 255f)
+                val nz = (if (isMirrored) -1 else 1) * shape.normalZ[i] / 254f
+                val isCovered = cover != null && isWithin(cover.from, shape.uv[i])
+                target[at + 3] = MeshWriter.packBytes(nx * c + nz * s + 0.5f, shape.normalY[i] / 254f + 0.5f, -nx * s + nz * c + 0.5f, (if (isCovered) cover!!.to.matter else shape.matter[i].toInt() and 0xFF) / 255f)
                 // The upper half stays far below 0x7F80, so this is never read as "not a number", which some hardware would alter
-                target[at + 4] = Float.fromBits(shape.uv[i])
+                target[at + 4] = Float.fromBits(if (isCovered) moved(cover!!, shape.uv[i]) else shape.uv[i])
                 // Where it ends for now there are joists and boards, whatever will be above
                 val isOpen = shape.y[i] * Prefab.UNIT > top + 0.0005f
                 val tint = if (isOpen) BOARDS else tints.paints[shape.slot[i].toInt()]
                 val occlusion = (shape.occlusion[i].toInt() and 0xFF) / 255f
                 target[at + 5] = if (isOpen) MeshWriter.packBytes(127f * bright * tint.r, 127f * bright * tint.g, 127f * bright * tint.b, occlusion)
                     else MeshWriter.packBytes((shape.red[i].toInt() and 0xFF) * bright * tint.r, (shape.green[i].toInt() and 0xFF) * bright * tint.g, (shape.blue[i].toInt() and 0xFF) * bright * tint.b, occlusion)
+                if (isCovered) cover!!.to.tint?.let { target[at + 5] = MeshWriter.packBytes(it.r / COLOR_RANGE, it.g / COLOR_RANGE, it.b / COLOR_RANGE, occlusion) }
                 at += FLOATS_PER_VERTEX
             }
             for (i in 0 until faceCount) writer.index(numbers[seen[i]])
@@ -231,6 +239,13 @@ internal class BuildingBatch(private val shadows: ShadowCasters, private val has
     }
 
     companion object {
+        private const val HALF_TEXEL = 0.0004f
+        private fun isWithin(strip: Prefabs.Strip, uv: Int) = (uv shr 16 and 0xFFFF) / 32767f in strip.top - HALF_TEXEL..strip.bottom + HALF_TEXEL
+        private fun moved(cover: Cover, uv: Int): Int {
+            val across = ((uv shr 16 and 0xFFFF) / 32767f - cover.from.bottom) / (cover.from.top - cover.from.bottom)
+            return (((cover.to.bottom + (cover.to.top - cover.to.bottom) * across) * 32767).toInt() shl 16) or (uv and 0xFFFF)
+        }
+
         private var places = FloatArray(0)
         private fun places(size: Int): FloatArray {
             if (places.size < size) places = FloatArray(size * 2)

@@ -551,6 +551,8 @@ internal class Map3DView(
     private fun garrisonPost(tile: Int, isShip: Boolean): Vector2 {
         val city = tileGroups[tile].tileView.owningCity()
         val out = if (isShip) 1.25f else if (city != null && CityBuilder.isWalled(city)) 1.20f else 1f
+        if (!isShip) for (post in GARRISON_POSTS) for (share in GARRISON_REACHES)
+            if (isRoomForFeet(tile, post.x * out * share, post.y * out * share)) return Vector2(post).scl(out * share)
         return GARRISON_POSTS.firstOrNull { post ->
             floatArrayOf(0f, -0.22f, 0.22f).all { isFit(tile, isShip, post.x * out + it, post.y * out) && !scene.isOnRailway(tile, post.x * out + it * 0.8f, post.y * out) }
         }.let { Vector2(it ?: GARRISON_POSTS[0]).scl(if (it == null) 1f else out) }
@@ -560,6 +562,17 @@ internal class Map3DView(
     private fun isFit(tile: Int, isShip: Boolean, x: Float, z: Float): Boolean {
         scene.field.sample(tile, grid.x[tile] + x, grid.z[tile] + z, sample, heightOnly = true)
         return if (isShip) sample.height < -0.02f else sample.height > 0.03f && sample.river > 0.60f
+    }
+
+    /** Whether everybody of a garrison has dry ground or a quay under his feet there, and nobody stands in the town wall */
+    private fun isRoomForFeet(tile: Int, x: Float, z: Float): Boolean {
+        for (i in GARRISON_ROOM.indices step 2) {
+            val atX = x + GARRISON_ROOM[i]
+            val atZ = z + GARRISON_ROOM[i + 1]
+            if (scene.isInWalls(tile, atX, atZ)) return false
+            if (!isFit(tile, false, atX, atZ) && !scene.isQuay(tile, atX, atZ)) return false
+        }
+        return true
     }
 
     private fun isAboardAt(unit: ForeignMapUnitView, tile: Int) =
@@ -4980,6 +4993,10 @@ internal class Map3DView(
         private val ALONE = listOf(Vector3())
         /** From the middle of a city, x and z. The gate is at the front; the first that is on dry land is taken. */
         private val GARRISON_POSTS = listOf(Vector2(0f, 0.82f), Vector2(0.45f, 0.74f), Vector2(-0.45f, 0.74f), Vector2(0.78f, 0.40f), Vector2(-0.78f, 0.40f), Vector2(0.85f, -0.05f), Vector2(-0.85f, -0.05f), Vector2(0.55f, -0.70f), Vector2(-0.55f, -0.70f), Vector2(0f, -0.85f))
+        /** How much nearer to the town or further from it than usual, where the usual place is narrow */
+        private val GARRISON_REACHES = floatArrayOf(1f, 1.08f, 0.94f, 1.16f)
+        /** Where people of a garrison have their feet, x and z */
+        private val GARRISON_ROOM = floatArrayOf(0f, 0f, -0.22f, 0f, 0.22f, 0f, 0f, 0.14f, 0f, -0.10f, -0.15f, 0.09f, 0.15f, 0.09f)
         private val PLANNED_ARROW = Color(0.55f, 0.80f, 1f, 0.9f)
         private val PAST_ARROW = Color(0.97f, 0.95f, 0.88f, 0.65f)
         private val ATTACK_ARROW = Color(0.90f, 0.20f, 0.15f, 0.9f)

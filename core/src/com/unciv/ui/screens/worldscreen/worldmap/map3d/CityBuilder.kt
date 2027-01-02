@@ -17,6 +17,7 @@ import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Materials
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Prefabs
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Tints
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.TownRing
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Waterfront
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Ways
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Works
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.SeaLanes
@@ -53,6 +54,8 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
 
     /** Height of a bridge that comes in over a side of the tile, at a place that far from the middle; no number if there is none */
     var deckAt: (side: Int, distance: Float) -> Float = { _, _ -> Float.NaN }
+    /** Whether a road goes through the river there instead */
+    var isWaded: (side: Int) -> Boolean = { false }
 
     /** Where everything in a city goes, before anything is drawn. Those on the tiles around it have to know that too. */
     internal class Town(
@@ -304,7 +307,7 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         for (garden in plan.gardens) patch(garden.x, garden.z, garden.turn, garden.halfWidth * 2, garden.halfDepth * 2, Prefabs.strip(if (site.chance(0.6f)) "garden" else "crops"), WHITE)
         if (era in 1..3 && "Aqueduct" in owned && culture == "Mediterranean" || "aqueduct" in landmarks.names) aqueduct(plan, set, plain)
         yield(null)
-        harbour(set, plain, hasHarbor = "Harbor" in owned || "Seaport" in owned || "Lighthouse" in owned || population > 5, hasLight = "Lighthouse" in owned, hasMole = "mole" in landmarks.names, details)
+        harbour(plan, town.ring, set, culture, plain, era, hasHarbor = "Harbor" in owned || "Seaport" in owned || "Lighthouse" in owned || population > 5, hasLight = "Lighthouse" in owned, hasMole = "mole" in landmarks.names, details)
         if ("bridge" in landmarks.names) bridge(plain)
         if ("ghats" in landmarks.names) bank()?.let { buildings.add(Prefabs["touch/ghats"]!!, site.x + it[0], 0.01f, site.z + it[1], it[2], plain, GHATS_SCALE) }
         if ("causeway" in landmarks.names) causeway(plain)
@@ -1124,27 +1127,168 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         }
     }
 
-    /** Quay, jetties and ships where the sea is next door */
-    private fun harbour(set: CulturalModels, tints: Tints, hasHarbor: Boolean, hasLight: Boolean, hasMole: Boolean, details: CityDetails?) {
-        for (k in HARBOUR_SIDES) {
-            val neighbor = site.grid.neighbors[site.tile * 6 + k]
-            if (neighbor < 0 || !site.field.isWater(neighbor)) continue
-            val dx = HexGrid3D.NEIGHBOR_X[k] / HexGrid3D.HALF_ROW / 2
-            val dz = HexGrid3D.NEIGHBOR_Z[k] / HexGrid3D.HALF_ROW / 2
-            val turn = atan2(dx, dz)
+    /** Where the town meets the water, see [Waterfront]. @return null if it does not */
+    private fun waterfront(plan: CityPlan, ring: TownRing?, era: Int, harbourSides: List<Int>): Waterfront? {
+        val nearWater = site.field.hasRiver(site.tile) || (0 until 6).any { k -> site.grid.neighbors[site.tile * 6 + k].let { it >= 0 && site.field.isWater(it) } }
+        if (!nearWater) return null
+        fun edge(angle: Float): Float {
+            if (ring == null) return plan.reach(angle)
+            // Out from the middle until the wall is crossed
+            var at = 0.2f
+            while (at < 1.1f && ring.outside(cos(angle) * at, sin(angle) * at) < 0f) at += 0.01f
+            return at
+        }
+        fun isCrossed(x: Float, z: Float): Boolean = (0 until 6).any { side ->
+            if (deckAt(side, HexGrid3D.HALF_ROW).isNaN() && !isWaded(side)) return@any false
+            val dx = HexGrid3D.NEIGHBOR_X[side] / HexGrid3D.SQRT3
+            val dz = HexGrid3D.NEIGHBOR_Z[side] / HexGrid3D.SQRT3
+            x * dx + z * dz > 0f && kotlin.math.abs(x * dz - z * dx) < BRIDGE_ROOM
+        }
+        val front = Waterfront(::edge, { x, z ->
+            site.field.sample(site.tile, site.x + x, site.z + z, site.sample, heightOnly = true)
+            if (site.sample.river < Ways.WET && site.sample.height > 0f) (if (era == 0) Waterfront.Water.None else Waterfront.Water.River) else if (site.sample.height < 0.012f) Waterfront.Water.Sea else Waterfront.Water.None
+        }, ::isCrossed, harbourSides.map { atan2(HexGrid3D.NEIGHBOR_Z[it], HexGrid3D.NEIGHBOR_X[it]) }, isOpen = ring == null)
+        return front.takeIf { it.quays.isNotEmpty() }
+    }
+
+    private fun isLake(tile: Int) = site.grid.tileMap.tileList[tile].baseTerrain == TerrainField.LAKES
+
+    /** Quays and walls along the water, a mole with a light at its end, ships and what they bring */
+    private fun harbour(plan: CityPlan, ring: TownRing?, set: CulturalModels, culture: String, tints: Tints, era: Int, hasHarbor: Boolean, hasLight: Boolean, hasMole: Boolean, details: CityDetails?) {
+        val side = HARBOUR_SIDES.firstOrNull { k -> site.grid.neighbors[site.tile * 6 + k].let { it >= 0 && site.field.isWater(it) } }
+        // No ships for the high seas on a pond
+        val isPort = side != null && !isLake(site.grid.neighbors[site.tile * 6 + side])
+        val front = waterfront(plan, ring, era, if (side != null && (isPort && hasHarbor || !isPort)) listOf(side) else emptyList())
+        life?.waterfront = front
+        fun piece(name: String) = Works.MODELS.find(name, culture, era)?.let { Prefabs[it] }
+        fun lay(name: String, x: Float, z: Float, y: Float, outX: Float, outZ: Float, stretch: Float = 1f, isTurned: Boolean = false, scale: Float = 1f) {
+            // The water is on the side of +z of the piece
+            val model = piece(name) ?: return
+            buildings.add(model, site.x + x, y, site.z + z, atan2(outX, outZ) + if (isTurned) PI.toFloat() else 0f, tints, stretch * scale, scale, scale, isCasting = false)
+        }
+        for (quay in front?.quays ?: emptyList()) {
+            pave(quay, culture, era, ring != null)
+            for (i in 1 until quay.size) {
+                val x = (quay.x(i - 1) + quay.x(i)) / 2
+                val z = (quay.z(i - 1) + quay.z(i)) / 2
+                val dx = quay.x(i) - quay.x(i - 1)
+                val dz = quay.z(i) - quay.z(i - 1)
+                val length = lengthOf(dx, dz)
+                val isMoored = quay.isHarbour[i] && quay.isHarbour[i - 1]
+                val name = if (era == 0) "quay" else if (quay.isRiver) "bank" else if (!isMoored) (if (i % 2 == 0) "seawall" else "seawall-b") else if (era < 5 && i % 6 == 3) "quay-steps" else "quay"
+                // A hair longer than the gap it fills, as it goes around a bend
+                lay(name, x, z, quay.level, dz / length, -dx / length, length / Waterfront.PITCH * 1.05f)
+            }
+            for (end in intArrayOf(0, quay.size - 1)) {
+                // Back into the land: along x of the piece, away from the quay
+                val way = if (end == 0) -1f else 1f
+                val alongX = -quay.outZ(end) * way
+                val alongZ = quay.outX(end) * way
+                val model = piece("quay-end") ?: continue
+                // Modelled for the end that lies towards its +x
+                buildings.add(model, site.x + quay.x(end), quay.level, site.z + quay.z(end), atan2(-alongZ, alongX), tints, 1f, 1f, if (end == 0) 1f else -1f, isCasting = false)
+            }
+        }
+        if (side == null) return
+        val quay = front?.quays?.filter { !it.isRiver }?.maxByOrNull { it.isHarbour.count { it } }?.takeIf { it.isHarbour.any { it } }
+        val dx = HexGrid3D.NEIGHBOR_X[side] / HexGrid3D.HALF_ROW / 2
+        val dz = HexGrid3D.NEIGHBOR_Z[side] / HexGrid3D.HALF_ROW / 2
+        if (quay == null) {
+            // Without a harbour only a jetty and a boat
             var shore = 0.5f
             while (shore < 1.15f && height(dx * shore, dz * shore) > 0f) shore += 0.02f
-            fun add(name: String, along: Float, out: Float, y: Float = 0f, turned: Float = 0f) =
-                buildings.add(set[name]!!, site.x + dx * (shore + out) + dz * along, y, site.z + dz * (shore + out) - dx * along, turn + turned, tints, HARBOUR_SCALE, isCasting = false)
-            if (hasHarbor) add("quay", 0f, 0.01f)
-            if (hasMole) buildings.add(Prefabs["touch/mole"]!!, site.x + dx * (shore - 0.04f) + dz * 0.12f, 0f, site.z + dz * (shore - 0.04f) - dx * 0.12f, turn, tints, 1.15f, isCasting = false)
-            if (hasLight) put(set["lighthouse"]!!, dx * (shore - 0.03f) + dz * -0.36f, dz * (shore - 0.03f) + dx * 0.36f, 0f, tints, LIGHTHOUSE_SCALE)
-            add("jetty", 0.10f, 0.02f)
-            if (hasHarbor) add("jetty", -0.12f, 0.02f)
-            add("merchantman", 0.18f, 0.16f)
-            if (hasHarbor) add("merchantman", -0.05f, 0.20f, turned = PI.toFloat())
-            details?.boat(dx * shore, dz * shore, dx, dz)
+            buildings.add(set["jetty"]!!, site.x + dx * (shore - 0.02f), 0.01f, site.z + dz * (shore - 0.02f), atan2(dx, dz), tints, HARBOUR_SCALE, isCasting = false)
+            if (isPort) buildings.add(set["merchantman"]!!, site.x + dx * (shore + 0.16f) + dz * 0.07f, 0f, site.z + dz * (shore + 0.16f) - dx * 0.07f, atan2(dx, dz), tints, HARBOUR_SCALE, isCasting = false)
+            else details?.boat(dx * shore, dz * shore, dx, dz)
             return
+        }
+        val moored = (0 until quay.size).filter { quay.isHarbour[it] }
+        val middle = moored.minByOrNull { lengthOf(quay.x(it) - dx, quay.z(it) - dz) }!!
+        fun beside(i: Int, out: Float) = floatArrayOf(quay.x(i) + quay.outX(i) * out, quay.z(i) + quay.outZ(i) * out)
+        fun isAfloat(x: Float, z: Float) = height(x, z) < 0f
+        beside(middle, 0f).let { (x, z) -> buildings.add(set["jetty"]!!, site.x + x, 0.022f, site.z + z, atan2(quay.outX(middle), quay.outZ(middle)), tints, HARBOUR_SCALE, isCasting = false) }
+        details?.boat(quay.x(middle), quay.z(middle), quay.outX(middle), quay.outZ(middle))
+        // Ships lie alongside; on a lake there are none
+        if (isPort) for ((n, at) in intArrayOf(middle - 2, middle + 2, middle + 4, middle - 4).filter { it in moored }.take(if (hasLight || era >= 2) 3 else 2).withIndex()) {
+            val (x, z) = beside(at, if (era >= 5) 0.075f else 0.062f)
+            if (isAfloat(x, z)) buildings.add(set["merchantman"]!!, site.x + x, 0f, site.z + z, atan2(quay.outX(at), quay.outZ(at)) + (if (n % 2 == 0) 1 else -1) * PI.toFloat() / 2, tints, HARBOUR_SCALE, isCasting = false)
+        }
+        if (!isPort) return
+        // What is waiting there. Cranes stand where the ships are.
+        if (era >= 2) for (at in listOf(middle + 2, middle - 3).filter { it in moored }.take(if (era >= 5) 2 else 1)) beside(at, -0.030f).let { (x, z) -> lay("quaycrane", x, z, quay.level + 0.004f, quay.outX(at), quay.outZ(at)) }
+        if (era >= 1) for (at in listOf(middle - 1, middle + 1, middle + 3, middle - 4).filter { it in moored && quay.depth(it) > 0.10f }) beside(at, -0.052f).let { (x, z) -> lay("goods", x, z, quay.level + 0.004f, quay.outX(at), quay.outZ(at), isTurned = at % 2 == 0) }
+        val light = mole(quay, culture, era, tints)
+        if (hasLight) {
+            val (x, z) = light ?: beside(moored.last(), -0.05f)
+            buildings.add(set["lighthouse"]!!, site.x + x, quay.level + if (light != null) 0.004f else 0f, site.z + z, 0f, tints, LIGHTHOUSE_SCALE)
+        }
+    }
+
+    /** From one end of the quay out into the sea and around the ships. @return the middle of its head, if there was room for one */
+    private fun mole(quay: Waterfront.Quay, culture: String, era: Int, tints: Tints): FloatArray? {
+        val moored = (0 until quay.size).filter { quay.isHarbour[it] }
+        var best = emptyList<FloatArray>()
+        var isMirrored = false
+        // The far end first, so that it does not hide the harbour
+        for (end in listOf(moored.first(), moored.last()).sortedBy { quay.z(it) }) {
+            val turnsBack = if (end == moored.first()) 1f else -1f
+            var x = quay.x(end)
+            var z = quay.z(end)
+            var angle = atan2(quay.outZ(end), quay.outX(end)) - turnsBack * 0.25f
+            val way = ArrayList<FloatArray>()
+            way.add(floatArrayOf(x, z))
+            for (n in 1..MOLE_LENGTH) {
+                angle += turnsBack * if (n < 3) 0.06f else 0.26f
+                x += cos(angle) * Waterfront.PITCH
+                z += sin(angle) * Waterfront.PITCH
+                if (lengthOf(x, z) > 1.55f || n > 1 && height(x, z) > -0.02f) break
+                way.add(floatArrayOf(x, z))
+            }
+            if (way.size > best.size) { best = way; isMirrored = turnsBack < 0f }
+        }
+        if (best.size < 5) return null
+        val model = Works.MODELS.find("mole", culture, era)?.let { Prefabs[it] } ?: return null
+        for ((a, b) in best.zipWithNext()) {
+            val length = lengthOf(b[0] - a[0], b[1] - a[1])
+            // Its wall stands on the side of the open sea
+            buildings.add(model, site.x + (a[0] + b[0]) / 2, quay.level, site.z + (a[1] + b[1]) / 2, atan2(-(b[1] - a[1]), b[0] - a[0]), tints, length / Waterfront.PITCH * 1.10f, 1f, if (isMirrored) -1f else 1f, isCasting = false)
+        }
+        val last = best.last()
+        val head = (if (era == 0) null else Works.MODELS.find("mole-head", culture, era)?.let { Prefabs[it] }) ?: return floatArrayOf(last[0], last[1])
+        val before = best[best.size - 2]
+        val x = last[0] + (last[0] - before[0]) * 0.5f
+        val z = last[1] + (last[1] - before[1]) * 0.5f
+        buildings.add(head, site.x + x, quay.level, site.z + z, 0f, tints, 1f, isCasting = false)
+        return floatArrayOf(x, z)
+    }
+
+    /** The ground between the town and its quay: filled up and paved, or trodden in the first age */
+    private fun pave(quay: Waterfront.Quay, culture: String, era: Int, isWalled: Boolean) {
+        val strip = (if (era == 0) null else if (era >= 5) Prefabs.strip("concrete") else Materials.of(culture, era, "road_paved") ?: Prefabs.strip("paving")) ?: Prefabs.strip("dirt")
+        val paint = if (era == 0) TRODDEN else if (era >= 5) Paint(0.80f, 0.79f, 0.76f) else Paint(0.92f, 0.90f, 0.86f)
+        fun at(i: Int, share: Float): FloatArray {
+            val inside = quay.depth(i) * share - 0.004f
+            // Up to the foot of the wall it rises as the land does
+            val x = quay.x(i) - quay.outX(i) * inside
+            val z = quay.z(i) - quay.outZ(i) * inside
+            return floatArrayOf(x, z, if (isWalled) max(quay.level, mix(quay.level, site.ground(x, z), share * share)) else max(mix(quay.level, site.ground(x, z), share * share * share), site.ground(x, z)))
+        }
+        for (i in 1 until quay.size) for (row in 0 until PAVED_ROWS) {
+            val a = at(i - 1, row / PAVED_ROWS.toFloat())
+            val b = at(i, row / PAVED_ROWS.toFloat())
+            val c = at(i, (row + 1) / PAVED_ROWS.toFloat())
+            val d = at(i - 1, (row + 1) / PAVED_ROWS.toFloat())
+            ground.area(site.tile, floatArrayOf(a[0], b[0], c[0]), floatArrayOf(a[1], b[1], c[1]), floatArrayOf(a[2], b[2], c[2]), strip, 0.23f, paint, 0.006f)
+            ground.area(site.tile, floatArrayOf(a[0], c[0], d[0]), floatArrayOf(a[1], c[1], d[1]), floatArrayOf(a[2], c[2], d[2]), strip, 0.23f, paint, 0.006f)
+        }
+        // From high above
+        for (i in 1 until quay.size) {
+            if (!ground.hasRoomFor(4)) return
+            val corners = listOf(at(i - 1, 0f), at(i, 0f), at(i, 1f), at(i - 1, 1f)).mapIndexed { n, p ->
+                ground.vertex(site.tile, p[0], p[1], strip, if (n == 0 || n == 3) 0f else 0.04f, if (n < 2) 0.1f else 0.9f, paint, 1f, max(0f, p[2] - site.ground(p[0], p[1])) + 0.006f)
+            }
+            ground.farTriangle(corners[0], corners[1], corners[2])
+            ground.farTriangle(corners[0], corners[2], corners[3])
         }
     }
 
@@ -1293,6 +1437,10 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         private const val PALACE_LOFT = 1.75f
         private const val PODIUM_HEIGHT = 0.060f
         private const val PODIUM_RIM = 0.06f
+        /** On each side of the middle of a bridge, free of quays */
+        private const val BRIDGE_ROOM = 0.15f
+        private const val MOLE_LENGTH = 7
+        private const val PAVED_ROWS = 3
         /** Below the water */
         /** Half of its longer side, from which on the ground within the outline of a building counts, not only that at its corners */
         private const val LARGE_REACH = 0.08f

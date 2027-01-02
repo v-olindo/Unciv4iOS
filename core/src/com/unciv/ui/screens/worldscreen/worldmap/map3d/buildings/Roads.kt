@@ -715,11 +715,14 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
         val dx = NEIGHBOR_X[side] / HexGrid3D.SQRT3
         val dz = NEIGHBOR_Z[side] / HexGrid3D.SQRT3
         val turn = atan2(-dz, dx)
+        // The deck is the road: in whatever paving that has here
+        val way = if (isRail) "rails" else if (era >= 5) "asphalt" else if (era in 1..3) "stoneroad" else "road"
+        val cover = BuildingBatch.Cover(Prefabs.strip(way), stripOf(way, era))
         for (it in Bridges.pieces(bridge, Bridges.typeOf(isRail, era, culture), era)) {
             var prefab = Prefabs["works/${it.name}"] ?: Prefabs[Works.MODELS.find(it.name, culture, era) ?: continue] ?: continue
             if (Materials.isOn) for (way in SURFACES) if (it.name.startsWith("deck-$way")) prefab = prefab.resurfaced(Prefabs.strip(way), stripOf(way, era))
             buildings.add(prefab, grid.x[tile] + NEIGHBOR_X[side] / 2 + dx * it.at, it.y, grid.z[tile] + NEIGHBOR_Z[side] / 2 + dz * it.at,
-                if (it.turned) turn + PI.toFloat() else turn, Tints.PLAIN, it.stretch, it.stretchY, it.stretchZ, isCasting = false, slope = it.slope)
+                if (it.turned) turn + PI.toFloat() else turn, Tints.PLAIN, it.stretch, it.stretchY, it.stretchZ, isCasting = false, slope = it.slope, cover = if (it.name.startsWith("deck") && cover.to !== cover.from) cover else null)
         }
         val posts = max(1, ((bridge.waterTo - bridge.waterFrom) / 0.09f).toInt())
         for (i in 0..posts) {

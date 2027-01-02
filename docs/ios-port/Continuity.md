@@ -180,12 +180,12 @@ Four maps made for it (rivers, coasts, hills, improvements; eight nations and ag
 
 | # | Found | Now |
 |---|---|---|
-| 1 | The quay is one short straight block on a round shore; ships lie over the beach | open |
-| 2 | The main gate opens into the sea, and its forecourt hangs over the water | open |
-| 3 | Walls stand in the surf without a footing, the path around them runs into the water | open |
-| 4 | Where a river passes a town the wall stands on the bare bank: no embankment, no steps | open |
-| 5 | A harbour for the high seas on a lake of one tile | open |
-| 6 | Fences of fields go on over the beach into the water | open |
+| 1 | The quay is one short straight block on a round shore; ships lie over the beach | **done**: a quay follows the shore as it runs, a mole shelters the ships, they lie alongside |
+| 2 | The main gate opens into the sea, and its forecourt hangs over the water | **done**: the ground before the gate is filled up and paved to the quay |
+| 3 | Walls stand in the surf without a footing, the path around them runs into the water | **done**: sea walls with a footing of stone, and room for the path |
+| 4 | Where a river passes a town the wall stands on the bare bank: no embankment, no steps | **done** for walled towns: embankments. Towns without walls keep a natural bank |
+| 5 | A harbour for the high seas on a lake of one tile | **done**: on a lake a quay and rowing boats, no mole, no sea ships |
+| 6 | Fences of fields go on over the beach into the water | **done**: fences end above the beach |
 | 7 | One slab 0.72 long for every river, however wide: piers on land, no abutments | **done**: put together over the water that is there |
 | 8 | The roadway of the bridge is not that of the road | **done**: the deck is the road, in one piece |
 | 9 | "Arches" that were posts; a hard wedge of earth over the water beside them | **done** |
@@ -195,11 +195,11 @@ Four maps made for it (rivers, coasts, hills, improvements; eight nations and ag
 | 13 | Ways in the hills have kinks where tiles meet | open; curves are the first session's |
 | 14 | Portals stand free on low ridges like gallows | **done**: modelled anew with wing walls and the rock they are in |
 | 15 | Cuts and banks are bare earth: no retaining walls, no switchbacks, no snow sheds | open; deep cuts are steep rock faces now |
-| 16 | Units on roads in the hills stand right; on bridges their feet were a little below the boards | **done** for bridges |
-| 17 | No track leads from works to a railway, no siding | open |
-| 18 | Works in the second row from a road often have no track | open |
-| 19 | Fishing boats belong to no landing place | open |
-| 20 | Quarries are pale steps on a meadow, without a rock face around them | open |
+| 16 | Units on roads in the hills stand right; on bridges their feet were a little below the boards | **done**: feet stand on the surface of roads, rails, bridges and quays; garrisons keep out of the surf and the town wall |
+| 17 | No track leads from works to a railway, no siding | **done** for tracks: they end beside the ballast. No sidings |
+| 18 | Works in the second row from a road often have no track | **done**: a lane leads over the land of a neighbour who has a way |
+| 19 | Fishing boats belong to no landing place | **done**: a landing stage on the nearest shore, with boats and nets by age |
+| 20 | Quarries are pale steps on a meadow, without a rock face around them | **done**: a horseshoe of living rock in benches round the pit |
 
 Found by a test, not seen: the game would stop with an error where two ways of unequal length leave a mountain by one tunnel. Fixed.
 
@@ -226,6 +226,32 @@ Before on the left: [roads, nearest zoom](screenshots/continuity-2/bridges-road-
 
 Pairs: [tunnels and cuts](screenshots/continuity-2/hills.jpg). `Earthworks`: a cut is as steep as before up to 0.22 beside the track, and a rock face from there on. So it ends within 0.64, and each tile looks that far beyond its corners. A way with more than 0.10 of land above it is inside of the mountain, and is not drawn on top of it; nor do roads of two ages run out over each other inside of a tunnel.
 
+## Coasts, harbours and river banks
+
+Before on the left: [harbours, nearest zoom](screenshots/continuity-2/harbours-close.jpg), [usual zoom](screenshots/continuity-2/harbours-default.jpg), [towns on rivers](screenshots/continuity-2/river-towns.jpg), [towns on lakes](screenshots/continuity-2/lake-towns.jpg); at [zoom 7](screenshots/continuity-2/coast-zoom7.jpg), in a trial merge with `claude/unit-models`.
+
+**Rules** (`buildings/Waterfront.kt`, `CityBuilder.harbour`)
+1. On 120 rays from the middle of the town its edge (the wall, or the last houses) and the water are measured. Where they are closer than 0.17 (sea), 0.30 (river) or 0.42 (harbour), there is a waterfront.
+2. It is never nearer than 0.115 to a wall, and otherwise just off the water's edge. It is smoothed, and then divided into pieces of 0.10, each stretched by what is missing.
+3. The ground between wall and quay is filled up and paved as the roads of that people and age are. Its ends taper, and a return wall leads back into the land.
+4. Ships are moored where the harbour looks at the sea; elsewhere there is a sea wall with stone at its foot, and along rivers an embankment. Nothing goes across a bridge or a ford.
+5. The mole begins at the end of the harbour that is further from the viewer, curves around the ships, and carries the lighthouse. It needs five pieces of open water, or there is none.
+6. Towns without walls get a promenade of even width at the sea, and leave their rivers as they are.
+
+| Age | Quay | Mole | On it |
+|---|---|---|---|
+| Ancient | piles and boards | loose rock | |
+| Classical to Industrial | cut stone with steps, rings and bollards | stone with a parapet on the sea side | barrels, sacks, amphorae; a treadwheel crane from the Medieval era on |
+| Modern and later | concrete with fenders | concrete and tetrapods | portal cranes, crates |
+
+## Units on ways
+
+`Map3DScene.wayAt` is asked by everything that moves: the surface of a road is 0.012 and that of rails 0.018 above the line that `Ways` keeps, and quays have a height of their own. A garrison takes the first of ten places round the town, each also a little nearer and further out, where all its men have dry ground or a quay below them and nobody is nearer than 0.065 to the wall. Pictures: [units](screenshots/continuity-2/units.jpg), before on the left where there are two.
+
+## Works beside ways
+
+Pairs: [works](screenshots/continuity-2/works.jpg). Tracks end at the road, or beside the ballast of a railway. Who has neither on his own land nor beside it gets a lane to the first neighbour who has, whatever chance says about the others. Who has a way himself gets no lane, as it would stop at his edge. A quarry turns by up to 50 degrees until no way runs through its rock. If that is not enough it keeps the rock behind it and on one side.
+
 ## Films
 
 | | |
@@ -233,9 +259,10 @@ Pairs: [tunnels and cuts](screenshots/continuity-2/hills.jpg). `Earthworks`: a c
 | Roads | [ford](screenshots/continuity-2/ford.gif), [timber](screenshots/continuity-2/timber.gif), [East Asian arches](screenshots/continuity-2/asian-arches.gif), [stone arches](screenshots/continuity-2/stone-arches.gif), [truss](screenshots/continuity-2/road-truss.gif), [concrete](screenshots/continuity-2/concrete.gif) |
 | Railways | [arches](screenshots/continuity-2/viaduct.gif), [trestle](screenshots/continuity-2/trestle.gif), [truss](screenshots/continuity-2/rail-truss.gif), [plate girder](screenshots/continuity-2/plate-girder.gif) |
 | Hills | [cutting and tunnel](screenshots/continuity-2/cutting-and-tunnel.gif), [before](screenshots/continuity-2/before-cutting-and-tunnel.gif) |
+| Coasts | [walled town](screenshots/continuity-2/coast-walled.gif), [before](screenshots/continuity-2/before-coast-walled.gif); [modern town](screenshots/continuity-2/coast-modern.gif), [before](screenshots/continuity-2/before-coast-modern.gif) |
 | Units | [riders over a bridge](screenshots/continuity-2/march-bridge.gif) |
 
-Tests: `BridgesTest` (bridges of all types from bank to bank, without gaps or steps, the same from both tiles; fords; mountains without cracks).
+Tests: `CoastsTest` (quays between wall and water, without gaps, sharp corners or hard ends; feet on them; none across a bridge; every people and age has every piece; tracks from all who work beside a way or behind one, and no lane that ends at an edge). `BridgesTest` (bridges of all types from bank to bank, without gaps or steps, the same from both tiles; fords; mountains without cracks).
 
 ## Blender, and laid by rule
 
@@ -244,8 +271,22 @@ Tests: `BridgesTest` (bridges of all types from bank to bank, without gaps or st
 - With PBR materials on, a deck has the surface of the way that crosses it, in the stone of its culture ([dirt, cobbles, asphalt, concrete sleepers](screenshots/pbr/bridges.jpg)): `Roads.bridge` swaps the strip of a `deck-*` when it is unpacked, `Prefab.resurfaced`.
 - `Buildings.bin`, `Works.bin`, `Tracks.bin` and `Ways.bin` have to begin with `BLD3`, all four, or the game refuses the pack. Run their `build.py` again after a merge.
 
+- **58 pieces modelled with bpy**, `tools/ways3d`: 31 for bridges and the ford, 2 portals, 23 for the water's edge, 2 of rock round a quarry. 588 KB, `Ways.bin`. They replace 5 generated bridges and 2 generated portals of `Works.bin`, which stay in that file unused.
+- **Generated models: none.** Kotlin measures, chooses, places, stretches and leans the pieces. Jetties, ships at the quay and lighthouses are older models that were not made here.
+- Decks take the paving of the road that leads over them, whatever people and age it is of (`BuildingBatch.Cover`).
+
+## Costs of the second part
+
+COSTS
+
 ## Sources for the second part
 
 Commons refused almost everything (429), so **only six pictures were seen**. All are of fords and early bridges: [Postbridge](https://commons.wikimedia.org/wiki/File:Postbridge_Clapper_Bridge_2005-07-21.jpg), [Tarr Steps](https://commons.wikimedia.org/wiki/File:Tarr_Steps_02.jpg), [stepping stones at Bolton Abbey](https://commons.wikimedia.org/wiki/File:SteppingStoneBoltonAbbey.jpg), [ford at Aufseß](https://commons.wikimedia.org/wiki/File:Ford_next_to_bridge_Aufsess.jpg) (Chianti, CC BY-SA 3.0), [Rawney Ford](https://commons.wikimedia.org/wiki/File:Rawney_Ford_(geograph_4388083).jpg) (John Walton, CC BY-SA 2.0), [Caesar's bridge, painted in 1814](https://commons.wikimedia.org/wiki/File:Il_ponte_di_Cesare_sul_Reno.jpg) (public domain).
 
-Stone arches, trusses, girders, trestles and portals were modelled from general knowledge and figures in search excerpts (ring 1/10 to 1/20 of a span; trusses 1/5 to 1/10 of it high; wing walls at some 45 degrees; railway cuttings in rock 1/8:1 to 1/2:1), **without a photograph**. They should be compared with some once Commons answers.
+Stone arches, trusses, girders, trestles and portals were modelled from general knowledge and figures in search excerpts (ring 1/10 to 1/20 of a span; trusses 1/5 to 1/10 of it high; wing walls at some 45 degrees; railway cuttings in rock 1/8:1 to 1/2:1), **without a photograph**. Quays, moles, cranes, sea walls and the quarry face likewise: Commons refused again on 2 January 2027. They should be compared with photographs once it answers.
+
+## What is left of the second part
+
+- Curves in the hills still bend where tiles meet (13). Retaining walls beside cuts, switchbacks and snow sheds (15) were not made, nor sidings at works.
+- Bridge rails are not yet the pieces of `tools/tracks3d`.
+- A garrison's place takes the walls into account only once the town has been built, so it may change once after a game is loaded.
