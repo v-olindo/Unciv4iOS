@@ -34,27 +34,31 @@ def fetch(url, binary=False):
     if not os.path.exists(path):
         host = urllib.parse.urlparse(url).hostname
         group = 'wikimedia pictures' if host.startswith('upload.') else 'wikimedia' if 'wiki' in host else host  # they count them apart
-        with open(f'{CACHE}/{group}.lock', 'a+') as lock:
-            fcntl.flock(lock, fcntl.LOCK_EX)
-            if not os.path.exists(path):
-                for attempt in range(60):
-                    lock.seek(0)
-                    ready = float(lock.read().strip() or 0)
-                    time.sleep(max(0, ready - time.time()))
-                    wait, data = SPACING.get(host, 0.5), None
-                    try:
-                        with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': AGENT}), timeout=120) as answer: data = answer.read()
-                        if not binary and b'too-busy' in data[:400]: wait, data = 15, None
-                    except urllib.error.HTTPError as e:
-                        if e.code not in (429, 500, 502, 503, 504): raise
-                        wait = float(e.headers.get('Retry-After') or 20) + 1
-                    lock.seek(0); lock.truncate(); lock.write(str(time.time() + wait)); lock.flush()
-                    if data is not None:
-                        with open(path + '.part', 'wb') as out: out.write(data)
-                        os.replace(path + '.part', path)
-                        break
-                    print(f'{host} is busy, waiting {wait:.0f} s', file=sys.stderr)
-                else: sys.exit('Gave up on ' + url)
+        busy = 0
+        for attempt in range(60):
+            with open(f'{CACHE}/{group}.lock', 'a+') as lock:
+                fcntl.flock(lock, fcntl.LOCK_EX)
+                if os.path.exists(path): break
+                lock.seek(0)
+                ready = float(lock.read().strip() or 0)
+                time.sleep(max(0, ready - time.time()))
+                wait, mine, data = SPACING.get(host, 0.5), 0, None
+                try:
+                    with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': AGENT}), timeout=120) as answer: data = answer.read()
+                    # Only searches are refused like that. Whoever asked for one waits, and lets the others go on meanwhile.
+                    if not binary and b'too-busy' in data[:400]: busy, mine, data = busy + 1, 20 * (busy + 1), None
+                except urllib.error.HTTPError as e:
+                    if e.code not in (429, 500, 502, 503, 504): raise
+                    wait = float(e.headers.get('Retry-After') or 20) + 1  # and that counts for everybody
+                lock.seek(0); lock.truncate(); lock.write(str(time.time() + wait)); lock.flush()
+                if data is not None:
+                    with open(path + '.part', 'wb') as out: out.write(data)
+                    os.replace(path + '.part', path)
+                    break
+            if busy > 6: sys.exit('Searches are refused at the moment, as their servers are busy. Ask for a category or a page instead: ' + url)
+            print(f'{host} is busy, waiting {max(wait, mine):.0f} s', file=sys.stderr)
+            time.sleep(mine)
+        else: sys.exit('Gave up on ' + url)
     with open(path, 'rb') as file: return file.read() if binary else file.read().decode()
 
 

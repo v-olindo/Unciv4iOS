@@ -129,5 +129,5 @@ long as a battleship (3.19). `length` in each ship's `Ship(...)` is the one numb
 ## Pictures that were out of reach
 
 Refused by the network when asked: `collections.rmg.co.uk` and `www.rmg.co.uk` (ship models and plans of Greenwich), `www.rijksmuseum.nl` (ship models), `images2.metmuseum.org`, `archive.org` (Chapman, *Architectura Navalis*; Paris, *Souvenirs de marine*),
-`www.loc.gov`, `www.si.edu` and `api.si.edu`, `www.flickr.com`, `www.history.navy.mil`, `ussconstitutionmuseum.org`, `dome.mit.edu` (Hart plans), `www.gutenberg.org`, `whalesite.org`, `naval-encyclopedia.com`, `warfarehistorynetwork.com`, `arxiv.org`.
+`www.loc.gov`, `www.si.edu` and `api.si.edu`, `www.flickr.com`, `www.history.navy.mil`, `ussconstitutionmuseum.org`, `dome.mit.edu` (Hart plans), `www.gutenberg.org`, `whalesite.org`, `naval-encyclopedia.com`, `warfarehistorynetwork.com`, `arxiv.org`; of Wikimedia `de.wikipedia.org`, `zh.wikipedia.org`, `en.wikisource.org`, `zh.wikisource.org`, which have articles and texts on the cog and the junk that the English one lacks.
 Found in searches as the page that would have it, not asked: `www.ancientportsantiques.com`, `modelshipworld.com`, `www.cambridge.org`, `oaktrust.library.tamu.edu`, `www.themua.org`, `nauticalarch.org`, `www.britishmuseum.org`.
