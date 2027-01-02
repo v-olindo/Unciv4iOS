@@ -420,6 +420,8 @@ internal object GeneratedTextures {
         val tread = region(RING + GAP + DOT + GAP, PUFF + GAP, DOT)
         /** Pointing right */
         val shell = TextureRegion(texture, RING + GAP, PUFF + DOT + 2 * GAP, DOT, SHELL_HEIGHT)
+        /** Lit from above, in greys: a stone or a cannonball, by the colour it is given */
+        val ball = region(RING + GAP + DOT + GAP, PUFF + DOT + 2 * GAP, SHELL_HEIGHT)
         /** Tongues of fire in their own colours, to be shown in turns */
         val flames = arrayOf(TextureRegion(texture, FLAMES_AT, 0, FLAME_WIDTH, FLAME_HEIGHT), TextureRegion(texture, FLAMES_AT, FLAME_HEIGHT + GAP, FLAME_WIDTH, FLAME_HEIGHT))
         override fun dispose() = texture.dispose()
@@ -447,6 +449,7 @@ internal object GeneratedTextures {
         stencil(pixmap, right, below, Effects.DOT) { x, y -> smoothStep(1f, 0.15f, sqrt(x * x + y * y)) }
         drawTread(pixmap, right + Effects.DOT + Effects.GAP, below)
         drawShell(pixmap, right, below + Effects.DOT + Effects.GAP)
+        drawBall(pixmap, right + Effects.DOT + Effects.GAP, below + Effects.DOT + Effects.GAP)
         for (i in 0..1) drawFlame(pixmap, Effects.FLAMES_AT, i * (Effects.FLAME_HEIGHT + Effects.GAP), i)
         val texture = Texture(pixmap, true)
         texture.setFilter(TextureFilter.MipMapLinearLinear, TextureFilter.Linear)
@@ -458,6 +461,18 @@ internal object GeneratedTextures {
     private inline fun stencil(pixmap: Pixmap, left: Int, top: Int, size: Int, alphaAt: (x: Float, y: Float) -> Float) {
         for (row in 0 until size) for (column in 0 until size)
             pixmap.drawPixel(left + column, top + row, Color.rgba8888(1f, 1f, 1f, alphaAt((column + 0.5f) / size * 2 - 1, (row + 0.5f) / size * 2 - 1).coerceIn(0f, 1f)))
+    }
+
+    private fun drawBall(pixmap: Pixmap, left: Int, top: Int) {
+        val size = Effects.SHELL_HEIGHT
+        for (row in 0 until size) for (column in 0 until size) {
+            val x = (column + 0.5f) / size * 2 - 1
+            val y = (row + 0.5f) / size * 2 - 1
+            val out = sqrt(x * x + y * y)
+            val front = sqrt(max(0f, 1 - out * out))
+            val light = 0.30f + 0.70f * (-0.35f * x - 0.75f * y + 0.56f * front).coerceIn(0f, 1f)
+            pixmap.drawPixel(left + column, top + row, Color.rgba8888(light, light, light, smoothStep(0.94f, 0.80f, out)))
+        }
     }
 
     /** A long dark body with a pointed nose, bright along its upper side, and a copper band */

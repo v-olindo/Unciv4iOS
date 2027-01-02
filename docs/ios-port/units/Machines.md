@@ -108,6 +108,8 @@ tanks (before: none). All sixteen models at once, near, with their pictures: 29 
 ### What changed in the game
 
 - `UnitModel.muzzle`, `UnitModel.loosed`: shells start at the mouth of the barrel and stones where the sling lets go of them, whatever the model is. The fight waits for a model's own strike (1.8 s for the trebuchet) instead of a fixed 0.9 s.
+- Cannons up to the Renaissance fire a ball of iron (`Weapon.Ball`): round, nearly flat, no fire behind it, and it throws up earth instead of bursting. They had the shell with a tracer of later guns. Ships and cities are as they were.
+- Stones are round and the size of a stone. They were drawn with the picture of a shell, nose and copper band, and from close by half a man wide.
 - Clips `reload`, `settle` and `rest` (played before too, if a model had them) are there for all five.
 - A crash is fixed that turned the 3D map off for the rest of the game: a unit that set out in the very frame it came into sight, with no formation yet, divided by zero in `addPuff`. It was there before this work.
 

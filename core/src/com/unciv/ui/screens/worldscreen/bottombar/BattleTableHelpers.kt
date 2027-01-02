@@ -52,6 +52,9 @@ object BattleTableHelpers {
     private const val damageLabelDisplacement = 90f
     /** Renaissance */
     private const val FIRST_ERA_OF_GUNS = 3
+    private const val LAST_ERA_OF_BALLS = 3
+    /** All other engines throw stones */
+    private val ENGINES_WITH_ARROWS = setOf("Ballista", "Hwach'a")
 
 
     class FlashRedAction(
@@ -202,6 +205,7 @@ object BattleTableHelpers {
         if (unit.isAirUnit()) return if (unit.unitType == "Fighter") Weapon.Bullet else Weapon.Bomb
         // The ships that close in have guns too
         if (!isRanged) return if (unit.unitType == "Armored" || unit.isWaterUnit && hasGuns) Weapon.Shell else if (hasGuns) Weapon.Bullet else Weapon.Blade
+        if (unit.isProbablySiegeUnit() && !unit.isWaterUnit && era <= LAST_ERA_OF_BALLS) return if (hasGuns) Weapon.Ball else if (unit.name in ENGINES_WITH_ARROWS) Weapon.Arrow else Weapon.Stone
         if (unit.isProbablySiegeUnit() || unit.isWaterUnit) return if (hasGuns) Weapon.Shell else Weapon.Stone
         return if (hasGuns) Weapon.Bullet else Weapon.Arrow
     }

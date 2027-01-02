@@ -1800,7 +1800,7 @@ internal class Map3DView(
         if (fight.hasFired && !fight.isFired) {
             fight.isFired = true
             if (fight.isTorpedo) fight.attacker?.let { hits.add(Splash(it.x, it.y, it.z, 0.45f * unitScale, 0f)) }
-            else if (outcome.weapon == Weapon.Shell) fight.attacker?.let { addMuzzleBlast(it, fight.defender?.x ?: grid.x[fight.target], fight.defender?.z ?: grid.z[fight.target]) }
+            else if (outcome.weapon.isOfBigGuns) fight.attacker?.let { addMuzzleBlast(it, fight.defender?.x ?: grid.x[fight.target], fight.defender?.z ?: grid.z[fight.target]) }
         }
         if (!fight.isAnswered && fight.isAnswering && fight.answerProgress(0f) >= 0f) {
             fight.isAnswered = true
@@ -1999,7 +1999,7 @@ internal class Map3DView(
         // The water is thrown up at her side
         if (fight.isTorpedo && outcome.damageToDefender > 0) fight.defender?.let { hits.add(Splash(it.x, it.y, it.z, 1.15f * unitScale, 0f)) }
         // In close combat with a city it is the walls that are seen to suffer, people have their dust
-        if (outcome.damageToDefender == 0 || outcome.weapon == Weapon.Blade || fight.cityHealth == null && outcome.weapon != Weapon.Shell && outcome.weapon != Weapon.Bomb) return
+        if (outcome.damageToDefender == 0 || outcome.weapon == Weapon.Blade || fight.cityHealth == null && !outcome.weapon.isOfBigGuns && outcome.weapon != Weapon.Bomb) return
         fight.defender?.takeIf { it.isAfloat && outcome.defenderDies }?.let { return addFatalHit(outcome.weapon, it, fight) }
         val x = fight.defender?.x ?: grid.wrapNear(grid.x[fight.target], camera.targetX)
         val z = fight.defender?.z ?: grid.z[fight.target]
@@ -3791,7 +3791,7 @@ internal class Map3DView(
         val aheadX = (toX - fromX) / far
         val aheadZ = (toZ - fromZ) / far
         // One gun with its crew fires bursts, unless it is a shell
-        val isShell = weapon == Weapon.Shell
+        val isShell = weapon.isOfBigGuns
         val isSalvo = isShell && shooter?.unit?.getBaseUnit()?.isWaterUnit == true
         val shots = if (isSalvo) 3 else if (slots.size == 1 && weapon == Weapon.Bullet) BURST_SHOTS else 1
         val isBurst = shots == BURST_SHOTS
@@ -3811,7 +3811,7 @@ internal class Map3DView(
             if (t <= 0f || t >= 1f && !isShell) continue
             // The guns of a ship stand fore and aft and fire one after the other, so her shells fly side by side
             val along = if (isSalvo) (1 - shot) * 0.31f * (shooter?.model?.outline(tmp2)?.x ?: 1f) * unitScale * (shooter?.size ?: 1f) else 0f
-            val barrel = if (shooter == null || isSalvo) null else if (isShell) mouthOf(shooter, aheadX, aheadZ) else if (weapon == Weapon.Stone) shooter.model?.loosed?.let { placeOn(shooter, it, aheadX, aheadZ) } else null
+            val barrel = if (shooter == null || isSalvo) null else if (isShell) mouthOf(shooter, aheadX, aheadZ) else if (weapon == Weapon.Stone || weapon == Weapon.Arrow && slots.size == 1) shooter.model?.loosed?.let { placeOn(shooter, it, aheadX, aheadZ) } else null
             val startX = if (barrel != null) grid.wrapNear(barrel.x, toX) else fromX + slot.x * unitScale + MathUtils.sinDeg(shooter?.facing ?: 0f) * along
             val startZ = barrel?.z ?: (fromZ + slot.z * unitScale + MathUtils.cosDeg(shooter?.facing ?: 0f) * along)
             val across = (startX - fromX) * -aheadZ + (startZ - fromZ) * aheadX
@@ -3819,9 +3819,10 @@ internal class Map3DView(
             val endX = toX + slot.x * 0.5f - aheadZ * aside + if (shots > 1 && !isSalvo) (shot % 3 - 1) * 0.16f else 0f
             val endZ = toZ + slot.z * 0.5f + aheadX * aside
             if (weapon == Weapon.Stone) addStone(startX, barrel?.y ?: if (shooter?.model?.isRehearsed == true) shooter.y + 0.9f * shooter.model.height * unitScale * shooter.size else startY, startZ, endX, toY + 0.15f, endZ, far, t)
+            else if (weapon == Weapon.Ball) addBall(startX, barrel?.y ?: startY, startZ, endX, toY + 0.2f, endZ, far, t)
             else if (isShell) addShell(startX, barrel?.y ?: startY, startZ, endX, toY + 0.4f, endZ, far, t, if (isSalvo) 0.68f else 1f, rise = if (isLobbed) SHELL_RISE else if (isSalvo) 0.20f else 0.12f)
             else if (weapon == Weapon.Arrow && !isGunpowder && mapHolder.scaleX > NEAR_ARROWS_ZOOM)
-                scene.arrows.addNearArrow(startX, startY, startZ, endX, toY + 0.4f, endZ, t, 0.35f, (NEAR_ARROWS_ZOOM / mapHolder.scaleX).pow(0.85f))
+                scene.arrows.addNearArrow(startX, barrel?.y ?: startY, startZ, endX, toY + 0.4f, endZ, t, 0.35f, (NEAR_ARROWS_ZOOM / mapHolder.scaleX).pow(0.85f))
             else scene.arrows.addShot(
                 startX, startY, startZ, endX, toY + 0.4f, endZ,
                 t, if (isGunpowder) 0.05f else 0.35f, if (isGunpowder) TRACER else ARROW_SHAFT, effectScale
@@ -3858,12 +3859,27 @@ internal class Map3DView(
     /** In a high arc, with a shadow that runs along beneath it */
     private fun addStone(x0: Float, y0: Float, z0: Float, x1: Float, y1: Float, z1: Float, far: Float, t: Float) {
         if (t >= 1f) return
-        val size = 0.15f * effectScale
+        val size = 0.15f * effectScale * (PLAYING_ZOOM / mapHolder.scaleX).coerceAtMost(1f).pow(0.5f)
         val x = mix(x0, x1, t)
         val z = mix(z0, z1, t)
-        scene.sprites.add(scene.shell, x, mix(y0, y1, t) + STONE_RISE * far * t * (1 - t) * 4f, z, size, size, 0f, 0f, 1.2f, tone.set(0.86f, 0.82f, 0.74f, 1f))
+        scene.sprites.add(scene.ball, x, mix(y0, y1, t) + STONE_RISE * far * t * (1 - t) * 4f, z, size, size, 0f, 0f, 1.2f, tone.set(0.90f, 0.86f, 0.78f, 1f))
         val ground = groundAt(grid.tileAt(x, z).let { if (it < 0) return else it }, x, z)
         scene.shadows.addFlat(scene.softSpot, x, ground + 0.02f, z, size * 1.5f, size * 1.2f, tone.set(0f, 0f, 0f, 0.40f))
+    }
+
+    /** Of iron and the width of a hand: nearly flat, with no fire and only a breath of the smoke of its powder behind it */
+    private fun addBall(x0: Float, y0: Float, z0: Float, x1: Float, y1: Float, z1: Float, far: Float, t: Float) {
+        if (t >= 1f) return
+        fun x(at: Float) = mix(x0, x1, at)
+        fun y(at: Float) = mix(y0, y1, at) + BALL_RISE * far * at * (1 - at) * 4f
+        fun z(at: Float) = mix(z0, z1, at)
+        val size = 0.12f * effectScale * (PLAYING_ZOOM / mapHolder.scaleX).coerceAtMost(1f).pow(1.1f)
+        val tail = max(0f, t - 0.30f)
+        scene.sprites.addBand(scene.softSpot, camera.gdxCamera.up, x(tail), y(tail), z(tail), x(t), y(t), z(t), size * 0.4f, size * 0.9f,
+            tone.set(0.93f, 0.92f, 0.90f, 0f), tone2.set(0.93f, 0.92f, 0.90f, 0.45f), 1f)
+        scene.sprites.add(scene.ball, x(t), y(t), z(t), size, size, 0f, 0f, 1.4f, tone.set(0.30f, 0.30f, 0.33f, 1f))
+        val ground = groundAt(grid.tileAt(x(t), z(t)).let { if (it < 0) return else it }, x(t), z(t))
+        scene.shadows.addFlat(scene.softSpot, x(t), ground + 0.02f, z(t), size * 1.5f, size * 1.2f, tone.set(0f, 0f, 0f, 0.40f))
     }
 
     /** One dark body, the fire of its tracer right behind it, and smoke that stays in the air for a moment after it has struck */
@@ -5085,6 +5101,7 @@ internal class Map3DView(
         private const val FIRST_ERA_OF_ENGINES = 5
         /** How high a stone flies, for each step of its way */
         private const val STONE_RISE = 0.42f
+        private const val BALL_RISE = 0.10f
         /** Degrees, of a ship about to go down */
         private const val MAX_LIST = 15f
         private const val SMOKES_BELOW_HEALTH = 55

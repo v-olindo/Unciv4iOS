@@ -471,7 +471,7 @@ In portrait at the usual zoom a ship's flag is about 11 points wide and a compan
 **Stormed cities.** Whoever attacks a city at close quarters stops at its edge. A garrison that fights hand to hand runs there from its post, strikes back and returns; one with bows or guns
 shoots from its post. If the city falls the garrison falls with it. What the game asks afterwards (annex, puppet) waits until the fight has been seen. `gif/city-defended.gif`, `gif/city-conquered.gif`.
 
-**Hits** (`Hits3D.kt`). `Weapon` says what strikes: blade, arrow, stone, bullet, shell or bomb. Shells and bombs burst in fire, black smoke and flying rubble, several times over a city, stones and
+**Hits** (`Hits3D.kt`). `Weapon` says what strikes: blade, arrow, stone, bullet, ball, shell or bomb. Siege guns up to the Renaissance fire a ball: round iron, nearly flat, without fire behind it, and it throws up earth instead of bursting. Shells and bombs burst in fire, black smoke and flying rubble, several times over a city, stones and
 arrows raise dust. A city that has lost more than a quarter of its health smokes, with fires from 45%, until it recovers. All of it is camera-facing images made of one generated billow of smoke
 (`GeneratedTextures.createPuff`), fewer in Economy. Damage numbers have a dark outline and stand over whoever took the damage. When the attacker moves in, the dead are
 gone first (1.35 s) and so is their flag. Aircraft circle their base 1.75 tiles out and well above the roofs, leave for a raid from there and rejoin the circle; what a raid cost them is told on the way

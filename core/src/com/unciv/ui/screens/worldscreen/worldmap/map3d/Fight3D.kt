@@ -229,11 +229,13 @@ class Fight3D(
             // An engine with a long arm takes longer to throw than a gun to fire
             attacker?.model?.let { if (it.isRehearsed) strikeSeconds = max(STRIKE_SECONDS, it.secondsOf("attack")) }
             shotStart = if (attacker == null) 0.15f else LOOSE_AT * strikeSeconds / STRIKE_SECONDS
-            impact = shotStart + if (isTorpedo) (0.36f * distance).coerceIn(1.1f, 2.2f) else (if (outcome.weapon == Weapon.Shell) 0.22f else if (outcome.isGunpowder) 0.07f else 0.12f) * distance
+            impact = shotStart + if (isTorpedo) (0.36f * distance).coerceIn(1.1f, 2.2f) else (if (outcome.weapon.isOfBigGuns) 0.22f else if (outcome.isGunpowder) 0.07f else 0.12f) * distance
         } else {
             // Ships need a moment to turn their side to the enemy
             strikeStart = if (isNaval) 0.6f else chargeSeconds * 0.7f
-            impact = strikeStart + STRIKE_AT
+            // A ram has to be swung back first. People strike at the same moment however long they take to stand as before.
+            attacker?.model?.let { if (it.isRehearsed && it.secondsOf("attack") > 2 * STRIKE_SECONDS) strikeSeconds = it.secondsOf("attack") }
+            impact = strikeStart + STRIKE_AT * strikeSeconds / STRIKE_SECONDS
             if (outcome.weapon == Weapon.Shell) shotStart = impact - POINT_BLANK_SECONDS
         }
         if (outcome.answeredDamage > 0) {
@@ -250,6 +252,7 @@ class Fight3D(
         // Nobody walks over those who are still falling
         deathSeconds = deathSecondsOf(defender ?: garrison, outcome.advances)
         returnStart = if (outcome.advances) max(lastBlow + 0.4f, impact + DEATH_DELAY + deathSeconds - 0.1f) else lastBlow + 0.5f
+        if (!outcome.isRanged && strikeSeconds > STRIKE_SECONDS) returnStart = max(returnStart, strikeStart + strikeSeconds)
         end = when {
             outcome.attackerDies || outcome.isRanged -> lastBlow + 0.5f
             else -> returnStart + returnSeconds
@@ -343,7 +346,7 @@ class Fight3D(
     /** Of a shot fired [later] seconds after the first */
     fun shotProgress(later: Float) = (time - shotStart - later) / (impact - shotStart)
     /** Whether anything is seen to fly from one side to the other */
-    val isShooting get() = outcome?.let { it.isRanged || it.weapon == Weapon.Shell } == true && !isAirRaid
+    val isShooting get() = outcome?.let { it.isRanged || it.weapon.isOfBigGuns } == true && !isAirRaid
     val hasFired get() = isShooting && time >= shotStart
     /** A submarine against a ship: it runs through the water, slower than a shell */
     val isTorpedo get() = outcome?.weapon == Weapon.Shell && attacker?.unit?.getBaseUnit()?.unitType == "Submarine" && defender?.isAfloat == true

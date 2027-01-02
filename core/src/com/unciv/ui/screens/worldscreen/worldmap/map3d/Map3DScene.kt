@@ -231,6 +231,7 @@ internal class Map3DScene private constructor(
     /** For smoke, fire and the dust of explosions */
     val puff = effects.puff
     val shell = effects.shell
+    val ball = effects.ball
     val flames = effects.flames
     val tread = effects.tread
     private val detailScaleX = GeneratedTextures.detailScaleX(grid.wrapWidth)

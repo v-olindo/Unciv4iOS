@@ -11,7 +11,14 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 /** What strikes the target, which decides what is seen there */
-enum class Weapon { Blade, Arrow, Stone, Bullet, Shell, Bomb }
+enum class Weapon {
+    Blade, Arrow, Stone, Bullet,
+    /** Of solid iron, as guns fired it until there were shells that burst when they struck */
+    Ball,
+    Shell, Bomb;
+
+    val isOfBigGuns get() = this == Ball || this == Shell
+}
 
 internal interface Effect {
     /** @return whether there is more to show */
@@ -78,7 +85,7 @@ internal class Hit(private val weapon: Weapon, private val x: Float, private val
         !isCity -> 1
         weapon == Weapon.Bomb -> 5
         weapon == Weapon.Shell -> 3
-        weapon == Weapon.Stone -> 2
+        weapon == Weapon.Stone || weapon == Weapon.Ball -> 2
         else -> 5
     }
 
@@ -112,7 +119,7 @@ internal class Hit(private val weapon: Weapon, private val x: Float, private val
             when (weapon) {
                 Weapon.Shell -> explode(sprites, ground, dot, puff, atX, atY, atZ, since, i, far * if (isCity) 0.85f else 0.72f, isEconomical)
                 Weapon.Bomb -> explode(sprites, ground, dot, puff, atX, atY, atZ, since, i, far * if (isCity) 1.2f else 1f, isEconomical)
-                Weapon.Stone -> crumble(sprites, dot, puff, atX, atY, atZ, since, i, far)
+                Weapon.Stone, Weapon.Ball -> crumble(sprites, dot, puff, atX, atY, atZ, since, i, far)
                 Weapon.Bullet -> {
                     if (since < 0.14f) sprites.add(dot, atX, atY, atZ, 0.20f * far, 0.20f * far, 0f, 0f, 1.5f, color.set(1f, 0.88f, 0.55f, 0.95f * (1 - since / 0.14f)))
                     crumble(sprites, dot, puff, atX, atY, atZ, since * 1.3f, i, 0.58f * far)
