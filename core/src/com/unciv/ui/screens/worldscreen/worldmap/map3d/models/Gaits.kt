@@ -374,7 +374,9 @@ class Gaits(part: NodePart, clips: Array<Animation>,
     //endregion
     //region People on foot
 
-    private val acting = intArrayOf(torso, head, armR, armL, foreR, foreL, handR, handL, bone("hair"))
+    private val acting = intArrayOf(torso, head, armR, armL, foreR, foreL, handR, handL, bone("hair")) +
+        // What has a bone of its own in their hands goes with them, or a pike of the second man would be where the first one holds his
+        skeleton.others(setOf("hips", "torso", "head", "hair", "armR", "armL", "foreR", "foreL", "handR", "handL", "legR", "legL", "shinR", "shinL", "footR", "footL", "skirtF", "skirtB", "skirtR", "skirtL"))
     /** The four sides of a kilt, hinged at the belt */
     private val skirtF = bone("skirtF")
     private val skirtB = bone("skirtB")

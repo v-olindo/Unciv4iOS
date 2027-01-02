@@ -98,6 +98,26 @@ class GaitSkeleton(part: NodePart, clips: Array<Animation>) {
     }
     val isActed get() = acted != null
 
+    /** The same for where things are that are not fixed to a limb but moved along with both hands: pikes, guns, the strings of bows. By outfit, moment and bone; `null` for bones that only turn. */
+    private val actedShifts: kotlin.Array<kotlin.Array<FloatArray?>>? = if (acted == null) null else kotlin.Array(3) { outfit ->
+        val clip = clips.firstOrNull { it.id == RUNS[outfit] } ?: clips.firstOrNull { it.id == RUNS[0] }
+        val shift = Vector3()
+        kotlin.Array(count) { bone ->
+            val track = clip?.nodeAnimations?.firstOrNull { it.node === nodes[bone] }?.translation
+            if (track == null || track.isEmpty || names[bone] == "hips") null else FloatArray(MOMENTS * 3).also { values ->
+                for (moment in 0 until MOMENTS) {
+                    translationAt(track, clip.duration * moment / MOMENTS, nodes[bone].translation, shift)
+                    values[moment * 3] = shift.x - nodes[bone].translation.x
+                    values[moment * 3 + 1] = shift.y - nodes[bone].translation.y
+                    values[moment * 3 + 2] = shift.z - nodes[bone].translation.z
+                }
+            }
+        }
+    }
+
+    /** All bones but these: what people carry */
+    fun others(known: Collection<String>) = (0 until count).filter { names[it] !in known }.toIntArray()
+
     /** A bone as it is in the run of an outfit, [phase] of the way through. [share]: how much of that, against what it is now. */
     fun act(outfit: Int, phase: Float, bone: Int, share: Float) {
         val values = acted ?: return
@@ -121,6 +141,11 @@ class GaitSkeleton(part: NodePart, clips: Array<Animation>) {
         }
         size = 1f / kotlin.math.sqrt(size)
         for (i in 0..3) turns[to + i] *= size
+        val way = actedShifts?.get(outfit)?.get(bone) ?: return
+        for (i in 0..2) {
+            val now = way[first * 3 + i] * (1 - k) + way[(first + 1) % MOMENTS * 3 + i] * k
+            shifts[bone * 3 + i] += (now - shifts[bone * 3 + i]) * share
+        }
     }
 
     private fun rotationAt(keys: Array<NodeKeyframe<Quaternion>>?, time: Float, into: Quaternion) {
