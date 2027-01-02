@@ -262,6 +262,13 @@ class Somebody:
         body = maps.thin(self._without_hands(), 9000)
         craft.drape(thing, body, frames=frames, pin='held', stiff=stiff, gap=gap * 0.6, shrink=-slack, mass=0.25, itself=0.004, bend=0.05 * stiff)
         bpy.data.objects.remove(body)
+        # Between trunk and hanging arm cloth is pinched into fins, which would stand out as soon as the arm is lifted
+        pit, mark = self.at('upperarm01.R').z - 0.10, thing.data.attributes['sleeve'].data
+        sides = thing.vertex_groups.new(name='sides')
+        for v in thing.data.vertices:
+            k = smoothly(0.085, 0.125, abs(v.co.x)) * smoothly(line + belted, line + belted + 0.03, v.co.z) * (1 - smoothly(pit - 0.02, pit + 0.06, v.co.z)) * (1 - min(1.0, mark[v.index].value * 4))
+            if k > 0: sides.add([v.index], k, 'REPLACE')
+        craft.modify(thing, 'SMOOTH', factor=0.6, iterations=40, vertex_group='sides')
         craft.modify(thing, 'SMOOTH', factor=0.5, iterations=2)
         craft.modify(thing, 'SUBSURF', levels=2 if folds else 1)
         craft.settle(thing)
@@ -297,7 +304,9 @@ class Somebody:
         mark = thing.data.attributes.new('sleeve', 'FLOAT', 'POINT').data
         for v in thing.data.vertices:
             p, sleeve = v.co, False
-            on = self.tree.find_nearest(p)[2]
+            # Trunk or sleeve, as what is beneath: nearest to the cloth at the side may be the arm that hangs there
+            _, facing, on, _ = self.tree.ray_cast(p + v.normal * 0.003, -v.normal, 0.07)
+            if on is None or facing.dot(v.normal) < 0.2: on = self.tree.find_nearest(p)[2]
             for a, e, h in arms if on is not None and self.bone_of[on].startswith(('arm', 'fore', 'hand')) else ():  # trunk or sleeve, as what is beneath
                 for c, d in ((a, e), (e, h)):
                     way = (d - c).normalized()
@@ -371,7 +380,7 @@ class Somebody:
                 arm = sum(x for b, x in w.items() if b.startswith(('arm', 'fore', 'hand')))
                 total = sum(w.values()) or 1
                 if sleeve < 0.5 and arm > 0:
-                    most = min(arm, total * (0.10 + 0.9 * sleeve) if p.z < self.at('upperarm01.' + side).z - 0.13 else arm)
+                    most = min(arm, total * (0.02 + 0.98 * sleeve) if p.z < self.at('upperarm01.' + side).z - 0.13 else arm)
                     w = {b: x * most / arm if b.startswith(('arm', 'fore', 'hand')) else x for b, x in w.items()}
                     w['torso'] = w.get('torso', 0) + arm - most
                 elif sleeve > 0.8:
@@ -998,7 +1007,7 @@ class Somebody:
             return {'head': 1 - k, 'torso': k + 1e-6}
         self.later.append(lambda: self._locks('beard', chin, length, lambda p, n: (p.x * 2.0, -0.28, -1), 0.5, 0.3, count, 46, triangles, on, 0.0028, 0.72, 6, self.seed + 80, guides=90, hold=0.45))
 
-    def brows(self, thick=0.0006, count=170):
+    def brows(self, thick=0.0012, count=300):
         for s in (-1, 1):
             e = self.at('eye.L' if s > 0 else 'eye.R')
             self.put('hair', craft.coat(self.body, count, 0.0075, 'brow', self.hair_look, flow=(s * 1.0, 0, 0.15), lift=0.10, curl=0.12, thick=thick, seed=self.seed + 90 + s, steps=3, hits=self.tree,
