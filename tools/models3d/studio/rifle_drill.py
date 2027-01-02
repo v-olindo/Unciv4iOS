@@ -77,7 +77,7 @@ class Rifleman:
         over = On(m + 0.045, off=(-0.01, -0.01), pole=(-0.62, -0.30, -0.15))
         def ram(out, barrel, grip, **k): return load(On(m + out - grip, off=(0, -0.012 if barrel else 0.022), pole=(-0.62, -0.20, -0.15)), ((0, -0.036 * barrel, out), (0, 0, 0)), **k)
         cap = Free((-0.030, 1.150, 0.315), (0.55, 0.1, 0.8), pole=(-0.60, -0.10, -0.35))
-        return 14.5, [(0.0, r()), (0.55, poise), (1.1, load(over)), (1.7, load(box, look=(14, -20, 0))), (2.1, load(box, look=(14, -20, 0))), (2.8, load(mouth, look=(4, -4, 4))), (3.1, load(mouth, look=(2, 6, -6))), (3.7, load(over, look=(18, 2, 0))), (4.3, load(over, look=(20, 2, 0), low=0.4)),
+        return 14.5, [(0.0, r()), (0.55, poise), (1.1, load(over)), (1.7, load(box, look=(14, -20, 0))), (2.1, load(box, look=(14, -20, 0))), (2.8, load(mouth, look=(4, -4, 4))), (3.1, load(mouth, look=(2, 6, -6))), (3.7, load(over, look=(10, 2, 0))), (4.3, load(over, look=(12, 2, 0), low=0.4)),
                       (4.9, ram(0.0, False, 0.03)), (5.35, ram(0.30, False, 0.06)), (5.7, ram(0.32, True, 0.14)), (6.1, ram(0.0, True, 0.05, low=1.0)), (6.45, ram(0.26, True, 0.12)), (6.8, ram(0.0, True, 0.05, low=1.0)), (7.2, ram(0.32, True, 0.14)), (7.55, ram(0.30, False, 0.10)), (8.0, ram(0.0, False, 0.03)), (8.5, poise),
                       (9.1, r(right=On(**GRIP, pole=(-0.62, -0.30, -0.35)), look=(14, 4, 0))), (9.6, r(right=Free((-0.105, 1.000, 0.135), (0.3, 0.6, 0.7), pole=(-0.60, -0.10, -0.40)), look=(16, -6, 0))), (10.2, r(right=cap, look=(22, 8, 0))), (10.7, r(right=cap, look=(22, 8, 0))), (11.5, r()), (12.6, r(breath=1, look=(0, 20, 0), sway=0.4)), (13.6, r(look=(0, -12, 0))), (14.5, r())]
 

@@ -32,7 +32,7 @@ def shouldered(breath=0.0, look=(0, 8, 0), sway=0.0, arm=None, nod=0.0):
 def plough(breath=0.0, look=(0, 0, 0), sway=0.0, up=0.0):
     """Pflug: the hilt at the right hip, the point at the other's face, the left foot ahead"""
     return Pose(hips=(3, -30 + sway * 4, 0), trunk=(8 - 2 * breath, -12 + sway * 8, 0), look=(look[0] - 5, look[1] + 40, look[2]), sink=0.090, aside=sway * 0.03, ahead=0.0, R=(0.140, -0.220, 50, 0, 0), L=(0.115, 0.215, 8, 0, 0),
-                at=(-0.130 + 0.03 * sway, 1.060 + 0.008 * breath + 0.10 * up, 0.300), way=(0.10, 0.50 + 0.25 * up, 0.86), top=(-0.05, 0.86, -0.50), **hands())
+                at=(-0.165 + 0.03 * sway, 1.065 + 0.008 * breath + 0.10 * up, 0.400), way=(0.10, 0.50 + 0.25 * up, 0.86), top=(-0.05, 0.86, -0.50), **hands())
 
 
 def roof(more=0.0, turn=0.0):
@@ -73,8 +73,8 @@ def stroke():
         return Pose(hips=(5, -8, 0), trunk=(6, -6, 0), look=(2, 16, 0), sink=0.105, aside=0.0, ahead=0.060, R=(0.130, -0.060, 24, 0.075, 18), L=(0.115, 0.215, 8, 0, 0), at=(-0.095, 1.480, 0.330), way=(-0.06, 0.96, -0.10 + 0.25 * p), top=(0, 0.1, 1), **hands(right=(-0.55, -0.35, -0.25)))
     hit = Pose(hips=(9, 16, 0), trunk=(17, 12, 4), look=(-8, -18, 0), sink=0.140, aside=0.020, ahead=0.170, R=(0.110, 0.335, 10, 0, 0), L=(0.125, -0.100, 34, 0.030, 20), at=(0.020, 1.240, 0.560), way=(0.03, 0.14, 0.99), top=(0.12, 0.98, 0), **hands())
     through = Pose(hips=(14, 26, 0), trunk=(26, 20, 6), look=(-16, -32, 0), sink=0.165, aside=0.030, ahead=0.175, R=(0.110, 0.335, 10, 0, 0), L=(0.125, -0.110, 36, 0.045, 28), at=(0.140, 0.900, 0.490), way=(0.35, -0.62, 0.70), top=(0.45, 0.60, 0.5), **hands())
-    back = Pose(hips=(5, 2, 0), trunk=(12, 2, 0), look=(-4, 6, 0), sink=0.110, aside=0.0, ahead=0.060, R=(0.130, 0.060, 30, 0.035, 8), L=(0.115, 0.110, 14, 0, 0), at=(0.020, 1.030, 0.370), way=(0.16, 0.34, 0.90), top=(0, 0.95, -0.3), **hands())
-    return 0.9, [(0.0, plough()), (0.15, roof()), (0.23, roof(more=1.0)), (0.33, out(0.0)), (0.42, hit), (0.50, through), (0.60, through.plus(at=(0.01, -0.02, 0))), (0.76, back), (0.9, plough())]
+    back = Pose(hips=(5, 2, 0), trunk=(12, 2, 0), look=(-4, 6, 0), sink=0.110, aside=0.0, ahead=0.060, R=(0.130, 0.060, 30, 0.035, 8), L=(0.115, 0.110, 14, 0, 0), at=(0.000, 1.040, 0.440), way=(0.16, 0.34, 0.90), top=(0, 0.95, -0.3), **hands())
+    return 0.9, [(0.0, plough()), (0.15, roof()), (0.23, roof(more=1.0)), (0.33, out(0.0)), (0.42, hit), (0.50, through), (0.58, through.plus(at=(0.01, -0.02, 0))), (0.67, back.but(at=(0.090, 0.980, 0.500), way=(0.02, 0.22, 0.97))), (0.78, back), (0.9, plough())]
 
 
 def knelt():
@@ -90,6 +90,7 @@ def actions(poser, drop, back=BACK, tip=TIP, plant=(-0.145, -0.205)):
     """[back]: where the left hand is, [tip]: of the blade, [plant]: both hands when the point is on the ground"""
     GRIP.update(back=back, tip=tip, plant=plant)
     d = Drill(poser, drop)
+    d.fists = False
     k = lambda **a: sitting(at=(-0.020, GRIP["tip"] * 0.58, 0.190), way=(0.0, -0.58, 0.815), top=(0, 0.815, 0.58), right=On(FRONT, flip=True, pole=(-0.55, -0.25, -0.2)), left=On(GRIP["plant"][0], flip=True, pole=(0.55, -0.25, -0.2)), **a)
     rest = 7.0, [(0.0, k()), (1.5, k(breath=1)), (3.0, k(nod=0.7)), (4.2, k(nod=1, breath=0.6)), (5.0, k(nod=0.1)), (6.0, k(breath=1)), (7.0, k())]
     return all_actions(d, {**idles(), 'walk': march(0), 'walk2': march(1), 'walk3': march(2), 'attack': stroke(), 'hit': struck(plough()), 'die': falling(plough()), 'guard': knelt(), 'rest': rest})

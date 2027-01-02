@@ -146,7 +146,7 @@ def near_east(k):
     return p
 
 
-SWORDS = {'EastAsia': dict(back=-0.285, tip=0.97 * 1.08, plant=(-0.16, -0.25)), 'NearEast': dict(back=-0.190, tip=0.94 * 1.08, plant=(-0.15, -0.21))}
+SWORDS = {'EastAsia': dict(back=-0.220, tip=0.97 * 1.08, plant=(-0.16, -0.25)), 'NearEast': dict(back=-0.190, tip=0.94 * 1.08, plant=(-0.15, -0.21))}
 PEOPLES = {'Europe': (europe, 'Longswordsman', ['Longswordsman-NorthEurope', 'Longswordsman-Mediterranean', 'Longswordsman-EastEurope', 'Longswordsman-America']),
            'EastAsia': (east_asia, 'Longswordsman-EastAsia', []), 'NearEast': (near_east, 'Longswordsman-NearEast', [])}
 

@@ -107,4 +107,4 @@ def actions(poser, drop, aim=None, kneel=None):
     d = Drill(poser, drop, parts=('string', 'bolt'))
     steady = ready(look=(0, 0, 0))
     return all_actions(d, {**idles(), 'walk': run(0), 'walk2': run(1), 'walk3': run(2), 'attack': shot(), 'hit': struck(steady), 'die': falling(steady, parts=SHOT), 'guard': kneeling(),
-                           'rest': rested(at=(0.02, 0.560, 0.300), way=(0.80, 0.02, 0.45), top=(0, 1, 0), right=On(-0.20, off=(0, 0.045), pole=(-0.5, -0.15, -0.4)), left=On(0.10, off=(0, -0.030), pole=(0.5, -0.05, -0.4)), parts={'string': LOOSE, 'bolt': GONE})})
+                           'rest': rested(at=(0.02, 0.470, 0.345), way=(0.80, 0.02, 0.45), top=(0, 1, 0), right=On(-0.20, off=(0, 0.045), pole=(-0.5, -0.15, -0.4)), left=On(0.10, off=(0, -0.030), pole=(0.5, -0.05, -0.4)), parts={'string': LOOSE, 'bolt': GONE})})

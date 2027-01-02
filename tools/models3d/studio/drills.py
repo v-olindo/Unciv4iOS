@@ -109,13 +109,14 @@ class Solid:
         u, v = flat @ self.x, flat @ self.y
         return t, np.hypot(u, v), ((np.arctan2(v, u) / (2 * np.pi) + 1) % 1 * self.TURNS).astype(int) % self.TURNS
 
-    def out(self, p, over=True):
-        """For points at rest: the shortest way out of it, sidewards or, if [over], past its upper end; zeros outside"""
+    def out(self, p, over=True, margin=0.0):
+        """For points at rest: the shortest way out of it, and [margin] farther, sidewards or, if [over], past its upper end; zeros outside"""
         np = self.np
         t, r, k = self._seen(p, self.a)
         row = ((t - self.low) / self.STEP).astype(int)
         within = (row >= 0) & (row < len(self.far))
         reach = np.where(within, self.far[np.clip(row, 0, len(self.far) - 1), k], 0)
+        if margin: reach = np.where(reach > 0, reach + margin, 0)
         deep = np.maximum(0, reach - r)
         flat = p - self.a - t[:, None] * self.axis
         way = flat / np.maximum(r, 1e-4)[:, None] * deep[:, None]
@@ -218,9 +219,42 @@ class Drill:
         self.lower = {s: (data['hand' + s].head_local - data['fore' + s].head_local) for s in 'RL'}
         self.turn, self.first = {}, {}
         self.worst = {}
+        self.people, self.heads = (0,), []
+        self.fists = False  # whether what is held is moved so that the hands on it stay out of the trunk, too; not for guns, which are held against it
         self.solid = solids(UNIT) if UNIT else None
 
     def reset(self): self.turn, self.first = {}, {}
+
+    def _bodies(self, bones):
+        """[(Solid, its turn, its place)] of those who show the clip in hand, as they stand now"""
+        import numpy as np
+        if not self.solid: return []
+        out = []
+        for bone in bones:
+            b = self.rig.pose.bones[bone]
+            t = np.array(b.matrix @ b.bone.matrix_local.inverted())
+            out += [(self.solid[0][k][bone], t[:3, :3], t[:3, 3]) for k in self.people if bone in self.solid[0][k]]
+        return out
+
+    def _in_head(self, elbow, wrist, thick=0.040):
+        """How deep a forearm, which is [thick], is in anybody's head with its hat or hood, or in a thigh"""
+        import numpy as np
+        if not self.heads: return 0.0
+        points = np.array([elbow.lerp(wrist, x)[:] for x in (0.25, 0.5, 0.75, 1.0)])
+        return max(float(np.linalg.norm(s.out((points - at) @ turn, over=False, margin=thick), axis=1).max()) for s, turn, at in self.heads)
+
+    def _off_body(self, point, fist=0.045):
+        """A hand that holds nothing lies on clothes and hats, not in them"""
+        import numpy as np
+        for _ in range(8):
+            worst, way = 0.002, None
+            for s, turn, at in self._bodies(('head', 'torso', 'hips', 'legR', 'legL')):
+                w = s.out((np.array([point[:]]) - at) @ turn, over=False, margin=fist)[0]
+                deep = float(np.linalg.norm(w))
+                if worst < deep: worst, way = deep, turn @ w if deep < 0.15 else turn @ np.array((0, -0.06, 0))  # from the middle of him out to the front
+            if way is None: break
+            point = point + Vector(way)
+        return point
 
     def _hand_turn(self, side, shaft, knuckles):
         s0, k0 = self.p.grips[side]
@@ -240,7 +274,7 @@ class Drill:
         x = (u.length ** 2 - l.length ** 2 + far ** 2) / (2 * far)
         out = pole - shoulder
         out = (out - d * out.dot(d)).normalized()
-        elbow = shoulder + d * x + out * math.sqrt(max(0.0, u.length ** 2 - x * x))
+        elbow = self.elbow_at = shoulder + d * x + out * math.sqrt(max(0.0, u.length ** 2 - x * x))
         fore = (shoulder + d * far - elbow).normalized()
         def axes(f, plane):
             n = (plane - f * plane.dot(f)).normalized()
@@ -265,7 +299,7 @@ class Drill:
             at = shoulder + Matrix.Rotation(math.radians(swivel), 3, axis) @ (point + pole - shoulder)
             fore, short = self._forearm(side, wrist, at)
             bent, aside, turned = self.p.wrists[side].apart(fore.inverted() @ turn)
-            cost = short * 400 + 0.10 * abs(swivel) + 0.004 * max(0, abs(swivel) - 30) ** 2
+            cost = short * 400 + 0.10 * abs(swivel) + 0.004 * max(0, abs(swivel) - 30) ** 2 + 6000 * self._in_head(self.elbow_at, wrist)
             for x, (low, high), w in ((bent, rigging.BENT, 1.0), (aside, rigging.ASIDE, 1.6), (turned, rigging.TURNED, 0.8)):
                 cost += 6 * max(0.0, x - high * 0.9, low * 0.9 - x) + w * abs(x - (low + high) / 2 * 0.4) * 0.25
             return cost, turn, wrist, at
@@ -332,9 +366,11 @@ class Drill:
             around = Matrix.Translation(at) @ axes @ Matrix.Rotation(math.radians(turn[2]), 4, 'Z') @ Matrix.Rotation(math.radians(turn[1]), 4, 'Y') @ Matrix.Rotation(math.radians(turn[0]), 4, 'X') @ axes.inverted() @ Matrix.Translation(-at)
             self._put(name_, m @ own.inverted() @ local @ around)
             places[name_] = m
+        self.heads = self._bodies(('head', 'legR', 'legL'))
         for s in 'RL':
             point, shaft, pole, knuckles = pose['hand ' + s](places)
             if pose['loose'][s]:  # nothing it has to touch: no further than the arm reaches
+                point = self._off_body(point)
                 bone = self.rig.pose.bones['arm' + s]
                 shoulder = bone.parent.matrix @ bone.parent.bone.matrix_local.inverted() @ bone.bone.head_local
                 most = (self.upper[s].length + self.lower[s].length) * 0.93
@@ -401,6 +437,15 @@ class Drill:
                         worst, way = deep[i], t[:3, :3] @ ways[i]
                         if worst > 0.18 and bone in ('hips', 'torso'):  # near the middle the shortest way out may be through his back: step by step to the front instead
                             way = t[:3, :3] @ np.array((0.25 * np.sign((points + moved)[:, 0].mean() - t[0, 3]), -1, 0)) * 0.05
+            if self.fists and arms:
+                fists = np.array([p for _, _, p in arms]) + moved
+                for k in people:
+                    for bone in ('hips', 'torso'):
+                        t = turns[bone]
+                        ways = bodies[k][bone].out((fists - t[:3, 3]) @ t[:3, :3], over=False, margin=0.040)
+                        deep = np.linalg.norm(ways, axis=1)
+                        i = deep.argmax()
+                        if deep[i] > worst: worst, way = deep[i], t[:3, :3] @ ways[i]
             if way is None:
                 if all(np.linalg.norm(p + moved - a) <= most * 1.004 for a, most, p in arms): break
                 continue
@@ -427,6 +472,7 @@ class Drill:
 
     def action(self, name, seconds, keys, cyclic=True, fps=30, step=2, late=None):
         """One clip from (second, Pose). [late]: {what: seconds} that trail behind the rest, such as the head"""
+        self.people = {'2': (1,), '3': (2,)}.get(name[-1], (0,)) if name.startswith(('idle', 'walk')) else (0, 1, 2)
         rig = self.rig
         late = late or {}
         rig.animation_data_create()
