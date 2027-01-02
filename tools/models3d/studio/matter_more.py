@@ -11,9 +11,9 @@ import matter
 # Scale, rust and paint on iron do not mirror as bare metal does; only bronze is left bare.
 # name: (roughness, metal, kind of the shader for the mesh with pictures, kind for afar)
 MORE = {
-    'timber': (0.81, False, 5, 2), 'forged': (0.50, False, 5, 5), 'gunmetal': (0.38, True, 3, 3), 'armour': (0.62, False, 5, 5), 'tracks': (0.44, False, 5, 5),
+    'timber': (0.81, False, 5, 2), 'forged': (0.64, False, 5, 5), 'gunmetal': (0.38, True, 3, 3), 'armour': (0.64, False, 5, 5), 'tracks': (0.66, False, 5, 5),
     'rubber': (0.88, False, 5, 2), 'hemp': (0.92, False, 5, 2), 'canvas': (0.92, False, 5, 0), 'rock': (0.88, False, 5, 5), 'black': (0.94, False, 5, 5), 'glass': (0.13, False, 5, 5),
-    'coachwork': (0.50, False, 5, 2), 'rawhide': (0.75, False, 5, 2), 'dyed': (0.90, False, 5, 0),
+    'coachwork': (0.58, False, 5, 2), 'rawhide': (0.75, False, 5, 2), 'dyed': (0.90, False, 5, 0),
 }
 for _name, (_rough, _metal, _near, _far) in MORE.items():
     matter.KINDS[_name] = (_rough, _metal, None)

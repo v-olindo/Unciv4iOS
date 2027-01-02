@@ -54,8 +54,14 @@ class Works:
         """
         bits = list(bits)
         if at is not None: hard.put(bits, at if isinstance(at, Matrix) else Matrix.Translation(at))
+        flipped = set()
         for bit in bits:
             for key, value in change.items(): setattr(bit, key, value)
+            for o in bit.things():
+                # Whatever was mirrored to get here would be baked inside out
+                if o.matrix_world.determinant() < 0 and o.data.name not in flipped:
+                    flipped.add(o.data.name)
+                    o.data.flip_normals()
             self.parts.append(Part(bit, bone, [(m, b or bone) for m, b in copies], weights))
         return bits
 
@@ -101,13 +107,17 @@ def _joined(objects, name):
     return craft.from_bmesh(b, name)
 
 
-def refine(thing, longest):
-    """Cuts long triangles, so that the colours at their corners can show what is baked: between zoom 1 and 3.5 the game has no other"""
+def refine(thing, longest, whole=()):
+    """
+    Cuts long triangles, so that the colours at their corners can show what is baked: between zoom 1 and 3.5 the game has no other.
+    [whole]: pieces to leave as they are, such as ropes stretched between two bones, which are only right at their ends
+    """
     b = bmesh.new()
     b.from_mesh(thing.data)
     bmesh.ops.triangulate(b, faces=b.faces)
+    of = b.faces.layers.int.get('bit')
     for _ in range(7):
-        long = [e for e in b.edges if e.calc_length() > longest]
+        long = [e for e in b.edges if e.calc_length() > longest and not (whole and any(f[of] in whole for f in e.link_faces))]
         if not long: break
         bmesh.ops.subdivide_edges(b, edges=long, cuts=1)
         bmesh.ops.triangulate(b, faces=[f for f in b.faces if len(f.verts) > 3])
@@ -150,7 +160,7 @@ def bake(works, reach=0.020, samples=10, longest=0.085):
     of = owner()
     dense = [p.bit.dense for p in parts]
     maps.pack(low, lambda f: dense[of[f.index]], margin=0.004)
-    refine(low, longest / works.scale)
+    refine(low, longest / works.scale, {i for i, p in enumerate(parts) if getattr(p.bit, 'taut', False)})
     of = owner()
 
     # One mesh of all tall ones: Blender looks through every one it is given for each pixel
@@ -277,7 +287,7 @@ def arrays(works, low, of, slots, count):
     bit_of = of[a['faces']]
     for i, p in enumerate(works.parts):
         mine = np.flatnonzero(bit_of == i)
-        if not len(mine): continue
+        if not len(mine) or not getattr(p.bit, 'near', True): continue  # there for the far mesh only
         v, t = np.unique(a['triangles'][mine], return_inverse=True)
         l, k = np.unique(a['loops'][mine], return_inverse=True)
         co = a['places'][v].copy()

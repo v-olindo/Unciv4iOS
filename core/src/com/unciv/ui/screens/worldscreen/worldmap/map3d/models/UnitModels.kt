@@ -249,6 +249,21 @@ class UnitModel internal constructor(private val file: FileHandle, private val c
     private val bounds = measure(body!!)
     val height get() = bounds.max.y
 
+    /** Where shots leave the barrel of a gun as it stands at rest: to the left, up, ahead. `null` if the model does not say which part of it is the barrel. */
+    val muzzle: Vector3? = if (isRehearsed) muzzleOf(body!!) else null
+
+    private fun muzzleOf(body: Body): Vector3? {
+        val barrel = body.part.bones.indices.firstOrNull { body.part.invBoneBindTransforms.getKeyAt(it).id in BARRELS } ?: return null
+        val mesh = body.part.meshPart.mesh
+        val stride = mesh.vertexSize / 4
+        val vertices = FloatArray(mesh.numVertices * stride)
+        mesh.getVertices(vertices)
+        val front = vertices.indices.step(stride).filter { PackedModel.boneOf(vertices, it) == barrel }
+        val ahead = front.maxOfOrNull { vertices[it + 2] } ?: return null
+        val rim = front.filter { vertices[it + 2] > ahead - 0.03f }
+        return Vector3(rim.sumOf { vertices[it].toDouble() }.toFloat() / rim.size, rim.sumOf { vertices[it + 1].toDouble() }.toFloat() / rim.size, ahead)
+    }
+
     init {
         val bones = body!!.part.bones.size
         require(bones <= Map3DShaders.MAX_BONES) { "Model has $bones bones, the shader takes ${Map3DShaders.MAX_BONES}" }
@@ -379,6 +394,8 @@ class UnitModel internal constructor(private val file: FileHandle, private val c
 
     private companion object {
         val PASSING = setOf("flash", "smoke", "shot")
+        /** What holds the mouth of a gun: of a tank, of a field gun, of a cannon */
+        val BARRELS = setOf("recoil", "tube")
         /** Away from its place: a good deal less than the 6 metres of `BURIED` in tools/models3d/rigs.py, as models are written smaller than life */
         const val BURIED = 2f
     }

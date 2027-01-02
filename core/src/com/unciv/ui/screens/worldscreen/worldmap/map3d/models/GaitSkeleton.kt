@@ -80,6 +80,16 @@ class GaitSkeleton(part: NodePart, clips: Array<Animation>) {
         }
         return sum
     }
+    /** How high above the ground a bone is as they set out. Wagons wait below it until they are needed. */
+    fun heightInWalk(bone: Int): Float {
+        var height = 0f
+        var at = bone
+        while (at >= 0) {
+            height += rest[at * 3 + 1] + (rehearsed?.get(at * 7 + 5) ?: 0f)
+            at = parents[at]
+        }
+        return height
+    }
     fun slidInWalk(bone: Int): Float {
         val values = rehearsed ?: return 0f
         return values[(MOMENTS * count + bone) * 7 + 6] - values[bone * 7 + 6]

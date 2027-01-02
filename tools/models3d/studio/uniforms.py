@@ -6,6 +6,7 @@ import math
 import bpy  # before bmesh, which it brings along
 import bmesh
 from mathutils import Matrix, Vector
+from mathutils.bvhtree import BVHTree
 import craft
 import human
 import maps
@@ -245,6 +246,24 @@ class Crewman(Somebody):
             craft.modify(boot, 'SUBSURF', levels=1)
             craft.settle(boot)
             craft.lumps(boot, 0.008, 0.035, self.seed + (3 if s == 'L' else 0))
+            # No toes in a boot: in front it goes around all of them
+            hull = bmesh.new()
+            for v in self.body.data.vertices:
+                if v.co.y < c.y - 0.02 and v.co.z < c.z + 0.03 and v.co.x * (1 if s == 'L' else -1) > 0: hull.verts.new(v.co)
+            bmesh.ops.convex_hull(hull, input=hull.verts)
+            shell = BVHTree.FromBMesh(hull)
+            middle = sum((v.co for v in hull.verts), Vector()) / len(hull.verts)
+            hull.free()
+            for v in boot.data.vertices:
+                w = smoothly(c.y - 0.03, c.y - 0.075, v.co.y) * smoothly(c.z + 0.02, c.z - 0.02, v.co.z)
+                if w <= 0: continue
+                start = Vector((middle.x, max(v.co.y, middle.y - 0.045), middle.z))
+                hit, _, _, far_ = shell.ray_cast(start, (v.co - start).normalized())
+                if hit is not None: v.co = v.co.lerp(hit + (v.co - start).normalized() * (off * 0.6 + 0.004), w)
+            for v in boot.data.vertices:  # the heel must not come through
+                if v.co.y < c.y - 0.01: continue
+                spot, n, _, _ = self.tree.find_nearest(v.co)
+                if spot is not None and (v.co - spot).dot(n) < 0.007: v.co = spot + n * 0.007
             sheet = self.sheet(boot, 0.005)
             craft.modify(boot, 'SOLIDIFY', thickness=0.004, offset=1)
             craft.settle(boot)

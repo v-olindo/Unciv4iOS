@@ -136,6 +136,8 @@ class Fight3D(
     val isAirRaid get() = flight > 0f
     var shotStart = 0f
         private set
+    /** How long the attacker strikes */
+    private var strikeSeconds = STRIKE_SECONDS
     var impact = 0f
         private set
     private var answerStart = Float.MAX_VALUE
@@ -224,7 +226,9 @@ class Fight3D(
             strikeStart = flight - STRIKE_AT
             impact = flight
         } else if (outcome.isRanged) {
-            shotStart = if (attacker == null) 0.15f else LOOSE_AT
+            // An engine with a long arm takes longer to throw than a gun to fire
+            attacker?.model?.let { if (it.isRehearsed) strikeSeconds = max(STRIKE_SECONDS, it.secondsOf("attack")) }
+            shotStart = if (attacker == null) 0.15f else LOOSE_AT * strikeSeconds / STRIKE_SECONDS
             impact = shotStart + if (isTorpedo) (0.36f * distance).coerceIn(1.1f, 2.2f) else (if (outcome.weapon == Weapon.Shell) 0.22f else if (outcome.isGunpowder) 0.07f else 0.12f) * distance
         } else {
             // Ships need a moment to turn their side to the enemy
@@ -416,7 +420,7 @@ class Fight3D(
                 if (time > returnStart && t < 1f) figure.clip = "walk"
             }
         }
-        if (time >= strikeStart && time < strikeStart + STRIKE_SECONDS) {
+        if (time >= strikeStart && time < strikeStart + strikeSeconds) {
             figure.clip = "attack"
             figure.clipTime = time - strikeStart
         }

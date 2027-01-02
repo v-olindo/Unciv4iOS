@@ -1962,7 +1962,19 @@ internal class Map3DView(
         if (isShip) for (i in 0..2) {
             val along = (1 - i) * 0.62f * halfLength
             hits.add(MuzzleBlast(shooter.x + MathUtils.sinDeg(shooter.facing) * along, height, shooter.z + MathUtils.cosDeg(shooter.facing) * along, towards.x, towards.y, scale, i * SALVO_SECONDS))
-        } else hits.add(MuzzleBlast(shooter.x + towards.x * halfLength * 0.9f, height, shooter.z + towards.y * halfLength * 0.9f, towards.x, towards.y, scale * 0.85f, 0f))
+            return
+        }
+        val mouth = mouthOf(shooter, towards.x, towards.y)
+        if (mouth != null) hits.add(MuzzleBlast(mouth.x, mouth.y, mouth.z, towards.x, towards.y, scale * 0.85f, 0f))
+        else hits.add(MuzzleBlast(shooter.x + towards.x * halfLength * 0.9f, height, shooter.z + towards.y * halfLength * 0.9f, towards.x, towards.y, scale * 0.85f, 0f))
+    }
+
+    private val mouth = Vector3()
+    /** Where the barrel of [shooter] ends when it points in the direction ([aheadX], [aheadZ]), or `null` if its model does not know */
+    private fun mouthOf(shooter: Figure, aheadX: Float, aheadZ: Float): Vector3? {
+        val muzzle = shooter.model?.muzzle ?: return null
+        val scale = unitScale * shooter.size
+        return mouth.set(shooter.x + (aheadX * muzzle.z + aheadZ * muzzle.x) * scale, shooter.y + muzzle.y * scale, shooter.z + (aheadZ * muzzle.z - aheadX * muzzle.x) * scale)
     }
 
     private fun addHit(fight: Fight3D) {
@@ -3781,14 +3793,15 @@ internal class Map3DView(
             if (t <= 0f || t >= 1f && !isShell) continue
             // The guns of a ship stand fore and aft and fire one after the other, so her shells fly side by side
             val along = if (isSalvo) (1 - shot) * 0.31f * (shooter?.model?.outline(tmp2)?.x ?: 1f) * unitScale * (shooter?.size ?: 1f) else 0f
-            val startX = fromX + slot.x * unitScale + MathUtils.sinDeg(shooter?.facing ?: 0f) * along
-            val startZ = fromZ + slot.z * unitScale + MathUtils.cosDeg(shooter?.facing ?: 0f) * along
+            val barrel = if (isShell && shooter != null && !isSalvo) mouthOf(shooter, aheadX, aheadZ) else null
+            val startX = if (barrel != null) grid.wrapNear(barrel.x, toX) else fromX + slot.x * unitScale + MathUtils.sinDeg(shooter?.facing ?: 0f) * along
+            val startZ = barrel?.z ?: (fromZ + slot.z * unitScale + MathUtils.cosDeg(shooter?.facing ?: 0f) * along)
             val across = (startX - fromX) * -aheadZ + (startZ - fromZ) * aheadX
             val aside = if (!isSalvo || shot == 1) 0f else if (abs(across) < 0.05f) (1 - shot) * 0.42f else if (across > 0f) 0.42f else -0.42f
             val endX = toX + slot.x * 0.5f - aheadZ * aside + if (shots > 1 && !isSalvo) (shot % 3 - 1) * 0.16f else 0f
             val endZ = toZ + slot.z * 0.5f + aheadX * aside
             if (weapon == Weapon.Stone) addStone(startX, if (shooter?.model?.isRehearsed == true) shooter.y + 0.9f * shooter.model.height * unitScale * shooter.size else startY, startZ, endX, toY + 0.15f, endZ, far, t)
-            else if (isShell) addShell(startX, startY, startZ, endX, toY + 0.4f, endZ, far, t, if (isSalvo) 0.68f else 1f, rise = if (isLobbed) SHELL_RISE else if (isSalvo) 0.20f else 0.12f)
+            else if (isShell) addShell(startX, barrel?.y ?: startY, startZ, endX, toY + 0.4f, endZ, far, t, if (isSalvo) 0.68f else 1f, rise = if (isLobbed) SHELL_RISE else if (isSalvo) 0.20f else 0.12f)
             else if (weapon == Weapon.Arrow && !isGunpowder && mapHolder.scaleX > NEAR_ARROWS_ZOOM)
                 scene.arrows.addNearArrow(startX, startY, startZ, endX, toY + 0.4f, endZ, t, 0.35f, (NEAR_ARROWS_ZOOM / mapHolder.scaleX).pow(0.85f))
             else scene.arrows.addShot(

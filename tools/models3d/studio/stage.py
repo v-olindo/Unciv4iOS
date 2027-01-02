@@ -227,6 +227,7 @@ class Stage:
         self.only, self.lengths = None, {}  # names of the clips that are wanted; how long all of them are
         bpy.ops.wm.read_factory_settings(use_empty=True)
         self.k = unit.SCALE / GAME
+        self.ahead = Vector((0, -getattr(unit, 'AHEAD', 0.0) * self.k, 0))  # so that a machine modelled around its axle stands in the middle of its tile
         self.rig = self._machine()
         self.p = self.rig.pose.bones
         for k in range(getattr(unit, 'CREW', 0)):
@@ -273,6 +274,21 @@ class Stage:
     def shift(self, bone, x=0.0, y=0.0, z=0.0):
         """Metres of the machine, in the axes of its parent"""
         self.p[bone].location = self.rig.data.bones[bone].matrix_local.to_3x3().inverted() @ Vector((x, y, z))
+
+    def carry(self, bone, foot, to, way, rest=(0, 0, 1)):
+        """Something that is carried about, on a bone without a parent: its [foot] at rest goes [to] a place in the metres of the machine, what was [rest] up points along [way]"""
+        b = self.rig.data.bones[bone]
+        own = b.matrix_local.to_3x3()
+        turn = Vector(rest).rotation_difference(Vector(way).normalized()).to_matrix()
+        head = Vector(self.unit.BONES[bone][1])
+        self.p[bone].rotation_quaternion = (own.inverted() @ turn @ own).to_quaternion()
+        self.p[bone].location = own.inverted() @ (Vector(to) + turn @ (head - Vector(foot)) - head)
+
+    def lay(self, bone, to, turn=None):
+        """A bone without a parent: its joint [to] a place in the metres of the machine, turned by a matrix in the axes of the scene"""
+        own = self.rig.data.bones[bone].matrix_local.to_3x3()
+        self.p[bone].rotation_quaternion = (own.inverted() @ (turn or Matrix.Identity(3)) @ own).to_quaternion()
+        self.p[bone].location = own.inverted() @ (Vector(to) - Vector(self.unit.BONES[bone][1]))
 
     def whole(self, bone):
         """From the machine at rest, in its metres, to where that is on the stage now"""
@@ -334,7 +350,7 @@ class Stage:
         out = {b: Vector(at) * self.k for b, (_, at) in self.unit.BONES.items()}
         for m in self.men:
             for b in MAN_BONES: out[PREFIX[m.k] + b] = m.stands @ m.rest[b]
-        return out
+        return {b: at + self.ahead for b, at in out.items()}
 
     def samples(self, name, bones, rest):
         """As export.skeleton takes them: turns and shifts against the parent, in axes of the game"""
@@ -349,7 +365,7 @@ class Stage:
                 if parent:
                     up, from_ = whole[parent]
                     local, moved = up.inverted() @ turn, up.inverted() @ (at - from_) - (rest[b] - rest[parent])
-                else: local, moved = turn, at - rest[b]
+                else: local, moved = turn, at + self.ahead - rest[b]
                 q = (axes @ local @ axes.transposed()).to_quaternion()
                 line[b] = ((q.x, q.y, q.z, q.w), tuple(axes @ moved))
             out.append((t, line))
@@ -433,7 +449,7 @@ def join(name, *wanted):
     paste(d, cells[0])
     for kind, into in (('near', near), ('far', far)):
         weights = [{b: x for b, x in zip(own, row) if x > 0} for row in d[kind + '_bones']]
-        rows(into, d, kind, d[kind + '_places'] * stage.k, d[kind + '_kinds'], weights, people.corner_colors(d) if kind == 'near' else d['far_colors'], on_picture(d['near_uv'], cells[0]) if kind == 'near' else None)
+        rows(into, d, kind, d[kind + '_places'] * stage.k + np.array(stage.ahead), d[kind + '_kinds'], weights, people.corner_colors(d) if kind == 'near' else d['far_colors'], on_picture(d['near_uv'], cells[0]) if kind == 'near' else None)
     print('machine', len(near[1]) // 3, len(far[1]) // 3)
     for m in stage.men:
         d = np.load(f'{WORK}/{name}_crew{m.k}.npz', allow_pickle=True)
@@ -449,7 +465,7 @@ def join(name, *wanted):
                 weights.append(w)
             e = dict(d)
             e[kind + '_normals'] = d[kind + '_normals'] @ np.array(m.stands.to_3x3().normalized()).T
-            places = d[kind + '_places'] @ stands[:3, :3].T + stands[:3, 3]
+            places = d[kind + '_places'] @ stands[:3, :3].T + stands[:3, 3] + np.array(stage.ahead)
             keep = getattr(unit, 'KEEP', None)  # of who is half inside of the machine
             rows(into, e, kind, places, d[kind + '_kinds'], weights, people.corner_colors(d) if kind == 'near' else d['far_colors'], on_picture(d['near_uv'], cells[1 + m.k]) if kind == 'near' else None)
     if hasattr(unit, 'flags'): _flags(unit.flags(stage), near, far, names, rest)
@@ -471,7 +487,7 @@ def join(name, *wanted):
     for n, moments in stage.clips.items():
         film['times_' + n] = np.array([t for t, _ in moments])
         film['turns_' + n] = np.array([[axes @ np.array(row[b][0]) @ back.get(b, np.eye(3)) @ axes.T for b in names] for _, row in moments])
-        film['at_' + n] = np.array([[axes @ np.array(row[b][1]) for b in names] for _, row in moments]) * export.METRE
+        film['at_' + n] = np.array([[axes @ np.array(row[b][1] + stage.ahead) for b in names] for _, row in moments]) * export.METRE
     np.savez_compressed(f'{WORK}/{name}-film.npz', **film)
     if 'open' in wanted: keep_open(stage, unit, name)
 

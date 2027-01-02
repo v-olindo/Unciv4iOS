@@ -68,19 +68,22 @@ def draw(name, out, views, kind, size=(int(os.environ.get('PROOF', 760)), int(os
     import bmesh
     import craft
     import look
+    from mathutils import Vector
     work = os.environ.get('STUDIO_WORK') or os.path.join(os.path.dirname(os.path.abspath(__file__)), 'work')
     d = None if kind == 'tall' else np.load(f'{work}/{name}-body.npz')
     if kind == 'tall':
         bpy.ops.wm.open_mainfile(filepath=f'{work}/{name}-tall.blend')
         for o in bpy.data.objects:
-            if o.type == 'MESH' and not o.data.materials: o.hide_render = True
+            # Neither the low ones nor what waits under the ground, such as ropes for hauling
+            if o.type == 'MESH' and (not o.data.materials or all((o.matrix_world @ Vector(c)).z < -0.3 for c in o.bound_box)): o.hide_render = True
         places = [o.matrix_world @ v.co for o in bpy.data.objects if o.type == 'MESH' and not o.hide_render for v in list(o.data.vertices)[::7]]
         lo, hi = np.min([p[:] for p in places], 0), np.max([p[:] for p in places], 0)
     else:
         bpy.ops.wm.read_factory_settings(use_empty=True)
         import unit
         k = 'far' if kind == 'far' else 'near'
-        lo, hi = d['near_places'].min(0), d['near_places'].max(0)
+        above = d['near_places'][d['near_places'][:, 2] > -0.1]
+        lo, hi = above.min(0), above.max(0)
         common = (d[k + '_places'], d[k + '_triangles'], d[k + '_loops'], d[k + '_normals'])
         if kind == 'near': colored(name, *common, uv=d['near_uv'], picture=d['colour'] * np.sqrt(0.3 + 0.7 * d['hollow']), relief=d['normal'])
         elif kind == 'wires': colored(name, *common, wire=True)
