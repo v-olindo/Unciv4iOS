@@ -135,7 +135,7 @@ def aboard(thing, who, places, bone, triangles):
 def crewman(thing, who, place, names, triangles, kept=()):
     """
     Somebody who works a machine: dressed at their own size and place, and then put at [place], a matrix, on the bones [names]: {bone of a person: bone here}. Each piece takes its weights
-    from their own body. [triangles]: of all their pieces together.
+    from their own body. [triangles]: of all their pieces together; those named [kept] stay as they are, as what is thin and bent would lose its bend.
     """
     import maps
     from mathutils.kdtree import KDTree
@@ -156,9 +156,11 @@ def crewman(thing, who, place, names, triangles, kept=()):
             return out
         return of
     pieces = who.pieces(2600)
-    total = sum(maps.count(q.low) for q in pieces)
+    still = [q for q in pieces if q.low.name.split('.')[0] in kept]
+    triangles -= sum(maps.count(q.low) for q in still)
+    total = sum(maps.count(q.low) for q in pieces if q not in still)
     for q in pieces:
-        if total > triangles: q.low = maps.thin(q.low, max(12, round(maps.count(q.low) * triangles / total)))
+        if total > triangles and q not in still: q.low = maps.thin(q.low, max(12, round(maps.count(q.low) * triangles / total)))
         q.on = weights(q.on)
         q.copies = [(place, q.on)]
     _apart(thing, who, pieces)

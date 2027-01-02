@@ -38,7 +38,7 @@ class Piece:
         self.margin = margin  # how far inside its edge what it covers is gone for good
         self.moves = low.name.startswith(('low skirt', 'low kilt', 'low apron'))  # legs go their own way beneath
         self.calm = calm  # unwrapped as if its folds were ironed, so that it stays in few pieces
-        self.small = small  # of its place on the picture
+        self.small = small  # of its place on the picture, or a function of the place on the thing
         self.away = away  # a simpler one made for afar, with its own 'team', where thinning would lose what matters
         self.low, self.tall, self.made_of, self.on, self.team, self.far, self.alone, self.reach, self.hair = low, tall, made_of, on, team, far, alone, reach, hair  # [hair]: the material of the swatch it lies on
 
@@ -201,7 +201,8 @@ def person(name, k):
     head, hands = (human.at(full, 'head'), [human.at(full, 'finger3-1.' + s) for s in 'RL']) if full else (Vector((0, 0, 99)), [Vector((0, 0, 99))])
     def larger(f):
         if f.center.z < -1: return SWATCH_LARGER
-        if pieces[owner[f.index]].small != 1: return pieces[owner[f.index]].small
+        small = pieces[owner[f.index]].small
+        if small != 1: return small(f.center) if callable(small) else small
         if owner[f.index] == 0 and full: return 1.9 if f.center.z > head.z - 0.03 else 1.25 if min((f.center - h).length for h in hands) < 0.12 else 1.0
         return unit.LARGER.get(pieces[owner[f.index]].made_of, 1.0) if hasattr(unit, 'LARGER') else 1.0
     maps.pack(whole, larger)

@@ -3,8 +3,10 @@
 The owner, about the remodelled [Mount Fuji](screenshots/wonders/MountFuji-moment-after.jpg): "That's the kind of quality I'm looking for across the board with our 3D models." Earlier: units are "blocky and without detail".
 This is the plan and the record for units. How models are built: `tools/models3d/README.md`. How they move: [Unit-locomotion.md](Unit-locomotion.md).
 
-**State: the ten units of the first hour are modelled in Blender**, one by one, each in a file of its own: [tools/models3d/studio](../../tools/models3d/studio/README.md). Made that way: **28** of the 730 model files, as the peoples of Northern, Eastern and Mediterranean
-Europe wear the same as the general version (Spearman, Swordsman and Horseman: Mediterranean only). Still from the older generator: **702**, among them these ten units for other peoples.
+**State: the ten units of the first hour are modelled in Blender**, one by one, each in a file of its own: [tools/models3d/studio](../../tools/models3d/studio/README.md). Made that way: **32** of the 730 model files, as the peoples of Northern, Eastern and Mediterranean
+Europe wear the same as the general version (Spearman, Swordsman and Horseman: Mediterranean only). Still from the older generator: **698**, among them these ten units for other peoples.
+
+**The horse was made anew after that**, with three peoples' Horsemen and the two chariots: [units/Mounted.md](units/Mounted.md). The rows about the Horseman on this page tell of the one before.
 
 [All ten in the game, before and after](screenshots/unit-models/studio/Ten-before-after.jpg) at zoom 3.5, [closest, at zoom 7](screenshots/unit-models/studio/Ten-at-7.jpg), both in real pixels of an iPhone 16 Pro (2622 x 1206), Full quality, no lens;
 [beside Mount Fuji](screenshots/unit-models/studio/Ten-beside-Fuji.jpg). High mesh, phone mesh, wires and baked maps: [on foot, civilian](screenshots/unit-models/studio/Modelled-1.jpg), [on foot, armed](screenshots/unit-models/studio/Modelled-2.jpg), [horse, engine, ship](screenshots/unit-models/studio/Modelled-3.jpg).

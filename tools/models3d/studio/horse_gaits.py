@@ -19,6 +19,7 @@ GAITS = {
     'canter': dict(seconds=0.60, stride=3.10, beats=dict(hindR=0.0, hindL=0.25, foreR=0.27, foreL=0.48), down=dict(fore=0.36, hind=0.37), limbs='gallop', sink=0.060, vigour=0.55),
     'gallop': dict(seconds=0.46, stride=4.60, beats=dict(hindR=0.0, hindL=0.12, foreR=0.33, foreL=0.50), down=dict(fore=0.225, hind=0.24), limbs='gallop', sink=0.085, vigour=1.0),
 }
+PACES = False  # camels move both legs of one side together where horses trot
 LEADING = 'L'  # foreleg of canter and gallop
 CENTRE = {'fore': 0.05, 'hind': 0.15}  # how far ahead of where it stands at rest the middle of a hoof's time on the ground is
 
@@ -96,6 +97,10 @@ def trunk(gait, t):
     if gait == 'walk':
         pitch, up = 0.35 * _read(CURVES['walk trunk']['turn'], t), 0.011 * math.cos(2 * a + 0.4)
         return dict(pitch=pitch, up=up, croup=0.4 * math.sin(2 * a), nod=4.6 * math.sin(2 * a + 2.1), head=-1.5 * math.sin(2 * a + 1.7), roll=1.5 * math.sin(a + 0.4), yaw=1.2 * math.sin(a), lift=11, flow=4 * math.sin(a))
+    if gait == 'trot' and PACES:
+        # Both legs of one side carry it, then those of the other: it sways over them, and its head goes back and forth
+        up = -0.030 * math.cos(2 * (a - math.pi * g['down']['fore']))
+        return dict(pitch=0.9 * math.sin(2 * a + 0.6), up=up, croup=1.2 * math.sin(2 * a + 1), nod=3.4 * math.sin(2 * a + 0.9), head=-2.2 * math.sin(2 * a + 0.6), roll=3.2 * math.sin(a - 0.9), yaw=1.6 * math.sin(a), lift=10, flow=5 * math.sin(a))
     if gait == 'trot':
         # lowest in the middle of each pair's time on the ground, highest while it flies
         up = -0.040 * math.cos(2 * (a - math.pi * g['down']['fore']))

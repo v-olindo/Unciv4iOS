@@ -119,15 +119,40 @@ So no rider of the ancient and classical eras in this project has stirrups.
 
 Muybridge's trotter goes at a racing pace and flies longer than ours, which trots at 3.4 m/s; the order and place of the hooves are the same.
 
-COSTS
+### What it costs
 
-CHECKS
+| | Older generator (Mediterranean) | First one from Blender | Mediterranean | East Asia | Near East |
+|---|---|---|---|---|---|
+| Triangles of the two riders, near | 24,638 | 44,711 | 35,563 | 34,462 | 33,717 |
+| From afar | 4,480 | 4,400 | 4,388 | 4,493 | 4,483 |
+| Mesh and clips, KB | 430 | 386 | 356 | 338 | 343 |
+| Colours (1536 x 768) and relief (1024 x 512), ASTC 6x6, KB | none | 910 | 682 and 307 | the same | the same |
+| Draw calls for each kind in sight, near | 1 | 1 | 1 | 1 | 1 |
+
+A field of 60 Horseman units (120 horses and riders) at Full quality on 2622 x 1206, what units add to the map:
+
+| Zoom | Triangles, old | Triangles, new | Calls for units, old and new | All calls, old and new |
+|---|---|---|---|---|
+| 1.2 | 208,447 | 258,285 | 8, 6 | 68, 66 |
+| 3.5 | 438,888 | 446,751 | 93, 93 | 109, 109 |
+| 7 | 331,368 | 339,744 | 45, 45 | 53, 53 |
+
+For 180 units the meshes from afar are 3 times those of the first line, 775,000 triangles; only the ones on screen are drawn. The measurements are from the desktop window; **nobody has measured a frame on the phone.**
+
+### What was checked
+
+| Check | Result |
+|---|---|
+| Clashes and slipping hands in 854 poses of all clips, each people (`tests/`, limit 9 mm in the hand) | Mediterranean 3: the tail 3.6 cm in the thigh in the walk, legs 4.9 and 5.9 cm in the ground or each other in the fall. East Asia 7: shins 2.6 to 3.1 cm in the trunk, 4.8 in the fall. Near East 1 of 1.3 cm after the last change of the arms, which was tried on canter, attack and hit only |
+| Spear, shield and reins in the hand | 6 to 8 mm in the skin, which is how soft a palm is; [close-ups of each hand](../screenshots/unit-models/mounted/hands.jpg) |
+| Hooves | One that is down goes back as fast as the ground, by construction; seen beside Muybridge frame by frame |
+| Two judges who had not seen the work, on the hero picture beside a photograph | Both knew the model at first glance: by tail and mane, then by the coat. Both faults were mended after that; **no third judge has looked since** |
 
 ## Pictures that were looked at
 
 Nothing of them is in the game. Commons: "Altar Domitius Ahenobarbus Louvre n3bis" (public domain); "L. Manlius Torquatus Cr295-1" (Johny SYSEL, CC BY 4.0); "Qin Terracotta Cavalryman & Horse, 2011" and "Qin Terracotta Horse & Cavalryman, 2009" (Gary Todd,
 CC0); "China.Terracotta statues024" (JoJan, CC BY 3.0); "19" and "21 Western Han Terracotta Soldier of Yangjiawan- Large Cavalryman" (Gary Todd, CC0); "CMOC Treasures of Ancient China exhibit - painted figure of a cavalryman" (Editor at Large, CC BY-SA 2.5);
-"Çanakkale Archaeological Museum Phrygian horseman attacking a Greek psiloi" (Panegyrics of Granovetter, CC BY-SA 2.0); "Altıkulaç Sarcophagus hunting scene" (Dan Diffendale, CC BY-SA 2.0); "NAMABG-Colored Alexander Sarcophagus 1" (Marsyas, CC BY-SA 2.5);
+"Çanakkale Archaeological Museum Phrygian horseman attacking a Greek psiloi" (Panegyrics of Granovetter, CC BY-SA 2.0); "Altıkulaç Sarcophagus hunting scene" (Dan Diffendale, CC BY-SA 2.0); "NAMABG-Colored Alexander Sarcophagus 1" (Marsyas, CC BY-SA 2.5); "Achaemenid cavalry on Alexander Sarcophagus" (G.dallorto after Marsyas, CC BY-SA 3.0);
 "Pazyryk carpet" (public domain); "Pazyryk-1, horse harness, saddle and wood shield" (Poudou99, CC BY-SA 4.0); "Scythian saddles" (Wertmann, Stepanova, Taylor and others, CC BY 4.0); "Fragmentary horse from the colossal four-horses chariot group ..."
 (Carole Raddato, CC BY-SA 2.0); "Arabian Purebred Stallion 0001" (Alexander Kastler, CC BY 2.5); "Horse December 2014-3" (Alvesgaspar, CC BY-SA 4.0). Muybridge, Animal Locomotion, plates 574, 576, 579, 582 (public domain) and Wellcome Collection V0048729, V0048735,
 V0048736, V0048752, V0048753 (CC BY 4.0).

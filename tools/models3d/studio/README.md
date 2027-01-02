@@ -20,9 +20,9 @@ numpy only measures and packs. Units that are not here yet still come from the o
 - `tack.py`, `saddlery.py`: where tack lies, and what it is made like: straps, stitches, buckles, cloth; also wool, mail, leather and paint for garments
 - `rider.py`, `mounted.py`: who sits on an animal, seated by contact, and clothes for the saddle; the bones, low meshes and actions of both
 - `horseman.py`, `horseman_eastasia.py`, `horseman_neareast.py`: a mounted unit, and its versions for other peoples: `unit.py horseman:EastAsia 0`
+- `chariot.py`: two horses, yoke, pole, car, wheels that turn and a crew of two, on one skeleton: `unit.py chariot:Egypt 0`. One horse is modelled and baked, and stands there twice
 - `mounted_tests.py`: every second frame of every action: what goes through what, hooves on the ground, hands on shafts
 - `daylight.py`: pictures in real daylight with every hair, to stand beside photographs
-- `craft.py`: modelling: garments cut from the body (`skin_of`), cloth simulation (`drape`), straps and ropes, lathe, displacement, strands (`coat`)
 - `machine.py`: engines and ships: parts that turn as wholes, and a crew that is dressed like everybody else and then put aboard. Hands reach for the thing they hold, as the oars and the bar of the catapult do
 - `warrior.py`, `archer.py`, `scout.py`, `spearman.py`, `swordsman.py`, `settler.py`, `worker.py`, `catapult.py`, `trireme.py`: a unit: its people, kit and low pieces. One file for each family of units
 - `rig.py`: the game's bones as an armature with IK for hands and feet, poles for elbows and knees. `Wrist` knows how far a real one goes: 50 degrees back and forth, 16 towards the thumb and

@@ -11,6 +11,7 @@ import bpy  # before bmesh, which it brings along
 import bmesh
 import numpy as np
 from mathutils import Matrix, Vector
+from mathutils.kdtree import KDTree
 import craft
 import human
 import maps
@@ -515,6 +516,46 @@ class Rider(Somebody):
             out = (away - n * away.dot(n)).normalized() + Vector((0, 0.15, -0.8 if p[2] < head.z + 0.08 else -0.2)) + n * lift
             return out + Vector(rnd.normal(0, 0.12 + 0.5 * curl, 3))
         self.later.append(lambda: self.groomed('hair', scalp, way, lambda p: long * (front + (1 - front) * min(1, max(0, (p[1] - eye.y) / 0.13))), groom, 220 if under else 700, 0.05 + 0.10 * (1 - curl), 0.0045, thick=3.8e-5 if under else 6.0e-5, wave=0.0006 + 0.006 * curl))
+
+    def mass(self, triangles=300, locks=18, size=0.62, lift=0.007):
+        """The hair that was asked for last becomes one closed form with locks that stand out of it, as the mane of a horse is made: single broad locks, once thinned, leave bald patches and thorns.
+        Where a band goes around the head it lies flat below it."""
+        import maps
+        import mounted
+        from unit import Piece
+        as_locks, strands = self.later[-2:]
+        def both():
+            first = len(self.low)
+            as_locks()
+            lot = strands()
+            if lot is None or len(self.low) == first: return
+            usual = self.low[first]
+            tall = lot.bands(9000, 0.0026)
+            within = M.plain('between the hair', tuple(0.55 * c for c in self.who['hair'][:3]), 0.9)
+            bands = [craft.tree_of(h) for h in self.hats]
+            roots = lot.points[:, 0]
+            def form():
+                piece = usual()
+                bpy.data.objects.remove(piece.low)
+                near = KDTree(len(roots))
+                for i, p in enumerate(roots): near.insert(p, i)
+                near.balance()
+                scalp = part_of(self.body, lambda i, c: near.find(c)[2] < 0.008, 'scalp')
+                for v, n in [(v, v.normal.copy()) for v in scalp.data.vertices]: v.co += n * lift
+                loose = mounted.ends(lot, locks, 0.020)
+                shape = mounted._closed(lot, triangles - maps.count(loose), lot.kind, size, scalp)
+                whole = craft.join([shape, loose], 'low ' + lot.kind)
+                for v in whole.data.vertices:
+                    spot, n, _, far = self.tree.find_nearest(v.co)
+                    inside = (v.co - spot).dot(n) < 0
+                    most = min([0.0085 + 0.8 * max(0.0, t.find_nearest(v.co)[3] - 0.022) for t in bands], default=9.0)
+                    if inside or far < 0.0045: v.co = spot + n * 0.0045
+                    elif far > most: v.co = spot + n * most
+                backing = mounted.backed(whole, within, 0.006)
+                for t in (tall, backing): t.hide_render = True
+                return Piece(whole, [tall, backing], 'coat', piece.on, reach=0.022, margin=0.03)
+            self.low[first] = form
+        self.later[-2:] = [both]
 
     def beard(self, long=0.05, triangles=800, count=2200, groom=None, moustache=True):
         super().beard(long, triangles, count)

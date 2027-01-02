@@ -97,10 +97,11 @@ def pieces(h, body=5300, mane=520, tail=420):
     return out
 
 
-def _closed(lot, triangles, kind, size):
-    """One closed form around the strands, without their thin ends"""
+def _closed(lot, triangles, kind, size, skin=None):
+    """One closed form around the strands, without their thin ends. [skin]: what they grow on, lifted, where nothing of it may show between them"""
     import maps
     shape = lot.bands(1500, 0.020 * size, seed=4, upto=0.80 if lot.guides else 1.0)
+    if skin: shape = craft.join([shape, skin], 'closed')
     craft.modify(shape, 'SOLIDIFY', thickness=0.010 * size, offset=0)
     craft.modify(shape, 'REMESH', mode='VOXEL', voxel_size=0.0095 * size)
     craft.modify(shape, 'SMOOTH', factor=0.5, iterations=10)

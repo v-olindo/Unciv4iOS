@@ -287,6 +287,9 @@ def _ruffled(p, often, seed, waves=14):
     return out / math.sqrt(waves) * 0.9
 
 
+CURL = 1.0  # how crisp a coat is: 1 the sleek one of a horse, 4 the wool of a camel
+
+
 def _grown(body, count, seed=1, avoid=None, near=None):
     """
     The short hair, from the body as it is now, posed or not. [avoid]: BVH of what lies on the coat: no hair beneath, and flattened hair beside it. [near]: (place, metres) only around there, all [count] of them
@@ -324,8 +327,8 @@ def _grown(body, count, seed=1, avoid=None, near=None):
     side = np.cross(up, way)
     lock = 0.022 * _ruffled(place, 62, seed) + 0.045 * _ruffled(place, 17, seed + 5)
     stray = rnd.normal(0, 0.060, count) + lock  # close and sleek, or each tip would catch the light for itself and the coat look frosted
-    way = _unit(way + side * stray[:, None])
-    lift = np.clip(0.105 + rnd.normal(0, 0.022, count) + 0.008 * _ruffled(place, 45, seed + 9), 0.04, 0.6)
+    way = _unit(way + side * (stray * CURL)[:, None])
+    lift = np.clip(0.105 * CURL ** 0.8 + (rnd.normal(0, 0.022, count) + 0.008 * _ruffled(place, 45, seed + 9)) * CURL, 0.04, 0.7)
     long = long * rnd.uniform(0.65, 1.20, count)
     if avoid:
         keep = np.ones(count, bool)

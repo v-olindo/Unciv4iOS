@@ -35,7 +35,7 @@ from wardrobe import Somebody, grasp, held, smoothly
 
 PEOPLE = 'Levant'
 COUNT, MODEL, ALSO = 1, 'Chariot Archer', []
-FAR, SIDE, PICTURE, RELIEF, SCALE = 4000, 1280, 1024, 768, 1.0
+FAR, SIDE, PICTURE, RELIEF, SCALE = 2900, 1280, 1024, 768, 1.0
 SLOTS, BROADSIDE = [(0, 0, 0)], True
 
 APART = 0.40                             # from the pole to the middle of each horse
@@ -397,10 +397,11 @@ def _shield(r, k, gold):
     edge = saddlery.strap([p for p, _ in rim], [n for _, n in rim], 0.030, 0.005, 'shield rim', k['red'] if gold else k['cream'], closed=True, stitches=k['sewn'])
     boss = [tack.disc(Vector((0, 0.10 if gold else 0.0, 0.046)), Vector((0, 0, 1)), 0.055, k['bronze'], 'shield boss', 0.35)]
     if not gold: boss += [saddlery.rivet(Vector((x, y, 0.030)), Vector((0, 0, 1)), k['bronze'], 0.010) for x in (-0.12, 0.12) for y in (-0.22, 0.22)]
-    place = shield_place(r.rig, 'L') @ Matrix.Translation((0, -0.10, 0.040))
+    # Aslant in the hand: before the crew and before their open flank, and upright although the fist hangs
+    place = shield_place(r.rig, 'L') @ Matrix.Rotation(math.radians(48), 4, 'Y') @ Matrix.Rotation(math.radians(-14), 4, 'X') @ Matrix.Translation((0, -0.10, 0.052))
     for t in (face, *edge, *boss): t.data.transform(place)
     r.put('shield', face, *edge, *boss)
-    r.simple([face, *edge[:1]], 190, 'leather', 'foreL', team=0.5, alone=True, reach=0.012)
+    r.simple([face, *edge[:1]], 280, 'leather', 'foreL', team=0.5, alone=True, reach=0.012)
     r.simple(boss[:1], 50, 'bronze', 'foreL', alone=True, reach=0.008, far=False)
 
 
@@ -426,6 +427,7 @@ def _dressed(name, k, gold):
         r.shoes(k['rawhide'], high=0.004)
         # Hair cut straight above the shoulders, as charioteers of the reliefs wear theirs; a band holds it
         r.hair(long=0.150 if name == 'archer' else 0.100, lift=0.03, curl=0.06, count=3600, triangles=520, few=60)
+        r.mass(330 if name == 'archer' else 280, locks=22)
         r.band(linen if name == 'driver' else dye, wide=0.022, off=0.016, team=1.0 if name == 'driver' else 0.5)
     else:
         long = name == 'driver'
@@ -437,7 +439,9 @@ def _dressed(name, k, gold):
         r.cuff(dark, 'L', far=0.110)
         r.shoes(k['hide'], high=0.020, cord=dark)
         r.hair(long=0.130, lift=0.10, curl=0.20, count=3600, triangles=520, few=60)
+        r.mass(310, locks=22)
         r.beard(0.050)
+        r.mass(190, locks=9, size=0.40, lift=0.002)
         r.band(dye, wide=0.024, off=0.016, team=0.0 if long else 0.5)
     r.brows()
     if name == 'archer': _bow(r)
@@ -447,8 +451,29 @@ def _dressed(name, k, gold):
 
 
 def _bow(r):
-    """That of archer.py: on its own two bones, see armature()"""
+    """That of archer.py: on its own two bones, see armature(). Its low mesh is a bent rod: thinned, grip and bindings would keep all corners and the limbs none"""
+    first = len(r.low)
     archer.bow(r, 1)
+    made, at = r.low[first], held(r.rig, 'L')
+    def rod():
+        piece, b, rings = made(), bmesh.new(), []
+        for i in range(19):
+            t = i / 9 - 1
+            wide = 0.0178 * (1 - 0.50 * abs(t) ** 1.6) * (0.45 if i in (0, 18) else 1)
+            c = Vector((0, archer.BRACE * abs(t) ** 1.9 * 0.93 - 0.035 * max(0, abs(t) - 0.86) / 0.14, archer.HALF * t * (1.022 - 0.03 * t * t)))
+            broad = 1.15 + 0.35 * max(0, 1 - abs(abs(t) - 0.35) * 3)
+            rings.append([b.verts.new(c + Vector((wide * broad * math.cos(a), wide * math.sin(a), 0))) for a in [math.pi * (j / 3 + 1 / 6) for j in range(6)]])
+        for p, q in zip(rings, rings[1:]):
+            for j in range(6): b.faces.new((p[j], p[(j + 1) % 6], q[(j + 1) % 6], q[j]))
+        b.faces.new(rings[0][::-1]), b.faces.new(rings[-1])
+        bmesh.ops.triangulate(b, faces=b.faces)
+        low = craft.from_bmesh(b, 'low stave')
+        low.data.transform(grasp(*at))
+        for f in low.data.polygons: f.use_smooth = True
+        bpy.data.objects.remove(piece.low)
+        piece.low = low
+        return piece
+    r.low[first] = rod
 
 
 def _whole(t): return {**{b: 'car' for b in ('hips', 'legR', 'legL', 'shinR', 'shinL', 'footR', 'footL', 'skirtF', 'skirtB', 'skirtR', 'skirtL')}, **t}
@@ -493,18 +518,18 @@ def build(k=0):
         r.place = Matrix.Translation(at) @ Matrix.Rotation(math.radians(turned), 4, 'Z') @ Matrix.Scale(MAN, 4) @ Matrix.Translation((0, -r.waist.y, -r.ground))
     hands = {s: people['b_'].place @ held(people['b_'].rig, s)[0] for s in 'LR'}
     reins = []
-    for n, x in enumerate((APART, -APART)):  # by horse: bit, ring of the yoke saddle, hand. The inner reins cross to the other hand's side
+    for n, x in enumerate((APART, -APART)):  # by horse: bit, ring of the yoke saddle, hand. He holds all four in the right one, as the left has the shield
         for side in 'LR':
             s = side if x > 0 else {'L': 'R', 'R': 'L'}[side]
             flip = lambda p: Vector((x + p.x, p.y, p.z)) if x > 0 else Vector((x - p.x, p.y, p.z))
-            a, b, hand = flip(tied[s]), flip(rings[s]) + Vector((0, 0, 0.0)), hands['L' if x > 0 else 'R']
+            a, b, hand = flip(tied[s]), flip(rings[s]) + Vector((0, 0, 0.0)), hands['R'] + Vector((0.006 * x / APART, 0, 0.004 * (1 if side == 'L' else -1)))
             line = [a.lerp(b, i / 8) - Vector((0, 0, 0.035 * 4 * i / 8 * (1 - i / 8))) for i in range(9)] + [b.lerp(hand, i / 8) - Vector((0, 0, 0.045 * 4 * i / 8 * (1 - i / 8))) for i in range(1, 9)]
             body = Matrix.Translation((x, 0, 0))
             for i, p in enumerate(line):  # along cheek and neck, not through them
                 q = body.inverted() @ p
                 near, n, _, _ = h.tree.find_nearest(q)
                 if near is not None and (q - near).dot(n) < 0.018: line[i] = body @ (near + n * 0.018)
-            reins.append((craft.rope(line, 0.0052, 'rein', looks['red'] if gold else looks['hide'], sides=1), 'poll' if x > 0 else 'b_poll', a, b, hand, 'b_foreL' if x > 0 else 'b_foreR'))
+            reins.append((craft.rope(line, 0.0052, 'rein', looks['red'] if gold else looks['hide'], sides=1), 'poll' if x > 0 else 'b_poll', a, b, hand, 'b_foreR'))
     joints_ = _places(h, people)
     h.rig['joints'] = json.dumps({b: list(p) for b, p in joints_.items()})
     _made = dict(h=h, kinds=kinds, groups=groups, shaft=shaft, gives=gives, bar=bar, wheel=turning, cases=(right, more, left), people=people, reins=reins, feathers=feathers, looks=looks)
@@ -625,11 +650,22 @@ def pieces(body, rig, parts, k):
     for p in out:
         if maps.count(p.low) > 40: maps.charts(p.low)
     for prefix, r in d['people'].items():
-        group = machine.crewman(thing, r, r.place, Names(prefix), 4300 if prefix else 4700)
+        group = machine.crewman(thing, r, r.place, Names(prefix), 4400 if prefix else 4800, kept=('low stave', 'low hair', 'low beard'))
         for p in group:
             if not p.hair and maps.count(p.low) > 40: maps.charts(p.low)
+        face, hands = r.head.z - 0.03, [Vector((5.0 * thing.crew, 0, 0)) + r.at('finger3-1.' + s) for s in 'RL']
+        group[0].small = lambda c, face=face, hands=hands: 2.0 if c.z > face else 1.3 if min((c - h).length for h in hands) < 0.12 else 1.0
         out += group
+    for p in out:
+        share = SHARES.get(p.low.name.split('.')[0][4:])
+        if share: p.small = share
+    poll = d['h'].at('poll')
+    out[[p.low.name.split('.')[0] for p in out].index('low horse')].small = lambda c: 1.35 if c.y < poll.y + 0.08 and c.z > poll.z - 0.45 else 1.0
     return out
+
+
+# How much larger than the rest something is on the pictures: what one looks at, and what one hardly sees
+SHARES = {'mail': 1.5, 'shield face': 1.3, 'shield boss': 1.3, 'plumes': 1.3, 'head': 1.25, 'eyes': 2.2, 'horse eyes': 2.2, 'band': 1.3, 'hair': 1.5, 'beard': 1.8, 'floor': 0.5, 'floor frame': 0.6, 'pole': 0.7, 'gilt shell': 0.85, 'rim': 0.9, 'case': 0.8, 'string': 0.5, 'rein': 0.6}
 
 
 # --- How they move
@@ -637,6 +673,8 @@ def pieces(body, rig, parts, k):
 def armature(full=None):
     rig = next(o for o in bpy.data.objects if o.type == 'ARMATURE' and 'joints' in o)
     at = {b: Vector(p) for b, p in json.loads(rig['joints']).items()}
+    men = sorted((o for o in bpy.data.objects if o.type == 'ARMATURE' and o.name.startswith('man')), key=lambda o: o.name)
+    rig['thumbs'] = json.dumps({p: list(Matrix.Rotation(math.radians(CREW[p][2]), 3, 'Z') @ held(man, 'L')[1]) for p, man in zip(CREW, men)})  # which way what they hold in the left hand points
     for o in [o for o in bpy.data.objects if o.type == 'MESH' or o.type == 'CURVES']: bpy.data.objects.remove(o)
     rig.name = 'rig'
     for b in rig.data.bones: b.inherit_scale = 'FULL'
@@ -691,8 +729,7 @@ class Poser(rigging.Poser):
         self.horse = horse_rig.Poser(rig)
         self.size = rig.get('size', 1.0)
         self.pulls = {'string': ('string', 'drawn', 0.0), 'shot': ('arrow', 'hidden', 1.0)}
-        at = json.loads(rig['joints'])
-        self.up = (Vector(at['up']) - Vector(at['foreL'])).normalized()  # of the bow in the hand, at rest
+        self.thumb = {p: Vector(v).normalized() for p, v in json.loads(rig['thumbs']).items()}  # bow and shield, at rest
 
     CONTROLS = ('b_neck', 'b_poll', 'car', 'axle', *(p + b for p in CREW for b in ('torso', 'head', 'hand.ik.L', 'hand.ik.R', 'elbow.L', 'elbow.R')))
 
@@ -731,13 +768,13 @@ class Poser(rigging.Poser):
         want, best = Vector((upright[0], -upright[2], upright[1])).normalized(), None
         bpy.context.view_layer.update()
         line = (spot - self.p[f'{who}arm{side}'].head).normalized()
-        for degrees in range(-60, 61, 6):
+        for degrees in range(-90, 91, 6):
             put(f'{who}elbow.{side}', spot + Matrix.Rotation(math.radians(degrees), 3, line) @ far)
             bpy.context.view_layer.update()
-            now = self._whole('car').inverted() @ self._whole(f'{who}fore{side}') @ self.up
+            now = self._whole('car').inverted() @ self._whole(f'{who}fore{side}') @ self.thumb[who]
             cost = math.degrees(now.angle(want)) + 0.05 * abs(degrees)
             if best is None or cost < best[0]: best = (cost, degrees)
-        if best[0] > 16: print(f'the bow leans {best[0]:.0f} degrees')
+        if best[0] > 16: print(f'what the {CREW[who][0]} holds leans {best[0]:.0f} degrees')
         put(f'{who}elbow.{side}', spot + Matrix.Rotation(math.radians(best[1]), 3, line) @ far)
 
     def key(self, frame, late={}):
@@ -779,7 +816,7 @@ def sampled(rig, act, fps=30, step=2):
 # Hands of the driver over the rail, those of the archer as he waits: the bow low before him, an arrow on its string
 def _drive(p, give=0.0, lean=0.0, look=(0, 0, 0), up=0.0):
     p.crew('b_', lean=4 + lean, look=(look[0] - lean * 0.6, look[1], look[2]))
-    p.reach('b_', 'L', (0.070, 1.060 + up, 0.400 - give), (0.55, -0.40, -0.40))
+    p.reach('b_', 'L', (0.215, 1.065 + up, 0.350 - give), (0.30, -0.50, -0.40), upright=(-0.06, 1, 0.16))  # the shield before hip and flank
     p.reach('b_', 'R', (-0.085, 1.045 + up, 0.395 - give), (-0.50, -0.45, -0.40))
 
 
@@ -838,23 +875,23 @@ def _shot():
         _stand(p, nod=-9 * toss, ears=-14 - 10 * toss, other=(-7 * toss, 3 * toss, 0))
         p.ride()
         _drive(p, give, -2 * give / 0.05)
-    def bow(p, up=1.500, ahead=0.625): p.reach('', 'L', (line, up, ahead), (0.60, -0.55, -0.10), upright=(-0.10, 1, 0.02))
+    def bow(p, up=1.490, ahead=0.712): p.reach('', 'L', (line, up, ahead), (0.60, -0.55, -0.10), upright=(-0.10, 1, 0.02))
     def raised(p):
         steady(p, 0.2)
         p.crew('', lean=1, twist=-16, look=(0, 54, -2))
-        bow(p, 1.440, 0.600)
-        p.reach('', 'R', (line - 0.060, 1.420, 0.270), (-0.62, -0.10, -0.30))
+        bow(p, 1.440, 0.670)
+        p.reach('', 'R', (line - 0.060, 1.420, 0.300), (-0.62, -0.10, -0.30))
         p.pull('string', 1.0), p.pull('shot', 0.0)
     def full(p, more=0.0):
         steady(p, 0.3, 0.02)
         p.crew('', lean=-1, twist=-32 - 2 * more, look=(1, 70, -6))
         bow(p)
-        p.reach('', 'R', (line - 0.050, 1.505, 0.015 - 0.012 * more), (-0.30, 0.06, -0.55))
+        p.reach('', 'R', (line - 0.050, 1.497, 0.020 - 0.012 * more), (-0.30, 0.06, -0.55))
         p.pull('string', 1.0), p.pull('shot', 0.0)
     def loosed(p, late=0.0):
         steady(p, 0.8 + 0.2 * late, 0.05)
         p.crew('', lean=-2, twist=-38, look=(1, 74, -5))
-        bow(p, 1.480 - 0.05 * late)
+        bow(p, 1.478 - 0.05 * late, 0.712 - 0.03 * late)
         p.reach('', 'R', (line - 0.080 - 0.03 * late, 1.510 - 0.03 * late, -0.085 - 0.04 * late), (-0.30, 0.0, -0.50))
         p.pull('string', 0.0), p.pull('shot', 1.0)
     def reaching(p):  # down to the quiver at his side

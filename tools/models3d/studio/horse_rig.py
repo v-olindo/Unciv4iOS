@@ -145,17 +145,17 @@ class Poser:
             self.p[c].keyframe_insert('rotation_quaternion', frame=frame)
 
 
-def _weight(cage, rig):
+def _weight(cage, rig, legs=(0.66, 0.98), throat=(-1.05, -0.80)):
     """Blender's heat weights, of which each point keeps its two strongest, as the game has no more; the hooves are horn and do not bend"""
     bpy.ops.object.select_all(action='DESELECT')
     cage.select_set(True)
     rig.select_set(True)
     bpy.context.view_layer.objects.active = rig
     bpy.ops.object.parent_set(type='ARMATURE_AUTO')
-    _slid(cage)
+    _slid(cage, legs, throat)
 
 
-def _slid(cage):
+def _slid(cage, legs, throat):
     """Skin slides over hip, shoulder and ribs: there each point moves with what lies a hand's breadth around it, or a thigh would turn under the coat like a disc. Below elbow and stifle joints stay crisp."""
     import numpy as np
     mesh, groups = cage.data, cage.vertex_groups
@@ -170,7 +170,7 @@ def _slid(cage):
     mesh.vertices.foreach_get('co', p)
     y, z = p.reshape(-1, 3)[:, 1:].T
     def ramp(a, b, x): return np.clip((x - a) / (b - a), 0, 1)
-    soft = ramp(0.66, 0.98, z) * ramp(-1.05, -0.80, y)  # not head and throat
+    soft = ramp(*legs, z) * ramp(*throat, y)  # not legs, head and throat
     count = np.maximum(np.bincount(e.ravel(), minlength=len(w)), 1)[:, None]
     k = (0.5 * soft)[:, None]
     for _ in range(110):
@@ -181,9 +181,9 @@ def _slid(cage):
         for j in np.nonzero(row > 0.004)[0]: groups[int(j)].add((i,), float(row[j]), 'REPLACE')
 
 
-def bind(high, cage, rig):
+def bind(high, cage, rig, **how):
     """The cage gets its weights from the bones, the high body its weights from the cage"""
-    _weight(cage, rig)
+    _weight(cage, rig, **how)
     names = [g.name for g in cage.vertex_groups]
     m = high.modifiers.new('weights', 'DATA_TRANSFER')
     for n in names: high.vertex_groups.new(name=n)
