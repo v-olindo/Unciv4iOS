@@ -28,7 +28,7 @@ import wardrobe
 
 PEOPLE = 'Mediterranean'
 COUNT, MODEL, ALSO = 2, 'Horseman-Mediterranean', ['Horseman']
-FAR, SIDE, PICTURE, RELIEF = 2200, 768, 768, 512
+FAR, SIDE, PICTURE, RELIEF = 2110, 768, 768, 512
 SLOTS, BROADSIDE = [(-0.28, 0, 0.17), (0.28, 0, -0.17)], True
 
 

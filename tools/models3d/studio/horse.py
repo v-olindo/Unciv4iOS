@@ -42,7 +42,7 @@ class Horse:
     [mane], [tail], [forelock], [side]: see horse_hair.grown; [rough]: 0 a groomed parade horse, 1 one that lives outside; [winter]: 1 in its long winter coat
     """
     def __init__(self, coat='bay', build='mediterranean', white=(0, 0, 0, 0), blaze=0.0, mane='long', tail='long', forelock='loose', seed=1, side=-1, rough=0.35, winter=0.0):
-        sources = ''.join(open(os.path.join(HERE, f + '.py')).read() for f in ('horse_coat', 'horse_rig', 'horse_sculpt')) + inspect.getsource(horse_fur.paint) + inspect.getsource(Horse._built) + inspect.getsource(Horse._freed)
+        sources = ''.join(open(os.path.join(HERE, f + '.py')).read() for f in ('horse_coat', 'horse_rig', 'horse_sculpt')) + inspect.getsource(horse_fur.paint) + inspect.getsource(horse_fur.under_look) + inspect.getsource(Horse._built) + inspect.getsource(Horse._freed)
         name = hashlib.sha1(repr((coat, BUILDS[build], white, blaze, seed, rough, winter, sources)).encode()).hexdigest()[:12]
         path = os.path.join(os.environ.get('STUDIO_WORK') or os.path.join(HERE, 'work'), f'horse-{coat}-{build}-{name}.blend')
         self.hair, self._groom = dict(hair=horse_coat.COATS[coat]['hair'], mane=mane, tail=tail, forelock=forelock, side=side, seed=seed, rough=rough), None
