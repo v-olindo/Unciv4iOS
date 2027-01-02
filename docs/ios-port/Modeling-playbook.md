@@ -303,6 +303,7 @@ Files: `tools/models3d/studio` (`armoury.py`, `drills.py`, `later.py`, `evidence
 **Hands and weapons**
 - **Look at every action from above.** From the front and the side a pike, a sword or a stock can seem right and run through the chest. The view from above shows it at once.
 - **Give the weapon a bone and solve both hands onto it in every frame.** Hands that are posed on their own drift off within a second.
+- **Film a fight from where it takes place:** the camera on the one who is attacked. On the attacker, all melee films showed grass for half their length, and nobody had seen the thrust in the game.
 - **Keep weapons out of bodies by arithmetic, not by eye.** Each person's clothes, hat and pack become a shape around the bones (how far it reaches at each height and angle); the weapon is pushed out of that, and drawn back as far as the arms are short. Of nine units, each had between 2 and 12 cm of weapon inside a trunk before, none but a few transitions after.
 - **Let a solver find the aim.** Butt on the coat, cheek on the comb, eye behind the sights, both arms long enough: eight numbers, four conditions, one minute. By hand all nine aims were 12 to 35 cm wrong, and none looked it from the front.
 - **Collars end a finger below the chin,** and the neck beneath them is pulled in: a thinned neck spans the hollow under the chin and comes through.
@@ -321,6 +322,10 @@ Files: `tools/models3d/studio` (`armoury.py`, `drills.py`, `later.py`, `evidence
 - **Only slivers that lie alone take the colour of a neighbour.** Triangles narrower than a pixel were all given one colour; within an island they do not need it, as their neighbours on the picture are their neighbours on the face. 2,000 of 8,000
   triangles were flat that way, most of them in ears, nostrils and chins: a face with dark splinters at 400 pixels, and nothing wrong to be seen in the game (`maps.widen`).
 - **Gloss wears like colour.** Mud, rust, rubbed edges and sweat drive the roughness by the same masks. Since then steel does not look like wax, and no render has one broad highlight.
+- **Measure every baked picture for every garment, not only the one that renders show.** The shade (ambient occlusion) is used by the game alone, so no studio picture has it. Skin had 0.12 to 0.17 instead of 0.3 to 0.5, as a second copy of the
+  body lay in the same place and threw its shade on it: all faces were half as light as they should be, from afar too. A table of means, garment by garment, showed it in a minute after days of "why are the faces so dark".
+- **Shrink colour and alpha apart.** Pillow multiplies alpha into the colours when it resizes RGBA: whatever had alpha 0 turned black in every size but the largest (`export.ktx`). White coats had black patches in the game and nowhere else.
+- **A word in a name is no material.** "Studded cloth" was metal because of "stud", "belt cloth" leather because of "belt". Ask what it is made of, not what it is called.
 - **Look at the low mesh in clay before baking,** every garment in a colour of its own, inner sides red (40 seconds a person instead of four minutes). It showed shoes, scabbards and shirts that were inside out,
   plates that stood off the shoulder blades, holes at armpits: all of them hidden by textures for two days, as odd shading that nobody could name.
 - **The same clay view in the poses of a fight** (`evidence.py holes`, 30 seconds a person). At rest all 45 people were whole; with lifted arms nearly all had torn flanks and open armpits, and no render at rest had shown it.
