@@ -503,6 +503,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         works.roads = roadsThrough(view)
         works.clearing = clearing
         works.tracksFrom = { x, z -> tracks.from(grid.indexOf(view), x, z) }
+        works.loadingPlace = { x, z -> tracks.loadingPlace(grid.indexOf(view), x, z) }
         works.wayOut = wayOut(view)
         if (suburbSide != null) {
             val city = neighborView(view, suburbSide)!!.owningCity()!!

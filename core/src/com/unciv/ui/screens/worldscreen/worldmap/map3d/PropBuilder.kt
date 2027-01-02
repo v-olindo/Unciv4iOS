@@ -1051,7 +1051,9 @@ internal class DecalBuilder(private val field: TerrainField, private val grid: H
     fun surf(tile: Int, line: List<FloatArray>, strength: Float, reach: Float = 0.095f) {
         if (line.size < 2 || !writer.hasRoomFor(line.size * 3)) return
         val first = writer.vertexCount
-        for (it in line) for (column in 0..2) {
+        for ((n, it) in line.withIndex()) for (column in 0..2) {
+            // Runs out at both ends, or it would be cut off square
+            val fade = min(1f, 0.15f + 0.5f * min(n, line.size - 1 - n))
             val out = if (column == 0) -0.03f else if (column == 1) 0.022f else reach
             val x = grid.x[tile] + it[0] + it[2] * out
             val z = grid.z[tile] + it[1] + it[3] * out
@@ -1061,7 +1063,7 @@ internal class DecalBuilder(private val field: TerrainField, private val grid: H
             writer.put(x)
             writer.put(0.004f)
             writer.put(z)
-            writer.put(MeshWriter.packBytes(SURF_KEY[0], SURF_KEY[1], SURF_KEY[2], (if (column == 2) 0f else if (column == 1) strength * 0.9f else strength) * smoothStep(0.012f, -0.012f, height)))
+            writer.put(MeshWriter.packBytes(SURF_KEY[0], SURF_KEY[1], SURF_KEY[2], fade * (if (column == 2) 0f else if (column == 1) strength * 0.9f else strength) * smoothStep(0.012f, -0.012f, height)))
         }
         for (i in 0 until line.size - 1) for (column in 0..1) {
             val a = first + i * 3 + column

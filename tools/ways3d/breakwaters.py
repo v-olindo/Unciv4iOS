@@ -23,9 +23,10 @@ def TRAVERTINE(k=1.0): return paint("ashlar", (0.97 * k, 0.91 * k, 0.79 * k), 0.
 def POZZOLANA(k=1.0): return paint("concrete", (0.80 * k, 0.66 * k, 0.53 * k), 0.95)      # Roman concrete of volcanic ash: warm, coarse
 def GRANITE(k=1.0): return paint("ashlar", (0.76 * k, 0.77 * k, 0.78 * k), 0.8)
 def FITTED(k=1.0): return paint("rock", (0.74 * k, 0.72 * k, 0.66 * k), 0.9)
-def PILE(k=1.0): return paint("planks", (0.47 * k, 0.37 * k, 0.28 * k), 0.95)
-def WEED(k=1.0): return paint("planks", (0.20 * k, 0.22 * k, 0.12 * k), 0.7)
-def BOARDS(k=1.0): return paint("planks", (0.70 * k, 0.58 * k, 0.44 * k), 0.9)
+def PILE(k=1.0): return paint("planks", (0.90 * k, 0.82 * k, 0.70 * k), 0.95)       # oak that sun and salt have turned grey
+def WETPILE(k=1.0): return paint("planks", (0.44 * k, 0.37 * k, 0.28 * k), 0.5)
+def WEED(k=1.0): return paint("planks", (0.27 * k, 0.32 * k, 0.15 * k), 0.7)
+def BOARDS(k=1.0): return paint("planks", (1.00 * k, 0.91 * k, 0.77 * k), 0.9)
 def SHEET(k=1.0): return paint("metal", (0.46 * k, 0.33 * k, 0.26 * k), 0.8)
 
 
@@ -68,22 +69,27 @@ def courses(y, out, high, low, material, seed, rows=3, thick=0.005):
 
 @piece("Mediterranean/mole@1")
 def roman_mole():
-    body = solid("concrete", [(-0.050, FOOT), (-0.046, -0.006), (0.052, -0.006), (0.058, FOOT)], LONG / 2, POZZOLANA(), axis="X")
+    """Arches as wide and high as the deck allows: from above one looks under them onto the water, and it has to be water that one sees"""
+    body = solid("concrete", [(-0.040, FOOT), (-0.038, -0.006), (0.044, -0.006), (0.047, FOOT)], LONG / 2, POZZOLANA(1.06), axis="X")
+    wide, spring = 0.0375, -0.0490
     sides = 10 if far() else 20
-    arch = [(-0.027, FOOT - 0.05)] + [(-0.027 * math.cos(math.pi * n / sides), -0.050 + 0.027 * math.sin(math.pi * n / sides)) for n in range(sides + 1)] + [(0.027, FOOT - 0.05)]
-    cut(body, solid("opening", arch, 0.2, POZZOLANA(0.55)))
-    for y, out in ((-0.048, -1), (0.0555, 1)):
+    arch = [(-wide, FOOT - 0.05)] + [(-wide * math.cos(math.pi * n / sides), spring + wide * math.sin(math.pi * n / sides)) for n in range(sides + 1)] + [(wide, FOOT - 0.05)]
+    cut(body, solid("opening", arch, 0.2, POZZOLANA(0.92)))
+    for y, out in ((-0.0395, -1), (0.0455, 1)):
         if not far():
             # A ring of wedge stones round each opening
-            for n in range(9):
-                a, b = math.pi * (n + 0.06) / 9, math.pi * (n + 0.94) / 9
-                def at(t, r): return (-r * math.cos(t), -0.050 + r * math.sin(t))
-                solid("voussoir", [at(a, 0.0272), at(b, 0.0272), at(b, 0.0372 if n != 4 else 0.0405), at(a, 0.0372 if n != 4 else 0.0405)], 0.0035, TRAVERTINE(0.94 + 0.08 * (n % 2)), at=y)
-        for x in (-0.040, 0.040): box("pier", (0.0200, 0.0060, 0.060), (x, y, -0.050), TRAVERTINE(0.88), soft(0.0012))
-    box("paving", (LONG, 0.092, 0.0050), (0, 0.002, -0.0030), paint("paving", (0.86, 0.82, 0.72)))
-    for y in (-0.0450, 0.0520): box("cornice", (LONG, 0.0150, 0.0080), (0, y, -0.0020), TRAVERTINE(1.05), soft(0.0016))
-    box("parapet", (LONG, 0.0130, 0.0190), (0, 0.0500, 0.0110), TRAVERTINE(1.0), soft(0.0010))
-    box("parapet coping", (LONG, 0.0170, 0.0045), (0, 0.0500, 0.0220), TRAVERTINE(1.08), soft(0.0014))
+            for n in range(11):
+                a, b = math.pi * (n + 0.06) / 11, math.pi * (n + 0.94) / 11
+                def at(t, r): return (-r * math.cos(t), spring + r * math.sin(t))
+                solid("voussoir", [at(a, wide), at(b, wide), at(b, 0.0445), at(a, 0.0445)], 0.0035, TRAVERTINE(0.94 + 0.08 * (n % 2)), at=y)
+        for x in (-0.0440, 0.0440):
+            box("pier", (0.0120, 0.0060, 0.062), (x, y, -0.050), TRAVERTINE(0.96), soft(0.0010))
+            box("wet pier", (0.0126, 0.0066, 0.012), (x, y, -0.053), TRAVERTINE(0.50))
+            box("weed", (0.0130, 0.0072, 0.080), (x, y, -0.099), paint("plaster", (0.20, 0.25, 0.12), 0.6))
+    box("paving", (LONG, 0.076, 0.0050), (0, 0.002, -0.0030), paint("paving", (0.86, 0.82, 0.72)))
+    for y in (-0.0375, 0.0425): box("cornice", (LONG, 0.0140, 0.0070), (0, y, -0.0015), TRAVERTINE(1.05), soft(0.0016))
+    box("parapet", (LONG, 0.0120, 0.0190), (0, 0.0410, 0.0110), TRAVERTINE(1.0), soft(0.0010))
+    box("parapet coping", (LONG, 0.0160, 0.0045), (0, 0.0410, 0.0220), TRAVERTINE(1.08), soft(0.0014))
 
 
 @piece("Mediterranean/mole-head@1")
@@ -126,8 +132,10 @@ def piles(line, high, seed, radius=0.0062):
         r = radius * (0.85 + 0.3 * chance.random())
         k = 0.85 + 0.3 * chance.random()
         sides = 5 if far() else 6
-        disc("pile", (x, y, (top - WATER + 0.006) / 2), r, top + WATER - 0.006, PILE(k), "Z", sides)
-        disc("green pile", (x, y, (-WATER + 0.006 + FOOT) / 2), r * 1.06, -WATER + 0.006 - FOOT, WEED(k), "Z", sides)
+        wet, weed = -WATER + 0.018 + 0.004 * chance.random(), -WATER + 0.005
+        disc("pile", (x, y, (top + wet) / 2), r, top - wet, PILE(k), "Z", sides)
+        disc("wet pile", (x, y, (wet + weed) / 2), r * 1.01, wet - weed, WETPILE(k), "Z", sides)
+        disc("green pile", (x, y, (weed + FOOT) / 2), r * 1.06, weed - FOOT, WEED(k), "Z", sides)
 
 
 @piece("mole@2")
@@ -136,8 +144,8 @@ def timber_mole():
     row = [(n + 0.5) * LONG / count - LONG / 2 for n in range(count)]
     piles([(x, -0.046) for x in row] + [(x, 0.050) for x in row], -0.004, 21)
     for y in (-0.0535, 0.0575):
-        for z in (-0.018, -0.046): box("waler", (LONG, 0.0055, 0.0075), (0, y, z), PILE(1.15 if z > -0.03 else 0.8), soft(0.0010))
-    box("fill", (LONG, 0.088, 0.16), (0, 0.002, -0.098), ROCK(0.62))
+        for z in (-0.018, -0.046): box("waler", (LONG, 0.0055, 0.0075), (0, y, z), PILE(1.05) if z > -0.03 else WETPILE(1.1), soft(0.0010))
+    box("fill", (LONG, 0.088, 0.16), (0, 0.002, -0.098), ROCK(0.85))
     chance = random.Random(22)
     n = 8 if far() else 18
     rocks([((i + chance.random()) / n * LONG - LONG / 2, 0.016 + 0.026 * chance.random(), -0.016 + 0.006 * chance.random(), 0.0130 + 0.008 * chance.random()) for i in range(n)], 23, 0.95)
@@ -154,7 +162,7 @@ def timber_head():
     """A crib of piles round a footing of rubble masonry"""
     count = 12 if far() else 26
     piles([(0.094 * math.cos(2 * math.pi * n / count), 0.094 * math.sin(2 * math.pi * n / count)) for n in range(count)], 0.000, 25, 0.0068)
-    column("fill", circle(0.088, 12 if far() else 18), FOOT, -0.016, ROCK(0.62))
+    column("fill", circle(0.088, 12 if far() else 18), FOOT, -0.016, ROCK(0.85))
     chance = random.Random(26)
     n = 8 if far() else 24
     rocks([(0.079 * math.cos(i * 2.399), 0.079 * math.sin(i * 2.399), -0.013, 0.015 + 0.008 * chance.random()) for i in range(n)], 26, 0.95)

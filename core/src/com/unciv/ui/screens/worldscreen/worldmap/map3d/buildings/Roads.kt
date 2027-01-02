@@ -611,12 +611,15 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
         val count = (route.length / WALL_PIECE).roundToInt()
         if (count < WALL_RUN) return
         val beside = if (strand.isRail) 0.092f else 0.108f
+        val hasShed = strand.isRail && isCold(strand.tile)
         val length = route.length / count
         for (side in intArrayOf(-1, 1)) {
             val places = FloatArray(count) { beside }
             // By how much the land is higher beside the way, or lower. 0 if it is neither, or something is in the way
             val rises = FloatArray(count) { n ->
                 route.goTo((n + 0.5f) * length)
+                // A shed holds the slope by itself
+                if (hasShed && (0 until strand.size).any { strand.isInTunnel(it) && hypot(strand.x(it) - route.x, strand.z(it) - route.z) < 0.6f }) return@FloatArray 0f
                 if (route.isHidden || strand.isOnBridge(min(strand.size - 1, n * strand.size / count)) || strand.isInTunnel(min(strand.size - 1, n * strand.size / count))) return@FloatArray 0f
                 fun rise(out: Float) = ground.height(strand.tile, route.x - route.dz * side * out, route.z + route.dx * side * out) - route.y
                 // Where the slope begins
@@ -669,6 +672,37 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
             mouths.add(floatArrayOf(strand.x(at), strand.z(at)))
             val turn = atan2(-strand.dz(at), strand.dx(at)) + if (isOut) 0f else PI.toFloat()
             put(strand.tile, "portal", strand.x(at), strand.z(at), strand.y(at), turn, 1f)
+            if (strand.isRail && isCold(strand.tile)) shed(strand, at, if (isOut) 1 else -1)
+        }
+    }
+
+    private fun isCold(tile: Int) = (-1 until 6).any { k ->
+        val there = if (k < 0) tile else grid.neighbors[tile * 6 + k]
+        there >= 0 && grid.tileMap.tileList[there].baseTerrain.let { it == Constants.snow || it == Constants.tundra }
+    }
+
+    /** A roof over the track before a tunnel, which the snow of the mountain slides over. @param ahead Along the points of the strand, away from the tunnel */
+    private fun shed(strand: Ways.Strand, mouth: Int, ahead: Int) {
+        val model = Prefabs[Works.MODELS.find("snowshed", culture, era) ?: return] ?: return
+        val route = TrackWork.Route(strand)
+        var side = 0f
+        for (n in 0 until SHED_PIECES) {
+            val at = route.lengths[mouth] + ahead * (0.055f + (n + 0.5f) * WALL_PIECE)
+            if (at < 0.05f || at > route.length - 0.05f) return
+            route.goTo(at - WALL_PIECE / 2)
+            val before = route.y
+            route.goTo(at + WALL_PIECE / 2)
+            val slope = (route.y - before) / WALL_PIECE
+            route.goTo(at)
+            if (route.isHidden || route.isOnDeck) return
+            val x = route.x
+            val z = route.z
+            // Its closed side is towards the higher ground
+            val left = ground.height(strand.tile, x + route.dz * 0.25f, z - route.dx * 0.25f)
+            val right = ground.height(strand.tile, x - route.dz * 0.25f, z + route.dx * 0.25f)
+            if (side == 0f) side = if (right > left) 1f else -1f
+            // +z of the model is its open side
+            buildings.add(model, grid.x[strand.tile] + x, route.y + 0.008f, grid.z[strand.tile] + z, atan2(route.dz * side, -route.dx * side), Tints.PLAIN, 1.03f, 1f, 1f, isCasting = false, slope = -slope * side)
         }
     }
 
@@ -868,6 +902,7 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
         private const val HEAP = 0.015f
         /** Length of a piece of retaining wall, how many make one worth building, and how much lower or higher the land has to be */
         private const val WALL_PIECE = 0.1f
+        private const val SHED_PIECES = 4
         private const val WALL_RUN = 3
         private const val LEAST_FALL = 0.046f
         private const val FARTHEST_WALL = 0.21f

@@ -65,9 +65,27 @@ internal class Tracks(private val grid: HexGrid3D, private val field: TerrainFie
     /** Up to the ballast, where wagons are loaded */
     private fun toRails(tile: Int, x: Float, z: Float, points: List<FloatArray>): List<FloatArray>? {
         val goal = points.nearestOrNull(x, z) ?: return null
+        // Behind the platform
+        val beside = ALONGSIDE + 0.022f
         val length = hypot(goal[0] - x, goal[1] - z)
-        if (length < BESIDE_TRACK + 0.15f) return null
-        return route(tile, x, z, goal[0] - (goal[0] - x) / length * BESIDE_TRACK, goal[1] - (goal[1] - z) / length * BESIDE_TRACK)
+        if (length < beside + 0.15f) return null
+        return route(tile, x, z, goal[0] - (goal[0] - x) / length * beside, goal[1] - (goal[1] - z) / length * beside)
+    }
+
+    /** Where goods are loaded, if the track from a place on a tile ends at a railway: x, z, and from the rails to there as x and z */
+    fun loadingPlace(tile: Int, x: Float, z: Float): FloatArray? {
+        if (roadPoints(tile, 0f, 0f).isNotEmpty()) return null
+        val own = railPoints(tile, 0f, 0f)
+        val open = if (own.isNotEmpty()) emptyList() else (0 until 6).filter { beside(tile, it) >= 0 && !field.hasRiverOn(tile, it) }
+        // They go there first, see [toRoad]
+        if (open.any { ways.kind(beside(tile, it)) == WayKind.City || roadPoints(beside(tile, it), 0f, 0f).isNotEmpty() }) return null
+        val points = own + open.flatMap { k -> railPoints(beside(tile, k), NEIGHBOR_X[k], NEIGHBOR_Z[k]) }
+        val rail = points.nearestOrNull(x, z) ?: return null
+        if (toRails(tile, x, z, points) == null) return null
+        val length = hypot(x - rail[0], z - rail[1])
+        val dx = (x - rail[0]) / length
+        val dz = (z - rail[1]) / length
+        return floatArrayOf(rail[0] + dx * ALONGSIDE, rail[1] + dz * ALONGSIDE, dx, dz)
     }
 
     private fun railPoints(tile: Int, x: Float, z: Float): List<FloatArray> =
@@ -266,8 +284,8 @@ internal class Tracks(private val grid: HexGrid3D, private val field: TerrainFie
     }
 
     companion object {
-        /** From the middle of a railway to where a track to it ends */
-        private const val BESIDE_TRACK = 0.085f
+        /** From the middle of a railway to that of a loading platform, see tools/ways3d/hills.py */
+        private const val ALONGSIDE = 0.100f
         /** Share of neighbours with a track between them */
         private const val NEIGHBORLY = 0.36f
         /** Rise per length */

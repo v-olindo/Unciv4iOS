@@ -5,7 +5,7 @@ import random
 import bpy
 
 from bridges import CONCRETE, COPING, ROCK, STONE, both, solid, state
-from pieces import box, cut, modifier, paint, _keep
+from pieces import box, cut, modifier, paint, _keep, rod
 
 PIECES = {}
 
@@ -231,3 +231,68 @@ def concrete_revetment():
     box("coping", (0.1, 0.0240, 0.0060), (0, 0.0200, 0.0680), CONCRETE(1.05), 0 if state["far"] else 0.0014)
     if not state["far"]:
         for x in (-0.025, 0.025): box("rib", (0.0060, 0.0080, 0.084), (x, 0.0020, 0.022), CONCRETE(0.96), 0.0010, (-0.16, 0, 0))
+
+
+# --- over and beside railways ---
+
+def SNOW(k=1.0): return paint("plaster", (0.97 * k, 0.99 * k, 1.03 * k), 0.7)
+
+
+@piece("snowshed@4")
+def timber_shed():
+    """Before a tunnel in cold country: avalanches slide over its roof. The slope is towards +y."""
+    from breakwaters import BOARDS, PILE
+    for x in (-0.034, 0.034) if not state["far"] else (0.0,):
+        box("post", (0.0070, 0.0070, 0.120), (x, -0.066, 0.050), PILE(0.72), 0 if state["far"] else 0.0010)
+        box("post", (0.0070, 0.0070, 0.150), (x, 0.066, 0.065), PILE(0.72), 0 if state["far"] else 0.0010)
+        if not state["far"]:
+            rod("brace", (x, -0.066, 0.078), (x, -0.036, 0.113), 0.0026, PILE(0.72), 5)
+            rod("brace", (x, 0.066, 0.100), (x, 0.034, 0.127), 0.0026, PILE(0.72), 5)
+    for y, z in ((-0.066, 0.109), (0.066, 0.139)): box("beam", (0.1, 0.0080, 0.0080), (0, y, z), PILE(0.80))
+    lean = math.atan2(0.030, 0.132)
+    boards = 1 if state["far"] else 8
+    for n in range(boards):
+        w = 0.1 / boards
+        box("roof", (w - (0 if state["far"] else 0.0008), 0.172, 0.0042), ((n + 0.5) * w - 0.05, 0, 0.1310 + (0.0008 if n % 2 else 0)), BOARDS(0.62 + 0.10 * (n % 3)), 0, (lean, 0, 0))
+    for n in range(1 if state["far"] else 4): box("siding", (0.1, 0.0036, 0.100 if state["far"] else 0.0200), (0, 0.0710, 0.050 if state["far"] else 0.020 + n * 0.0270), BOARDS(0.60 + 0.05 * n))
+    box("snow", (0.1, 0.120, 0.0080), (0, 0.022, 0.1405), SNOW(), 0 if state["far"] else 0.0030, (lean, 0, 0))
+
+
+@piece("snowshed@6")
+def concrete_gallery():
+    solid("roof", [(-0.078, 0.108), (-0.078, 0.120), (0.080, 0.146), (0.080, 0.132)], 0.05, CONCRETE(0.98), axis="X")
+    box("back wall", (0.1, 0.0120, 0.160), (0, 0.074, 0.056), CONCRETE(0.84))
+    box("pillar", (0.0160, 0.0120, 0.132), (0, -0.070, 0.046), CONCRETE(0.92), 0 if state["far"] else 0.0014)
+    box("sill", (0.1, 0.0120, 0.0160), (0, -0.070, 0.000), CONCRETE(0.90))
+    box("snow", (0.1, 0.110, 0.0080), (0, 0.022, 0.1420), SNOW(), 0 if state["far"] else 0.0030, (math.atan2(0.026, 0.158), 0, 0))
+
+
+@piece("loading@4")
+def loading_platform():
+    """Where carts meet wagons: as high as the floor of those, with what waits for the next train. The track is towards -y."""
+    from breakwaters import BOARDS, PILE
+    for x in (-0.062, 0, 0.062):
+        for y in (-0.016, 0.016): box("leg", (0.0070, 0.0070, 0.036), (x, y, 0.004), PILE(0.70))
+    planks = 3 if state["far"] else 13
+    for n in range(planks): box("plank", (0.15 / planks - 0.0008, 0.046, 0.0036), ((n + 0.5) * 0.15 / planks - 0.075, 0, 0.0236), BOARDS(0.74 + 0.10 * (n * 7 % 4) / 3))
+    chance = random.Random(71)
+    for x, y, size in ((-0.056, 0.006, 0.0170), (-0.038, 0.009, 0.0140), (-0.052, 0.004, 0.0120), (0.028, 0.008, 0.0160)):
+        z = 0.0254 + size / 2 + (0.0170 if size == 0.0120 else 0)
+        box("crate", (size, size, size), (x, y, z), BOARDS(0.80 + 0.2 * chance.random()), 0 if state["far"] else 0.0010, (0, 0, 0.3 * (chance.random() - 0.5)))
+    if state["far"]: return
+    for n in range(3): rod("barrel", (0.0480 + 0.0100 * (n % 2), 0.0060 * n - 0.004, 0.0254), (0.0480 + 0.0100 * (n % 2), 0.0060 * n - 0.004, 0.0390), 0.0046, BOARDS(0.60), 8)
+    # A hoist that swings out over the wagon
+    rod("mast", (0.0060, 0.0120, 0.022), (0.0060, 0.0120, 0.0860), 0.0024, PILE(0.62), 6)
+    rod("jib", (0.0060, 0.0120, 0.0560), (0.0060, -0.0260, 0.0800), 0.0019, PILE(0.62), 5)
+    rod("rope", (0.0060, -0.0250, 0.0795), (0.0060, -0.0250, 0.0480), 0.0006, paint("cloth", (0.66, 0.56, 0.40)), 4)
+
+
+@piece("loading@6")
+def loading_dock():
+    box("dock", (0.15, 0.046, 0.040), (0, 0, 0.0055), CONCRETE(0.92), 0 if state["far"] else 0.0014)
+    box("line", (0.15, 0.0030, 0.0008), (0, -0.0200, 0.0258), paint("plaster", (0.95, 0.74, 0.16), 0.6))
+    for x, color in ((-0.048, (0.72, 0.24, 0.16)), (0.006, (0.22, 0.42, 0.62))): box("container", (0.0440, 0.0180, 0.0190), (x, 0.0060, 0.0350), paint("metal", color, 0.6), 0 if state["far"] else 0.0008)
+    if state["far"]: return
+    for n in range(4): box("pallet", (0.0100, 0.0100, 0.0070), (0.046 + 0.0120 * (n % 2), 0.0110 - 0.0120 * (n // 2), 0.0290), paint("planks", (0.86, 0.70, 0.50)), 0.0006)
+    rod("lamp post", (0.070, 0.0180, 0.022), (0.070, 0.0180, 0.0900), 0.0012, paint("metal", (0.66, 0.68, 0.70), 0.5, 1), 5)
+    box("lamp", (0.0040, 0.0120, 0.0024), (0.070, 0.0140, 0.0900), paint("plaster", (1.0, 0.92, 0.70), 0.3))

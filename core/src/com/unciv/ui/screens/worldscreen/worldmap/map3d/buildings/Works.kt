@@ -32,6 +32,8 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
     /** Where the way from here to the rest of the world leaves the tile, if there is one */
     var wayOut: FloatArray? = null
     /** The tracks that begin at a place, see [Tracks.from] */
+    /** See [Tracks.loadingPlace] */
+    var loadingPlace: (x: Float, z: Float) -> FloatArray? = { _, _ -> null }
     var tracksFrom: (x: Float, z: Float) -> List<List<FloatArray>> = { _, _ -> emptyList() }
         set(value) {
             field = value
@@ -244,6 +246,11 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
     fun track(fromX: Float, fromZ: Float) {
         for (points in tracks ?: tracksFrom(fromX, fromZ)) ground.lane(site.tile, points, Prefabs.strip("road"), 0.050f, TRACK, 0.2f, 0.8f, isBeaten = true)
         tracks = null
+        if (progress >= 1f && !isPillaged) loadingPlace(fromX, fromZ)?.let { (x, z, dx, dz) ->
+            val model = Prefabs[MODELS.find("loading", culture, era) ?: return@let] ?: return@let
+            buildings.add(model, site.x + x, ground(x, z) + 0.006f, site.z + z, atan2(-dx, -dz), tints, 1f, isCasting = false)
+            taken.add(CityPlan.Box(x, z, atan2(-dx, -dz), 0.08f, 0.03f))
+        }
     }
 
     /** @param isPlaced Others keep away from it */

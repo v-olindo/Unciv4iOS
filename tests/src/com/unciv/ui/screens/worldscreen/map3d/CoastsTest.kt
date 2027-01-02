@@ -110,6 +110,7 @@ class CoastsTest {
         for (culture in cultures) for (era in 0..8) {
             for (what in listOf("quay", "quay-end", "mole", "landing", "portal", "quarry-face", "quarry-side")) assertTrue("$what, $culture, $era", CoastsProbe.model(what, culture, era) != null)
             if (era > 0) for (what in listOf("retaining", "revetment", "seawall", "bank", "mole-head", "goods")) assertTrue("$what, $culture, $era", CoastsProbe.model(what, culture, era) != null)
+            if (era > 3) for (what in listOf("loading", "snowshed")) assertTrue("$what, $culture, $era", CoastsProbe.model(what, culture, era) != null)
             if (era > 1) assertTrue("quaycrane, $culture, $era", CoastsProbe.model("quaycrane", culture, era) != null)
         }
     }

@@ -1273,7 +1273,7 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
             val outX = (b[1] - a[1]) / length * sea
             val outZ = -(b[0] - a[0]) / length * sea
             floatArrayOf(best[i][0] + outX * 0.080f, best[i][1] + outZ * 0.080f, outX, outZ)
-        }.dropLast(1)
+        }
         decals?.surf(site.tile, outer, 1f)
         val start = atan2(outer.last()[3], outer.last()[2])
         decals?.surf(site.tile, (0..12).map { i -> (start + (i / 12f * 4.2f - 0.3f) * turnOf(best, sea)).let { floatArrayOf(headX + cos(it) * 0.095f, headZ + sin(it) * 0.095f, cos(it), sin(it)) } }, 0.95f)
