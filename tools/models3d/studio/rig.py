@@ -324,7 +324,7 @@ def ride(turns):
     turns['skirtF'] = turns['hips'] @ Matrix.Rotation(-lifted(max(ahead.values())), 3, 'X')
     sitting = min(1.0, max(0.0, (math.degrees(min(ahead.values())) - 55) / 25))  # on the ground its back lies behind
     turns['skirtB'] = turns['hips'] @ Matrix.Rotation(max(lifted(-min(ahead.values())), math.radians(78) * sitting), 3, 'X')
-    for s, k in (('R', -1), ('L', 1)): turns['skirt' + s] = turns['hips'] @ Matrix.Rotation(-0.90 * ahead[s], 3, 'X') @ Matrix.Rotation(-k * max(0.0, 1.05 * out[s]), 3, 'Y')
+    for s, k in (('R', -1), ('L', 1)): turns['skirt' + s] = turns['hips'] @ Matrix.Rotation(-ahead[s], 3, 'X') @ Matrix.Rotation(-k * max(0.0, 1.3 * out[s]), 3, 'Y')
 
 
 def curves(act):

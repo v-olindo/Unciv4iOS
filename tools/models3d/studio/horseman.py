@@ -30,7 +30,7 @@ COATS = (dict(coat=(0.20, 0.085, 0.032), hair=(0.020, 0.014, 0.010)), dict(coat=
 BROADSIDE, SCALE, FAR, SIDE, PICTURE, RELIEF = True, 0.86, 2200, 768, 576, 416  # as the other riders of the game; two of them are seen
 COUNT, MODEL = 3, 'Horseman'
 ALSO = ['Horseman-Mediterranean']
-SLOTS = [(-0.62, 0, 0.0), (0.62, 0, -0.30)]
+SLOTS = [(-0.66, 0, 0.20), (0.66, 0, -0.20)]  # by together.py
 LARGER = {'mail': 1.5}
 
 
@@ -47,7 +47,7 @@ def build(k=0):
     h.harness(leather, bronze)
     if k == 0:
         linen = wool('linen 0', (0.50, 0.42, 0.30))
-        p.shirt(linen, sleeve=0.42, slack=0.04, belted=0.036, triangles=1100)
+        p.shirt(linen, sleeve=0.42, slack=0.04, belted=0.036, triangles=850)
         p.tunic(linen, long=0.34, trim=(0.15, dye), trim_team=0.5)
         armour.three_discs(p, bronze, leather)
         armour.samnite_belt(p, bronze)
@@ -55,7 +55,7 @@ def build(k=0):
         helmet = armour.montefortino(p, bronze, feathers=True, plume=False)
     elif k == 1:
         p.trousers(wool('checked wool', (0.20, 0.155, 0.095)))
-        armour.mail(p, sleeve=0.42, long=0.0, clasp=bronze)
+        armour.mail(p, sleeve=0.42, long=0.0, clasp=bronze, triangles=1100)
         p.tunic(M.mail('mail'), long=0.16, flare=0.30, made_of='mail', name='mail skirt', triangles=420)
         p.belt(leather, wide=0.050, knot=False, buckle=bronze, down=0.014)
         p.shoes(leather, high=0.030, cord=cord)
@@ -63,12 +63,12 @@ def build(k=0):
         p.beard(0.045)
     else:
         rust = wool('rust wool', (0.34, 0.155, 0.075))
-        p.shirt(rust, sleeve=0.55, slack=0.06, triangles=900)
+        p.shirt(rust, sleeve=0.55, slack=0.06, triangles=800)
         p.tunic(rust, long=0.33)
         p.belt(leather, knot=False, buckle=bronze)
         p.legwraps(wool('cream wraps', (0.42, 0.34, 0.23)), top=0.10, cord=leather)
         p.shoes(leather, high=0.030, cord=cord)
-        p.mantle(dye, reach=0.44, open_at=-38, team=0.5, clasp=bronze, fold=0.05, triangles=640)
+        p.mantle(dye, reach=0.29, open_at=-38, team=0.5, clasp=bronze, fold=0.05, triangles=640)
         helmet = armour.italic(p, bronze)
         p.beard(0.022)
     p.hair(long=0.030, lift=0.12, count=900, few=20, triangles=240)
@@ -78,12 +78,12 @@ def build(k=0):
     armour.round_shield(p, radius=0.30)
     armour.spear(p, long=2.05, grip_at=0.95, head=0.24)
     h.hang_hair()
-    h.dress()
+    h.dress(2400)
     p.finish()
     return p.body, p.rig, p.parts
 
 
-def pieces(body, rig, parts, k): return _p.pieces(2900)
+def pieces(body, rig, parts, k): return _p.pieces(2200)
 
 
 def actions(rig):

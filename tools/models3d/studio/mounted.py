@@ -175,6 +175,15 @@ class Mount:
             for b, x in self.rows[i].items(): out[b] = out.get(b, 0) + x / (d + 0.002)
         return out
 
+    def strapped(self, q, w=None):
+        """As [with_skin], but where the breast strap lies on the saddle cloth it goes with that"""
+        share = min(1.0, max(0.0, (q.y + 0.82) / 0.24))
+        skin = self.with_skin(q)
+        whole = sum(skin.values())
+        out = {b: x / whole * (1 - share) for b, x in skin.items()}
+        out['body'] = out.get('body', 0) + share
+        return out
+
     def dress(self, triangles=3500):
         """Its own low meshes: body, hooves, eyes, mane, tail"""
         import maps
@@ -299,7 +308,7 @@ class Mount:
         self.p.put('horse', *things, *rings)
         self.worn += things
         self.p.simple(things[:1], 110, 'leather', 'body', reach=0.008, margin=0.010)  # the girth lies on the saddle cloth and goes with it
-        self.p.simple(things[1:], 380, 'leather', self.with_skin, reach=0.008, margin=0.010)
+        self.p.simple(things[1:], 380, 'leather', self.strapped, reach=0.008, margin=0.010)
         self.p.simple(rings, 150, 'bronze', self.with_skin, reach=0.006, far=False)
         self.bits = bits
 

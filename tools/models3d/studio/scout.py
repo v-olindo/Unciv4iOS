@@ -28,7 +28,7 @@ MEN = (
 )
 COUNT, MODEL = 3, 'Scout'
 ALSO = ['Scout-NorthEurope', 'Scout-Mediterranean', 'Scout-EastEurope']
-SLOTS = [(-0.25, 0, 0.16), (0.27, 0, -0.12)]
+SLOTS = [(-0.32, 0, 0.46), (0.32, 0, -0.46)]  # by together.py
 LARGER = {}
 
 

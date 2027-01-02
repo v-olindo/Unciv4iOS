@@ -729,7 +729,7 @@ class Somebody:
             craft.settle(t)
             self.put('mantle', t)
         self.worn.append(cloth)
-        self.simple([cloth], triangles, made_of, self.calm, team=team, shape=sheets[:1])
+        self.simple([cloth], triangles, made_of, self.calm, team=team, shape=sheets[:1], margin=0.085)  # its hem swings over the arms
         if border: self.simple([border], triangles // 3, made_of, self.calm, team=trim_team, reach=0.018, shape=sheets[1:], margin=0.007)
         if clasp:
             pin = craft.lathe([(0.0, 0.008), (0.010, 0.007), (0.019, 0.003), (0.021, 0.0), (0.0, -0.003)], 'clasp', clasp, 24)
@@ -1038,7 +1038,7 @@ class Somebody:
         if hasattr(self, 'hem'):  # thighs give way to the cloth over them
             for v, n in [(v, v.normal.copy()) for v in low.data.vertices]:
                 if v.co.z < self.waist.z and min((v.co - h).length for h in hands) > 0.13: v.co -= n * 0.022 * smoothly(self.hem - 0.07, self.hem + 0.03, v.co.z)
-        regions = [(lambda p: p.z > head.z + 0.0 and p.y < head.y - 0.01, 2000), (lambda p: p.z > head.z + 0.02, 350), (lambda p: min((p - h).length for h in hands) < 0.11, 1100), (lambda p: True, triangles - 3100)]
+        regions = [(lambda p: p.z > head.z + 0.0 and p.y < head.y - 0.01, 2000), (lambda p: p.z > head.z + 0.02, 350), (lambda p: min((p - h).length for h in hands) < 0.11, 1100), (lambda p: True, max(1500, triangles - 3100))]  # shares of it
         eyes = maps.duplicate(self.balls, 'low eyes')
         brows = [t for t in self.parts.get('hair', []) if t.name.split('.')[0] == 'brow']
         out = [Piece(maps.thin(low, triangles, regions), [self.body, *brows], 'skin', reach=0.012), Piece(maps.thin(eyes, 160), list(self.balls), 'skin', 'head', far=False, reach=0.004)]

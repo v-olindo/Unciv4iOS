@@ -415,8 +415,8 @@ class Gaits(part: NodePart, clips: Array<Animation>,
         for (bone in kilt) skeleton.straighten(bone)
         skeleton.turn(skirtF, -lifted(-min(right, left)))
         skeleton.turn(skirtB, lifted(max(right, left)))
-        skeleton.turn(skirtR, 0.90f * right)
-        skeleton.turn(skirtL, 0.90f * left)
+        skeleton.turn(skirtR, right)
+        skeleton.turn(skirtL, left)
         for (bone in acting) skeleton.act(step.outfit, step.phase, bone, going)
         val swing = MathUtils.cos(MathUtils.PI2 * step.phase) * going
         skeleton.turn(hips, 0f, -5f * swing)

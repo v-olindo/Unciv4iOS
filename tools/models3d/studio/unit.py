@@ -101,7 +101,7 @@ def covered(pieces):
     trees = [None if p.alone or p.low.name.startswith('low eyes') else craft.tree_of(p.low) for p in pieces]
     for i, p in enumerate(pieces):
         if p.alone: continue
-        legs = i == 0
+        legs = p.made_of == 'skin'
         gone = []
         b = bmesh.new()
         b.from_mesh(p.low.data)
@@ -237,6 +237,7 @@ def person(name, k):
         bpy.data.objects.remove(part)
 
     # The swatches have done their work
+    swatched = maps.coverage(whole, SIDE)
     b = bmesh.new()
     b.from_mesh(whole.data)
     bmesh.ops.delete(b, geom=[f for f in b.faces if f[b.faces.layers.int['piece']] >= len(drawn)], context='FACES')
@@ -278,6 +279,7 @@ def person(name, k):
 
     import export
     covered_ = maps.coverage(whole, SIDE)
+    covered_ = np.where((covered_ < 0) & (swatched >= len(drawn)), swatched, covered_)
     known = maps.found(maps.pixels(pictures['colour']), covered_)
     print('pixels without anything:', int(((covered_ >= 0) & ~known).sum()), 'of', int((covered_ >= 0).sum()))
     colour, normal, hollow, rough = (maps.filled(maps.pixels(pictures[p]), known, covered_) for p in maps.PASSES)
@@ -404,9 +406,10 @@ def open_file(name, armature, people, common):
         shader = next(n for n in tree.nodes if n.type == 'BSDF_PRINCIPLED')
         shader.inputs['Roughness'].default_value = 0.65
         for key, space in (('colour', 'sRGB'), ('normal', 'Non-Color')):
-            image = bpy.data.images.new(f'{mesh.name} {key}', SIDE, SIDE)
+            side = len(d[key])
+            image = bpy.data.images.new(f'{mesh.name} {key}', side, side)
             image.colorspace_settings.name = space
-            image.pixels.foreach_set(np.concatenate((d[key], np.ones((SIDE, SIDE, 1), np.float32)), 2).astype(np.float32).ravel())
+            image.pixels.foreach_set(np.concatenate((d[key], np.ones((side, side, 1), np.float32)), 2).astype(np.float32).ravel())
             image.file_format = 'JPEG'
             image.pack()
             n = tree.nodes.new('ShaderNodeTexImage')

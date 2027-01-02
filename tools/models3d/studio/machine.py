@@ -101,6 +101,17 @@ class Thing(Somebody):
     def pieces(self): return [make() for make in self.low]
 
 
+def _apart(thing, who, pieces):
+    """Everybody is dressed on the same spot. Left there, one would count as what lies hidden beneath the clothes of the next, and shade them. So each gets a place of their own, off the machine."""
+    thing.crew = getattr(thing, 'crew', 0) + 1
+    aside = Matrix.Translation((5.0 * thing.crew, 0, 0))
+    for kind, things in who.parts.items(): thing.put(f'{kind} {thing.crew}', *things)
+    moved = {o.data.name: o for q in pieces for o in (q.low, q.away, *q.tall) if o}
+    moved.update({o.data.name: o for things in who.parts.values() for o in things})
+    for o in moved.values(): o.data.transform(aside)
+    for q in pieces: q.copies = [(m @ aside.inverted(), on) for m, on in q.copies]
+
+
 def aboard(thing, who, places, bone, triangles):
     """
     Somebody who is modelled and baked once at their own size, and then stands in [places], matrices from there to the ship. [triangles]: how many of theirs are kept, of all pieces together
@@ -111,7 +122,7 @@ def aboard(thing, who, places, bone, triangles):
     for q in pieces:
         low = maps.thin(q.low, max(12, round(maps.count(q.low) * triangles / total)))
         q.low, q.on, q.copies, q.far = low, bone, [(m, bone) for m in places], False
-    for kind, things in who.parts.items(): thing.put(kind + ' ' + str(id(who)), *things)
+    _apart(thing, who, pieces)
     return pieces
 
 
@@ -144,5 +155,5 @@ def crewman(thing, who, place, names, triangles, kept=()):
         if total > triangles: q.low = maps.thin(q.low, max(12, round(maps.count(q.low) * triangles / total)))
         q.on = weights(q.on)
         q.copies = [(place, q.on)]
-    for kind, things in who.parts.items(): thing.put(f'{kind} {who.seed}', *things)
+    _apart(thing, who, pieces)
     return pieces

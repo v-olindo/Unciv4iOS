@@ -21,7 +21,7 @@ from machine import at
 from wardrobe import Somebody
 
 RIGID = {'hull': (None, (0, 0, 0)), 'oarsR': ('hull', (-0.27, 0.22, 0)), 'oarsL': ('hull', (0.27, 0.22, 0)), 'rowers': ('hull', (0, 0.22, 0)), 'sail': ('hull', (0, 0.4, 0)), 'steer': ('hull', (0, 0.22, -1.0))}
-BROADSIDE, SCALE, FAR, SIDE, PICTURE, RELIEF = True, 0.96, 4300, 1280, 1024, 768
+BROADSIDE, SCALE, FAR, SIDE, PICTURE, RELIEF = True, 0.96, 4150, 1280, 1024, 768
 COUNT, MODEL, ALSO, SLOTS, LARGER = 1, 'Trireme', [], [(0, 0, 0)], {}
 MAN = 0.36  # size of people aboard against their own
 
@@ -249,23 +249,18 @@ def sails(p, dark, rope, cloth, dyed):
         sheet = p.sheet(thing, 0.0)
         craft.modify(thing, 'SOLIDIFY', thickness=0.004, offset=0)
         craft.settle(thing)
-        seams = [craft.rope([at((u - 0.5) * wide, low + 0.01 + (high - low - 0.02) * k / 12, 0) for k in range(13)], 0.0022, 'seam', rope, sides=1) for u in (0.2, 0.4, 0.6, 0.8)]
-        lie = craft.tree_of(thing)
-        for t in seams:
-            for v in t.data.vertices:
-                hit = lie.ray_cast(Vector((v.co.x, -3, v.co.z)), Vector((0, 1, 0)))[0]
-                if hit: v.co.y = hit.y - 0.0006 + (v.co.y * 0.4)
         yard = craft.rope([at(x * wide * 0.54, high + 0.016 - 0.030 * abs(x) ** 2, z) for x in (-1, -0.5, 0, 0.5, 1)], [0.009, 0.015, 0.018, 0.015, 0.009], 'yard', dark, sides=3)
         ties = [craft.rope([at(x * wide * 0.5 + 0.014 * math.cos(a), high + 0.010 - 0.030 * abs(x) ** 2 + 0.026 * math.sin(a), z + 0.024 * math.cos(a)) for a in [2 * math.pi * k / 9 for k in range(9)]], 0.0032, 'tie', rope, closed=True, sides=1) for x in (-0.95, -0.72, -0.48, -0.24, 0, 0.24, 0.48, 0.72, 0.95)]
-        p.put('sails', thing, *seams, yard, *ties)
-        p.simple([thing, *seams], triangles, 'linen', 'sail', shape=[sheet], team=team, reach=0.010)
+        p.put('sails', thing, yard, *ties)
+        p.simple([thing], triangles, 'linen', 'sail', shape=[sheet], team=team, reach=0.010)
         p.simple([yard, *ties], 150, 'wood', 'sail', reach=0.007)
     sail('sail', cloth, 1.0, 0.115, 0.86, 1.42, 1.04, 0.19, 420)
     sail('boat sail', dyed, 0.5, 0.875, 0.80, 1.05, 0.46, 0.09, 160)
     masts = [craft.rope([at(0, y, z) for y, z in ((0.28, 0.06), (0.9, 0.06), (1.54, 0.06))], [0.027, 0.024, 0.014], 'mast', dark, sides=4), craft.rope([at(0, y, z) for y, z in ((0.36, 0.84), (0.75, 0.85), (1.12, 0.865))], [0.019, 0.017, 0.010], 'mast', dark, sides=4)]
+    masts += [craft.rope([at(s * 0.105, 0.50, -0.80), at(s * 0.105, 0.60, -0.80), at(s * 0.105, 0.705, -0.80)], [0.012, 0.012, 0.013], 'belaying post', dark, sides=3) for s in (1, -1)]
     lines = []
-    for a, b in (((0, 1.50, 0.06), (0, 0.66, 1.36)), ((0, 1.50, 0.06), (0, 0.92, -1.33)), ((0, 1.48, 0.06), (0.315, 0.40, -0.12)), ((0, 1.48, 0.06), (-0.315, 0.40, -0.12)), ((0, 1.10, 0.865), (0, 0.74, 1.37)),
-                 ((0.495, 0.87, 0.12), (0.300, 0.41, -0.42)), ((-0.495, 0.87, 0.12), (-0.300, 0.41, -0.42))):
+    for a, b in (((0, 1.50, 0.06), (0, 0.66, 1.36)), ((0, 1.50, 0.06), (0, 0.92, -1.33)), ((0, 1.48, 0.06), (0.130, 0.53, -0.08)), ((0, 1.48, 0.06), (-0.130, 0.53, -0.08)), ((0, 1.10, 0.865), (0, 0.74, 1.37)),
+                 ((0.495, 0.87, 0.12), (0.105, 0.685, -0.80)), ((-0.495, 0.87, 0.12), (-0.105, 0.685, -0.80))):  # shrouds to the edge of the deck and sheets to posts before the helmsman: clear of the rowers' heads
         lines.append(craft.rope([Vector(at(*a)).lerp(at(*b), t) - Vector((0, 0, 0.020 * math.sin(math.pi * t))) for t in (0, 0.25, 0.5, 0.75, 1)], 0.0042, 'rigging', rope, sides=1))
     p.put('sails', *masts, *lines)
     p.simple(masts, 190, 'wood', 'hull', reach=0.008)
