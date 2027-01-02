@@ -1224,7 +1224,7 @@ float foldOf(vec2 at, float size, float phase) { return 1.0 - sign(size) * 0.20 
         private const val PICTURED = """
 uniform float u_pictured;
 uniform sampler2D u_picture; // its colours
-uniform sampler2D u_relief;  // red, green: normals against the surface, blue: hollows
+uniform sampler2D u_relief;  // red, green: normals against the surface, blue: hollows, alpha: how rough
 #ifdef MATERIAL
 ${MaterialShader.BUMPED}#endif
 vec3 embossed(vec3 normal, vec2 bump) {
@@ -1381,15 +1381,21 @@ void main() {
     float relief = dot(is, slopes * vec4(0.50, 1.00, 0.45, 0.80));
     vec3 normal = normalize(v_normal);
     float hollow = 1.0;
+#ifdef MATERIAL
+    float gloss = v_matter.x;
+#endif
 #ifndef CROWD
     vec3 picture = vec3(1.0);
     // The same way for a whole unit, so mipmaps are chosen as they should be, and all others read nothing
     if (u_pictured > 0.0) {
         picture = texture2D(u_picture, v_surface.xy, -0.5).rgb;
-        vec3 carved = texture2D(u_relief, v_surface.xy, -0.5).rgb;
+        vec4 carved = texture2D(u_relief, v_surface.xy, -0.5);
+#ifdef MATERIAL
+        gloss = mix(gloss, carved.w, u_pictured);
+#endif
         // All patterns are in the picture already. Hollows are never quite black: light gets between hairs
-        patterns = vec4(0.5);
-        slopes = vec4(0.0);
+        grain = 0.0;
+        relief = 0.0;
         patches = vec4(0.5);
         // Coming in over the colours of the corners, which have the shade of hollows in them already
         hollow = mix(1.0, 0.22 + 0.78 * sqrt(carved.z), u_pictured);
@@ -1411,14 +1417,19 @@ void main() {
     base *= mix(vec3(1.0), picture, u_pictured);
 #endif
     // Weathered: less pink than paint makes it
-    base *= mix(vec3(1.0), vec3(0.90, 0.83, 0.74), isSkin);
+#ifdef MATERIAL
+    float isPainted = isSkin * step(PAINTED_SKIN, v_matter.x);
+#else
+    float isPainted = 0.0;
+#endif
+    base *= mix(vec3(1.0), vec3(0.90, 0.83, 0.74), isSkin - isPainted);
 #ifdef MATERIAL
 ${UnitMaterials.LIGHT}#else
     vec3 light = lit(base, normal, sunlit, hollow, dot(is, vec4(0.0, 0.26, 0.30, 0.05)) + isSkin * 0.16 + isPaint * 0.22, u_toEye);
 #endif
     // Light goes a little way into skin: soft and reddish where it turns away from the sun
     float toSun = dot(normal, SUN);
-    light += isSkin * base * base * vec3(0.95, 0.40, 0.24) * (clamp((toSun + 0.5) / 1.5, 0.0, 1.0) - max(toSun, 0.0)) * (0.35 + 0.65 * sunlit);
+    light += (isSkin - 0.7 * isPainted) * base * base * vec3(0.95, 0.40, 0.24) * (clamp((toSun + 0.5) / 1.5, 0.0, 1.0) - max(toSun, 0.0)) * (0.35 + 0.65 * sunlit);
 #ifndef MATERIAL
     // Metal mirrors a bright sky above dark ground, and the sun: a broad sheen and a glint in it
     float sky = dot(reflect(-u_toEye, normal), vec3(0.0, 1.0, 0.0)) + grain * 0.7 + relief;

@@ -30,6 +30,17 @@ def extend(more):
     BONES.update({b: (parent, None) for b, (parent, _) in more.items()})
 
 
+ALIAS = {}  # bones that a skeleton does not have: what carries them there. See mounted.py
+
+
+def carried(w):
+    """Weights for the skeleton that is in use"""
+    if not ALIAS: return w
+    out = {}
+    for b, x in w.items(): out[ALIAS.get(b, b)] = out.get(ALIAS.get(b, b), 0) + x
+    return out
+
+
 def merged(name):
     for part, bone in _MERGED:
         if name.startswith(part): return bone + name[-1] if bone + 'R' in BONES else bone
@@ -201,7 +212,7 @@ class Poser:
         control.matrix_basis = rest.inverted() @ m
         if pole is not None: self._pole('elbow.' + side, spot(*at) + spot(*pole))
         bpy.context.view_layer.update()
-        fore = self._whole('fore' + side)
+        fore = self._carried('fore' + side)
         if wrist is not None: turn = fore @ self.wrists[side].together(*wrist)
         else:
             kept, short = self.wrists[side].possible(fore.inverted() @ turn)
@@ -209,6 +220,10 @@ class Poser:
             turn = fore @ kept
         m = Matrix.Translation(spot(*at)) @ (turn @ rest.to_3x3()).to_4x4()
         control.matrix_basis = rest.inverted() @ m
+
+    def _carried(self, bone):
+        """The same as [_whole], against what carries the person: the ground, or a horse"""
+        return self._whole(bone)
 
     def _whole(self, bone):
         """How a bone is turned against its rest, as all constraints have it"""
@@ -295,9 +310,9 @@ def _key_ride(rig, act, last):
 def lifted(thigh):
     """
     How far a panel has to turn at the belt to lie on a thigh that is turned at the hip, both in radians: it touches the thigh a hand's breadth above the knee.
-    The same is in Gaits.kt, `lifted`. Hinge and hip: 10 cm above and 12.5 cm before it; the thigh: 26 cm down, 10.5 cm thick, with air, to one side.
+    The same is in Gaits.kt, `lifted`. Hinge and hip: 10 cm above and 12.5 cm before it; the thigh: 26 cm down, 14.5 cm thick, with air and folds, to one side.
     """
-    return max(0.0, math.atan2(0.26 * math.sin(thigh) + 0.105 * math.cos(thigh) - 0.125, 0.10 + 0.26 * math.cos(thigh) - 0.105 * math.sin(thigh)))
+    return max(0.0, math.atan2(0.26 * math.sin(thigh) + 0.145 * math.cos(thigh) - 0.125, 0.10 + 0.26 * math.cos(thigh) - 0.145 * math.sin(thigh)))
 
 
 def ride(turns):
@@ -305,10 +320,11 @@ def ride(turns):
     ahead, out = {}, {}
     for s, k in (('R', -1), ('L', 1)):
         d = (turns['hips'].inverted() @ turns['leg' + s]) @ Vector((0, 0, -1))
-        ahead[s], out[s] = math.atan2(-d.y, max(0.05, -d.z)), math.atan2(d.x * k, max(0.05, -d.z))
+        ahead[s], out[s] = math.atan2(-d.y, max(0.05, -d.z)), math.asin(max(-1.0, min(1.0, d.x * k)))
     turns['skirtF'] = turns['hips'] @ Matrix.Rotation(-lifted(max(ahead.values())), 3, 'X')
-    turns['skirtB'] = turns['hips'] @ Matrix.Rotation(lifted(-min(ahead.values())), 3, 'X')
-    for s, k in (('R', -1), ('L', 1)): turns['skirt' + s] = turns['hips'] @ Matrix.Rotation(-0.75 * ahead[s], 3, 'X') @ Matrix.Rotation(-k * max(0.0, 1.05 * out[s]), 3, 'Y')
+    sitting = min(1.0, max(0.0, (math.degrees(min(ahead.values())) - 55) / 25))  # on the ground its back lies behind
+    turns['skirtB'] = turns['hips'] @ Matrix.Rotation(max(lifted(-min(ahead.values())), math.radians(78) * sitting), 3, 'X')
+    for s, k in (('R', -1), ('L', 1)): turns['skirt' + s] = turns['hips'] @ Matrix.Rotation(-ahead[s], 3, 'X') @ Matrix.Rotation(-k * max(0.0, 1.3 * out[s]), 3, 'Y')
 
 
 def curves(act):
@@ -347,7 +363,7 @@ def sampled(rig, act, fps=30, step=2):
             local = whole[parent].inverted() @ turn if parent else turn
             q = (axes @ local @ axes.transposed()).to_quaternion()
             shift = None
-            if b == 'hips': shift = tuple(axes @ (p.matrix.translation - rig.data.bones[b].head_local))
+            if parent is None: shift = tuple(axes @ (p.matrix.translation - rig.data.bones[b].head_local))
             if b in loose:
                 local, moved = loose[b]
                 whole[b], q, shift = whole[parent] @ local, (axes @ local @ axes.transposed()).to_quaternion(), tuple(axes @ moved)

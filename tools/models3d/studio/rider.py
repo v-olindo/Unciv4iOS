@@ -66,6 +66,7 @@ class Rider(Somebody):
         """[mount]: BVH of the animal and what lies on its back, [back]: what cloth falls onto, [at]: where along the animal he sits, [above]: softness of the seat; [sheets]: upper sides of what lies on the animal"""
         self.who, self.seed, self.mount, self.back = who, seed, mount, list(back)
         self.parts, self.low, self.locks, self.covers, self.sheets = {}, [], {}, [], list(sheets)
+        self.worn, self.carried, self._solid, self.hats, self.later = [], self.back, {}, [], []  # see Somebody
         self.body, self.rig = human.build('man', who['body'], who['details'])
         human.neutral(self.rig, head=who.get('head', 1.06), hands=who.get('hands', 1.08))
         for side in 'RL':
@@ -82,6 +83,7 @@ class Rider(Somebody):
         bpy.ops.pose.armature_apply(selected=False)
         bpy.ops.object.mode_set(mode='OBJECT')
         for thing in (self.body, self.rig): thing.data.transform(Matrix.Translation(self.moved))
+        human.complexion(self.body, self.rig, who.get('stubble', 0.75), who.get('grime', 0.8), seed, 0.7)
         self.body.data.materials.clear()
         self.body.data.materials.append(M.skin(f'skin {seed}', who['skin'], who['tint']))
         self.balls = human.eyes(self.rig, who['iris'])
@@ -92,11 +94,7 @@ class Rider(Somebody):
         for p in self.body.data.polygons:
             names = [best[v] for v in p.vertices]
             self.bone_of.append(max(set(names), key=names.count))
-        self.waist = (self.at('spine05') + self.at('spine04')) / 2
-        self.neck, self.head = self.at('neck01'), self.at('head')
-        self.top = max(v.co.z for v in self.body.data.vertices)
-        self.tree = craft.tree_of(self.body)
-        self.worn = []
+        self.measure()
         self.hair_look = M.strands(f'hair {seed}', who['hair'], 1.3)
 
     def _sit(self, seat, at, above):
@@ -204,28 +202,43 @@ class Rider(Somebody):
         copy.hide_render = True
         self.sheets.append(copy)
 
-    def shirt(self, look, folds=0.013, **more): return super().shirt(look, folds=folds or 1e-5, **more)
+    def simple(self, things, triangles, made_of, on=None, shape=None, lining=0, **how):
+        """The game draws both sides of a sheet, so there is no [lining] any more"""
+        super().simple(things, triangles, made_of, on, shape, **how)
+
+    def finish(self):
+        before = set(self.parts.get('hair', []))
+        super().finish()
+        for t in self.parts.get('hair', []):
+            if t not in before and t.type == 'MESH': t['bake only'] = True  # broad strands stand for the real ones, see groomed()
 
     def belt(self, *how, **more):
         front = super().belt(*how, **more)
         self.layer(self.worn[-1], 0.0)
         return front
 
-    def hung(self, things, way, gap=0.010, step=0.004, far=0.20):
-        """Moves something stiff aside, along [way], until it lies outside of everything worn so far and of the animal"""
+    def hung(self, things, way, gap=0.006, step=0.004, far=0.22):
+        """Moves something stiff that hangs at the belt aside, along [way], until it lies outside of everything worn so far and of the animal; and lets it lean, as it would, to where it has to move least"""
         way, trees = Vector(way).normalized(), [self.mount, *(craft.tree_of(t) for t in self.sheets)]
         points = [v.co.copy() for t in things for v in list(t.data.vertices)[::3]]
-        gone = 0.0
-        def sunk(shift):
+        high = max(points, key=lambda p: p.z)
+        axis = Vector((0, 0, 1)).cross(way).normalized()
+        def sunk(turned, shift):
             for tree in trees:
-                for p in points:
+                for p in turned:
                     q = p + shift
                     near, normal, _, d = tree.find_nearest(q, 0.12)
                     if near is not None and (q - near).dot(normal) < gap: return True
             return False
-        while gone < far and sunk(way * gone): gone += step
-        for t in things: t.data.transform(Matrix.Translation(way * gone))
-        return gone
+        best = None
+        for lean in range(-4, 17, 4):
+            m = Matrix.Translation(high) @ Matrix.Rotation(math.radians(-lean), 4, axis) @ Matrix.Translation(-high)
+            turned, gone = [m @ p for p in points], 0.0
+            while gone < far and sunk(turned, way * gone) and (best is None or gone + 0.0015 * abs(lean) < best[0]): gone += step
+            cost = gone + 0.0015 * abs(lean)
+            if best is None or cost < best[0]: best = (cost, gone, m)
+        for t in things: t.data.transform(Matrix.Translation(way * best[1]) @ best[2])
+        return best[1]
 
     def boots(self, look, high=0.13, sole=None, laces=None, open_=None, triangles=240, soft=0.010, made_of='leather', toe=0.0, cuff=0.0):
         """
@@ -487,9 +500,7 @@ class Rider(Somebody):
         return lot
 
     def hair(self, long=0.055, count=3000, line=0.066, under=None, front=0.40, curl=0.35, lift=0.34, groom=16000, **more):
-        before = len(self.parts.get('hair', []))
         super().hair(long=long, count=count, line=line, under=under, front=front, curl=curl, lift=lift, **more)
-        for t in self.parts['hair'][before:]: t['bake only'] = True
         head, eye, top = self.head, self.at('eye.L'), self.top
         whorl = Vector((0, head.y + 0.03, top))
         def scalp(p, n):
@@ -502,12 +513,10 @@ class Rider(Somebody):
             n, away = Vector(n), Vector(p) - whorl
             out = (away - n * away.dot(n)).normalized() + Vector((0, 0.15, -0.8 if p[2] < head.z + 0.08 else -0.2)) + n * lift
             return out + Vector(rnd.normal(0, 0.12 + 0.5 * curl, 3))
-        self.groomed('hair', scalp, way, lambda p: long * (front + (1 - front) * min(1, max(0, (p[1] - eye.y) / 0.13))), groom, 220, 0.05 + 0.10 * (1 - curl), 0.0045, wave=0.0006 + 0.006 * curl)
+        self.later.append(lambda: self.groomed('hair', scalp, way, lambda p: long * (front + (1 - front) * min(1, max(0, (p[1] - eye.y) / 0.13))), groom, 220, 0.05 + 0.10 * (1 - curl), 0.0045, wave=0.0006 + 0.006 * curl))
 
     def beard(self, long=0.05, triangles=800, count=2200, groom=9000, moustache=True):
-        before = len(self.parts.get('hair', []))
         super().beard(long, triangles, count)
-        for t in self.parts['hair'][before:]: t['bake only'] = True
         eye, jaw, mouth = self.at('eye.L'), self.at('jaw'), (self.at('oris05') + self.at('oris01')) / 2
         def chin(p, n):
             x, y, z = p
@@ -517,7 +526,7 @@ class Rider(Somebody):
             if side < 0.027 and abs(z - mouth.z) < 0.0085: return False
             if z > mouth.z and side < 0.032: return moustache and z < mouth.z + 0.019 and side > 0.002
             return z > mouth.z - 0.075
-        self.groomed('beard', chin, lambda p, n, rnd: Vector(n) * 0.5 + Vector((p[0] * 7, -0.25, -0.9)) + Vector(rnd.normal(0, 0.15, 3)), lambda p: 0.006 + long * (1.0 if p[2] < mouth.z - 0.012 else 0.35), groom, 110, 0.10, 0.003, wave=0.002, bunch=0.0028)
+        self.later.append(lambda: self.groomed('beard', chin, lambda p, n, rnd: Vector(n) * 0.5 + Vector((p[0] * 7, -0.25, -0.9)) + Vector(rnd.normal(0, 0.15, 3)), lambda p: 0.006 + long * (1.0 if p[2] < mouth.z - 0.012 else 0.35), groom, 110, 0.10, 0.003, wave=0.002, bunch=0.0028))
 
     def brows(self, thick=4.2e-5, count=620):
         for s, e in ((1, self.at('eye.L')), (-1, self.at('eye.R'))):
@@ -732,6 +741,7 @@ class Rider(Somebody):
         things = [hood, *(craft.rope(line[::4], 0.0036, 'hood hem', edge or look, closed=True) for line in loops if len(line) > 30)]
         self.put('hood', *things)
         self.worn.append(hood)
+        self.hats.append(hood)
         self.simple(things, triangles, made_of, self.calm, team=team, shape=[sheet], reach=reach)
         return hood
 
@@ -818,7 +828,7 @@ class Rider(Somebody):
                 q = Vector(a).lerp(Vector(b), i / 8)
                 hit, n, _, _ = tree.ray_cast(q + Vector((0, -0.6, 0)), Vector((0, 1, 0)))
                 if hit:
-                    ps.append(hit + n * 0.0015)
+                    ps.append(hit + (n if n.y < 0 else -n) * 0.0055)
                     ns.append(n if n.y < 0 else -n)
         if len(ps) < 4: return []
         things = saddlery.strap(ps, ns, wide, thick, name, look, seed=self.seed)

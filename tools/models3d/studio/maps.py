@@ -1,6 +1,6 @@
 """
 From what was modelled to what a phone can draw: a low mesh for each part, one unwrapped atlas for the unit, and pictures baked onto it by Cycles:
-colour, normals, hollows (ambient occlusion). The tall meshes stay in the .blend.
+colour, normals, hollows (ambient occlusion) and how rough each place is. The tall meshes stay in the .blend.
 """
 import math
 import bmesh
@@ -96,9 +96,13 @@ def tufts(things, locks, name, triangles, center, voxel=0.009, smooth=14):
     layer = under.data.uv_layers.new(name='atlas').data
     spots = [v.co - center for v in under.data.vertices]
     size = sum(p.length for p in spots) / len(spots)
-    for l in under.data.loops:
-        p = spots[l.vertex_index]
-        layer[l.index].uv = (math.atan2(p.x, -p.y) * size * max(0.35, math.hypot(p.x, p.y) / p.length), p.angle((0, 0, 1)) * size)
+    for f in under.data.polygons:
+        here = f.center - center
+        way = math.atan2(here.x, -here.y)
+        for l in f.loop_indices:
+            p = spots[under.data.loops[l].vertex_index]
+            # Around and down do not depend on each other, or locks would slant; and nobody is cut open at the back
+            layer[l].uv = ((way + math.remainder(math.atan2(p.x, -p.y) - way, 2 * math.pi)) * size * 0.85, p.angle((0, 0, 1)) * size)
     return craft.join([under, locks], name)
 
 
@@ -116,9 +120,22 @@ def swatch(material, name, seed=1, thick=0.0030, at=(0, 0, -5)):
 
 
 def onto_swatch(thing, corner, across, along):
-    """From metres to the swatch's place on the atlas, given by a corner and two sides, as the packing may have turned it. Back and forth, so that there is no seam."""
-    def fold(x): return 0.03 + 0.94 * (1 - abs((x / SWATCH) % 2 - 1))
-    for l in thing.data.uv_layers['atlas'].data: l.uv = corner + across * fold(l.uv[0]) + along * fold(l.uv[1])
+    """
+    From metres to the swatch's place on the atlas, given by a corner and two sides, as the packing may have turned it. Back and forth, so that there is no seam;
+    a face that would be folded itself, and its locks with it, moves to one side of the fold.
+    """
+    layer = thing.data.uv_layers['atlas'].data
+    for f in thing.data.polygons:
+        places = []
+        for axis in (0, 1):
+            x = [layer[l].uv[axis] / SWATCH for l in f.loop_indices]
+            turn = math.floor((min(x) + max(x)) / 2)
+            x = [a - turn for a in x]
+            wide = max(x) - min(x)
+            if wide > 1: x = [(a - min(x)) / wide for a in x]
+            else: x = [a - min(0.0, min(x)) - max(0.0, max(x) - 1) for a in x]
+            places.append([0.03 + 0.94 * (1 - a if turn % 2 else a) for a in x])
+        for l, u, v in zip(f.loop_indices, *places): layer[l].uv = corner + across * u + along * v
 
 
 def unwrap(thing, seams=84, margin=0.002, ironed=False):
@@ -158,10 +175,67 @@ def pack(thing, larger=None, margin=0.0035):
             k = larger(f)
             if k != 1:
                 for i in f.loop_indices: layer[i].uv *= k
+    _shorten(thing)
     _edit(thing, lambda: bpy.ops.uv.pack_islands(rotate=True, margin=margin, shape_method='AABB'))
 
 
-PASSES = ('colour', 'normal', 'hollow')
+def _shorten(thing):
+    """
+    One long band would make everything else small, as all of them have to fit the picture: whatever is longer than half its side is cut across. Needles, which the scaling has blown up
+    because they have hardly any area, get the length that they have on the thing.
+    """
+    mesh = thing.data
+    layer = mesh.uv_layers['atlas'].data
+    uv = np.empty(len(mesh.loops) * 2, np.float32)
+    layer.foreach_get('uv', uv)
+    uv = uv.reshape(-1, 2)
+    parent = list(range(len(mesh.polygons)))
+    def root(i):
+        while parent[i] != i: parent[i] = i = parent[parent[i]]
+        return i
+    seen, area = {}, 0.0
+    for f in mesh.polygons:
+        p = uv[list(f.loop_indices)]
+        area += abs(sum(p[i - 1][0] * p[i][1] - p[i][0] * p[i - 1][1] for i in range(len(p)))) / 2
+        for i in f.loop_indices:
+            key = (mesh.loops[i].vertex_index, round(float(uv[i][0]), 5), round(float(uv[i][1]), 5))
+            if key in seen: parent[root(f.index)] = root(seen[key])
+            else: seen[key] = f.index
+    islands = {}
+    for f in mesh.polygons: islands.setdefault(root(f.index), []).append(f)
+    def box(faces): return [i for f in faces for i in f.loop_indices]
+    def real(faces):
+        q = np.array([mesh.vertices[v].co[:] for f in faces for v in f.vertices])
+        return float(np.linalg.norm(q.max(0) - q.min(0)))
+    ratios = {k: float(np.linalg.norm(np.ptp(uv[box(faces)], axis=0))) / max(real(faces), 1e-6) for k, faces in islands.items()}
+    usual = float(np.median([ratios[k] for k, faces in islands.items() if len(faces) > 12] or [1.0]))
+    for k, faces in islands.items():
+        if ratios[k] > usual * 4:
+            loops = box(faces)
+            uv[loops] *= usual * 1.5 / ratios[k]
+    needles = any(r > usual * 4 for r in ratios.values())
+    longest = 0.5 * math.sqrt(area / 0.6)
+    far = float(uv.max()) + 1
+    cuts = 0
+    for faces in islands.values():
+        loops = [i for f in faces for i in f.loop_indices]
+        p = uv[loops]
+        middle = p.mean(0)
+        way = np.linalg.eigh(np.cov((p - middle).T))[1][:, 1] if len(p) > 2 else np.array((1.0, 0))
+        along = (p - middle) @ way
+        length = along.max() - along.min()
+        if length <= longest: continue
+        parts = math.ceil(length / longest)
+        for f in faces:
+            mine = list(f.loop_indices)
+            k = min(parts - 1, int(((uv[mine].mean(0) - middle) @ way - along.min()) / length * parts))
+            if k: uv[mine] += np.array((0, far * (k + cuts)), np.float32)
+        cuts += parts
+    print('cut across:', cuts, 'needles:', sum(r > usual * 4 for r in ratios.values()))
+    if cuts or needles: layer.foreach_set('uv', uv.ravel())
+
+
+PASSES = ('colour', 'normal', 'hollow', 'rough')
 
 
 def bake(low, tall, pictures, reach=0.022, samples=12):
@@ -185,7 +259,7 @@ def bake(low, tall, pictures, reach=0.022, samples=12):
     for t in tall: t.select_set(True)
     low.select_set(True)
     bpy.context.view_layer.objects.active = low
-    common = dict(use_selected_to_active=True, cage_extrusion=reach, max_ray_distance=reach * 2.2, margin=6, use_clear=False, target='IMAGE_TEXTURES')
+    common = dict(use_selected_to_active=True, cage_extrusion=reach, max_ray_distance=reach * 2.2, margin=0, use_clear=False, target='IMAGE_TEXTURES')
     others = [o for o in bpy.data.objects if o.type == 'MESH' and not o.hide_render and o is not low and o not in tall]
     for name in PASSES:
         for o in others: o.hide_render = name != 'hollow'  # only shade needs them, and they take long to sort
@@ -193,6 +267,7 @@ def bake(low, tall, pictures, reach=0.022, samples=12):
         scene.cycles.samples = samples  # weave, rings and hair are finer than a dot of the picture: fewer would leave grain
         if name == 'colour': bpy.ops.object.bake(type='DIFFUSE', pass_filter={'COLOR'}, **common)
         elif name == 'normal': bpy.ops.object.bake(type='NORMAL', normal_space='TANGENT', **common)
+        elif name == 'rough': bpy.ops.object.bake(type='ROUGHNESS', **common)
         else: bpy.ops.object.bake(type='AO', **common)
     for o in others: o.hide_render = False
     low.data.materials.clear()
@@ -205,7 +280,7 @@ def pictures(size, name):
     for p in PASSES:
         image = bpy.data.images.new(f'{name} {p}', size, size, alpha=False, float_buffer=False)
         image.colorspace_settings.name = 'sRGB' if p == 'colour' else 'Non-Color'
-        image.generated_color = {'colour': (0.2, 0.15, 0.1, 1), 'normal': (0.5, 0.5, 1, 1), 'hollow': (1, 1, 1, 1)}[p]
+        image.generated_color = {'colour': (0.2, 0.15, 0.1, 1), 'normal': (0.5, 0.5, 1, 1), 'hollow': (1, 1, 1, 1), 'rough': (0.8, 0.8, 0.8, 1)}[p]
         out[p] = image
     return out
 
@@ -215,6 +290,90 @@ def pixels(image):
     a = np.empty(len(image.pixels), np.float32)
     image.pixels.foreach_get(a)
     return a.reshape(image.size[1], image.size[0], 4)[:, :, :3]
+
+
+def widen(thing, side, least=1.6):
+    """Triangles that are narrower than a pixel on the picture would show what is next to them there. They take the colour of a neighbour on the thing instead. After packing."""
+    mesh = thing.data
+    layer = mesh.uv_layers['atlas'].data
+    uv = np.empty(len(mesh.loops) * 2, np.float32)
+    layer.foreach_get('uv', uv)
+    uv = uv.reshape(-1, 2) * side
+    piece = mesh.attributes['piece'].data
+    at, wide = {}, np.zeros(len(mesh.polygons))
+    for f in mesh.polygons:
+        p = uv[list(f.loop_indices)]
+        area = abs(sum(p[i - 1][0] * p[i][1] - p[i][0] * p[i - 1][1] for i in range(len(p))))
+        wide[f.index] = area / max(1e-6, max(np.linalg.norm(p[i] - p[i - 1]) for i in range(len(p))))
+        for v in f.vertices: at.setdefault(v, []).append(f.index)
+    poor = [f.index for f in mesh.polygons if wide[f.index] < least]
+    good = {i for i in range(len(mesh.polygons)) if wide[i] >= least * 1.5}
+    for i in poor:
+        f = mesh.polygons[i]
+        seen, edge, found = {i}, list(f.vertices), None
+        for _ in range(5):  # from neighbour to neighbour, until one is wide enough
+            ring = [j for v in edge for j in at[v] if j not in seen and piece[j].value == piece[i].value]
+            best = [j for j in ring if j in good]
+            if best:
+                found = max(best, key=lambda j: (len(set(mesh.polygons[j].vertices) & set(f.vertices)), wide[j]))
+                break
+            seen.update(ring)
+            edge = [v for j in ring for v in mesh.polygons[j].vertices]
+        if found is None: continue
+        g = mesh.polygons[found]
+        middle = uv[list(g.loop_indices)].mean(0)
+        places = {v: uv[l] for v, l in zip(g.vertices, g.loop_indices)}
+        for l, v in zip(f.loop_indices, f.vertices): uv[l] = middle + (places[v] - middle) * 0.5 if v in places else middle
+    print('too narrow for a pixel:', len(poor), 'of', len(mesh.polygons))
+    layer.foreach_set('uv', (uv / side).astype(np.float32).ravel())
+
+
+def coverage(thing, side):
+    """The number of the piece whose triangles lie on each pixel, or -1"""
+    mesh = thing.data
+    mesh.calc_loop_triangles()
+    uv = np.empty(len(mesh.loops) * 2, np.float32)
+    mesh.uv_layers['atlas'].data.foreach_get('uv', uv)
+    uv, out = uv.reshape(-1, 2) * side, np.full((side, side), -1)
+    piece = np.array([d.value for d in mesh.attributes['piece'].data])
+    for t in mesh.loop_triangles:
+        a, b, c = uv[list(t.loops)]
+        low, high = np.maximum(np.floor(np.minimum(np.minimum(a, b), c)).astype(int), 0), np.minimum(np.ceil(np.maximum(np.maximum(a, b), c)).astype(int), side - 1)
+        det = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1])
+        if abs(det) < 1e-9 or (high < low).any(): continue
+        x, y = np.meshgrid(np.arange(low[0], high[0] + 1) + 0.5, np.arange(low[1], high[1] + 1) + 0.5)
+        k = ((b[1] - c[1]) * (x - c[0]) + (c[0] - b[0]) * (y - c[1])) / det
+        m = ((c[1] - a[1]) * (x - c[0]) + (a[0] - c[0]) * (y - c[1])) / det
+        out[low[1]:high[1] + 1, low[0]:high[0] + 1][(k >= 0) & (m >= 0) & (k + m <= 1)] = piece[t.polygon_index]
+    return out
+
+
+def found(colour, owner):
+    """Of the pixels on the mesh those for which the baking met something"""
+    covered = owner >= 0
+    empty = np.array((0.2, 0.15, 0.1))
+    return covered & (np.abs(colour - empty).max(2) > 0.006) & (colour.max(2) > 0.004)
+
+
+def filled(a, known, owner, rounds=10):
+    """
+    Colours run over the edges of their islands, into what is empty alone: Blender's own margin, baked part after part into one picture, would run over the neighbours.
+    """
+    a, known = a.copy(), known.copy()
+    for i in np.unique(owner[(owner >= 0) & ~known]):  # where the baking met nothing, a thing has the colour that it mostly has
+        mine = owner == i
+        if (mine & known).any(): a[mine & ~known] = np.median(a[mine & known], 0)
+    known |= owner >= 0
+    for turn in range(rounds):
+        total, count = np.zeros_like(a), np.zeros(known.shape)
+        for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0), (1, 1), (1, -1), (-1, 1), (-1, -1)):
+            there = np.roll(known, (dy, dx), (0, 1))
+            total += np.roll(a, (dy, dx), (0, 1)) * there[:, :, None]
+            count += there
+        new = ~known & (count > 0)
+        a[new] = total[new] / count[new][:, None]
+        known |= new
+    return a
 
 
 def given_weights(low, source, rows):

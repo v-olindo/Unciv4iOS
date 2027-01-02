@@ -22,7 +22,7 @@ HORSES = (dict(coat='dun', build='steppe', blaze=0.0, mane='hogged', tail='plait
 
 def tack_of(k, h):
     s = h.size
-    leather, bronze = saddlery.leather(f'harness {k}', ((0.100, 0.042, 0.022), (0.070, 0.036, 0.024))[k]), M.metal('bronze', (0.56, 0.34, 0.13), worn=0.5, patina=(0.15, 0.22, 0.15))
+    leather, bronze = saddlery.leather(f'harness {k}', ((0.100, 0.042, 0.022), (0.070, 0.036, 0.024))[k]), M.metal('bronze', (0.56, 0.34, 0.13), patina=(0.15, 0.22, 0.15))
     sewn, red = saddlery.thread('red thread', (0.42, 0.075, 0.035)), saddlery.wool('red cord', (0.42, 0.075, 0.035))
     head, tied = tack.bridle(h, leather, bronze, 's', wide=0.019, sewn=None, disc_size=0.017, buckles='toggle')
     front, rear = h.at('foreBladeL').y + 0.045 * s, h.at('body').y - 0.015 * s
@@ -93,11 +93,11 @@ def dress(k, h, r, tied):
     dye, white = wool('dyed wool', (0.80, 0.80, 0.80), 1000), wool('white hemp', (0.66, 0.62, 0.54), 1100, 0.8)
     lacquer, hide = saddlery.leather('black lacquer', ((0.045, 0.028, 0.022), (0.085, 0.030, 0.020))[k], 0.30, 0.6), saddlery.leather('vest hide', (0.060, 0.032, 0.022), 0.6)
     leather, boot = saddlery.leather('belt leather', (0.090, 0.042, 0.024)), saddlery.leather('boot leather', (0.075, 0.046, 0.032), 0.6)
-    bronze, iron = M.metal('bronze', (0.56, 0.34, 0.13), worn=0.5), M.metal('iron', (0.30, 0.29, 0.285), 0.42, worn=0.45)
+    bronze, iron = M.metal('bronze', (0.56, 0.34, 0.13)), M.metal('iron', (0.30, 0.29, 0.285), 0.42, patina=(0.115, 0.060, 0.034))
     red, lac = wool('red lacing', (0.52, 0.095, 0.040), 600, 0.2), M.plain('red lacquer', (0.115, 0.014, 0.010), 0.32, bumps=12, deep=0.0012)
     r.trousers(white, 0.007, bottom=0.020, triangles=430)
     r.boots(boot, high=0.055, triangles=220, toe=0.006)
-    r.shirt(dye, sleeve=1.84, slack=0.05, triangles=900, folds=0.012, team=0.5)
+    r.shirt(dye, sleeve=1.84, slack=0.03, triangles=900, folds=0.007, team=0.5, loose=0.0, belted=0.0)
     r.lap(dye, long=0.47, trim=(0.075, white), trim_team=1.0, name='lap', triangles=560, team=0.5, folds=15, steep=0.26, mass=0.30, gap=0.013)
     # White turned cuffs
     for s in 'LR': r.turnup(white, s)

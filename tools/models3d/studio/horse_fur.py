@@ -380,6 +380,9 @@ def band_look():
     a = tree.nodes.new('ShaderNodeAttribute')
     a.attribute_name = 'tint'
     tree.links.new(a.outputs['Color'], shader.inputs['Base Color'])
+    # A coat shines where it lies close over muscle, and is dull where it is rough or dusty
+    place = M._place(tree)
+    M._rough(tree, shader, 0.66, (M._grey(tree, M._noise(tree, place, 5, 4), 0.48, 0.64), 0.50), (M._grey(tree, M._noise(tree, place, 26, 5, 0.7), 0.52, 0.68), 0.80))
     return m
 
 

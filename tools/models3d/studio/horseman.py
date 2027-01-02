@@ -28,7 +28,7 @@ import wardrobe
 
 PEOPLE = 'Mediterranean'
 COUNT, MODEL, ALSO = 2, 'Horseman-Mediterranean', ['Horseman']
-FAR, PICTURE = 2200, 768
+FAR, SIDE, PICTURE, RELIEF = 2200, 768, 768, 512
 SLOTS, BROADSIDE = [(-0.28, 0, 0.17), (0.28, 0, -0.17)], True
 
 
@@ -132,6 +132,7 @@ def helmet(r, profile, look, name='helmet', shape=None, thick=0.0022, triangles=
     craft.settle(bowl)
     r.put('helmet', bowl)
     r.worn.append(bowl)
+    r.hats.append(bowl)
     r.simple([bowl], triangles, made_of, on, reach=0.010, shape=[sheet], lining=70)
     return bowl, c, wide, deep, top
 
@@ -184,12 +185,12 @@ def _mediterranean(k, h, r, tied):
     wool = saddlery.wool
     dye, cream = wool('dyed wool', (0.80, 0.80, 0.80)), wool('tunic wool', ((0.60, 0.52, 0.40), (0.42, 0.10, 0.06))[k])
     leather, dark = saddlery.leather('belt leather', (0.17, 0.075, 0.035)), saddlery.leather('boot leather', (0.155, 0.075, 0.038), 0.55, 0.3)
-    bronze, iron = M.metal('bronze', (0.56, 0.34, 0.13), worn=0.45), M.metal('iron', (0.30, 0.29, 0.285), 0.42, worn=0.45)
+    bronze, iron = M.metal('bronze', (0.56, 0.34, 0.13)), M.metal('iron', (0.30, 0.29, 0.285), 0.42, patina=(0.115, 0.060, 0.034))
     rings = saddlery.ringmail('mail')
     # Tunic, mail over it, open in front and behind for the saddle, doubled on the shoulders
-    r.shirt(cream, sleeve=0.62, slack=0.04, triangles=620, folds=0.010)
+    r.shirt(cream, sleeve=0.62, slack=0.02, triangles=560, folds=0.006, loose=0.0, belted=0.0)
     r.lap(cream, long=0.50, trim=(0.10, dye), trim_team=0.5, name='lap', triangles=520)
-    coat = r.shirt(rings, sleeve=0.24, slack=0.03, made_of='mail', name='mail', gap=0.018, thick=0.004, stiff=14, folds=0.003, triangles=760)
+    coat = r.shirt(rings, sleeve=0.24, slack=0.01, made_of='mail', name='mail', gap=0.022, thick=0.004, stiff=14, folds=0.002, triangles=760, loose=0.004, belted=0.0)
     r.lap(rings, long=0.34, name='mail lap', made_of='mail', slit=True, stiff=3, mass=0.9, steep=0.45, thick=0.004, off=0.016, triangles=460, edge=lambda a: 1 - 0.55 * max(0, math.cos(2 * math.pi * a)) ** 6 - 0.45 * max(0, -math.cos(2 * math.pi * a)) ** 8)
     _doubling(r, coat, rings, leather, bronze)
     front = r.belt(leather, wide=0.042, buckle=bronze, knot=False, triangles=200, off=0.010)
@@ -285,7 +286,7 @@ def _crest(r, c, deep, top, color, metal):
 def _tack(k, h):
     """(things by kind with how they are made into low pieces, where the reins are tied, what lies on the back, its upper sides)"""
     leather = saddlery.leather(f'bridle leather {k}', ((0.175, 0.072, 0.030), (0.100, 0.052, 0.030))[k])
-    bronze, sewn = M.metal('bronze', (0.56, 0.34, 0.13), worn=0.45), saddlery.thread()
+    bronze, sewn = M.metal('bronze', (0.56, 0.34, 0.13)), saddlery.thread()
     head, tied = tack.bridle(h, leather, bronze, 'disc', wide=0.021, sewn=sewn)
     s = h.size
     front, rear = h.at('foreBladeL').y + 0.02 * s, h.at('body').y - 0.02 * s
@@ -322,6 +323,7 @@ def build(k=0):
     r = Rider(MEN[PEOPLE][k], k, craft.tree_of(under), [h.body, *on_back], 'bareback', at=h.at('foreBladeL').y + 0.185 * h.size, sheets=sheets)
     bpy.data.objects.remove(under)
     DRESS[PEOPLE](k, h, r, tied)
+    r.finish()
     hand = held(r.rig, 'L')[0]
     lines, pull = tack.reins(h, tied, hand, kinds['head'][0][0].data.materials[0])
     for kind, (things, *_) in kinds.items(): r.put('tack ' + kind, *things)
