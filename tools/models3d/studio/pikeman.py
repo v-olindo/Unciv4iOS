@@ -110,7 +110,7 @@ def europe(k):
         E.jack(p, S.cloth('linen', (0.50, 0.42, 0.29)), skirt=0.20)
         E.breastplate(p, steel), E.backplate(p, steel)
         p.girdle(hide, buckle=brass, strap=0.10)
-        E.standard(p, mail, brass), E.kettle_hat(p, steel)
+        E.kettle_hat(p, steel)  # no collar of mail over the padded one: cloth over cloth over mail crumpled
         p.footwear(shoe, high=0.045, laces=hide)
         E.sword(p, steel, brass), E.purse(p, hide)
     elif k == 1:

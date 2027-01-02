@@ -692,7 +692,7 @@ class Soldier(Somebody):
         # For pictures: skin only where it is seen, or feet look through shoes
         shown = part_of(self.body, lambda i, c: not self.hidden(i, c), 'skin shown')
         shown.data.materials.append(self.body.data.materials[0])
-        self.body.name, self.body.hide_render = 'low skin whole', True  # the same surface twice would lie in its own shade
+        self.body.name = 'low skin whole'
         self.put('body', shown)
         first = len(out) - len(self.low)
         for i, parts in self.part_of_piece.items():

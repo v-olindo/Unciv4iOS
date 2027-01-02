@@ -81,7 +81,12 @@ def with_own():
         part, tall, out, reach = args[:4]
         # unit.beneath() has pushed covered layers inwards by up to 14 mm: rays start farther out, or they would begin inside of the cloth and see its back
         args = (part, tall, out, reach + 0.012 if reach >= 0.010 else reach)
+        # The skin that renders show is a part of the skin that is baked, in the same place: it would throw its shade on it, half of all light
+        twin = bpy.data.objects.get('skin shown')
+        twin = twin if twin and twin not in tall and any(t.name.startswith('low skin') for t in tall) else None
+        if twin: twin.hide_render = True
         bake(*args, **{'samples': 5, **how})
+        if twin: twin.hide_render = False
         team = part.data.attributes.get('team')
         if not team or not len(team.data) or min(d.value for d in team.data) > 0.75: return
         mine = {m.name: m for t in tall for m in t.data.materials if m}
@@ -106,6 +111,18 @@ def with_own():
     widen = maps.widen
     maps.widen = lambda thing, side: widen(thing, side, 1.6 * side / 640)
     maps.pictures, maps.bake, maps.filled = marked, both, remembered
+
+
+def light(d, low):
+    """Eyes lie in sockets that are modelled and shaded already, and some thin things (bows, bolts, piping) in the shade of what they lie on: the least that such a thing gets"""
+    import numpy as np
+    import maps
+    names = [str(n).replace('low ', '').split('.')[0] for n in d['names']]
+    least = [0.55 if n == 'eyes' else 0.85 if n in ('prod', 'bolt', 'piping', 'staff') or 'shield' in n and n != 'shield back' else 0.0 for n in names]
+    (low.data.attributes.get('piece') or low.data.attributes.new('piece', 'INT', 'FACE')).data.foreach_set('value', d['near_owner'].astype('i4'))
+    on = maps.coverage(low, d['hollow'].shape[0])
+    floor = np.where(on >= 0, np.array(least, np.float32)[np.maximum(on, 0)], 0)
+    d['hollow'] = np.maximum(d['hollow'], floor[:, :, None]).astype(d['hollow'].dtype)
 
 
 def facing_out(path):
@@ -188,6 +205,7 @@ def main(name, what):
         d = dict(np.load(path))
         own = maps.filled(maps.pixels(kept['pictures']['own']), *kept['known'])[:, :, 0]
         d['own'] = own.astype(np.float16)
+        light(d, unit.bpy.data.objects['low'])
         np.savez_compressed(path, **d)
         facing_out(path)
 
