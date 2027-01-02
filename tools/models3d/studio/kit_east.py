@@ -129,7 +129,7 @@ def thigh_plates(p, iron, lace, edge, back, long=0.52, rows=9, off=0.018, flare=
     lie = p.trunk(top=p.waist.z + 0.10, bottom=p.waist.z - 0.34, seat=True, bridge=60, smooth=18)
     for s, k in (('R', -1), ('L', 1)):
         reach = lambda a: max(lie.reach(a, lie.height(z - 0.08 * i)) for i in range(4))
-        def place(u, v, more=0.0):
+        def place(u, v, more=0.0, k=k):  # the low meshes are made when this loop is long over
             a = k * (gap[0] + (180 - gap[0] - gap[1]) * (u if k > 0 else 1 - u))
             t = lie.height(z)
             q = lie.middle(t) + lie.out(a, t) * (reach(a) + off + more + flare * v * long * (0.55 + 0.45 * abs(sin(a))))
@@ -148,7 +148,8 @@ def thigh_plates(p, iron, lace, edge, back, long=0.52, rows=9, off=0.018, flare=
         coarse = lambda place=place: grid(lambda u, v: place(u, v, 0.005), 8, 4, 'low panel')
         on = p.hang(z - 0.02)
         p.piece(coarse, [sheet, plates, *binds], 'steel', on, team=team, reach=0.018)
-        p.piece(lambda coarse=coarse: A.flipped(coarse()), [sheet], 'leather', on, far=False, reach=0.014, small=0.4)
+        inner = lambda place=place: grid(lambda u, v: place(u, v, -0.004), 8, 4, 'low panel')
+        p.piece(lambda inner=inner: A.lining(A.flipped(inner())), [sheet], 'leather', on, far=False, reach=0.014, small=0.4)
     p.hem = min(getattr(p, 'hem', 9), z - long)
 
 
@@ -304,7 +305,7 @@ def spired_helmet(p, iron, trim, plume=None, plume_team=0.5, peak=True, segments
         p._thicken(brim, 0.003)
         things.append(brim)
         p.piece(lambda: grid(visor, 6, 1, 'low peak'), [brim], 'steel', 'head', reach=0.008, small=0.6)
-        p.piece(lambda: A.flipped(grid(visor, 4, 1, 'low peak below')), [brim], 'steel', 'head', reach=0.008, far=False, small=0.4)
+        p.piece(lambda: A.lining(A.flipped(grid(visor, 4, 1, 'low peak below'))), [brim], 'steel', 'head', reach=0.008, far=False, small=0.4)
     top = at(0, 0.0)
     spike = craft.move(craft.lathe([(0.0, 0.085), (0.004, 0.080), (0.0055, 0.040), (0.0140, 0.030), (0.0150, 0.020), (0.0080, 0.012), (0.0170, 0.0), (0.0, -0.006)], 'spike', trim, 16), at=top)
     p.put('helmet', *things, spike)

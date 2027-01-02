@@ -217,7 +217,7 @@ def bascinet(p, look, visor='hounskull', up=0.0, trim=None, pointed=0.040):
     things = [plate, rim, *slits, *lips, holes, bolts]
     p.put('helmet', *things)
     p.piece(lambda: grid(lambda u, v: at(u, v, 0.003), 14, 8, 'low visor'), things, 'steel', 'head', reach=0.014)
-    if up > 5: p.piece(lambda: A.flipped(grid(lambda u, v: at(u, v, 0.001), 10, 4, 'low visor inside')), [plate], 'steel', 'head', far=False, reach=0.014, small=0.5)
+    if up > 5: p.piece(lambda: A.lining(A.flipped(grid(lambda u, v: at(u, v, 0.001), 10, 4, 'low visor inside'))), [plate], 'steel', 'head', far=False, reach=0.014, small=0.5)
 
 
 def armet(p, look, plume=None, trim=None):
@@ -268,8 +268,8 @@ def feathers(p, look, root, way, team=0.5, count=3, long=0.30, on='head', bend=0
         things += [spine, vane]
         lows.append(face)
     p.put('plume', *things)
-    for k, face in enumerate(lows): p.piece(lambda face=face: grid(lambda u, t: face(u, t, more=0.002), 2, 6, 'low plume'), things, 'fur', on, team=team, reach=0.020, small=0.7, far=k == 0)
-    for k, face in enumerate(lows): p.piece(lambda face=face: A.flipped(grid(lambda u, t: face(u, t, more=-0.002), 2, 6, 'low plume')), things, 'fur', on, team=team, reach=0.020, small=0.5, far=False)
+    for k, face in enumerate(lows): p.piece(lambda face=face: A.lining(grid(lambda u, t: face(u, t, more=0.002), 2, 6, 'low plume')), things, 'fur', on, team=team, reach=0.020, small=0.7, far=k == 0)
+    for k, face in enumerate(lows): p.piece(lambda face=face: A.lining(A.flipped(grid(lambda u, t: face(u, t, more=-0.002), 2, 6, 'low plume'))), things, 'fur', on, team=team, reach=0.020, small=0.5, far=False)
 
 
 def kettle_hat(p, look, brim=0.062, fall=0.020, **how):
@@ -351,7 +351,7 @@ def pavise(p, face, high=0.86, wide=0.50, team=0.5, cross=None, at=(0.0, 0.0), l
     planks = A.flipped(grid(lambda u, v: place(u, v, -0.012), 30, 20, 'pavise boards', M.wood('poplar', (0.36, 0.25, 0.14), 0.7, stretch=(10, 10, 0.8))))
     p.put('shield', *things, planks)
     p.piece(lambda: grid(lambda u, v: place(u, v, 0.004), 10, 4, 'low pavise'), things, 'paint', 'torso', team=team, reach=0.018)
-    p.piece(lambda: A.flipped(grid(lambda u, v: place(u, v, -0.014), 6, 3, 'low pavise back')), [planks, rim], 'wood', 'torso', reach=0.010, small=0.5)
+    p.piece(lambda: A.lining(A.flipped(grid(lambda u, v: place(u, v, -0.014), 6, 3, 'low pavise back'))), [planks, rim], 'wood', 'torso', reach=0.010, small=0.5)
     p.taut(S.leather('belt', (0.085, 0.045, 0.025)), 'R', wide=0.030)
 
 

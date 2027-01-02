@@ -242,7 +242,7 @@ def cap(p, look, style='forage', team=1.0, band=None, band_team=1.0, top_look=No
         return craft.settle(out)
     p.piece(low_cap, things, 'wool', 'head', team=team, reach=0.014)
     p.piece(lambda: grid(lambda u, v: visor(u, v, 0.003), 7, 2, 'low peak'), things, 'boots', 'head', reach=0.008)
-    p.piece(lambda: A.flipped(grid(lambda u, v: visor(u, v, -0.001), 5, 1, 'low peak below')), [shade], 'boots', 'head', far=False, reach=0.008, small=0.5)
+    p.piece(lambda: A.lining(A.flipped(grid(lambda u, v: visor(u, v, -0.001), 5, 1, 'low peak below'))), [shade], 'boots', 'head', far=False, reach=0.008, small=0.5)
     return place
 
 

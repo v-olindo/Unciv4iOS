@@ -199,7 +199,7 @@ def standing_shield(p, face, high=1.05, wide=0.48, team=0.5, squares=None, lean=
     back = A.flipped(grid(lambda u, v: place(u, v, -0.011), 24, 20, 'shield boards', M.wood('boards', (0.34, 0.23, 0.13), 0.7, stretch=(10, 10, 0.8))))
     p.put('shield', *things, back)
     p.piece(lambda: grid(lambda u, v: place(u, v, 0.004), *(squares or (8, 5)), 'low shield'), things, 'paint', 'torso', team=(lambda f: 0.0 if (f.index // squares[0] + f.index % squares[0]) % 2 else team) if squares else team, reach=0.018)
-    p.piece(lambda: A.flipped(grid(lambda u, v: place(u, v, -0.013), 5, 3, 'low shield back')), [back, rim], 'wood', 'torso', reach=0.010, small=0.5)
+    p.piece(lambda: A.lining(A.flipped(grid(lambda u, v: place(u, v, -0.013), 5, 3, 'low shield back'))), [back, rim], 'wood', 'torso', reach=0.010, small=0.5)
     p.taut(S.leather('belt', (0.085, 0.045, 0.025)), 'R', wide=0.030)
 
 
@@ -222,7 +222,7 @@ def round_shield(p, look, boss, radius=0.27, team=0.5, where='back', angle=180, 
     rim = craft.rope([place(i / 48, 1.0) for i in range(48)], 0.0065, 'shield rim', S.leather('rim', (0.12, 0.05, 0.03)), closed=True, sides=1)
     things = [disc, dome_, rim]
     for v, strip in rings or (): things.append(craft.strap([place(i / 48, v, 0.004) for i in range(48)], [(place(i / 48, v, 0.03) - place(i / 48, v)).normalized() for i in range(48)], 0.024, 0.003, 'ring', strip, closed=True))
-    back = grid(lambda u, v: place(u, v, -0.010), 24, 8, 'shield back', S.cloth('shield lining', (0.30, 0.09, 0.06)), True)
+    back = A.lining(grid(lambda u, v: place(u, v, -0.010), 24, 8, 'shield back', S.cloth('shield lining', (0.30, 0.09, 0.06)), True))
     p.put('shield', *things, back)
     def low(more=0.004, sides=16, rows=(0.0, 0.28, 0.30, 0.65, 1.0)):
         hs = {0.0: 0.066, 0.28: 0.034}
@@ -230,7 +230,7 @@ def round_shield(p, look, boss, radius=0.27, team=0.5, where='back', angle=180, 
         craft.modify(t, 'WELD', merge_threshold=0.003)
         return craft.settle(t)
     p.piece(low, things, 'silk', on, team=team, reach=0.016)
-    p.piece(lambda: grid(lambda u, v: place(u, max(0.01, v), -0.012), 10, 1, 'low shield back', None, True), [back, rim], 'leather', on, reach=0.012, small=0.5)
+    p.piece(lambda: A.lining(grid(lambda u, v: place(u, max(0.01, v), -0.012), 10, 1, 'low shield back', None, True)), [back, rim], 'leather', on, reach=0.012, small=0.5)
     if where == 'back': p.taut(S.leather('belt', (0.085, 0.045, 0.025)), 'R', wide=0.026)
 
 
@@ -308,7 +308,7 @@ def fur_cap(p, look, brim=None, crown=0.040, up=0.120, team=1.0, brim_team=1.0, 
     cloth = p._thicken(grid(flap, 64, 10, 'turned brim', edge, True), 0.007, 1)
     p.put('hat', cloth)
     p.piece(lambda: grid(lambda u, v: flap(u, v, 0.006), 16, 2, 'low brim', None, True), [cloth], 'wool', 'head', team=brim_team, reach=0.014)
-    p.piece(lambda: A.flipped(grid(lambda u, v: flap(u, v, -0.002), 12, 1, 'low brim within', None, True)), [cloth], 'wool', 'head', team=brim_team, reach=0.012, small=0.5, far=False)
+    p.piece(lambda: A.lining(A.flipped(grid(lambda u, v: flap(u, v, -0.002), 12, 1, 'low brim within', None, True))), [cloth], 'wool', 'head', team=brim_team, reach=0.012, small=0.5, far=False)
     if plume:
         from kit_europe import feathers
         feathers(p, plume, flap(0.60, 0.8), (0.25, 0.25, 0.95), team=plume_team, count=2, long=0.16, bend=1.3)

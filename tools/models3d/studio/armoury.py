@@ -45,6 +45,12 @@ def flipped(thing):
     return thing
 
 
+def lining(thing):
+    """The inner side of something thin, made to look inwards: `_outwards` leaves it alone, or it would lie over the outer side and nobody would see that"""
+    thing['lining'] = True
+    return thing
+
+
 class Around:
     """
     How far a surface reaches around a line that runs down through [points] (trunk, thigh and shin, a bent arm), by rays from outside, once.
@@ -264,7 +270,7 @@ class Soldier(Somebody):
     def _outwards(self, thing, made_of):
         """Turns a mesh that is inside out. Most things bulge away from their middle, or from the line through it if they are long; of the rest the skin beneath says where out is."""
         mesh = thing.data
-        if not mesh.polygons: return
+        if not mesh.polygons or thing.get('lining'): return
         middle = sum((v.co for v in mesh.vertices), Vector()) / len(mesh.vertices)
         spread = np.array([v.co[:] for v in mesh.vertices]) - np.array(middle[:])
         size, ways = np.linalg.eigh(spread.T @ spread)

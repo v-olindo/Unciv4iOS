@@ -114,9 +114,32 @@ class Layers:
         return out
 
 
+def twice(d):
+    """Things of one name in the same place that look the same way: the left one of a pair made twice, or a lining that looks outwards and hides what it lines. Returns their names."""
+    names = [str(n) for n in d['names']]
+    owner, places = d['near_owner'][d['near_faces']], d['near_places']
+    corners = places[d['near_triangles']]
+    normals = np.cross(corners[:, 1] - corners[:, 0], corners[:, 2] - corners[:, 0])
+    normals /= np.maximum(np.linalg.norm(normals, axis=1, keepdims=True), 1e-12)
+    middles, things, out = corners.mean(1), {}, []
+    for i, n in enumerate(names):
+        mine = owner == i
+        if mine.any(): things.setdefault(n.split('.')[0], []).append((n, middles[mine], normals[mine]))
+    for alike in things.values():
+        for i, (a, at, way) in enumerate(alike):
+            for b, at2, way2 in alike[i + 1:]:
+                if max(abs(at.min(0) - at2.min(0)).max(), abs(at.max(0) - at2.max(0)).max()) > 0.02: continue
+                near = ((at[:, None] - at2[None]) ** 2).sum(2)
+                if np.sqrt(near.min(1)).max() < 0.02 and (way * way2[near.argmin(1)]).sum(1).mean() > 0.3: out.append(f'{a} and {b}')
+    return out
+
+
 def check(name, k, clips=None, step=8):
     it = Layers(name, k)
     fine = True
+    for pair in twice(it.posed.d):
+        fine = False
+        print(f'{name}{k}: {pair} lie in one place and look the same way')
     for (a, b), (much, yaw, at) in sorted(it.patches().items(), key=lambda e: -e[1][0]):
         fine = False
         print(f'{name}{k} standing: a patch of {it.names[a]} in {it.names[b]}, {much:.1f} cm2, seen from {yaw}, at {at}')
