@@ -141,16 +141,6 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         val newWonder = work?.takeIf { wonders.size < WONDER_X.size }?.let { Wonders.model(it) }
         val newCivic = work?.let { wanted -> CIVIC.firstOrNull { (_, names) -> wanted in names && names.none { it in owned } } }?.first
         if (town == null) {
-            if (hasPrecinct && !isEarly) {
-                // From the stairs to the gate, and not out of it, or the water
-                val halfDepth = precinct.depth / 2 - 0.016f
-                fun at(v: Float) = floatArrayOf(v * sin(turn), centreZ + v * cos(turn))
-                val reach = if (isWalled) plan.ring.gates.first { it.isMain }.let { lengthOf(it.x, it.z) } - 0.03f else plan.avenueEnd - 0.02f
-                val gate = if (plan.isAvenueBent) halfDepth + 0.07f else (min(0.70f, reach) - centreZ) / cos(turn)
-                var end = halfDepth
-                while (end < gate && at(end + 0.05f).let { isLand(it[0], it[1]) }) end += 0.02f
-                plan.carpet = at(halfDepth - FORECOURT + 0.02f) to at(end)
-            }
             for (it in plan.rails.stations) plan.reserve(it.x, it.z, it.turn, 0.36f, 0.19f)
             val wonderSites = plan.wonderSites(wonders.size + (if (newWonder != null) 1 else 0))
             yield(null)
@@ -197,6 +187,16 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
             val yards = if (!isEarly) emptyList() else (FIRST_YARDS[culture] ?: FIRST_YARDS.getValue("")).mapNotNull { Prefabs["touch/yard-$it@0"] }.map { CityPlan.Size(it.name, it.width * YARD_SCALE, it.depth * YARD_SCALE) }
             plan.fillUp(yards, 5 + population)
             yield(null)
+            if (hasPrecinct && !isEarly) {
+                // The walls go around what has been laid out, so this is the last. From the stairs to the gate, and not out of it, or the water
+                val halfDepth = precinct.depth / 2 - 0.016f
+                fun at(v: Float) = floatArrayOf(v * sin(turn), centreZ + v * cos(turn))
+                val reach = if (isWalled) plan.ring.gates.first { it.isMain }.let { lengthOf(it.x, it.z) } - 0.03f else plan.avenueEnd - 0.02f
+                val gate = if (plan.isAvenueBent) halfDepth + 0.07f else (min(0.70f, reach) - centreZ) / cos(turn)
+                var end = halfDepth
+                while (end < gate && at(end + 0.05f).let { isLand(it[0], it[1]) }) end += 0.02f
+                plan.carpet = at(halfDepth - FORECOURT + 0.02f) to at(end)
+            }
             return Town(plan, wonderSites, civic, civicNames, newCivicIndex, landmarks, isWalled)
         }
         val wonderSites = town.wonderSites

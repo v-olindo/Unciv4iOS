@@ -165,7 +165,7 @@ Units move, so their part differs by some 40,000 between runs. Modelled ways the
 | Hills | [a railway and a road through hills](screenshots/continuity/stage3-hills.jpg) |
 | Streets | [towns of six ages](screenshots/continuity/stage3-streets.jpg) |
 
-All with PBR materials, old beside new. At zoom 7 they are cut out of pictures of 2622 x 1206, an iPhone 16 Pro, and not enlarged.
+All in the sim with PBR materials, old beside new. Stations and platforms are cut out of pictures of 2622 x 1206, an iPhone 16 Pro at zoom 7, and not enlarged; streets are at nine tenths, hills at zoom 3.4 and half size.
 
 ## Stations
 
@@ -176,10 +176,10 @@ Done by this session, as agreed with the buildings session. `tools/tracks3d/depo
 | Steam age | English country stations of 1845 to 1880. [Ridgmont, the house](https://commons.wikimedia.org/wiki/File:Ridgemont_Station_House_-_geograph.org.uk_-_3118823.jpg) (Philip Jeffrey, CC BY-SA 2.0), [its platform](https://commons.wikimedia.org/wiki/File:Ridgmont_Station_-_geograph.org.uk_-_3118830.jpg) | Steep cross gables with fretted boards and finials, tall stacks with pots, a platform of ashes with an edge of pale stones and a white line. Brick with Portland stone and the canopy are from the larger stations of the time |
 | Near East | [Sirkeci, the front](https://commons.wikimedia.org/wiki/File:Bahnhofsfront-Istanbul-Sirkeci_retouched.jpg) (Mart, CC BY-SA 2.5), [from the side](https://commons.wikimedia.org/wiki/File:Sirkeci-station_Orient_Express.JPG) (public domain), [Hejaz station, Damascus](https://commons.wikimedia.org/wiki/File:Damascus_Hejaz_railway_station_7615.jpg) (Dosseman, CC BY-SA 4.0) | Hall in courses of brick and pale stone, rose window, square dome of lead with a railing, clock towers with open lanterns, wings in rose plaster with round lights over the windows; blue tiles and stepped battlements of Damascus. The first version had turquoise domes, which neither has |
 | Modern | [Liege-Guillemins](https://commons.wikimedia.org/wiki/File:13-12-26-Gare_de_Li%C3%A8ge-Guillemins_by_Santiago_Calatrava-20.jpg) (Ralf Roletschek, GFDL 1.2) | White ribs side by side that carry glass over hall and platform, signs in blue |
-| Mediterranean | *MEDREF* | Ochre stucco, quoins, arches to the street, green shutters, low roof of barrel tiles, arcade with a terrace |
-| East Asia | *ASIAREF* | Hip-and-gable roofs, the hall raised with its gable to the street, porch with a curved gable, lattices, low roof on posts over the platform |
+| Mediterranean | Italian provincial stations of 1870 to 1900, from general knowledge: no photograph of a facade could be fetched, only of [the platforms at Taormina](https://commons.wikimedia.org/wiki/File:Il_piazzale_della_stazione_di_Taormina-Giardini_Naxos.jpg) (VincentLR, CC BY-SA 4.0), which confirm iron canopies with sawn valances | Ochre stucco, quoins, arches to the street, green shutters, low roof of barrel tiles, arcade with a terrace |
+| East Asia | [Old Taisha station](https://commons.wikimedia.org/wiki/File:Taisha_Station_-01.jpg), [its hall](https://commons.wikimedia.org/wiki/File:Taisha_Station_-02.jpg) (Aimaimyi, CC BY-SA 3.0) | Black glazed tiles with lime at the ridges, a raised hall with a small gable on its roof, pavilions with their gables to the street, porch, white plaster between dark timber. The first version had grey roofs and its gables the other way round |
 
-Triangles near and far: steam 11,567 and 662, Mediterranean 13,650 and 660, East Asia 9,209 and 608, Near East 14,512 and 1,607, modern 7,207 and 858. A town has one to three. The palace of Rome has 6,719, for comparison: stations have more, as one looks at them from both sides. `joinery.seen` takes away every face that no ray from the sky reaches, which was half of them.
+Triangles near and far: steam 11,567 and 662, Mediterranean 13,650 and 660, East Asia 9,818 and 640, Near East 14,512 and 1,607, modern 7,207 and 858. A town has one to three. The palace of Rome has 6,719, for comparison: stations have more, as one looks at them from both sides. `joinery.seen` takes away every face that no ray from the sky reaches, which was half of them.
 
 Materials: walls, roofs and paving are those of `tools/materials3d`, by name (`m["role"]`), with a finer pattern than on houses (`FINE`). Paint, iron and glass keep their colour and say how smooth they are. `materials.assign` takes the name of a material, or "painted", as a role.
 
@@ -189,7 +189,7 @@ Platforms on a curve are pieces of the same make as the station beside them.
 
 A single line no longer goes straight across every edge in the hills. `Ways.passesOf` finds where a line passes on each hill as if there were no neighbours. Over an edge it then goes in the mean direction of both tiles (`Easing.slant`), and on each tile in the direction in which it is bent least (`Ways.smoothest`), unless that leads higher up or towards the summit. Roads do it from one hill to the next, as on the plain they go straight over every edge.
 
-*HILLNUM*
+Radius of the tightest place on each tile, in gauges, over 60 maps drawn by lot: railways had 1.7 on the worst tenth of tiles and 2.2 on half of them, and now have more than 2.5 and 4.7; roads had the same and have more than 1.8 and 3.7 (`WorksTest`, `lines swing through the hills`). That is still much tighter than on the plain.
 
 Junctions in the hills are as they were, as there is no room for all arms to slant. A short gap between two tunnels, which looked like a crater with two mouths, is closed.
 
@@ -205,12 +205,25 @@ Done by the second session: rails on masonry and ballast decks are those of the 
 
 ## Costs of stage 3
 
-*COSTS*
+The same late game on a Huge map as in stage 2, with materials, in the sim. Before is dd3ff3fe; after has the first-era towns of the buildings session merged as well.
+
+| View | Draw calls | Triangles before | after | Meshes MB before | after |
+|---|---|---|---|---|---|
+| Full, default | 94, 94 | 578,251 | 572,059 | | |
+| Full, zoom 3.5 | 84, 84 | 943,363 | 945,327 | | |
+| Full, zoom 7 | 46, 47 | 508,212 | 510,876 | 43.2 | 41.9 |
+| Balanced, default | 94, 94 | 578,251 | 572,059 | | |
+| Balanced, zoom 3.5 | 78, 77 | 715,383 | 722,481 | | |
+| Balanced, zoom 7 | 46, 47 | 460,266 | 476,514 | 40.4 | 40.1 |
+
+From afar stations are simpler than before. `Tracks.bin` grew from 313 KB to 1.2 MB. Never measured on a phone.
 
 # What is left
 
-- Hills: routes there are as before, and do not lean or ease over their edges.
-- Streets within towns, turning places and torn up ways are still flat in close views.
+- Junctions in the hills still go straight over their edges, and lines there are tighter than on the plain.
+- Lanes into the country, streets of logs, turning places and torn up ways are still flat in close views. Stones of a street are of one size in all ages, also where the flat paving shows small setts or large flags.
+- Far views of the Ottoman station have 1,607 triangles, more than twice those of the others.
+- Houses, palace and other public buildings of eras 1 to 7 are plainer than the stations beside them.
 - Forks of earth roads: where ruts cross, one lies over the other.
 - Bridges, coasts, cuttings and units on ways: the second part below.
 

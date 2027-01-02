@@ -157,7 +157,7 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
             }
             // Where it is lost in the grass nobody has laid a stone
             val (first, last) = street.points.first() to street.points.last()
-            fun isAtEnd(x: Float, z: Float) = !isEarthen && (street.startShare < 0.5f && hypot(x - first[0], z - first[1]) < LOOSE_END || street.endShare < 0.5f && hypot(x - last[0], z - last[1]) < LOOSE_END)
+            fun isAtEnd(x: Float, z: Float) = !isEarthen && (street.startShare < 0.5f && hypot(x - first[0], z - first[1]) < LAST_STONE || street.endShare < 0.5f && hypot(x - last[0], z - last[1]) < LAST_STONE)
             fun isOpen(x: Float, z: Float) = !plan.isOnSquare(x, z) && !plan.isOnCarpet(x, z, 0.010f) && !isAtEnd(x, z) && !isAtStation(x, z) && isFree(x, z) && lines.subList(0, n).none { CityPlan.laneDistance(it.points, x, z) < it.halfWidth + 0.004f }
             fun isAtRoad(x: Float, z: Float) = roads.any { CityPlan.laneDistance(it, x, z) < KERB }
             pieces.paint = paint
@@ -869,6 +869,8 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
         /** Of the rails above the height of a way, as in tools/tracks3d/track.py; and where the ground of furniture modelled for them lies */
         const val RAIL_LEVEL = 0.0225f
         private const val LOOSE_END = 0.10f
+        /** So far before its end a street of stone stops that leads nowhere: at the gate, if there is one */
+        private const val LAST_STONE = 0.17f
         private const val FURNITURE = 0.0160f
         /** Of all that has to fit the rails */
         const val GAUGE = 1.6f
