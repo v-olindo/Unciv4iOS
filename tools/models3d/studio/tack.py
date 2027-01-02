@@ -12,6 +12,7 @@ from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 import craft
 import materials as M
+import saddlery
 
 
 class Head:
@@ -73,8 +74,8 @@ def tassel(at, long, look, cap=None, thick=0.011, sway=(0, 0, 0), name='tassel')
     return things
 
 
-def bridle(h, leather, metal, bit='disc', wide=0.020, discs=True, browband=True, noseband=True, throat=True, disc_size=0.022, second=None):
-    """(things, {side: where the rein is tied}). [bit]: 'disc': round cheek plates with a jointed mouthpiece, 'bars': straight bars with two holes, 's': curved ones, 'ring': loose rings"""
+def bridle(h, leather, metal, bit='disc', wide=0.020, discs=True, browband=True, noseband=True, throat=True, disc_size=0.022, second=None, sewn=None, buckles='d'):
+    """(things, {side: where the rein is tied}). [bit]: 'disc': round cheek plates with a jointed mouthpiece, 'bars': straight bars with two holes, 's': curved ones, 'ring': loose rings; [sewn]: thread of its seams; [buckles]: kind of its buckles, or None"""
     head, tree, s = Head(h), h.tree, h.size
     things, tied = [], {}
     thick = 0.0045
@@ -82,7 +83,7 @@ def bridle(h, leather, metal, bit='disc', wide=0.020, discs=True, browband=True,
     points, normals = _loop(tree, crown, mouth, 90)
     limit = lambda p: (p - head.a).dot(head.way) < MOUTH[0] * head.long - 0.016 * s
     cheek = _stretch(points, normals, limit)
-    things.append(craft.strap(*cheek, wide * s, thick, 'cheek strap', leather))
+    things += saddlery.strap(*cheek, wide * s, thick, 'cheek strap', leather, stitches=sewn, seed=1)
     def crossing(a, b):
         """Where another strap meets the cheek straps: by side, (place, normal)"""
         out = {}
@@ -97,17 +98,25 @@ def bridle(h, leather, metal, bit='disc', wide=0.020, discs=True, browband=True,
         cross = crossing(a, b)
         edge = min((c[0] - a).dot((b - a).normalized()) for c in cross.values())
         run = _stretch(*_loop(tree, a, b), lambda p: (p - a).dot((b - a).normalized()) < edge + 0.004)
-        things.append(craft.strap(*run, wide * s * 0.95, thick, 'brow band', second or leather))
+        things += saddlery.strap(*run, wide * s * 0.95, thick, 'brow band', second or leather, stitches=sewn, seed=2)
         spots += list(cross.values())
     if noseband:
         a, b = head.spot(*NOSE), head.spot(NOSE[0] - 0.02, 0.10)
-        things.append(craft.strap(*_loop(tree, a, b, 56), wide * s, thick, 'nose band', leather, closed=True))
+        things += saddlery.strap(*_loop(tree, a, b, 56), wide * s, thick, 'nose band', leather, closed=True, stitches=sewn, seed=3)
         spots += list(crossing(a, b).values())
     if throat:
         a, b = head.spot(-0.10, -0.07), head.spot(*THROAT)
-        things.append(craft.strap(*_loop(tree, a, b, 64, 0.006), wide * s * 0.72, thick, 'throat strap', leather, closed=True))
+        things += saddlery.strap(*_loop(tree, a, b, 64, 0.006), wide * s * 0.72, thick, 'throat strap', leather, closed=True, seed=4)
+    if buckles:  # where the cheek strap is made longer or shorter, a hand's breadth under the brow band
+        for k in (1, -1):
+            half = [(p, n) for p, n in zip(*cheek) if p.x * k > 0.02 * s]
+            half.sort(key=lambda q: abs((q[0] - head.a).dot(head.way) - 0.34 * head.long))
+            (p, n), q = half[0], half[1][0]
+            way = (head.way - n * head.way.dot(n)).normalized()
+            things += saddlery.buckle(p + n * thick, -way, n, wide * s, metal, leather, buckles)
     if discs:
-        for p, n in spots: things.append(disc(p + n * 0.003, n, disc_size * s, metal))
+        for p, n in spots:
+            things.append(disc(p + n * 0.005, n, disc_size * s, metal))
     for side, k in (('L', 1), ('R', -1)):
         end = min((p for p in cheek[0] if p.x * k > 0), key=lambda p: -(p - head.a).dot(head.way))
         out = Vector((k, -0.25, 0)).normalized()
@@ -148,7 +157,7 @@ def reins(h, tied, hand, look, wide=0.014, knot=True):
             near, normal, _, far = h.tree.find_nearest(p)
             if near is not None and (p - near).dot(normal) < 0.016: p = near + normal * 0.016
             rows.append(p)
-        things.append(craft.strap(rows, [Vector((k, 0, 0.35)).normalized()] * 13, wide, 0.0040, 'rein', look))
+        things += saddlery.strap(rows, [Vector((k, 0, 0.35)).normalized()] * 13, wide, 0.0036, 'rein', look, seed=6 + k)
     if knot:
         things.append(craft.rope([hand, hand + Vector((0.010, 0.030, -0.05)), hand + Vector((0.022, 0.045, -0.15)), hand + Vector((0.015, 0.040, -0.24))], [0.008, 0.007, 0.007, 0.005], 'rein end', look))
     mouth = (tied['L'] + tied['R']) / 2
@@ -215,31 +224,31 @@ def spread(h, front, rear, drop, look, name='saddle cloth', off=0.006, thick=0.0
     return cloth
 
 
-def girth(h, y, leather, wide=0.045, off=0.010, over=None):
-    """Around the barrel behind the elbows; over cloth and pad if [over] is given"""
+def girth(h, y, leather, wide=0.045, off=0.008, over=None, sewn=None):
+    """Around the barrel behind the elbows; over cloth and pad if [over] is given: [things]"""
     tree = over or h.tree
     points, normals = craft.around(tree, (0, y, h.at('body').z - 0.18 * h.size), (0, 1, 0), count=90, off=off, reach=0.9)
-    return craft.strap(points, normals, wide * h.size, 0.005, 'girth', leather, closed=True)
+    return saddlery.strap(points, normals, wide * h.size, 0.005, 'girth', leather, closed=True, stitches=sewn, seed=8)
 
 
-def breast(h, y, leather, wide=0.034, drop=0.0, over=None, off=0.008):
-    """From one side of the saddle around the chest to the other: (strap, points, normals)"""
+def breast(h, y, leather, wide=0.034, drop=0.0, over=None, off=0.005, sewn=None):
+    """From one side of the saddle around the chest to the other: (things, points, normals)"""
     shoulder = h.at('foreBladeL', True)
     front = Vector((0, shoulder.y - 0.10 * h.size, shoulder.z + (0.03 - drop) * h.size))
     back = Vector((0, y, h.at('body').z - 0.02 * h.size))
     points, normals = _loop(over or h.tree, front, back, 110, off, 0.9)
     points, normals = _stretch(points, normals, lambda p: p.y < y + 0.02)
-    return craft.strap(points, normals, wide * h.size, 0.005, 'breast strap', leather), points, normals
+    return saddlery.strap(points, normals, wide * h.size, 0.005, 'breast strap', leather, stitches=sewn, seed=9), points, normals
 
 
-def crupper(h, y, leather, wide=0.026, low=0.16, over=None, off=0.008):
-    """From the rear of the saddle around the quarters under the tail: (strap, points, normals)"""
+def crupper(h, y, leather, wide=0.026, low=0.16, over=None, off=0.005, sewn=None):
+    """From the rear of the saddle around the quarters under the tail: (things, points, normals)"""
     dock = h.at('tail')
     back = Vector((0, dock.y + 0.05 * h.size, dock.z - low * h.size))
     front = Vector((0, y, h.at('croup').z + 0.02 * h.size))
     points, normals = _loop(over or h.tree, front, back, 110, off, 0.9)
     points, normals = _stretch(points, normals, lambda p: p.y > y - 0.02)
-    return craft.strap(points, normals, wide * h.size, 0.005, 'crupper', leather), points, normals
+    return saddlery.strap(points, normals, wide * h.size, 0.005, 'crupper', leather, stitches=sewn, seed=10), points, normals
 
 
 def along(points, normals, shares):
@@ -253,19 +262,51 @@ def along(points, normals, shares):
     return out
 
 
-def knotted(h, color, band=None, size=1.0):
-    """A tail bound up for riding: the dock wrapped, the rest looped into a knot"""
-    look = M.strands('mane %.3f %.3f' % color[:2], color, 1.5, rough=0.45)
-    a, b = h.at('tail'), h.at('tail2')
-    down = Vector((0, 0.02, -1)).normalized()
-    line = [a + Vector((0, 0.030, 0.010)), a.lerp(b, 0.55) + Vector((0, 0.024, 0)), b + Vector((0, 0.012, 0)), b + down * 0.12 * h.size, b + down * 0.20 * h.size]
-    things = [craft.rope(line, [0.040 * size, 0.046 * size, 0.042 * size, 0.040 * size, 0.030 * size], 'tail', look, sides=6)]
-    for i, (r, t) in enumerate(((0.062, 0.030), (0.050, 0.034), (0.040, 0.026))):
-        c = b + down * (0.16 + 0.055 * i) * h.size
-        things.append(craft.rope([c + Vector((math.cos(k) * r, 0.01 + math.sin(k) * r, 0.014 * math.sin(k * 2 + i))) for k in [2 * math.pi * j / 10 for j in range(10)]], t * size, 'tail', look, closed=True, sides=4))
-    for t in things: craft.lumps(t, 0.010, 0.030, 3)
-    loose = craft.coat(things[0], 900, 0.20 * h.size, 'tail', look, flow=(0, 0.02, -1), lift=0.25, curl=0.10, thick=0.0018, seed=4, where=lambda p: p.z < b.z - 0.10 * h.size, steps=7, clump=0.6)
-    things.append(loose)
-    if band:
-        things.append(ring(b + down * 0.125 * h.size, down, 0.047 * size, 0.010, band, 'tail band'))
+def lappets(h, y, places, long, wide, look, thick=0.004, way=1):
+    """Pointed tongues that lie on the coat from the edge of a cloth at [y] backwards, at [places] metres down both sides"""
+    things = []
+    for side in (1, -1):
+        for d in places:
+            points, normals = [], []
+            for i in range(7):
+                line = _across(h, y + way * long * h.size * i / 6, off=0.0035)
+                k = min(range(len(line)), key=lambda j: abs(line[j][0] - side * d * h.size))
+                points.append(line[k][1])
+                normals.append(line[k][2])
+            things += saddlery.strap(points, normals, wide * h.size, thick, 'lappet', look, tip=True, seed=int(d * 100))
     return things
+
+
+def tabs(points, normals, shares, long, wide, look, metal=None, thick=0.003):
+    """Leaves of hide that hang from a strap or an edge, each on a loop, with a rivet"""
+    things = []
+    for at, n in along(points, normals, shares):
+        down = (Vector((0, 0, -1)) - n * -n.z).normalized()
+        x = n.cross(down).normalized()
+        b = bmesh.new()
+        rows = []
+        for i in range(13):
+            t = i / 12
+            w = wide * 0.5 * (0.30 + 0.70 * math.sin(math.pi * min(1, t * 1.12) ** 0.85) if t < 0.89 else 0.30 * (1 - t) / 0.11 + 0.02)
+            c = at + n * (0.008 + 0.004 * math.sin(t * 3)) + down * (0.006 + long * t)
+            rows.append([b.verts.new(c + x * w * k + n * 0.0025 * (1 - k * k)) for k in (-1, -0.4, 0.4, 1)])
+        for p, q in zip(rows, rows[1:]):
+            for k in range(3): b.faces.new((p[k], p[k + 1], q[k + 1], q[k]))
+        bmesh.ops.recalc_face_normals(b, faces=b.faces)
+        leaf = craft.from_bmesh(b, 'leaf', look)
+        craft.modify(leaf, 'SOLIDIFY', thickness=thick, offset=0)
+        craft.modify(leaf, 'BEVEL', width=0.0008, segments=2)
+        things.append(craft.settle(leaf))
+        if metal: things.append(saddlery.rivet(at + n * 0.0115 + down * 0.018, n, metal, 0.005))
+    return things
+
+
+def binding(h, place, way, radius, look, turns=3, thick=0.0035, rest=True):
+    """Cord or ribbon wound around a tail or a forelock. [place]: of the sculpt at rest, or now"""
+    import horse_hair
+    at = Vector(horse_hair._Skin(h.body).now(place)[0]) if rest else Vector(place)
+    way = Vector(way).normalized()
+    x = way.orthogonal().normalized()
+    y = way.cross(x)
+    line = [at + way * (thick * 1.7 * turns * (i / (turns * 12) - 0.5)) + x * math.cos(i * math.pi / 6) * radius + y * math.sin(i * math.pi / 6) * radius for i in range(turns * 12 + 1)]
+    return craft.rope(line, thick, 'binding', look)

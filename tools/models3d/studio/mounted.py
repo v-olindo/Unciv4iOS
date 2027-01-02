@@ -6,11 +6,14 @@ import math
 import os
 import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import bpy
+import bpy  # before bmesh, which it brings along
+import bmesh
 from mathutils import Matrix, Quaternion, Vector
+import craft
 import horse_gaits as gaits
 import horse_rig
 import human
+import materials as M
 import rig as rigging
 from rig import _against, _pole_angle, curves, spot
 
@@ -35,7 +38,7 @@ def materials():
     """What the game knows besides the kinds of matter.py: a horse's coat is glossier than leather and, unlike fur, not tinted with the hair of whoever wears it"""
     import export
     import matter
-    matter.KINDS.setdefault('coat', (0.50, False, None))
+    matter.KINDS.setdefault('coat', (0.60, False, None))
     export.SORTS.update(coat=2, wet=2, boots=2, silk=0)
 
 
@@ -62,11 +65,10 @@ def folded(pieces):
     return pieces
 
 
-def pieces(h, body=4700, mane=360, tail=300):
+def pieces(h, body=4500, mane=520, tail=420):
     """Low meshes of the horse itself, for unit.py"""
     from unit import Piece
     import maps
-    import craft
     on = coat_weights(h.body)
     poll, knee, hock = h.at('poll'), h.at('foreShinL').z, h.at('hindShinL').z
     low = maps.duplicate([h.body], 'low horse')
@@ -77,19 +79,42 @@ def pieces(h, body=4700, mane=360, tail=300):
     regions = [(lambda p: p.z > ear and p.y < poll.y + 0.06, 260), (lambda p: p.y < poll.y and p.z > poll.z - 0.42 * h.size, 1000), (lambda p: p.z < 0.55 * h.size, 1000), (lambda p: p.z < 0.80 * h.size, 320), (lambda p: True, body - 2580)]
     out = [Piece(maps.thin(low, body, regions), [h.body], 'coat', on, reach=0.016)]
     out.append(Piece(maps.thin(maps.duplicate(h.parts['eyes'], 'low horse eyes'), 110), list(h.parts['eyes']), 'wet', 'poll', far=False, reach=0.004))
-    for kind, n, voxel in (('mane', mane, 0.011), ('tail', tail, 0.014)):
-        things = [t for t in h.parts.get(kind, []) if len(t.data.vertices)]
-        if not things: continue
-        weights = on
-        if kind == 'tail':
-            bend = h.at('tail2')
-            def weights(p, w, bend=bend):
-                k = max(0.0, min(1.0, 0.5 + (bend.z + 0.05 - p.z) / 0.30))
-                return {'tail': 1 - k, 'tail2': k}
-        low = maps.shell(things, n, 'low ' + kind, voxel, 12)
-        backing = backed(low, things[0].data.materials[0], 0.012)  # or what shows between the strands would be nothing
-        out.append(Piece(low, [*things, backing], 'coat', weights, reach=0.045))
+    hair = h.to_bake()
+    out[0].tall = hair.pop('coat')
+    within = M.plain(f'between the hair {h.hair["hair"]}', tuple(0.6 * c for c in h.hair['hair']), 0.9)
+    bend = h.at('tail2')
+    def hangs(p, w=None):
+        k = max(0.0, min(1.0, 0.5 + (bend.z + 0.05 - p.z) / 0.30))
+        return {'tail': 1 - k, 'tail2': k}
+    for kind, things in hair.items():
+        lot = h.groom()[kind]
+        n = {'mane': mane, 'tail': tail, 'forelock': mane // 3}[kind]
+        loose = ends(lot, {'mane': 20, 'tail': 16, 'forelock': 5}[kind], {'mane': 0.030, 'tail': 0.040, 'forelock': 0.024}[kind] * h.size) if lot.guides else None
+        low = maps.shell(things, n - (maps.count(loose) if loose else 0), 'low ' + kind, 0.013 if kind == 'tail' else 0.010, 12)
+        backing = backed(low, within, 0.010)  # or what shows between the strands would be nothing
+        if loose: low = craft.join([low, loose], 'low ' + kind)
+        out.append(Piece(low, [*things, backing], 'coat', hangs if kind == 'tail' else on, reach=0.040))
     return out
+
+
+def ends(lot, count, wide):
+    """Some locks for themselves, tapered to a point: they stand out of the closed form beneath and make its outline that of hair"""
+    guides, outs = lot.guides
+    b = bmesh.new()
+    for i in [round((k + 0.5) / count * len(guides) - 0.5) for k in range(count)]:
+        g, o = guides[i], outs[i]
+        steps = [round(q * (len(g) - 1)) for q in (0.22, 0.45, 0.66, 0.84, 1.0)]
+        rows = []
+        for j, q in enumerate(steps):
+            way, up = Vector(g[min(q + 1, len(g) - 1)] - g[max(q - 1, 0)]).normalized(), Vector(o[q])
+            x = way.cross(up).normalized() * wide * 0.5 * (0.75, 1.0, 0.85, 0.55, 0.0)[j]
+            p = Vector(g[q]) + up * (0.010 + 0.006 * (i % 3))
+            rows.append([b.verts.new(p)] if j == 4 else [b.verts.new(p - x), b.verts.new(p + x)])
+        for r, t in zip(rows, rows[1:]):
+            f = b.faces.new((r[0], r[1], t[1], t[0]) if len(t) == 2 else (r[0], r[1], t[0]))
+            f.normal_update()
+            if f.normal.dot(Vector(o[steps[1]])) < 0: f.normal_flip()
+    return craft.from_bmesh(b, 'locks of ' + lot.kind)
 
 
 def _horse(): return next(o for o in bpy.data.objects if o.type == 'ARMATURE' and o.name.startswith(('horse rig', 'rig')))

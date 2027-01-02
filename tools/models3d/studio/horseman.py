@@ -14,9 +14,11 @@ import bmesh
 from mathutils import Matrix, Vector
 import craft
 import horse
+import horse_hair
 import human
 import maps
 import materials as M
+import saddlery
 import tack
 import mounted
 from mounted import Poser, armature, joints, sampled
@@ -35,6 +37,10 @@ mounted.install()
 def choose(people):
     global PEOPLE, MODEL, ALSO
     PEOPLE, MODEL = people, 'Horseman-' + people
+    if people != 'Mediterranean':
+        import importlib
+        its = importlib.import_module('horseman_' + people.lower())
+        MEN[people], HORSES[people], DRESS[people], TACK[people] = its.MEN, its.HORSES, its.dress, its.tack_of
     ALSO = {'Mediterranean': ['Horseman'], 'EastAsia': [], 'NearEast': []}[people]
 
 
@@ -137,8 +143,8 @@ def round_shield(r, size, face, rim, boss, dish=0.10, side='L', boss_size=0.30, 
     r.simple([edge, knob], 190, 'bronze', bone, alone=True, reach=0.010)
 
 
-def sword(at, turn, long, hilt, blade_wide, sheath, metal, grip, r, on='hips', triangles=170, pommel='ball', wide=0.030, belt=None):
-    """In its scabbard: a flat wooden case with a metal throat and chape, grip and pommel above it"""
+def sword(at, turn, long, hilt, blade_wide, sheath, metal, grip, r, on='hips', triangles=170, pommel='ball', wide=0.030, lay=False):
+    """In its scabbard: a flat wooden case with a metal throat and chape, grip and pommel above it. [lay]: moved aside until it hangs free of leg and saddle"""
     case = craft.lathe([(0.0, -long), (wide * 0.35, -long + 0.006), (wide * 0.95, -long + 0.050), (wide * 1.05, -long * 0.5), (wide * 1.12, 0.0), (0.0, 0.004)], 'scabbard', sheath, 20)
     for v in case.data.vertices: v.co.y *= 0.42
     bits = [case]
@@ -153,6 +159,7 @@ def sword(at, turn, long, hilt, blade_wide, sheath, metal, grip, r, on='hips', t
         bits.append(craft.rope([(-0.026, 0, hilt + 0.006), (0, 0, hilt - 0.002), (0.026, 0, hilt + 0.006)], [0.009, 0.0095, 0.009], 'pommel', metal))
     m = Matrix.Translation(at) @ Matrix.Rotation(math.radians(turn[2]), 4, 'Z') @ Matrix.Rotation(math.radians(turn[1]), 4, 'Y') @ Matrix.Rotation(math.radians(turn[0]), 4, 'X')
     for t in bits: t.data.transform(m)
+    if lay: r.hung(bits, (math.copysign(1, at[0]), 0.10, 0.05))
     r.put('sword', *bits)
     r.simple(bits, triangles, 'leather', on, reach=0.008)
     return bits
@@ -161,11 +168,11 @@ def sword(at, turn, long, hilt, blade_wide, sheath, metal, grip, r, on='hips', t
 # --- The Mediterranean horseman
 
 def _mediterranean(k, h, r, tied):
-    wool = lambda name, c: M.woven(name, c, threads=700, deep=0.88)
+    wool = saddlery.wool
     dye, cream = wool('dyed wool', (0.80, 0.80, 0.80)), wool('tunic wool', ((0.60, 0.52, 0.40), (0.42, 0.10, 0.06))[k])
-    leather, dark = M.hide('belt leather', (0.17, 0.075, 0.035), rough=0.55), M.hide('boot leather', (0.13, 0.060, 0.030), rough=0.6)
-    bronze, iron = M.metal('bronze', (0.62, 0.42, 0.20)), M.metal('iron', (0.34, 0.33, 0.32), 0.45)
-    rings = M.mail('mail', (0.40, 0.39, 0.385))
+    leather, dark = saddlery.leather('belt leather', (0.17, 0.075, 0.035)), saddlery.leather('boot leather', (0.155, 0.075, 0.038), 0.55, 0.3)
+    bronze, iron = M.metal('bronze', (0.56, 0.34, 0.13), worn=0.45), M.metal('iron', (0.30, 0.29, 0.285), 0.42, worn=0.45)
+    rings = saddlery.ringmail('mail')
     # Tunic, mail over it, open in front and behind for the saddle, doubled on the shoulders
     r.shirt(cream, sleeve=0.62, slack=0.04, triangles=620, folds=0.010)
     r.lap(cream, long=0.50, trim=(0.10, dye), trim_team=0.5, name='lap', triangles=520)
@@ -173,8 +180,8 @@ def _mediterranean(k, h, r, tied):
     r.lap(rings, long=0.34, name='mail lap', made_of='mail', slit=True, stiff=3, mass=0.9, steep=0.45, thick=0.004, off=0.016, triangles=460, edge=lambda a: 1 - 0.55 * max(0, math.cos(2 * math.pi * a)) ** 6 - 0.45 * max(0, -math.cos(2 * math.pi * a)) ** 8)
     _doubling(r, coat, rings, leather, bronze)
     front = r.belt(leather, wide=0.042, buckle=bronze, knot=False, triangles=200, off=0.010)
-    sword(r.waist + Vector((-0.190, 0.010, -0.055)), (34, 8, 0), 0.66, 0.105, 0.028, M.hide('scabbard', (0.20, 0.060, 0.030), rough=0.5), bronze, M.wood('grip wood', (0.40, 0.25, 0.12)), r)
-    r.shoes(dark, high=0.13, cord=leather, triangles=230)
+    sword(r.waist + Vector((-0.190, 0.010, -0.055)), (34, 8, 0), 0.66, 0.105, 0.028, M.hide('scabbard', (0.20, 0.060, 0.030), rough=0.5), bronze, M.wood('grip wood', (0.40, 0.25, 0.12)), r, lay=True)
+    r.boots(dark, high=0.11, laces=leather)
     # Boeotian helmet: a cavalry hat of bronze, its brim folded down at the sides
     def brim(p, a):
         rim = smoothly(1.02, 1.42, math.hypot(p.x, p.y))
@@ -183,7 +190,6 @@ def _mediterranean(k, h, r, tied):
         return Vector((p.x * (1 - 0.14 * rim * side), p.y * (1 + 0.10 * rim * back), p.z - rim * (0.62 * side + 0.42 * back - 0.10 * (1 - side)) + wave * 0.35))
     bowl, c, wide, deep, top = helmet(r, [(0.0, 1.10), (0.28, 1.06), (0.60, 0.90), (0.86, 0.58), (1.0, 0.18), (1.05, -0.02), (1.20, -0.14), (1.44, -0.24)], bronze, shape=brim)
     _crest(r, c, deep, top, ((0.62, 0.60, 0.56), (0.055, 0.045, 0.040))[k], bronze)
-    for s in 'LR': r.cuff(leather, s, near=0.006, far=0.030, cord=None) if False else None
     chin = craft.rope([Vector((s * wide * 1.00, c.y + 0.004, c.z + 0.002)) if abs(s) == 1 else Vector((s * 0.062, c.y - 0.030, c.z - 0.105)) if s else Vector((0, r.at('jaw').y - 0.040, r.at('jaw').z - 0.045)) for s in (1, 0.75, 0, -0.75, -1)], 0.0042, 'chin strap', leather)
     r.put('helmet', chin)
     r.simple([chin], 40, 'leather', 'head', reach=0.006, far=False)
@@ -198,9 +204,9 @@ def _mediterranean(k, h, r, tied):
         star = []
         for i in range(8):
             a = math.pi / 4 * i
-            star.append(craft.rope([(math.cos(a) * size * q, math.sin(a) * size * q, high * (1 - q * q) + 0.004) for q in (0.32, 0.55, 0.80)], [0.014, 0.022, 0.004], 'emblem', M.dyed('pale paint') if False else bronze))
+            star.append(craft.rope([(math.cos(a) * size * q, math.sin(a) * size * q, high * (1 - q * q) + 0.004) for q in (0.32, 0.55, 0.80)], [0.014, 0.022, 0.004], 'emblem', bronze))
         return star
-    round_shield(r, 0.335, M.plain('painted hide', (0.80, 0.80, 0.80), 0.55, bumps=14, deep=0.002), bronze, bronze, dish=0.17, emblem=ribs)
+    round_shield(r, 0.335, saddlery.painted('painted hide'), bronze, bronze, dish=0.17, emblem=ribs)
 
 
 def _doubling(r, coat, rings, leather, bronze):
@@ -235,76 +241,62 @@ def _doubling(r, coat, rings, leather, bronze):
     r.simple([hook, *studs], 90, 'bronze', 'torso', reach=0.006, far=False)
 
 
-def plume(r, path, spread_, look, count=1500, thick=0.0020, seed=1, few=14, on='head', triangles=240, name='plume', wave=0.012):
-    """Long hair bound at its root: strands that leave together along [path] and spread to [spread_] metres at each of its points"""
-    import random
-    rnd = random.Random(seed)
-    n = len(path)
-    side = [((path[min(n - 1, i + 1)] - path[max(0, i - 1)]).normalized()) for i in range(n)]
-    def strand(r0, a, far, jitter):
-        out = []
-        for i in range(n):
-            x = Vector((1, 0, 0))
-            y = side[i].cross(x).normalized()
-            rr = spread_[i] * r0
-            out.append(path[i] + x * math.cos(a) * rr + y * math.sin(a) * rr + Vector((math.sin(i * 1.3 + jitter) * wave * i / n, 0, math.cos(i * 1.1 + jitter * 2) * wave * i / n)))
-        k = max(3, round(n * far))
-        return out[:k]
-    curve = bpy.data.curves.new(name, 'CURVE')
-    curve.dimensions, curve.bevel_depth, curve.bevel_resolution, curve.resolution_u = '3D', 1.0, 0, 3
-    for _ in range(count):
-        points = strand(math.sqrt(rnd.random()), rnd.uniform(0, 6.283), rnd.uniform(0.80, 1.0), rnd.uniform(0, 6))
-        line = curve.splines.new('NURBS')
-        line.points.add(len(points) - 1)
-        for i, p in enumerate(points): line.points[i].co, line.points[i].radius = (*p, 1), thick * (1 - 0.7 * i / len(points))
-        line.use_endpoint_u, line.order_u = True, 3
-    temp = bpy.data.objects.new(name, curve)
-    bpy.context.collection.objects.link(temp)
-    hair = craft.add(bpy.data.meshes.new_from_object(temp.evaluated_get(bpy.context.evaluated_depsgraph_get())), name, look)
-    bpy.data.objects.remove(temp)
+def plume(r, path, spread_, look, count=14000, seed=1, on='head', triangles=240, name='plume'):
+    """Long hair bound at its root: strands that leave together along [path] and spread to [spread_] metres at each of its points; [look]: their colour"""
+    lot = horse_hair.brush(path, spread_, look, count, seed, kind=name)
+    hair = lot.curves()
+    band = lot.bands(3000, 0.0040)
+    band['bake only'] = True
     r.put('hair', hair)
     core = craft.rope(path, [max(0.004, s * 0.92) for s in spread_], 'plume core', None, sides=1)
     core.hide_render = True
-    r.simple([hair, mounted.backed(core, look, 0.006)], triangles, 'fur', on, shape=[core], reach=0.03)
+    under = mounted.backed(core, M.plain(f'{name} within', tuple(c * 0.5 for c in look), 0.9), 0.006)
+    under.hide_render = True
+    r.simple([band, under], triangles, 'fur', on, shape=[core], reach=0.03)
     return hair
 
 
 def _crest(r, c, deep, top, color, metal):
     """A tail of horsehair from a holder on the crown, falling behind"""
-    look = M.strands('crest %.3f' % color[0], color, 1.3)
     at = Vector((0, c.y + 0.020, top))
     knob = craft.lathe([(0.0, 0.050), (0.0085, 0.048), (0.0125, 0.040), (0.010, 0.028), (0.008, 0.016), (0.013, 0.008), (0.024, 0.0), (0.0, -0.004)], 'crest holder', metal, 16)
     craft.move(knob, at=at)
     r.put('helmet', knob)
     r.simple([knob], 50, 'bronze', 'head', reach=0.006, far=False)
     path = [at + Vector(p) for p in ((0, 0, 0.040), (0, 0.012, 0.085), (0, 0.050, 0.112), (0, 0.100, 0.095), (0, 0.145, 0.040), (0, 0.170, -0.040), (0, 0.182, -0.125), (0, 0.186, -0.200))]
-    plume(r, path, [0.006, 0.014, 0.022, 0.027, 0.030, 0.031, 0.028, 0.018], look, seed=r.seed + 5)
+    plume(r, path, [0.006, 0.014, 0.022, 0.027, 0.030, 0.031, 0.028, 0.018], color, seed=r.seed + 5)
 
 
 # --- Horse and tack of each
 
 def _tack(k, h):
-    """(things by kind with how they are made into low pieces, where the reins are tied, what lies on the back)"""
-    wool = lambda name, c: M.woven(name, c, threads=620, deep=0.86)
-    if PEOPLE == 'Mediterranean':
-        leather, bronze = M.hide('bridle leather', ((0.16, 0.060, 0.025), (0.085, 0.045, 0.028))[k], rough=0.5), M.metal('bronze', (0.62, 0.42, 0.20))
-        head, tied = tack.bridle(h, leather, bronze, 'disc', wide=0.021)
-        s = h.size
-        front, rear = h.at('foreBladeL').y + 0.02 * s, h.at('body').y - 0.02 * s
-        cloth = tack.spread(h, front, rear, 0.50 * s, M.hide('leopard', (0.42, 0.25, 0.10)) if k == 2 else wool('saddle wool', (0.80, 0.80, 0.80)))
-        over = craft.tree_of(cloth)
-        belt = tack.girth(h, h.at('foreBladeL').y + 0.16 * s, leather, over=over)
-        strap, p, n = tack.breast(h, front + 0.03, leather)
-        hind, p2, n2 = tack.crupper(h, rear - 0.05, leather)
-        metal = []
-        for at, out in tack.along(p, n, (0.18, 0.34, 0.50, 0.66, 0.82)): metal.append(tack.disc(at + out * 0.003, out, 0.030 * s, bronze))
-        for at, out in tack.along(p2, n2, (0.25, 0.75)): metal.append(tack.disc(at + out * 0.003, out, 0.027 * s, bronze))
-        for at, out in tack.along(p, n, (0.34, 0.50, 0.66)):  # pendants like a half moon
-            metal.append(craft.rope([at + out * 0.006 + Vector((math.copysign(1, 1) * 0, 0, -0.030 * s)) + out.cross(Vector((0, 0, 1))) * x * s - Vector((0, 0, z * s)) for x, z in ((-0.020, 0.008), (-0.018, 0.028), (0, 0.040), (0.018, 0.028), (0.020, 0.008))], [0.002, 0.0055, 0.008, 0.0055, 0.002], 'lunula', bronze))
-        edge = wool('saddle border', ((0.62, 0.52, 0.34), (0.20, 0.16, 0.13))[k])
-        return dict(head=(head, 'leather', 620, 'poll'), cloth=([cloth], 'wool', 420, None, 0.0 if k == 0 else 0.5), straps=([belt, strap, hind], 'leather', 420, None), metal=(metal, 'bronze', 330, None)), tied, [cloth], edge
+    """(things by kind with how they are made into low pieces, where the reins are tied, what lies on the back, its upper sides)"""
+    leather = saddlery.leather(f'bridle leather {k}', ((0.175, 0.072, 0.030), (0.100, 0.052, 0.030))[k])
+    bronze, sewn = M.metal('bronze', (0.56, 0.34, 0.13), worn=0.45), saddlery.thread()
+    head, tied = tack.bridle(h, leather, bronze, 'disc', wide=0.021, sewn=sewn)
+    s = h.size
+    front, rear = h.at('foreBladeL').y + 0.02 * s, h.at('body').y - 0.02 * s
+    team = (0.80, 0.80, 0.80)
+    cloth = tack.spread(h, front, rear, 0.50 * s, saddlery.blanket(f'saddle wool {k}', team, 0.35), off=0.009)
+    edges, sheet = saddlery.finished(cloth, saddlery.blanket(f'saddle border {k}', ((0.62, 0.52, 0.34), (0.20, 0.16, 0.13))[k], 0.3), 0.007, 0.0055, 0.034, ((0.60, 0.50, 0.33), (0.20, 0.16, 0.13))[k], seed=k + 1, skip=lambda p: p.z > h.at('body').z + 0.02)
+    over = craft.tree_of(cloth)
+    belt = tack.girth(h, h.at('foreBladeL').y + 0.16 * s, leather, over=over, sewn=sewn)
+    strap, p, n = tack.breast(h, front + 0.03, leather, sewn=sewn)
+    hind, p2, n2 = tack.crupper(h, rear - 0.05, leather, sewn=sewn)
+    metal = []
+    for lines, shares, size in (((p, n), (0.18, 0.34, 0.50, 0.66, 0.82), 0.030), ((p2, n2), (0.25, 0.75), 0.027)):
+        for at, out in tack.along(*lines, shares):
+            metal.append(tack.disc(at + out * 0.006, out, size * s, bronze))
+        for share in shares:
+            for e in (-0.030, 0.030):
+                at, out = tack.along(*lines, (share + e,))[0]
+                metal.append(saddlery.rivet(at + out * 0.0056, out, bronze))
+    for at, out in tack.along(p, n, (0.34, 0.50, 0.66)):  # pendants like a half moon
+        metal.append(craft.rope([at + out * 0.008 + Vector((0, 0, -0.030 * s)) + out.cross(Vector((0, 0, 1))) * x * s - Vector((0, 0, z * s)) for x, z in ((-0.020, 0.008), (-0.018, 0.028), (0, 0.040), (0.018, 0.028), (0.020, 0.008))], [0.002, 0.0055, 0.008, 0.0055, 0.002], 'lunula', bronze))
+    return dict(head=(head, 'leather', 620, 'poll'), cloth=([cloth, edges[0]], 'wool', 420, None, 0.0 if k == 0 else 0.5), straps=([*belt, *strap, *hind], 'leather', 420, None), metal=(metal, 'bronze', 330, None), fringe=(edges[1:], None, 0, None)), tied, [cloth], [sheet]
 
 
+TACK = {'Mediterranean': _tack}
 DRESS = {'Mediterranean': _mediterranean}
 _made = None
 
@@ -312,16 +304,22 @@ _made = None
 def build(k=0):
     global _made
     h = horse.Horse(**HORSES[PEOPLE][k])
-    kinds, tied, on_back, _ = _tack(k, h)
+    kinds, tied, on_back, sheets = TACK[PEOPLE](k, h)
     under = maps.duplicate([h.body, *on_back], 'mount')
-    r = Rider(MEN[PEOPLE][k], k, craft.tree_of(under), [h.body, *on_back], 'bareback', at=h.at('foreBladeL').y + 0.185 * h.size)
+    r = Rider(MEN[PEOPLE][k], k, craft.tree_of(under), [h.body, *on_back], 'bareback', at=h.at('foreBladeL').y + 0.185 * h.size, sheets=sheets)
     bpy.data.objects.remove(under)
     DRESS[PEOPLE](k, h, r, tied)
     hand = held(r.rig, 'L')[0]
     lines, pull = tack.reins(h, tied, hand, kinds['head'][0][0].data.materials[0])
     for kind, (things, *_) in kinds.items(): r.put('tack ' + kind, *things)
     r.put('tack reins', *lines)
+    for kind, things in r.parts.items():
+        for t in things:
+            if t.type == 'MESH' and kind not in ('body', 'eyes'): saddlery.boxed(t)
     for kind, things in h.parts.items(): r.put('horse ' + kind, *things)
+    worn = maps.duplicate([t for things, *_ in kinds.values() for t in things if t.type == 'MESH'], 'tack')
+    h.sweated(craft.tree_of(worn), h.hair['rough'])
+    bpy.data.objects.remove(worn)
     _made = (h, r, kinds, lines, pull)
     return r.body, r.rig, r.parts
 
@@ -329,9 +327,14 @@ def build(k=0):
 def pieces(body, rig, parts, k):
     from unit import Piece
     h, r, kinds, lines, pull = _made
+    for o in bpy.data.objects:
+        if o.type == 'CURVES': o.hide_render = True
+    for kind in parts: parts[kind] = [t for t in parts[kind] if t.type == 'MESH']  # strands are for pictures; bands stand for them in the bake
     out = mounted.folded(r.pieces(3500))
     on = mounted.coat_weights(h.body)
     for kind, (things, made_of, triangles, bone, *team) in kinds.items():
+        things = [t for t in things if t.type == 'MESH']
+        if not triangles: continue
         out.append(Piece(maps.thin(maps.duplicate(things, 'low ' + kind), triangles), things, made_of, bone or on, team=team[0] if team else 1.0, reach=0.010))
     out.append(Piece(maps.thin(maps.duplicate(lines, 'low reins'), 130), lines, 'leather', pull, alone=True, reach=0.006))
     return out + mounted.pieces(h)

@@ -1,6 +1,6 @@
 """
-Coats of horses as data, and what grows or sits in the coat: eyes, mane, forelock, tail. Where points, white legs, blazes, dun stripes and dapples lie is painted onto the body as masks by the
-places of its landmarks at rest; the colours are then mixed in the material. Linear colours, after measured and photographed hair.
+Coats of horses as data, and their eyes. Where points, white legs, blazes, dun stripes and dapples lie is painted onto the body as masks by the places of its landmarks at rest; horse_fur.py mixes the
+colours and grows the hair. Linear colours, after measured and photographed hair.
 """
 import math
 import os
@@ -58,7 +58,7 @@ def paint(body, coat, white=(0, 0, 0, 0), blaze=0.0, seed=1):
     nose = np.linalg.norm(p - (0, -1.585, 1.405), axis=1)
     points = np.maximum(points, 0.96 * _ramp(0.19, 0.085, nose + 0.012 * rough))
     eye = np.linalg.norm(np.abs(p) * (1, -1, 1) - np.array(EYE), axis=1)
-    points = np.maximum(points, 0.85 * _ramp(0.052, 0.030, eye))
+    points = np.maximum(points, 0.75 * _ramp(0.043, 0.027, eye + 0.006 * rough))
     ear = (z > 1.845) & (y > -1.33) & (y < -1.15)
     points = np.maximum(points, ear * _ramp(1.93, 1.965, z) * 0.9)
     # Horn begins at the coronet, which slopes back
@@ -70,8 +70,10 @@ def paint(body, coat, white=(0, 0, 0, 0), blaze=0.0, seed=1):
     if blaze:
         down = (1.775 - z) / 0.33  # 0 on the forehead, 1 above the nostrils
         wide = 0.030 * _ramp(-0.10, 0.10, down) * (0.75 + 0.35 * rough)
-        face = (y < -1.28) & (n[:, 1] < -0.10) & (down > -0.2) & (down < 0.18 + blaze)
-        socks = np.maximum(socks, face * _ramp(0.010, -0.006, np.abs(x + 0.006 * np.sin(down * 5 + seed)) - wide))
+        uneven = _wobble(p, 0.032, seed + 5)
+        face = (y < -1.28) * _ramp(-0.05, -0.25, n[:, 1]) * _ramp(0.24 + blaze, 0.10 + blaze, down + 0.06 * uneven)
+        wide = wide * (0.55 + 0.45 * _ramp(0.20 + blaze, -0.05 + blaze, down)) + 0.005 * uneven
+        socks = np.maximum(socks, face * _ramp(0.007, -0.006, np.abs(x + 0.008 * np.sin(down * 5 + seed)) - wide))
     top = np.clip(0.15 + 0.85 * _ramp(0.15, 0.95, n[:, 2]) + 0.45 * _ramp(1.05, 1.45, z) * _ramp(-1.05, -0.75, y) + 0.35 * _ramp(-0.75, -1.05, y) * _ramp(-0.15, 0.05, z - np.interp(y, (-1.2, -0.6), (1.80, 1.48))), 0, 1)
     belly = np.clip(_ramp(0.10, -0.80, n[:, 2]) * _ramp(1.25, 0.95, z) * _ramp(0.62, 0.78, z) + 0.45 * _ramp(0.42, 0.10, np.linalg.norm(p[:, 1:] - (0.10, 0.98), axis=1))
                     + 0.35 * _ramp(0.10, 0.0, np.abs(nose - 0.25)) * (y < -1.35), 0, 1)
@@ -88,63 +90,6 @@ def paint(body, coat, white=(0, 0, 0, 0), blaze=0.0, seed=1):
     at.data.foreach_set('vector', p.ravel())
 
 
-def material(name, coat):
-    """The coat as Principled material: short glossy hair that lies along the body"""
-    m, tree, shader = M._new('coat ' + name, 0.46)
-    if not tree: return m
-    def read(layer):
-        a = tree.nodes.new('ShaderNodeAttribute')
-        a.attribute_name = layer
-        split = tree.nodes.new('ShaderNodeSeparateColor')
-        tree.links.new(a.outputs['Color'], split.inputs[0])
-        return (*split.outputs, a.outputs['Alpha'])
-    place = tree.nodes.new('ShaderNodeAttribute')
-    place.attribute_name = 'at rest'
-    place = place.outputs['Vector']
-    points, horn, white, marks = read('masks')
-    top, belly, spots, _ = read('shades')
-    def times(a, k):
-        n = tree.nodes.new('ShaderNodeMath')
-        n.operation = 'MULTIPLY'
-        tree.links.new(a, n.inputs[0])
-        if isinstance(k, (int, float)): n.inputs[1].default_value = k
-        else: tree.links.new(k, n.inputs[1])
-        return n.outputs[0]
-    base = tree.nodes.new('ShaderNodeRGB')
-    base.outputs[0].default_value = (*coat['body'], 1)
-    color = M._blend(tree, base.outputs[0], coat['top'], times(top, 0.85))
-    color = M._blend(tree, color, coat['belly'], times(belly, 0.85))
-    if coat.get('dapples'):
-        cells = M._node(tree, 'ShaderNodeTexVoronoi', Scale=13.0, feature='SMOOTH_F1', Randomness=0.85)
-        tree.links.new(place, cells.inputs['Vector'])
-        rings = M._ramp(tree, cells.outputs['Distance'], (0.30, (0, 0, 0)), (0.62, (1, 1, 1)))
-        color = M._blend(tree, color, coat['dapples'], times(times(spots, 0.75), rings))
-    clouds = M._ramp(tree, M._noise(tree, place, 3.2, 4), (0.30, (0.80, 0.78, 0.76)), (0.70, (1.16, 1.15, 1.14)))
-    color = M._mixed(tree, color, clouds)
-    grain = tree.nodes.new('ShaderNodeMapping')
-    grain.inputs['Scale'].default_value = (300, 36, 110)
-    tree.links.new(place, grain.inputs[0])
-    color = M._mixed(tree, color, M._ramp(tree, M._noise(tree, grain.outputs[0], 2.2, 5, 0.7), (0.30, (0.74, 0.72, 0.70)), (0.70, (1.20, 1.20, 1.20))))  # single hairs, lying along the body
-    dark = coat['points'] or tuple(c * 0.62 for c in coat['body'])
-    color = M._blend(tree, color, dark, times(points, 1.0 if coat['points'] else 0.45))
-    color = M._blend(tree, color, (0.030, 0.020, 0.015), marks)
-    color = M._blend(tree, color, (0.66, 0.62, 0.56), white)
-    place2 = tree.nodes.new('ShaderNodeMapping')
-    place2.inputs['Scale'].default_value = (20, 20, 220)
-    tree.links.new(place, place2.inputs[0])
-    horns = M._ramp(tree, M._noise(tree, place2.outputs[0], 1.0, 3), (0.3, (0.030, 0.024, 0.019)), (0.7, (0.105, 0.082, 0.060)))
-    n = tree.nodes.new('ShaderNodeMix')
-    n.data_type = 'RGBA'
-    for a, b in ((horn, n.inputs[0]), (color, n.inputs[6]), (horns, n.inputs[7])): tree.links.new(a, b)
-    tree.links.new(n.outputs[2], shader.inputs['Base Color'])
-    lie = tree.nodes.new('ShaderNodeMapping')
-    lie.inputs['Scale'].default_value = (260, 42, 60)
-    tree.links.new(place, lie.inputs[0])
-    M._bump(tree, shader, M._noise(tree, lie.outputs[0], 3, 3), 0.0010, 0.30)
-    shader.inputs['Sheen Weight'].default_value, shader.inputs['Sheen Roughness'].default_value = 0.12, 0.35
-    return m
-
-
 def eyes():
     """Large, dark and wet, with a pupil that lies across"""
     out = []
@@ -152,11 +97,11 @@ def eyes():
         b = bmesh.new()
         bmesh.ops.create_uvsphere(b, u_segments=40, v_segments=28, radius=0.0207)
         ball = craft.from_bmesh(b, 'eye of a horse')
-        for name, color, rough in (('iris of a horse', (0.045, 0.018, 0.007), 0.06), ('pupil of a horse', (0.004, 0.004, 0.006), 0.04), ('white of a horse', (0.20, 0.15, 0.12), 0.15)):
+        for name, color, rough in (('iris of a horse', (0.060, 0.022, 0.008), 0.05), ('pupil of a horse', (0.003, 0.003, 0.005), 0.03), ('white of a horse', (0.055, 0.035, 0.026), 0.12)):
             m, tree, shader = M._new(name, rough)
             if tree:
                 shader.inputs['Base Color'].default_value = (*color, 1)
-                shader.inputs['Coat Weight'].default_value, shader.inputs['Coat Roughness'].default_value = 1.0, 0.02
+                shader.inputs['Specular IOR Level'].default_value = 0.55
             ball.data.materials.append(m)
         # It looks along z while it is made: [x] is along the lids then
         for f in ball.data.polygons:
@@ -166,53 +111,3 @@ def eyes():
         ball.data.transform(look.to_track_quat('Z', 'Y').to_matrix().to_4x4())
         out.append(craft.move(ball, at=(EYE.x * s, EYE.y, EYE.z)))
     return out
-
-
-# --- Hair. Long hair grows from the crest, the poll and both sides of the dock.
-
-def _crest(p):
-    """How far a place is along the roots of the mane, 0 to 1 from the withers to the poll, or None"""
-    import horse_sculpt
-    if abs(p.x) > 0.020 or not -1.215 < p.y < -0.575: return None
-    return _along(p) if p.z > horse_sculpt.crest(p.y) - FLOOR - 0.030 else None
-
-
-def _along(p): return min(1, max(0, (p.y + 0.575) / -0.640))
-
-
-def mane(body, color, style='long', side=-1, count=5200, seed=3, thick=0.0016):
-    """[style]: 'long' falls to one [side] (-1: to its right, as on most), 'short' stands off and falls over half the neck, 'hogged' is cut to a brush"""
-    look = M.strands('mane %.3f %.3f' % color[:2], color, 1.5, rough=0.45)
-    tree = craft.tree_of(body)
-    wave = lambda y: math.sin(y * 23 + seed) * 0.5 + math.sin(y * 51 + 2 * seed) * 0.3
-    roots = lambda p: _crest(p) is not None
-    if style == 'hogged':
-        return [craft.coat(body, count, lambda p: 0.075 * min(1, 4 * _along(p) + 0.25, 7 * (1 - _along(p)) + 0.5), 'mane', look, flow=lambda p, n: (p.x * 2, -0.45, 1), lift=0.9, curl=0.05, thick=thick, seed=seed, where=roots, steps=4)]
-    long = {'long': 0.34, 'short': 0.20}[style]
-    def far(p):
-        k = _along(p)
-        return long * (1 + 0.16 * wave(p.y)) * min(1, 0.45 + 2.2 * k, 0.75 + 2.5 * (1 - k))
-    hair = [craft.coat(body, count, far, 'mane', look, flow=lambda p, n: (side * 0.62, 0.16 + 0.10 * wave(p.y), -1.0), lift=0.40, curl=0.085, thick=thick, seed=seed, where=roots, steps=14, hits=tree, clump=0.62)]
-    lock = lambda p: abs(p.x) < 0.045 and -1.285 < p.y < -1.205 and p.z > 1.80
-    hair.append(craft.coat(body, count // 6, 0.23 if style == 'long' else 0.13, 'forelock', look, flow=lambda p, n: (p.x * 2.2 + 0.05, -0.80, -0.62), lift=0.35, curl=0.09, thick=thick, seed=seed + 1, where=lock, steps=9, hits=tree, clump=0.70))
-    return hair
-
-
-def tail(body, color, style='long', count=5200, seed=5, thick=0.0019):
-    """[style]: 'long' to below the hocks, 'short' above them, 'knotted': bound up for war with a strap"""
-    look = M.strands('mane %.3f %.3f' % color[:2], color, 1.5, rough=0.45)
-    roots = lambda p: p.y > 0.500 and p.z > 1.02 and abs(p.x) < 0.045
-    long = {'long': 0.86, 'short': 0.55, 'knotted': 0.30}[style]
-    # Hair from high up lies on top and reaches as far down as the rest
-    far = lambda p: long * (0.62 + 0.38 * min(1, max(0, (p.z - 1.02) / 0.35)))
-    out = [craft.coat(body, count, far, 'tail', look, flow=lambda p, n: (p.x * 2.0, 0.16 * max(0, (p.z - 1.05) * 3), -1.0), lift=0.20, curl=0.060, thick=thick, seed=seed, where=roots, steps=13, clump=0.50)]
-    return out
-
-
-def dress(body, name='bay', white=(0, 0, 0, 0), blaze=0.0, mane_style='long', tail_style='long', seed=1, side=-1):
-    """A whole coat: {kind: [things]}, to be bound to the body by horse_rig.follow"""
-    coat = COATS[name]
-    paint(body, coat, white, blaze, seed)
-    body.data.materials.clear()
-    body.data.materials.append(material(name, coat))
-    return {'eyes': eyes(), 'mane': mane(body, coat['hair'], mane_style, side, seed=seed + 2), 'tail': tail(body, coat['hair'], tail_style, seed=seed + 4)}

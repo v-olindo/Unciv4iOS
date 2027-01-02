@@ -1,10 +1,11 @@
 """
 The horse of all riders, chariots and pack trains, whole: body, coat, hair, skeleton and gaits, in the build of its people.
     import horse; h = horse.Horse(coat='bay', build='mediterranean', white=(0, 0, 0.24, 0), blaze=0.35)
-Made of: horse_sculpt.py (the body, from an openly licensed sculpt), horse_rig.py (skeleton), horse_coat.py (coats, markings, mane and tail), horse_gaits.py (walk, trot, canter, gallop).
+Made of: horse_sculpt.py (the body, from an openly licensed sculpt), horse_rig.py (skeleton), horse_coat.py (coats and markings), horse_fur.py (the coat as hair, skin, dust and sweat), horse_hair.py (mane, tail, whiskers), horse_gaits.py (walk, trot, canter, gallop).
 Looks along -y, stands at 0, metres.
 """
 import hashlib
+import inspect
 import math
 import os
 import sys
@@ -13,6 +14,8 @@ import bpy
 from mathutils import Matrix, Vector
 import craft
 import horse_coat
+import horse_fur
+import horse_hair
 import horse_rig
 import horse_sculpt
 
@@ -32,23 +35,51 @@ BUILDS = {
 
 
 class Horse:
-    """[parts]: body, eyes, mane, tail, as things in the scene; [rig]: its armature; [tree]: its surface. A horse that was made once is kept in the work folder, under what it was made of."""
-    def __init__(self, coat='bay', build='mediterranean', white=(0, 0, 0, 0), blaze=0.0, mane='long', tail='long', seed=1, side=-1):
-        sources = ''.join(open(os.path.join(HERE, f + '.py')).read() for f in ('horse', 'horse_coat', 'horse_rig', 'horse_sculpt'))
-        name = hashlib.sha1(repr((coat, BUILDS[build], white, blaze, mane, tail, seed, side, sources)).encode()).hexdigest()[:12]
+    """
+    [parts]: body and eyes, as things in the scene; [rig]: its armature; [tree]: its surface. A horse that was made once is kept in the work folder, under what it was made of.
+    Its hair comes last, when it stands as it will stand and wears what it will wear: `grow` for pictures, `to_bake` for the phone.
+    [mane], [tail], [forelock], [side]: see horse_hair.grown; [rough]: 0 a groomed parade horse, 1 one that lives outside; [winter]: 1 in its long winter coat
+    """
+    def __init__(self, coat='bay', build='mediterranean', white=(0, 0, 0, 0), blaze=0.0, mane='long', tail='long', forelock='loose', seed=1, side=-1, rough=0.35, winter=0.0):
+        sources = ''.join(open(os.path.join(HERE, f + '.py')).read() for f in ('horse_coat', 'horse_rig', 'horse_sculpt')) + inspect.getsource(horse_fur.paint) + inspect.getsource(Horse._built)
+        name = hashlib.sha1(repr((coat, BUILDS[build], white, blaze, seed, rough, winter, sources)).encode()).hexdigest()[:12]
         path = os.path.join(os.environ.get('STUDIO_WORK') or os.path.join(HERE, 'work'), f'horse-{coat}-{build}-{name}.blend')
+        self.hair, self._groom = dict(hair=horse_coat.COATS[coat]['hair'], mane=mane, tail=tail, forelock=forelock, side=side, seed=seed, rough=rough), None
         if os.path.exists(path): return self._read(path)
         self.body, cage = horse_sculpt.kept()
         self.rig = horse_rig.squared(self.body, cage)
         bpy.data.objects.remove(cage)
-        self.parts = {'body': [self.body], **horse_coat.dress(self.body, coat, white, blaze, mane, tail, seed, side)}
-        horse_rig.follow([t for kind, things in self.parts.items() if kind != 'body' for t in things], self.body, self.rig)
+        horse_coat.paint(self.body, horse_coat.COATS[coat], white, blaze, seed)
+        horse_fur.paint(self.body, coat, white, blaze, seed, rough, winter)
+        self.body.data.materials.clear()
+        self.body.data.materials.append(horse_fur.under_look())
+        self.parts = {'body': [self.body], 'eyes': horse_coat.eyes()}
+        horse_rig.follow(self.parts['eyes'], self.body, self.rig)
         self._built(BUILDS[build])
         self.tree = craft.tree_of(self.body)
         self.rig['size'] = self.size
         for kind, things in self.parts.items():
             for t in things: t['kind'] = kind
         bpy.data.libraries.write(path, {self.rig, *self.things()}, compress=False)
+
+    def groom(self):
+        """Mane, forelock and tail as strands; the same each time"""
+        if not self._groom: self._groom = horse_hair.grown(self.body, size=self.size, **self.hair)
+        return self._groom
+
+    def sweated(self, tack, rough=0.4):
+        """[tack]: BVH of all that it wears"""
+        horse_fur.worn(self.body, tack, 0.030 * self.size, rough)
+        self.tack = tack
+
+    def grow(self, count=1300000, near=None):
+        """All its hair, for a picture"""
+        self.parts['hair'] = [horse_fur.coat(self.body, count, avoid=getattr(self, 'tack', None), near=near), *self.groom().curves(), *horse_hair.feelers(self.body, self.size).curves()]
+        return self.parts['hair']
+
+    def to_bake(self, count=150000):
+        """{kind: [things]} that stand for its hair in the pictures of the phone"""
+        return {'coat': [self.body, horse_fur.locks(self.body, count, avoid=getattr(self, 'tack', None))], **{k: [lot.bands(9000, 0.0042 * self.size)] for k, lot in self.groom().items()}}
 
     def _read(self, path):
         with bpy.data.libraries.load(path) as (there, here): here.objects = there.objects
@@ -96,9 +127,7 @@ class Horse:
             for s in 'LR': p['hindShin' + s].scale.y *= 1 + (hind - fore - rest) / self.rig.data.bones['hindShin' + s].length
             bpy.context.view_layer.update()
         ends = {n: (parent, p[n].head.copy(), p[n].tail.copy()) for n, (parent, _, _) in horse_rig.bones().items()}
-        for t in self.things():
-            groups = [[(g.group, g.weight) for g in v.groups] for v in t.data.vertices] if False else None
-            craft.settle(t)
+        for t in self.things(): craft.settle(t)
         low = min(v.co.z for v in self.body.data.vertices)
         withers = max(v.co.z for v in self.body.data.vertices if -0.66 < v.co.y < -0.50 and abs(v.co.x) < 0.03)
         k = b['tall'] / (withers - low)
@@ -112,15 +141,3 @@ class Horse:
         for t in self.things():
             t.parent = self.rig
             t.modifiers.new('rig', 'ARMATURE').object = self.rig
-
-
-if __name__ == '__main__':
-    S, build, coat = sys.argv[1:4]
-    sys.path.insert(0, S)
-    import lookat
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-    h = Horse(coat, build, mane='hogged' if build == 'steppe' else 'long')
-    print(build, 'size', round(h.size, 3), 'withers', round(max(v.co.z for v in h.body.data.vertices if abs(v.co.y - h.at('foreBladeL').y) < 0.05), 3))
-    bpy.ops.wm.save_as_mainfile(filepath=f'{S}/work/b-{build}.blend')
-    cam, sun = lookat.stage(8, 0.75)
-    for i, v in enumerate(((0, -.45, .9, 90, 2, 2.6), (0, -.45, .9, 38, 8, 2.5))): lookat.shoot(cam, sun, f'{S}/work/bu-{build}-{i}.jpg', *v, res=(560, 480))
