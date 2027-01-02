@@ -445,7 +445,7 @@ no cloak and a hand free. One mesh holds all three. A triangle that belongs to s
 shadows, move it out of sight unless `u_outfit` has its bit. Riders wear outfits too; single figures and machines have one.
 
 **Clips.** `idle`, `walk`, `attack`, `hit`, `die`; most also have `idle2`, `idle3` (`life.py`: other stances, each a loop of 11 to 14 s with small habits), and people on foot `guard`
-(kneeling, when fortified or guarding) and `rest` (sitting, when asleep; one in three keeps watch). Each figure starts at another point and runs up to 10% faster or slower.
+(kneeling, when fortified or guarding) and `rest` (sitting, when asleep; one in three keeps watch). The crews of machines have `reload` (after a shot) and `settle` (back to their posts after a march), played once. Each figure starts at another point and runs up to 10% faster or slower.
 Missing clips fall back to `idle`.
 
 **Riflemen** (`drill.py`). The rifle has a bone of its own and both arms reach for it, so hands stay on it in every pose. Each man of a group has his own stance, face and creases in his
