@@ -18,6 +18,19 @@ object BridgesProbe {
 
     fun dig(grid: HexGrid3D, field: TerrainField, kinds: (Int) -> String?) { ways(grid, field, kinds) { false } }
 
+    /** What is laid along a straight way of length 1 that is on a bridge up to 0.3 and from 0.7 on, at places 0.01 apart: how much higher it is than the way, or nothing where there is none.
+     *  @param isFirm Whether the decks are of masonry */
+    fun laidOver(isRail: Boolean, isFirm: Boolean): List<Float?> {
+        val points = FloatArray(21 * Ways.STRIDE)
+        for (i in 0..20) {
+            points[i * Ways.STRIDE] = i * 0.05f
+            points[i * Ways.STRIDE + 2] = 1f
+            if (i <= 6 || i >= 14) points[i * Ways.STRIDE + 5] = Ways.BRIDGED
+        }
+        val route = TrackWork.Route(Ways.Strand(0, 3, 0, isRail, points).also { it.isFirstDeckFirm = isFirm; it.isLastDeckFirm = isFirm })
+        return (0..100).map { route.goTo(it / 100f); if (route.isHidden) null else route.y }
+    }
+
     /** All crossings of roads and railways over rivers, each seen from both of its tiles */
     fun crossings(grid: HexGrid3D, field: TerrainField, kinds: (Int) -> String?, era: Int, culture: String, isEarly: (Int) -> Boolean): List<Crossing> {
         val ways = ways(grid, field, kinds, isEarly)

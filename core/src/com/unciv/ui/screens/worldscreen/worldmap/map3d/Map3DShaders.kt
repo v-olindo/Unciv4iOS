@@ -675,7 +675,8 @@ void main() {
         vec3 bottom = mix(v_color.rgb * v_color.rgb * vec3(1.05, 1.05, 0.95), vec3(0.19, 0.145, 0.085) * (0.7 + 0.6 * fine.b), flows);
         // Meadows of seagrass on the sand
         bottom *= mix(vec3(1.0), vec3(0.24, 0.42, 0.34), smoothstep(0.50, 0.66, broad.b * 0.4 + broad.r * 0.6) * smoothstep(0.03, 0.10, depth) * (1.0 - flows) * 0.85);
-        bottom *= 0.85 + 0.8 * waveB.a * smoothstep(0.12, 0.02, depth) * (1.0 - 0.7 * flows);
+        // Two nets that move over each other brighten where they meet, and no line of them stays the same
+        bottom *= 0.90 + 1.1 * sqrt(waveA.a * waveB.a + 0.0004) * smoothstep(0.16, 0.03, depth) * (1.0 - 0.7 * flows);
         vec3 clear = exp(-through * vec3(19.0, 8.0, 6.2));
         vec3 body = mix(vec3(0.016, 0.098, 0.150), vec3(0.006, 0.040, 0.095), deep);
         body = mix(body, vec3(0.030, 0.128, 0.145), flows);
@@ -687,14 +688,17 @@ void main() {
         sea = mix(sea, mix(vec3(0.62, 0.74, 0.86), vec3(0.22, 0.42, 0.76), surface.y * surface.y), clamp(mirror * 1.6, 0.0, 0.7));
         vec3 half_ = normalize(SUN + u_toEye);
         vec3 crest = normalize(vec3(slope.x * 1.5, 1.0, slope.y * 1.5));
-        sea += vec3(1.0, 0.94, 0.82) * pow(max(dot(crest, half_), 0.0), 60.0) * 1.9 * sunlit * wind;
+        sea += vec3(1.0, 0.94, 0.82) * pow(max(dot(crest, half_), 0.0), 60.0) * 1.5 * sunlit * wind * smoothstep(0.40, 1.05, v_color.a * 0.62 + broad.r * 0.55);
         // Lines of foam roll in and break up into lace; a little on the open sea where the wind is strong
         float roll = sin(depth * 60.0 + u_time * 0.9 + broad.a * 9.0);
         float shore = smoothstep(0.13, 0.0, depth) * smoothstep(-0.2, 1.0, roll) + smoothstep(0.030, 0.0, depth);
-        float foam = smoothstep(0.55, 1.05, shore * 0.95 + waveA.b * 0.62) * (1.0 - flows);
+        float foam = smoothstep(0.55, 1.05, shore * 0.95 + waveA.b * 0.62 * min(1.0, shore * 3.0)) * (1.0 - flows);
         // Here and there a river breaks over stones along its edge
         if (flows > 0.0) foam += flows * smoothstep(0.62, 0.95, waveA.b * 0.7 + smoothstep(0.10, 0.02, depth) * 0.45) * 0.35;
-        foam += smoothstep(0.90, 1.08, v_color.a * 0.45 + waveA.b * waveB.b * 0.95) * smoothstep(0.08, 0.2, depth) * 0.42 * mix(0.35, 1.0, u_near);
+// Whitecaps: only out where it is deep, in the patches that a gust ruffles, torn off the backs of the waves. broad lets some grow large and others not appear at all.
+        float gust = smoothstep(0.48, 0.95, v_color.a * 0.72 + broad.r * 0.42);
+        float cap = waveA.b * waveB.b * (0.60 + 0.45 * broad.b) + (waveA.g - 0.5) * 0.85;
+        foam += smoothstep(0.52, 0.98, cap) * gust * smoothstep(0.16, 0.42, depth) * 0.42 * mix(0.25, 1.0, u_near);
         color = mix(landLight, mix(sea, vec3(0.86, 0.90, 0.92) * (0.7 + 1.3 * sunlit), clamp(foam * max(flows, step(0.99, v_shape.z)), 0.0, 0.9)), wet);
 #endif
         // Nothing moves in the dusk: still water, dark over the depths

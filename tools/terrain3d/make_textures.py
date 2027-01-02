@@ -202,13 +202,44 @@ def water(size):
     slopeX = np.roll(height, -1, 1) - np.roll(height, 1, 1)
     slopeY = np.roll(height, -1, 0) - np.roll(height, 1, 0)
     scale = 0.5 / np.percentile(np.abs(np.stack([slopeX, slopeY])), 99.5)
-    near, second, _ = cells(size, 22, 1.0)
-    warp = (fractal(size, 6, 3) - 0.5) * 34
-    lace = shifted(np.clip(1 - (second - near) * 3.2, 0, 1), warp, -warp)
-    foam = spread(lace * 0.75 + 0.5 * fractal(size, 10, 4))
-    near, second, _ = cells(size, 13, 1.0)
-    caustics = shifted(np.clip(1 - (second - near) * 2.4, 0, 1) ** 2.5, warp * 0.8, warp * 0.8)
-    return np.stack([0.5 + slopeX * scale, 0.5 + slopeY * scale, foam, spread(blurred(caustics, 1.0))], -1)
+    return np.stack([0.5 + slopeX * scale, 0.5 + slopeY * scale, foam(size), caustics(size)], -1)
+
+
+def caustics(size):
+    """Light on the bottom: rays that a rippled surface bends are followed down and counted where they arrive. They gather in soft, curved lines that run together and fade out, never in closed cells."""
+    rays = size * 4
+    y, x = np.mgrid[0:rays, 0:rays] / rays
+    bendX, bendY = np.zeros((rays, rays)), np.zeros((rays, rays))
+    for i in range(34):
+        length, angle = rng.uniform(4, 17), rng.uniform(0, 2 * np.pi)
+        kx, ky = round(length * np.cos(angle)), round(length * np.sin(angle))
+        k = max(1.0, np.hypot(kx, ky))
+        wave = np.cos(2 * np.pi * (kx * x + ky * y) + rng.random() * 6.28) / k ** 1.1
+        bendX += kx * wave
+        bendY += ky * wave
+    deep = 0.0062 / np.std(bendX)
+    toX = ((x + bendX * deep) * size).ravel() % size
+    toY = ((y + bendY * deep) * size).ravel() % size
+    light = np.bincount(toY.astype(int) % size * size + toX.astype(int) % size, minlength=size * size).reshape(size, size) / 16.0
+    light = blurred(light, 2.0)
+    return np.clip((light - 0.45) / 2.3, 0, 1)
+
+
+def foam(size):
+    """Lather that is breaking up: round holes of all sizes in it, large where it is thin. Where it is thickest there are none."""
+    y, x = np.mgrid[0:size, 0:size] / size
+    thick = fractal(size, 4, 4)
+    wall = np.full((size, size), 9.0)
+    for i in range(1500):
+        cx, cy = rng.random(2)
+        here = thick[int(cy * size), int(cx * size)]
+        radius = 0.005 + 0.034 * rng.random() ** 3.0 * (1.25 - here)
+        dx, dy = (x - cx + 0.5) % 1 - 0.5, (y - cy + 0.5) % 1 - 0.5
+        # Distance from its rim, for the size of it: holes that overlap become one
+        wall = np.minimum(wall, (np.sqrt(dx * dx + dy * dy) - radius) / (0.006 + radius * 0.35))
+    warp = (fractal(size, 8, 3) - 0.5) * 16
+    film = shifted(np.clip(wall * 0.5 + 0.5, 0, 1), warp, warp[::-1, ::-1])
+    return blurred(np.clip(film * 0.55 + 0.75 * thick - 0.12, 0, 1), 0.8)
 
 
 def save(name, channels):
