@@ -184,6 +184,16 @@ class Soldier(Somebody):
         self.layers = {'trunk': [], 'legR': [], 'legL': [], 'armR': [], 'armL': [], 'head': []}
         self.lids = []  # (number of the piece, on which part, what covers others there)
         self.part_of_piece = {}
+        self.baked_by = {}  # name of a tall mesh: the lists of what is baked with it
+
+    def piece(self, low, tall, made_of, on=None, **how):
+        tall = tall if isinstance(tall, list) else list(tall)
+        for t in tall: self.baked_by.setdefault(t.name, []).append(tall)
+        super().piece(low, tall, made_of, on, **how)
+
+    def bake_with(self, thing, *more):
+        """Studs, badges, borders modelled on a garment that is made already: they are baked onto its low mesh"""
+        for tall in self.baked_by.get(thing.name, ()): tall.extend(more)
 
     # --- What lies under the next thing
 
@@ -402,6 +412,9 @@ class Soldier(Somebody):
         self.put('body', shown)
         first = len(out) - len(self.low)
         for i, parts in self.part_of_piece.items():
+            if hasattr(self, 'hem') and parts[0].startswith('leg'):  # trousers give way to the skirt of a coat, as thighs do
+                low = out[first + i].low
+                for v, n in [(v, v.normal.copy()) for v in low.data.vertices]: v.co -= n * 0.024 * smoothly(self.hem - 0.05, self.hem + 0.04, v.co.z) * smoothly(self.waist.z + 0.02, self.waist.z - 0.05, v.co.z)
             lids = [t for j, part, t in self.lids if j > i and part in parts]
             # Where a sleeve begins, under the body of the coat: only what nearly touches, as an arm is lifted from the side it hangs at
             near = [t for j, part, t in self.lids if part == 'trunk' and j > i] + self.layers['trunk'][:1] if parts[0].startswith('arm') else []
@@ -585,11 +598,11 @@ class Soldier(Somebody):
                         team=team, made_of=made_of, layers=('leg' + s,))
         self.covers.append(({'hips', 'legR', 'legL', 'shinR', 'shinL'}, 'all'))
 
-    def trousers(self, look, ease=(0.012, 0.028), bottom=0.005, slack=0.08, top=0.0, team=1.0, triangles=1150, made_of='wool', gathered=False, look_of=None):
-        """Loose, as Blender's cloth falls. [ease]: how far off at the hip and at the shin; [bottom]: above the ankle; [gathered]: bound at their lower end"""
+    def trousers(self, look, ease=(0.012, 0.028), bottom=0.005, slack=0.08, top=0.0, team=1.0, triangles=1150, made_of='wool', gathered=False, look_of=None, widen=(0.88, 0.42)):
+        """Loose, as Blender's cloth falls. [ease]: how far off at the hip and at the shin; [bottom]: above the ankle; [gathered]: bound at their lower end; [widen]: between which heights they get wide, as what lies under the skirt of a coat must not push it apart"""
         f = min(self.at('foot.R').z, self.at('foot.L').z)
         end = f + bottom
-        def off(c): return ease[0] + (ease[1] - ease[0]) * smoothly(0.88, 0.42, c.z)
+        def off(c): return ease[0] + (ease[1] - ease[0]) * smoothly(*widen, c.z)
         def pins(c): return 1.0 if c.z > self.waist.z - 0.05 + top else (1.0 if gathered else 0.5) if c.z < end + 0.018 else 0
         thing = self.fitted('trousers', look, lambda b, c: b in ('hips', 'legR', 'legL', 'shinR', 'shinL', 'footR', 'footL'), cuts=[(self.waist + Vector((0, 0, top)), (0, 0, 1)), ((0, 0, end), (0, 0, -1))],
                             off=(lambda c: off(c) if c.z > end + 0.05 else 0.010 + (off(c) - 0.010) * (c.z - end) / 0.05) if gathered else off, smooth=5, falls=dict(pins=pins, slack=slack, frames=26), triangles=triangles, thick=0.003,
@@ -597,16 +610,16 @@ class Soldier(Somebody):
         self.covers.append(({'hips', 'legR', 'legL', 'shinR', 'shinL'}, 'above', end + 0.03))
         return thing
 
-    def sleeves(self, look, to=1.92, ease=0.016, slack=0.10, team=1.0, triangles=430, made_of='wool', cuff=0.04, detail=None, start=0.085, looks=None, teams=None, thick=0.003, gathered=True):
-        """Loose ones; the body of the garment covers where they begin"""
+    def sleeves(self, look, to=1.92, ease=0.016, slack=0.10, team=1.0, triangles=430, made_of='wool', cuff=0.04, detail=None, start=0.085, looks=None, teams=None, thick=0.003, gathered=True, near=0.005):
+        """Loose ones. [near]: how far off at the shoulder; the body of the garment covers where they begin, or they lie over its edge if it is more than that"""
         for i, s in enumerate('RL'):
             a, e, w = (self.at(n + s) for n in ('upperarm01.', 'lowerarm01.', 'wrist.'))
             sign = 1 if s == 'L' else -1
             end = e.lerp(w, to - 1)
             def pins(c): return 1.0 if c.x * sign < a.x * sign - 0.005 else (1.0 if gathered else 0.4) * (1 - smoothly(cuff * 0.8, cuff * 1.5, (c - end).dot((e - w).normalized()))) if c.z < e.z + 0.03 else 0
             def off(c):
-                near = 0.005 + (ease - 0.005) * smoothly(0.02, 0.12, (c - a).dot((e - a).normalized()))
-                return near if not gathered else min(near, 0.007 + (ease - 0.007) * smoothly(0.0, 0.06, (c - end).dot((e - w).normalized())))
+                here = near + (ease - near) * smoothly(0.02, 0.12, (c - a).dot((e - a).normalized()))
+                return here if not gathered else min(here, 0.007 + (ease - 0.007) * smoothly(0.0, 0.06, (c - end).dot((e - w).normalized())))
             self.fitted('sleeve ' + s, looks[i] if looks else look, lambda b, c: b in ('arm' + s, 'fore' + s, 'hand' + s) or b == 'torso' and c.x * sign > a.x * sign - start and c.z > a.z - 0.19,
                         cuts=[(end, (w - e).normalized(), lambda c: c.z < e.z + 0.05 and c.x * sign > e.x * sign - 0.07)], off=off, smooth=5, falls=dict(pins=pins, slack=slack, frames=24), triangles=triangles, thick=thick,
                         layers=('arm' + s,), team=teams[i] if teams else team, made_of=made_of, detail=detail)
@@ -918,8 +931,11 @@ class Soldier(Somebody):
         things += list(extra)
         self.put(kind, *things)
         self.layers['head'].append(cap)
+        # A row of the low mesh lies where bowl and brim meet
+        edge = min(max(1, round(bowl * few[1])), few[1] - 1)
+        def row(v): return bowl * (v * few[1]) / edge if v * few[1] <= edge else bowl + (1 - bowl) * (v * few[1] - edge) / (few[1] - edge)
         def coarse():
-            out = grid(lambda u, v: place(u, v, False, thick), *few, 'low ' + name, None, True)
+            out = grid(lambda u, v: place(u, row(v), False, thick), *few, 'low ' + name, None, True)
             craft.modify(out, 'WELD', merge_threshold=0.006)
             return craft.settle(out)
         self._helmet_things = things

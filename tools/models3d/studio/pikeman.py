@@ -54,8 +54,8 @@ def pike(p, long=LONG, head='leaf', wood=(0.40, 0.27, 0.14), steel=None, grip=No
         out = grid(lambda u, v: rest @ Vector((thick(e + (a - e) * v) * math.sin(2 * math.pi * u) * 1.08, -thick(e + (a - e) * v) * math.cos(2 * math.pi * u) * 1.08, e + (a - e) * v)), sides, steps, 'low shaft', None, True)
         return out
     # Seen from afar it is a line that must not break up: thicker than life
-    far = craft.rope([rest @ Vector((0, 0, -B + long * i / 4)) for i in range(5)], [0.022, 0.022, 0.021, 0.019, 0.016], 'far pike', None, sides=0)
-    tip = craft.lathe([(0.0, top + 0.26), (0.034, top + 0.10), (0.016, top - 0.06)], 'far head', None, 4)
+    far = craft.rope([rest @ Vector((0, 0, -B + long * i / 4)) for i in range(5)], [0.032, 0.032, 0.031, 0.029, 0.026], 'far pike', None, sides=0)
+    tip = craft.lathe([(0.0, top + 0.26), (0.048, top + 0.10), (0.024, top - 0.06)], 'far head', None, 4)
     tip.data.transform(rest)
     for t in (far, tip):
         t.hide_render = True
@@ -65,7 +65,7 @@ def pike(p, long=LONG, head='leaf', wood=(0.40, 0.27, 0.14), steel=None, grip=No
     p.simple(metal, 110, 'steel', drills.WEAPON, alone=True, reach=0.006, away=tip)
 
 
-EUROPE = {'caucasian': 1.0}
+EUROPE, EAST, NEAR = {'caucasian': 1.0}, {'asian': 1.0}, {'caucasian': 0.80, 'african': 0.20}
 
 
 def who(build, seed, scowl, people=EUROPE, **more):
@@ -88,7 +88,7 @@ def europe(k):
     p.brows()
     if k == 0:
         p.hair(long=0.07, under=cap, count=1500, triangles=520, few=40)
-        p.beard(0.030, triangles=520)
+        p.beard(0.022, triangles=420)
         p.hose((dye('right hose'), dye('left hose')), teams=(0.5, 0.0))
         E.jack(p, S.cloth('linen', (0.50, 0.42, 0.29)), skirt=0.20)
         E.breastplate(p, steel), E.backplate(p, steel)
@@ -99,8 +99,8 @@ def europe(k):
     elif k == 1:
         p.hair(long=0.05, under=cap, count=1500, triangles=420, few=40)
         p.hose((S.cloth('grey hose', (0.17, 0.155, 0.14)),) * 2)
-        E.doublet(p, S.cloth('russet', (0.27, 0.11, 0.055)), body=False)
-        E.brigandine(p, dye('velvet'), brass, team=0.5)
+        E.doublet(p, S.cloth('black wool', (0.045, 0.042, 0.048)), body=False)
+        E.brigandine(p, S.cloth('velvet', (0.50, 0.50, 0.50)), M.plain('white studs', (0.98, 0.98, 0.98), 0.4), team=0.5)
         p.girdle(hide, buckle=brass, strap=0.08)
         E.sallet(p, steel), E.bevor(p, steel)
         p.footwear(shoe, high=0.13, slouch=0.004)

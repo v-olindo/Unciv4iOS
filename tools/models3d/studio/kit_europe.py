@@ -37,7 +37,7 @@ def breastplate(p, look, waist=0.030, plackart=False, off=0.010, globe=0.034, ke
     if plackart:
         def top(a): return Z(p.waist.z + 0.115 + 0.13 * max(0, 1 - abs(a) / 62) ** 1.15)
         flutes = lambda a, t, s: 0.0028 * abs(math.sin(a * 0.16)) ** 0.5 * smoothly(0.0, 0.4, s)
-        p.sheet_on(lie, 'plackart', look, high=top, low=lambda a: bottom(a) + 0.01, span=(-96, 96), off=off + 0.004, form=lambda a, t, s: globe * 0.96 * math.sin(math.pi * min(1, max(0, (t - up) / (low - up) * 0.92 + 0.06)) ** 1.25) * cos(a * 0.85) + keel * bell(a, 11) - 0.016 * smoothly(0.55, 0.92, (t - up) / (low - up)) + 0.010 * smoothly(0.9, 1, s),
+        p.sheet_on(lie, 'plackart', look, high=top, low=lambda a: bottom(a) + 0.01, span=(-96, 96), off=off + 0.0085, form=lambda a, t, s: globe * 0.96 * math.sin(math.pi * min(1, max(0, (t - up) / (low - up) * 0.92 + 0.06)) ** 1.25) * cos(a * 0.85) + keel * bell(a, 11) - 0.016 * smoothly(0.55, 0.92, (t - up) / (low - up)) + 0.010 * smoothly(0.9, 1, s),
                    fine=flutes, few=(12, 4), rolled='top', roll=0.003, on='torso', layer='trunk')
     return lie
 

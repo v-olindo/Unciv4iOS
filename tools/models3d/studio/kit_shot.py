@@ -98,8 +98,8 @@ def band(p, look=None, reach=0.040, lace=True):
     p.collar(white, high=0.030, off=0.009, flare=0.004, made_of='linen', thick=0.003, name='band collar', front=0.018)
 
 
-def hat(p, look, crown=0.085, brim=0.105, cock=None, ribbon=None, plume=None, flat=0.42, plume_team=0.5, dent=0.0, droop=0.012, ribbon_team=1.0, tilt=0):
-    """Broad felt hat. [cock]: (angle, how far its brim is turned up there); [flat]: below 1 the crown is a cylinder, [dent]: pushed in on top"""
+def hat(p, look, crown=0.085, brim=0.105, cock=None, ribbon=None, plume=None, flat=0.42, plume_team=0.5, dent=0.0, pinch=0.0, droop=0.012, ribbon_team=1.0, tilt=0):
+    """Broad felt hat. [cock]: (angle, how far its brim is turned up there); [flat]: below 1 the crown is a cylinder, [dent]: pushed in on top, [pinch]: in front on both sides"""
     def drop(a):
         d = droop + 0.008 * math.sin(math.radians(a * 2 + 40)) + 0.006 * math.sin(math.radians(a * 3))
         if cock: d -= cock[1] * bell((a - cock[0] + 180) % 360 - 180, 48)
@@ -108,13 +108,11 @@ def hat(p, look, crown=0.085, brim=0.105, cock=None, ribbon=None, plume=None, fl
         out = brim * s ** 0.9 * (1 + 0.08 * math.sin(math.radians(a * 2)))
         if cock: out -= 0.45 * cock[1] * bell((a - cock[0] + 180) % 360 - 180, 48) * s ** 2
         return out
-    extra = []
-    at = \
-        p.helmet('hat', look, high=crown, pad=0.010, drop=drop, flare=flare, top=flat, square=flat * 0.8, bowl=0.62, few=(18, 9), made_of='wool', thick=0.004, rolled='bottom', roll=0.0032, kind='hat', tilt=tilt)
+    at = p.helmet('hat', look, high=crown, pad=0.010, drop=drop, flare=flare, peak=-dent, form=(lambda a, v: -pinch * bell(abs((a + 180) % 360 - 180) - 38, 20) * bell(v - 0.30, 0.16)) if pinch else None, top=flat, square=flat * 0.8, bowl=0.62, few=(18, 9), made_of='wool', thick=0.004, rolled='bottom', roll=0.0032, kind='hat', tilt=tilt)
     if ribbon:
         strip = craft.strap([at(a, 0.575, 0.0035) for a in range(-180, 180, 10)], [(at(a, 0.575, 0.02) - at(a, 0.575)).normalized() for a in range(-180, 180, 10)], 0.030, 0.003, 'hat band', ribbon, closed=True)
         p.put('hat', strip)
-        p.piece(lambda: grid(lambda u, v: at(-180 + 360 * u, 0.545 + 0.055 * v, 0.006), 14, 1, 'low hat band', None, True), [strip], 'silk', 'head', team=ribbon_team, reach=0.008, small=0.8)
+        p.piece(lambda: grid(lambda u, v: at(-180 + 360 * u, 0.540 + 0.070 * v, 0.0085), 18, 1, 'low hat band', None, True), [strip], 'silk', 'head', team=ribbon_team, reach=0.008, small=0.8)
     if plume: feathers(p, plume, at(112, 0.58, 0.010), (0.35, 0.55, 0.75), team=plume_team, count=2, long=0.30, bend=1.1)
     return at
 

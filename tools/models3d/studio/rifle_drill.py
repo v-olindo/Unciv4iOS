@@ -99,5 +99,5 @@ class Rifleman:
 
 
 def actions(poser, drop, gun, breech=None):
-    d = Drill(poser, drop, parts=('rod', 'flash'), usual={'flash': GONE})
+    d = Drill(poser, drop, parts=('flash',) if breech else ('rod', 'flash'), usual={'flash': GONE})
     return all_actions(d, Rifleman(gun, breech).clips())

@@ -338,7 +338,7 @@ def rifle(p, style='springfield', bayonet=True, larger=1.05, sling=None, mounts=
     def low_barrel(more=1.06, sides=7): return grid(lambda u, v: at((r1 + (r0 - r1) * v) * more * math.sin(2 * math.pi * u), 0.014 + (r1 + (r0 - r1) * v) * more * math.cos(2 * math.pi * u), muzzle + (0.03 - muzzle) * v), sides, 1, 'low barrel', None, True)
     w.piece(low_barrel, [barrel, *bands], 'steel' if bright else 'blued', away=lambda: low_barrel(1.7, 3), reach=0.008)
     w.thinned(small, 190, 'steel', reach=0.006)
-    w.thinned([rod], 20, 'steel', 'rod', reach=0.006, small=0.5)
+    w.thinned([rod], 20, 'steel', 'rod' if lock == 'hammer' else drills.WEAPON, reach=0.006, small=0.5)
     if straps: w.thinned(straps, 44, 'leather', reach=0.008)
     if knife: w.piece(lambda: maps.thin(w_copy(knife), 70), knife, 'steel', away=lambda: craft.rope([at(0.012, -0.012, muzzle - 0.03), at(0.014, -0.018, muzzle + long_)], [0.013, 0.004], 'far bayonet', None, sides=0), reach=0.006)
     flash(w, muzzle, at(0.018, 0.030, 0.034) if lock == 'hammer' else None, big=0.8)
