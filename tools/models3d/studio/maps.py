@@ -6,6 +6,7 @@ import math
 import bmesh
 import bpy
 import numpy as np
+from mathutils import Vector
 from mathutils.kdtree import KDTree
 import craft
 
@@ -155,6 +156,68 @@ def unwrap(thing, seams=84, margin=0.002, ironed=False):
     _edit(thing, lambda: bpy.ops.uv.smart_project(angle_limit=math.radians(seams), island_margin=margin, area_weight=0.3))
 
 
+WAYS = [Vector(w).normalized() for w in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1))]
+
+
+def charts(thing, least=0.012, smooth=10):
+    """
+    A UV layer in few large pieces, for what is thinned out: there smart_project cuts at every bump, and thousands of crumbs, each with its margin, leave most of the picture empty. Faces go by the way that the
+    surface around them looks, whatever is smaller than [least] of it all joins the neighbour it has most of its edge with, and Blender lays the pieces flat with little stretch.
+    """
+    mesh = thing.data
+    for layer in [l.name for l in mesh.uv_layers]: mesh.uv_layers.remove(mesh.uv_layers[layer])
+    b = bmesh.new()
+    b.from_mesh(mesh)
+    bmesh.ops.remove_doubles(b, verts=b.verts, dist=1e-6)
+    b.faces.ensure_lookup_table()
+    b.faces.index_update()
+    normal = [f.normal * max(f.calc_area(), 1e-9) for f in b.faces]
+    beside = [[(o.index, e.calc_length()) for e in f.edges for o in e.link_faces if o is not f] for f in b.faces]
+    for _ in range(smooth): normal = [n * 0.5 + sum((normal[o] for o, _ in near), Vector()) * (0.5 / max(1, len(near))) for n, near in zip(normal, beside)]
+    way = []
+    for n in normal:
+        n = n.normalized()
+        way.append(max(range(6), key=lambda i: n.dot(WAYS[i])))
+    area = [f.calc_area() for f in b.faces]
+    for turn in range(40):
+        part, parts = [-1] * len(way), []
+        for i in range(len(way)):
+            if part[i] >= 0: continue
+            stack, mine = [i], []
+            part[i] = len(parts)
+            while stack:
+                f = stack.pop()
+                mine.append(f)
+                for o, _ in beside[f]:
+                    if part[o] < 0 and way[o] == way[i]:
+                        part[o] = len(parts)
+                        stack.append(o)
+            parts.append(mine)
+        sizes = [sum(area[f] for f in p) for p in parts]
+        # Things that hang together only count against themselves
+        small = sorted((k for k in range(len(parts)) if sizes[k] < least * sum(area) or len(parts[k]) < 6), key=lambda k: sizes[k])
+        moved, touched = 0, set()
+        for k in small:
+            if k in touched: continue
+            edge = {}
+            for f in parts[k]:
+                for o, long in beside[f]:
+                    if part[o] != k: edge[part[o]] = edge.get(part[o], 0) + long
+            if not edge: continue
+            to = max(edge, key=edge.get)
+            if to in touched: continue
+            for f in parts[k]: way[f] = way[parts[to][0]]
+            touched |= {k, to}
+            moved += 1
+        if not moved: break
+    for e in b.edges: e.seam = len(e.link_faces) != 2 or part[e.link_faces[0].index] != part[e.link_faces[1].index]
+    b.to_mesh(mesh)
+    b.free()
+    mesh.uv_layers.new(name='atlas')
+    _edit(thing, lambda: bpy.ops.uv.unwrap(method='ANGLE_BASED', fill_holes=True, margin=0.001))
+    print('charts:', thing.name, len(parts), 'of', len(mesh.polygons), 'faces')
+
+
 def _edit(thing, do):
     bpy.ops.object.select_all(action='DESELECT')
     thing.select_set(True)
@@ -176,7 +239,7 @@ def pack(thing, larger=None, margin=0.0035):
             if k != 1:
                 for i in f.loop_indices: layer[i].uv *= k
     _shorten(thing)
-    _edit(thing, lambda: bpy.ops.uv.pack_islands(rotate=True, margin=margin, shape_method='AABB'))
+    _edit(thing, lambda: bpy.ops.uv.pack_islands(rotate=True, margin_method='FRACTION', margin=0.0018, shape_method='CONCAVE'))
 
 
 def _shorten(thing):

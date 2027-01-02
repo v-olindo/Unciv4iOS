@@ -267,6 +267,17 @@ def _read(mesh, name, width):
     return a.reshape(-1, width) if width > 1 else a
 
 
+def _ruffled(p, often, seed, waves=14):
+    """Soft chance for a million places at once, about -1 to 1: waves of many ways and lengths, so that no pattern comes back. [often]: to the metre"""
+    rnd = np.random.default_rng(seed)
+    out = np.zeros(len(p), np.float32)
+    for _ in range(waves):
+        way = rnd.normal(0, 1, 3)
+        way *= 2 * math.pi * often * rnd.uniform(0.45, 1.6) / np.linalg.norm(way)
+        out += np.sin(p @ way.astype(np.float32) + rnd.uniform(0, 2 * math.pi) + 0.35 * out)
+    return out / math.sqrt(waves) * 0.9
+
+
 def _grown(body, count, seed=1, avoid=None, near=None):
     """
     The short hair, from the body as it is now, posed or not. [avoid]: BVH of what lies on the coat: no hair beneath, and flattened hair beside it. [near]: (place, metres) only around there, all [count] of them
@@ -302,10 +313,10 @@ def _grown(body, count, seed=1, avoid=None, near=None):
     # Hair is not combed by a machine: it lies in small locks that lean a little this way and that, and single hairs stray from theirs
     place = at(rest)
     side = np.cross(up, way)
-    lock = np.sin(place @ np.array((310, 190, 270.)) + 2.3 * np.sin(place @ np.array((90, -140, 120.)))) * 0.08 + np.sin(place @ np.array((-60, 75, 50.))) * 0.08
+    lock = 0.10 * _ruffled(place, 62, seed) + 0.11 * _ruffled(place, 17, seed + 5)
     stray = rnd.normal(0, 0.14, count) + lock
     way = _unit(way + side * stray[:, None])
-    lift = np.clip(0.17 + rnd.normal(0, 0.06, count) + 0.04 * np.sin(place @ np.array((150, 210, -180.))), 0.05, 0.6)
+    lift = np.clip(0.17 + rnd.normal(0, 0.06, count) + 0.035 * _ruffled(place, 45, seed + 9), 0.05, 0.6)
     long = long * rnd.uniform(0.65, 1.20, count)
     if avoid:
         keep = np.ones(count, bool)
@@ -423,9 +434,11 @@ def under_look():
         a = tree.nodes.new('ShaderNodeAttribute')
         a.attribute_name = name
         return a.outputs['Fac' if fac else 'Color']
+    between = M._mixed(tree, read('hue'), (0.62, 0.58, 0.56))
+    between.node.name = 'between hairs'
     n = tree.nodes.new('ShaderNodeMix')
     n.data_type = 'RGBA'
-    for a, b in ((read('bare', True), n.inputs[0]), (M._mixed(tree, read('hue'), (0.62, 0.58, 0.56)), n.inputs[6]), (read('skin'), n.inputs[7])): tree.links.new(a, b)
+    for a, b in ((read('bare', True), n.inputs[0]), (between, n.inputs[6]), (read('skin'), n.inputs[7])): tree.links.new(a, b)
     tree.links.new(n.outputs[2], shader.inputs['Base Color'])
     place = tree.nodes.new('ShaderNodeAttribute')
     place.attribute_name = 'at rest'
@@ -437,6 +450,7 @@ def under_look():
     rough.data_type = 'RGBA'
     tree.links.new(read('bare', True), rough.inputs[0])
     rough.inputs[6].default_value = (0.95, 0.95, 0.95, 1)
+    rough.name = 'gloss between hairs'
     tree.links.new(M._ramp(tree, M._noise(tree, place.outputs['Vector'], 24, 5), (0.35, (0.34,) * 3), (0.65, (0.62,) * 3)), rough.inputs[7])
     tree.links.new(rough.outputs[2], shader.inputs['Roughness'])
     tree.links.new(M._ramp(tree, read('bare', True), (0.1, (0.05,) * 3), (0.8, (0.5,) * 3)), shader.inputs['Specular IOR Level'])

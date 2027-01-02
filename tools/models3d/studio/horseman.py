@@ -354,7 +354,10 @@ def pieces(body, rig, parts, k):
         solid = [t for t in things if not t.name.startswith(('rivet', 'hole', 'keeper', 'buckle tongue')) and 'stitches' not in t.name]  # the rest is only in the picture
         out.append(Piece(maps.thin(maps.duplicate(solid, 'low ' + kind), triangles), things, made_of, bone or on, team=team[0] if team else 1.0, reach=0.010))
     out.append(Piece(maps.thin(maps.duplicate([t for t in lines if 'stitches' not in t.name], 'low reins'), 130), lines, 'leather', pull, alone=True, reach=0.006))
-    return out + mounted.pieces(h)
+    out += mounted.pieces(h)
+    for p in out:
+        if not p.hair and maps.count(p.low) > 40: maps.charts(p.low)
+    return out
 
 
 # --- How they move
