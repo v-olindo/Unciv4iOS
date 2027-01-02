@@ -24,6 +24,7 @@ import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.WayKind
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Ways
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Roads
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Tracks
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Waterfront
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Works
 import com.unciv.view.CivView
 import com.unciv.view.TileView
@@ -192,6 +193,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         if (settings.showPixelImprovements && view.getShownImprovement() != null) for (k in 0 until 6) neighborView(view, k)?.let {
             add(it.getShownImprovement())
             add(isRoad(it))
+            if (it.getShownImprovement() != null) add(tracks.isServed(grid.indexOf(it)))
             add(it.isCityCenter())
         }
         if (owner != null) {
@@ -462,11 +464,13 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
             }
             val town = townOn(view)
             city.deckAt = { side, distance -> ways.bridge(tile, side)?.height(distance - HexGrid3D.HALF_ROW) ?: Float.NaN }
+            city.isWaded = { side -> ways.isFord(tile, side) }
             site.moveTo(grid.indexOf(view))
             with(city) { build(view.owningCity()!!, town) }
             ground.scorch = 0f
             props.charring = 0f
             for (part in life.parts) part.tile = tile
+            life.waterfront.let { if (it == null) waterfronts.remove(tile) else waterfronts[tile] = it }
             movers.addAll(life.parts)
             cities.add(life)
             roadworks.add { roads(view).addToCity(grid.indexOf(view), town.plan, town.ring) }
@@ -532,6 +536,20 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         if (suburbSide != null) builder.suburb(city, grid.neighbors[tile * 6 + citySide], (citySide + 3) % 6, ::isFree) { works.taken.add(it) }
         yield(null)
         with(builder) { surroundings(city, grid.neighbors[tile * 6 + citySide], (citySide + 3) % 6, ::isFree) { works.taken.add(it) } }
+    }
+
+    /** By tile, the quays of its city */
+    private val waterfronts = HashMap<Int, Waterfront>()
+    /** Height of the quay at a place, or no number if there is none. They reach over the edge of the city's own tile. */
+    fun quayAt(tile: Int, x: Float, z: Float): Float {
+        if (waterfronts.isEmpty() || tile < 0) return Float.NaN
+        for (k in -1 until 6) {
+            val city = if (k < 0) tile else grid.neighbors[tile * 6 + k]
+            val front = waterfronts[city] ?: continue
+            val height = front.heightAt(grid.wrapNear(x, grid.x[city]) - grid.x[city], z - grid.z[city])
+            if (!height.isNaN()) return height
+        }
+        return Float.NaN
     }
 
     /** By tile, how its city is laid out. The one used longest ago comes first. */

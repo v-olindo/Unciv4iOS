@@ -96,6 +96,7 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
                 boat(-0.36f, -0.16f, 1.9f)
                 boat(0.38f, 0.12f, 1.75f)
                 float("catch", 0.04f, -0.40f, 1.6f, site.between(-0.4f, 0.4f))
+                landing()
             }
             "Academy" -> greatWork("academy", 1.75f, isPaved = era in 1..3)
             "Landmark" -> greatWork("landmark", 1.75f, isPaved = false)
@@ -402,12 +403,29 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
     /** The oldest houses have straw on them, whatever the colour of the roofs that came later */
     private val thatched get() = Tints(tints.paints[1], STRAW, tints.paints[3], tints.paints[4])
 
+    /** Where the boats come home to: on the nearest shore, the viewer's side last, as what stands there would hide the boats. Not before a town, which has a harbour. */
+    private fun landing() {
+        if (progress < 1f) return
+        for (side in intArrayOf(1, 2, 0, 3, 5, 4)) {
+            val beside = site.grid.neighbors[site.tile * 6 + side]
+            if (beside < 0 || site.field.isWater(beside) || site.field.isMountain(beside) || site.grid.tileMap.tileList[beside].isCityCenter()) continue
+            val dx = HexGrid3D.NEIGHBOR_X[side] / HexGrid3D.SQRT3
+            val dz = HexGrid3D.NEIGHBOR_Z[side] / HexGrid3D.SQRT3
+            var out = 0.45f
+            while (out < 1.05f && site.field.surfaceHeight(site.tile, site.x + dx * out, site.z + dz * out, site.sample) < 0.012f) out += 0.01f
+            if (out > 1.02f) continue
+            val model = Prefabs[MODELS.find("landing", culture, era) ?: return] ?: return
+            buildings.add(model, site.x + dx * out, 0.034f, site.z + dz * out, atan2(-dx, -dz), tints, 1.25f, isCasting = false)
+            return
+        }
+    }
+
     /** A length of fence, hedge or wall between two places, following the ground */
     fun piece(name: String, x0: Float, z0: Float, x1: Float, z1: Float, height: Float, isSmall: Boolean = false) {
         val middleX = (x0 + x1) / 2
         val middleZ = (z0 + z1) / 2
         val y = (ground(x0, z0) + ground(x1, z1)) / 2
-        if (y < 0.02f || site.sample.river < 0.5f || isKeptOut(middleX, middleZ) || isOnRoad(middleX, middleZ, 0.15f) || !clearing.isClearOfWalls(x0, z0) || !clearing.isClearOfWalls(x1, z1)) return
+        if (min(ground(x0, z0), ground(x1, z1)) < 0.055f || y < 0.02f || site.sample.river < 0.5f || isKeptOut(middleX, middleZ) || isOnRoad(middleX, middleZ, 0.15f) || !clearing.isClearOfWalls(x0, z0) || !clearing.isClearOfWalls(x1, z1)) return
         buildings.add(model(name), site.x + middleX, y, site.z + middleZ, atan2(-(z1 - z0), x1 - x0), tints, hypot(x1 - x0, z1 - z0) / PIECE_LENGTH, height, height, isSmall)
     }
 
