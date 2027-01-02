@@ -1,6 +1,6 @@
 # Built world wonders
 
-They stand inside the city that built them (up to four) and on the card when one is finished. This lists them worst first, which is the order in which they are remodelled to the standard of Mount Fuji.
+They stand inside the city that built them (up to four), or, once remodelled, on a tile near it that is like the place of the real one ([Wonder-sites.md](Wonder-sites.md)), and on the card when one is finished. This lists them worst first, which is the order in which they are remodelled to the standard of Mount Fuji.
 
 At the start: 40 models, each a function in `tools/buildings3d/wonders.py` made of boxes, turned profiles and columns, with the shared materials of `Buildings.png`, baked shade, and one simpler version for far away. Together 95,723 triangles near and 31,177 far. No photographs were used for any of them; dimensions of most were checked (`tools/buildings3d/README.md`).
 

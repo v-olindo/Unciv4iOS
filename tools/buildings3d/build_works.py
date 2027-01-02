@@ -15,12 +15,15 @@ import trades        # noqa: F401: likewise
 import late          # noqa: F401: replaces some of them
 import ships         # noqa: F401
 import early         # noqa: F401: replaces some of them
+import classical
 import country
 import works
 
 works.MODELS.update(country.MODELS)
+if classical.SHIPPED: works.MODELS.update(classical.WORKS)
 build.MODELS.update(works.MODELS)
 build.FIRST.update(country.MODELS)
+if classical.SHIPPED: build.FIRST.update(classical.WORKS)
 
 
 def _one(name):
@@ -37,7 +40,7 @@ def main():
         places[name] = (top, heights[name])
         top += heights[name]
     height = 2048
-    names = sorted(works.MODELS)
+    names = sorted(set(works.MODELS) | {n for n in build.modelled() if n.startswith("works/")})
     with ProcessPoolExecutor(4) as pool: results = list(pool.map(_one, names, chunksize=2))
     def text(s): return struct.pack(">H", len(s.encode())) + s.encode()
     body = [struct.pack(">HH", len(places), len(results))]
@@ -47,7 +50,7 @@ def main():
         shapes = zlib.compress(build.pack(near, places, height) + build.pack(far, places, height), 9)
         body.append(text(name) + struct.pack(">5fI", p[:, 0].min(), p[:, 0].max(), p[:, 2].min(), p[:, 2].max(), p[:, 1].max(), len(shapes)) + shapes)
         if "-v" in sys.argv: print(f"{name:32} {len(near['tri']):5} triangles near {len(far['tri']):5} far")
-    data = b"BLD2" + b"".join(body)
+    data = b"BLD3" + b"".join(body)
     with open(os.path.join(build.ASSETS, "Works.bin"), "wb") as f: f.write(data)
     print(f"{len(results)} models of improvements, {len(data) / 1024:.0f} KB; {time.time() - start:.0f} s")
 

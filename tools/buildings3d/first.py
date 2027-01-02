@@ -176,12 +176,16 @@ def north_tenement(m):
 
 # --- Eastern Europe: log houses, some dug in under turf, as at Biskupin and Berezovo ---
 
+PINE = Paint("planks", (0.80, 0.59, 0.40))            # peeled, still yellow
+SILVERED = Paint("shingles", (0.92, 0.87, 0.79))     # split boards after some winters
+
+
 def log_house(m, w, d, seed=1, h=0.036, rise=0.038, roof="thatch", porch=False, moss=0.9):
     n = 6
-    for a, b in (((-w / 2, d / 2), (w / 2, d / 2)), ((w / 2, -d / 2), (-w / 2, -d / 2)), ((w / 2, d / 2), (w / 2, -d / 2)), ((-w / 2, -d / 2), (-w / 2, d / 2))): log_wall(m, a, b, h, n, ends=0.005)
-    for x in (w / 2, -w / 2): gable_wall(m, w, d, h, rise * 0.92, Paint("planks", (0.52, 0.42, 0.33)), x)
+    for a, b in (((-w / 2, d / 2), (w / 2, d / 2)), ((w / 2, -d / 2), (-w / 2, -d / 2)), ((w / 2, d / 2), (w / 2, -d / 2)), ((-w / 2, -d / 2), (-w / 2, d / 2))): log_wall(m, a, b, h, n, paint=PINE, ends=0.005)
+    for x in (w / 2, -w / 2): gable_wall(m, w, d, h, rise * 0.92, Paint("planks", (0.80, 0.62, 0.43)), x)
     if roof == "planks":
-        paint = Paint("shingles", (0.66, 0.58, 0.49))
+        paint = SILVERED
         m.gable(w, d, h, rise, paint, OLDWOOD, 0.013, end=0.012, thick=0.006)
         if m.fine:
             for s in (1, -1): m.bar((-w / 2 - 0.012, h + 0.002, s * (d / 2 + 0.010)), (w / 2 + 0.012, h + 0.002, s * (d / 2 + 0.010)), 0.0022, OLDWOOD, sides=5)
@@ -194,7 +198,7 @@ def log_house(m, w, d, seed=1, h=0.036, rise=0.038, roof="thatch", porch=False, 
     if m.fine: window(m, -w * 0.25, d / 2 + 0.003, h * 0.45, 0, 0.012, 0.008)
     if porch:
         porch_posts(m, [(w * 0.12 - 0.018, d / 2 + 0.020), (w * 0.12 + 0.018, d / 2 + 0.020)], h * 0.94, 0.0020)
-        m.slope((w * 0.12 - 0.024, h * 0.90, d / 2 + 0.024), (w * 0.12 + 0.024, h * 0.90, d / 2 + 0.024), (w * 0.12 + 0.024, h * 1.12, d / 2), (w * 0.12 - 0.024, h * 1.12, d / 2), Paint("shingles", (0.62, 0.55, 0.47)), 0.004)
+        m.slope((w * 0.12 - 0.024, h * 0.90, d / 2 + 0.024), (w * 0.12 + 0.024, h * 0.90, d / 2 + 0.024), (w * 0.12 + 0.024, h * 1.12, d / 2), (w * 0.12 - 0.024, h * 1.12, d / 2), Paint("shingles", (0.84, 0.79, 0.71)), 0.004)
 
 
 def dugout(m, w, d, seed=1):
@@ -865,7 +869,7 @@ def frontier_villa(m):
         door(m, s * 0.0135, -0.006, -s * math.pi / 2, 0.018, 0.028)
         stone_chimney(m, s * 0.084, -0.010, 0.078, s * math.pi / 2)
     with m.at(0, -0.010):
-        m.gable(0.150, 0.062, 0.036, 0.038, Paint("shingles", (0.62, 0.55, 0.47)), OLDWOOD, 0.012, end=0.010, thick=0.005)
+        m.gable(0.150, 0.062, 0.036, 0.038, Paint("shingles", (0.84, 0.79, 0.71)), OLDWOOD, 0.012, end=0.010, thick=0.005)
         porch_posts(m, [(x, 0.056) for x in (-0.070, -0.024, 0.024, 0.070)], 0.030, 0.0019)
         m.slope((-0.078, 0.029, 0.061), (0.078, 0.029, 0.061), (0.078, 0.040, 0.030), (-0.078, 0.040, 0.030), Paint("shingles", (0.58, 0.51, 0.44)), 0.004)
         m.box(0.150, 0.004, 0.088, WOOD, 0, 0, 0.014, foot=FOOT)

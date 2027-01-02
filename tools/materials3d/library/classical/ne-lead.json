@@ -1,0 +1,74 @@
+{
+ "id": "ne-lead",
+ "name": "Lead sheet on Ottoman domes",
+ "cultures": [
+  "NearEast"
+ ],
+ "eras": [
+  2,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.258,
+   0.254,
+   0.242
+  ],
+  "srgb": "#8B8A87"
+ },
+ "roughness": 0.6,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "sheet_seamed",
+  "params": {},
+  "enlarge": 1.3,
+  "smallest": 0.6
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "streaks",
+   "amount": 0.2,
+   "color": {
+    "linear": [
+     0.144,
+     0.13,
+     0.107
+    ],
+    "srgb": "#6A655C"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "roof"
+ ],
+ "sources": [
+  "https://commons.wikimedia.org/wiki/File:Domes_of_the_S%C3%BCleymaniye_Mosque.jpg",
+  "https://www.cornucopia.net/magazine/articles/on-the-roof-of-the-world/"
+ ],
+ "buildUp": {
+  "unitsMm": "1000 x 1200 x 2",
+  "range": "sheets about 1 m wide, 2 thick; row height 1-1.3 m (row height estimated from photo)",
+  "laying": "Meridian rolls run from rim to crown about 0.9-1 m apart at the rim; the gores taper upward, and every second roll stops where they get too narrow. Horizontal laps, one row about every 1-1.3 m, all at the same height round the dome. Small domes: gores only, as ribs 0.4-0.6 m apart. Buttresses and drum faces are also leaded in two columns of sheets.",
+  "joints": "30 mm wide, -30 mm deep, folded roll, 25-40 mm high (estimate)",
+  "overlapMm": 80,
+  "surface": "soft dents 2-5 mm, slight sag of each sheet",
+  "fixing": "laid on a mud/khorasan mortar bed (felt on steep minaret caps), nailed under the laps",
+  "wear": "patches of new lead"
+ },
+ "measured": [
+  {
+   "srgb": "#ABA69D",
+   "file": "File:Domes of the Süleymaniye Mosque.jpg",
+   "light": "hazy sun from the front, oxidised lead"
+  }
+ ],
+ "confidence": "measured on 1 photographs, corrected for exposure",
+ "notes": "Lum. about 0.25. Facing sun gives 0.38, drum sheets in slanting light are far darker; oxidised lead is a mid grey, set a little above the middle. Oxide/carbonate skin: broad soft sheen, no mirror. Research: docs/ios-port/materials/classical/ne_islamic.md, `lead_sheet`."
+}

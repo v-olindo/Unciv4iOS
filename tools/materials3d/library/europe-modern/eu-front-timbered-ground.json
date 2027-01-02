@@ -1,0 +1,144 @@
+{
+ "id": "eu-front-timbered-ground",
+ "name": "Half-timbered house, limewashed panels between silver-grey oak: ground floor",
+ "cultures": [
+  "NorthEurope"
+ ],
+ "eras": [
+  0,
+  4
+ ],
+ "baseColor": {
+  "linear": [
+   0.72,
+   0.7,
+   0.65
+  ],
+  "srgb": "#DDDAD3"
+ },
+ "secondColor": {
+  "linear": [
+   0.2,
+   0.18,
+   0.15
+  ],
+  "srgb": "#7C766C"
+ },
+ "roughness": 0.9,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "front_timbered_ground",
+  "params": {},
+  "enlarge": 1.0
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.45,
+   "color": {
+    "linear": [
+     0.1,
+     0.075,
+     0.05
+    ],
+    "srgb": "#594D3F"
+   }
+  },
+  {
+   "kind": "limewashWear",
+   "where": "patches",
+   "amount": 0.25,
+   "color": {
+    "linear": [
+     0.33,
+     0.235,
+     0.145
+    ],
+    "srgb": "#9B856A"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "streaks",
+   "amount": 0.25,
+   "color": {
+    "linear": [
+     0.1,
+     0.075,
+     0.05
+    ],
+    "srgb": "#594D3F"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05,
+  "palette": [
+   {
+    "linear": [
+     0.72,
+     0.7,
+     0.65
+    ],
+    "srgb": "#DDDAD3"
+   },
+   {
+    "linear": [
+     0.66,
+     0.56,
+     0.4
+    ],
+    "srgb": "#D4C5AA"
+   },
+   {
+    "linear": [
+     0.62,
+     0.46,
+     0.23
+    ],
+    "srgb": "#CEB584"
+   },
+   {
+    "linear": [
+     0.6,
+     0.41,
+     0.33
+    ],
+    "srgb": "#CBAC9B"
+   },
+   {
+    "linear": [
+     0.7,
+     0.66,
+     0.56
+    ],
+    "srgb": "#DAD4C5"
+   }
+  ]
+ },
+ "uses": [
+  "wall_ground"
+ ],
+ "sources": [
+  "https://fet.uwe.ac.uk/conweb/house_ages/timber/section5.htm",
+  "https://buildingconservation.com/articles/wattleanddaub/wattleanddaub.htm",
+  "https://htt.herefordshire.gov.uk/herefordshires-past/the-post-medieval-period/architecture/buildings-1500-1750/building-materials",
+  "https://nationaltrust.org.uk/visit/suffolk/lavenham-guildhall/limewashing-at-lavenham-guildhall",
+  "https://en.wikipedia.org/wiki/Heuneburg",
+  "https://en.wikipedia.org/wiki/White_Tower_(Tower_of_London)",
+  "https://en.wikipedia.org/wiki/Whitewash",
+  "https://en.wikipedia.org/wiki/Black-and-white_Revival_architecture",
+  "https://journals.ub.uni-heidelberg.de/index.php/nbdpfbw/article/view/14440/8315",
+  "https://en.wikipedia.org/wiki/Wattle_and_daub",
+  "https://en.wikipedia.org/wiki/Viking_ring_fortress",
+  "https://commons.wikimedia.org/wiki/File:Freilichtmuseum_Heuneburg_(Rekonstruierte_Geb%C3%A4ude_und_Lehmziegelmauer).jpg",
+  "https://commons.wikimedia.org/wiki/File:Butser_Farm_Little_Woodbury.jpg",
+  "https://commons.wikimedia.org/wiki/File:1037186_I_THE_GUILDHALL,_MARKET_PLACE_Lavenham_20260524_0002.jpg"
+ ],
+ "notes": "Oak is grey, not black: black and white is a fashion of the 19th century. Shares of the colours: most white or cream, a third ochre or buff, few pink. Base colour: Neutral to slightly warm in the photographs (red/green 0.95-1.11, blue/green 0.85-1.05). Brightness set into the known 0.7-0.85 range for fresh limewash; 'dark' is the worn Lavenham wall."
+}

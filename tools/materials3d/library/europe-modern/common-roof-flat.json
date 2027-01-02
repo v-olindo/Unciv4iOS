@@ -1,0 +1,115 @@
+{
+ "id": "common-roof-flat",
+ "name": "Flat roof of felt, gravel or sheet",
+ "cultures": [
+  "common"
+ ],
+ "eras": [
+  4,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.19,
+   0.18,
+   0.165
+  ],
+  "srgb": "#797671"
+ },
+ "secondColor": {
+  "linear": [
+   0.02,
+   0.02,
+   0.02
+  ],
+  "srgb": "#272727"
+ },
+ "roughness": 0.95,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "asphalt",
+  "params": {},
+  "enlarge": 1.0
+ },
+ "weathering": [
+  {
+   "kind": "wetness",
+   "where": "patches",
+   "amount": 0.25,
+   "color": {
+    "linear": [
+     0.08,
+     0.078,
+     0.075
+    ],
+    "srgb": "#504F4D"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "patches",
+   "amount": 0.2,
+   "color": {
+    "linear": [
+     0.1,
+     0.075,
+     0.05
+    ],
+    "srgb": "#594D3F"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05,
+  "palette": [
+   {
+    "linear": [
+     0.19,
+     0.18,
+     0.165
+    ],
+    "srgb": "#797671"
+   },
+   {
+    "linear": [
+     0.26,
+     0.245,
+     0.22
+    ],
+    "srgb": "#8B8881"
+   },
+   {
+    "linear": [
+     0.7,
+     0.7,
+     0.68
+    ],
+    "srgb": "#DADAD7"
+   },
+   {
+    "linear": [
+     0.045,
+     0.045,
+     0.046
+    ],
+    "srgb": "#3C3C3D"
+   }
+  ]
+ },
+ "uses": [
+  "roof"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Flat_roof",
+  "https://info.ornl.gov/sites/publications/files/Pub24436.pdf (search summary)",
+  "https://webarchive.library.unt.edu/web/20120916152733/http://www.eere.energy.gov/femp/pdfs/coolroofguide.pdf (search summary)",
+  "https://commons.wikimedia.org/wiki/File:Berlin_Hausspatzen_auf_Dachpappe_mit_Schornstein.jpg",
+  "https://commons.wikimedia.org/wiki/File:Berlin_Hausspatzen_auf_Dachpappe.jpg",
+  "https://commons.wikimedia.org/wiki/File:1-2_Jiang%E2%80%99s_Mansion.jpg"
+ ],
+ "notes": "What one sees most of a modern city from above. Palette: felt, gravel, white sheet, black bitumen. Base colour: Felt: .392 .332 .283 and .352 .376 .397, both in sun, so halved in brightness; neutral hue. White: .651 .753 .823 under blue-grey sky, tint removed; light roofing reflects 55-90% (FEMP, search summary)."
+}

@@ -1,0 +1,117 @@
+{
+ "id": "ne-coral",
+ "name": "Hejazi coral stone, limed",
+ "cultures": [
+  "NearEast"
+ ],
+ "eras": [
+  2,
+  5
+ ],
+ "baseColor": {
+  "linear": [
+   0.539,
+   0.462,
+   0.356
+  ],
+  "srgb": "#C2B5A1"
+ },
+ "roughness": 0.9,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "coursed_rubble",
+  "params": {},
+  "enlarge": 1.6,
+  "smallest": 0.2
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.323,
+     0.22,
+     0.125
+    ],
+    "srgb": "#9A8163"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "up",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.521,
+     0.397,
+     0.254
+    ],
+    "srgb": "#BFA98A"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "streaks",
+   "amount": 0.15,
+   "color": {
+    "linear": [
+     0.352,
+     0.254,
+     0.15
+    ],
+    "srgb": "#A08A6C"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "wall",
+  "harbour"
+ ],
+ "sources": [
+  "https://commons.wikimedia.org/wiki/File:Coral_brick_house.jpg",
+  "https://www.icri.org/wp-content/uploads/2025/05/ICRI-2025-04-Mon-Anberv2.pdf",
+  "https://dergipark.org.tr/en/download/article-file/624547"
+ ],
+ "buildUp": {
+  "unitsMm": "280 x 220 x 220",
+  "range": "200-350 x 150-250 (scaled from the photo, estimate)",
+  "laying": "Small roughly squared blocks in wavy courses, joints 10-25 mm. Every 1.0-1.2 m a pair of hardwood or palm timbers 80-120 mm high runs through the wall at one level (takalil). Whole wall limed smooth, timber edges show as horizontal seams. Projecting teak bays (roshan) about 2.4 x 3 m stacked on brackets.",
+  "joints": "18 mm wide, 8 mm deep, lime or sea-mud mortar",
+  "overlapMm": null,
+  "surface": "open coral pores 2-15 mm; plaster 20-30 mm coat",
+  "fixing": "load-bearing walls 500-600, thinner upwards",
+  "wear": "plaster falls in sheets and reveals blocks"
+ },
+ "measured": [
+  {
+   "srgb": "#96795E",
+   "file": "File:Coral brick house.jpg",
+   "light": "late warm light, shaded plaster face"
+  },
+  {
+   "srgb": "#BEAC99",
+   "file": "File:Coral brick house.jpg",
+   "light": "plaster on brighter side"
+  },
+  {
+   "srgb": "#6B5B51",
+   "file": "File:Coral brick house.jpg",
+   "light": "bare coral blocks, shade"
+  },
+  {
+   "srgb": "#73421F",
+   "file": "File:Coral brick house.jpg",
+   "light": "oiled/stained teak of a roshan, mostly shade"
+  }
+ ],
+ "confidence": "measured on 1 photographs, corrected for exposure",
+ "notes": "Aged lime plaster, lum. about 0.47; bare coral #A59682 (lum. 0.31). Shade values raised by about 1.3 stops. Restored fresh limewash #E2DCCF. Chalky plaster, porous coral. Research: docs/ios-port/materials/classical/ne_islamic.md, `coral_rag`."
+}

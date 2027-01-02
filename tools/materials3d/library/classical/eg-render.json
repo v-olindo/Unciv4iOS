@@ -1,0 +1,107 @@
+{
+ "id": "eg-render",
+ "name": "Painted cement render, dusty beige",
+ "cultures": [
+  "Egypt"
+ ],
+ "eras": [
+  4,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.565,
+   0.434,
+   0.287
+  ],
+  "srgb": "#C6B092"
+ },
+ "roughness": 0.88,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "plaster",
+  "params": {
+   "trowel": 0.5,
+   "cracks": 0.15,
+   "patches": 0.3
+  },
+  "enlarge": 1.0,
+  "smallest": null
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.323,
+     0.22,
+     0.125
+    ],
+    "srgb": "#9A8163"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "up",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.521,
+     0.397,
+     0.254
+    ],
+    "srgb": "#BFA98A"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "streaks",
+   "amount": 0.15,
+   "color": {
+    "linear": [
+     0.352,
+     0.254,
+     0.15
+    ],
+    "srgb": "#A08A6C"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "wall",
+  "wall_ground"
+ ],
+ "sources": [
+  "https://www.al-monitor.com/pulse/originals/2019/01/egypt-painting-building-scheme-unified-color-urbanization.html",
+  "https://english.ahram.org.eg/NewsContent/1/64/322408/Egypt/Politics-/Facelift-with-a-brush-Egypts-president-orders-redb.aspx",
+  "https://commons.wikimedia.org/wiki/File:2005-03-30_(047)_Houses_in_Cairo,_Egypt.jpg",
+  "https://commons.wikimedia.org/wiki/File:Dovecote_(1).jpg"
+ ],
+ "buildUp": {
+  "unitsMm": "- x - x 20",
+  "range": "15-25 mm",
+  "laying": "Plain render, often only on the street side; storey-high colour fields; balconies with one bright colour inside (sky blue, green)",
+  "joints": "0 mm wide, 0 mm deep, none",
+  "overlapMm": null,
+  "surface": "float texture 0.5 mm, patch edges",
+  "fixing": "on brick",
+  "wear": "cracks along the concrete frame lines"
+ },
+ "measured": [
+  {
+   "srgb": "#F3CDA2",
+   "file": "File:2005-03-30 (047) Houses in Cairo, Egypt.jpg",
+   "light": "over-exposed, background mosque wall: hue only"
+  }
+ ],
+ "confidence": "measured on 1 photographs, corrected for exposure",
+ "notes": "2019 order: light beige in Upper Egypt, dark beige in Greater Cairo; value Y 0.45 is an estimate masonry paint with dust Research: docs/ios-port/materials/classical/egypt.md, `render_cement`."
+}

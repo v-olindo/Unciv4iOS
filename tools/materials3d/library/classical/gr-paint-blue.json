@@ -1,0 +1,59 @@
+{
+ "id": "gr-paint-blue",
+ "name": "Egyptian blue paint on temple order",
+ "cultures": [
+  "Mediterranean"
+ ],
+ "eras": [
+  0,
+  1
+ ],
+ "baseColor": {
+  "linear": [
+   0.028,
+   0.107,
+   0.342
+  ],
+  "srgb": "#2F5C9E"
+ },
+ "roughness": 0.65,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "plaster",
+  "params": {
+   "trowel": 0.5,
+   "cracks": 0.15,
+   "patches": 0.3
+  },
+  "enlarge": 1.0,
+  "smallest": null
+ },
+ "weathering": [],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "trim",
+  "ornament"
+ ],
+ "sources": [
+  "https://www.mdpi.com/2571-9408/5/2/42/xml",
+  "https://link.springer.com/10.1007/s12210-023-01153-5"
+ ],
+ "buildUp": {
+  "unitsMm": "",
+  "range": "film ~0.1-0.3 mm (estimate)",
+  "laying": "Doric: triglyph faces and grooves, regulae, mutules blue; 1989 study also found blue on taenia of the east metopes. Parthenon taenia carried a blue meander (azurite) and chess pattern (Egyptian blue). Cornice blocks: one colour on mutules, the other on the viae between",
+  "joints": "0 mm wide, 0 mm deep, ",
+  "overlapMm": null,
+  "surface": "coarse crystals, slightly matt and sparkling; encaustic beeswax binder identified",
+  "fixing": "wax or lime/protein binder",
+  "wear": "first loss on exposed edges"
+ },
+ "measured": [],
+ "confidence": "colour estimated, no photograph measured",
+ "notes": "Digital standard is #1034A6, far too saturated for ground pigment; lightened and desaturated, linear ~0.11. Estimate coarse pigment in wax Research: docs/ios-port/materials/classical/med_greek.md, `paint_egyptian_blue`."
+}

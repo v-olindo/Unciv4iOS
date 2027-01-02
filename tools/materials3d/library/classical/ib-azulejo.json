@@ -1,0 +1,124 @@
+{
+ "id": "ib-azulejo",
+ "name": "Azulejos de arista / cuenca, and glazed studs on towers",
+ "cultures": [
+  "Mediterranean"
+ ],
+ "eras": [
+  2,
+  4
+ ],
+ "baseColor": {
+  "linear": [
+   0.61,
+   0.604,
+   0.565
+  ],
+  "srgb": "#CDCCC6"
+ },
+ "roughness": 0.15,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "glazed_tile_wall",
+  "params": {
+   "width": 0.13,
+   "height": 0.13,
+   "motif": "checker"
+  },
+  "enlarge": 1.0,
+  "smallest": 0.13
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "cavity",
+   "amount": 0.5,
+   "color": {
+    "linear": [
+     0.27,
+     0.198,
+     0.122
+    ],
+    "srgb": "#8E7B62"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "streaks",
+   "amount": 0.15,
+   "color": {
+    "linear": [
+     0.352,
+     0.254,
+     0.15
+    ],
+    "srgb": "#A08A6C"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "cladding",
+  "ornament"
+ ],
+ "sources": [
+  "https://commons.wikimedia.org/wiki/File:Casa_de_Pilatos_13.jpg",
+  "https://jerez.es/en/webs-municipales/archaeological-museum/collection/selection-of-pieces/piece-detail/panel-de-azulejos-de-arista",
+  "https://www.aragonesasi.com/teruel/teruel/torredelsalvador.php",
+  "https://commons.wikimedia.org/wiki/File:Torre_mudéjar_de_El_Salvador,_exterior.jpg"
+ ],
+ "buildUp": {
+  "unitsMm": "130 x 130 x 25",
+  "range": "130 x 130 x 28 (Jerez museum); dealer pieces 120-145 square, about 20 thick. Teruel towers: discs, stars, small cylinders in green and white (est. 60-200)",
+  "laying": "Square grid, straight joints; four tiles make one repeat (260 x 260). Dado 1.2-3 m high (est.). On towers: checker strips, white stars, green cylinders between brick nets",
+  "joints": "1.5 mm wide, 1 mm deep, lime",
+  "overlapMm": null,
+  "surface": "raised clay ridges 1-1.5 high and 1-2 wide between pools of glaze; glaze slightly domed",
+  "fixing": "lime/gypsum bed",
+  "wear": "chips at corners show buff-pink body"
+ },
+ "measured": [
+  {
+   "srgb": "#CDCCC6",
+   "file": "File:Casa de Pilatos 13.jpg",
+   "light": "bright open shade, white glaze"
+  },
+  {
+   "srgb": "#5E76A2",
+   "file": "File:Casa de Pilatos 13.jpg",
+   "light": "blue"
+  },
+  {
+   "srgb": "#476496",
+   "file": "File:Casa de Pilatos 13.jpg",
+   "light": "blue"
+  },
+  {
+   "srgb": "#935C1E",
+   "file": "File:Casa de Pilatos 13.jpg",
+   "light": "honey"
+  },
+  {
+   "srgb": "#8F4405",
+   "file": "File:Casa de Pilatos 13.jpg",
+   "light": "honey"
+  },
+  {
+   "srgb": "#465E3A",
+   "file": "File:Casa de Pilatos 13.jpg",
+   "light": "green"
+  },
+  {
+   "srgb": "#253B23",
+   "file": "File:Casa de Pilatos 13.jpg",
+   "light": "deep green"
+  }
+ ],
+ "confidence": "measured on 1 photographs, corrected for exposure",
+ "notes": "Ground glaze; the white reads Y 0.60, which suits tin glaze, so colours are used as measured lead/tin glaze; ridges and chips 0.6 Research: docs/ios-port/materials/classical/med_later.md, `azulejo_arista`."
+}

@@ -1,0 +1,85 @@
+{
+ "id": "ro-lead",
+ "name": "Lead sheet on domes and vaults",
+ "cultures": [
+  "Mediterranean"
+ ],
+ "eras": [
+  1,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.27,
+   0.283,
+   0.287
+  ],
+  "srgb": "#8E9192"
+ },
+ "roughness": 0.55,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "sheet_seamed",
+  "params": {},
+  "enlarge": 1.3,
+  "smallest": 0.6
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "streaks",
+   "amount": 0.2,
+   "color": {
+    "linear": [
+     0.144,
+     0.13,
+     0.107
+    ],
+    "srgb": "#6A655C"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "roof"
+ ],
+ "sources": [
+  "https://commons.wikimedia.org/wiki/File:Hagia_Sophia_Mars_2013.jpg",
+  "https://en.wikipedia.org/wiki/History_of_Roman_and_Byzantine_domes",
+  "https://www.wmf.org/node/14217"
+ ],
+ "buildUp": {
+  "unitsMm": "2000 x 700 x 3",
+  "range": "ESTIMATE 2-5 thick, 600-900 wide strips",
+  "laying": "Meridional strips from eaves to crown, joined by rounded rolled seams 30-50 high; strip count halves towards the crown; horizontal laps staggered. Edge turned over a wavy or plain eaves line.",
+  "joints": "0 mm wide, 0 mm deep, none",
+  "overlapMm": 100,
+  "surface": "Dressed by mallet: soft dents 2-5 mm",
+  "fixing": "Nailed at the top, seams folded, laid on clay/mortar bed",
+  "wear": "Creeps and wrinkles downhill, patches"
+ },
+ "measured": [
+  {
+   "srgb": "#D2D4D4",
+   "file": "File:Hagia Sophia Mars 2013.jpg",
+   "light": "clear sun, main dome glare"
+  },
+  {
+   "srgb": "#BABBBB",
+   "file": "File:Hagia Sophia Mars 2013.jpg",
+   "light": "clear sun, tomb domes (Ottoman, same material)"
+  },
+  {
+   "srgb": "#BFC0BD",
+   "file": "File:Hagia Sophia Mars 2013.jpg",
+   "light": "same"
+  }
+ ],
+ "confidence": "measured on 1 photographs, corrected for exposure",
+ "notes": "Sunlit domes include specular sheen and bright exposure; lead carbonate/oxide skin taken at Y~0.28. Dull oxide with broad sheen Research: docs/ios-port/materials/classical/med_roman.md, `lead_sheet`."
+}

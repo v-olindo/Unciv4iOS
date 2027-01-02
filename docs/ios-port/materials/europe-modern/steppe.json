@@ -1,0 +1,2461 @@
+[
+ {
+  "id": "felt-undyed",
+  "name": "Undyed sheep-wool felt, ger wall and roof, no canvas",
+  "cultures": [
+   "Steppe"
+  ],
+  "eras": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "uses": [
+   "wall",
+   "roof"
+  ],
+  "baseColor": [
+   0.45,
+   0.375,
+   0.305
+  ],
+  "light": [
+   0.66,
+   0.6,
+   0.52
+  ],
+  "dark": [
+   0.2,
+   0.125,
+   0.065
+  ],
+  "roughness": 0.97,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "felt-sheets-with-ropes",
+   "metres": {
+    "wallHeight": 1.6,
+    "diameter": 6.1,
+    "feltThickness": 0.025,
+    "ropeDiameter": 0.015,
+    "beltRows": 3
+   },
+   "irregularity": "edges wavy, lower hem ragged, patches; each sheet a slightly different tone",
+   "relief": "rope 0.01 to 0.02 proud, sheet overlap 0.02 step (estimate)"
+  },
+  "joint": {
+   "what": "dark horsehair or wool rope (estimate from photographs)",
+   "baseColor": [
+    0.06,
+    0.045,
+    0.032
+   ]
+  },
+  "weathering": "Greys and browns from smoke near the crown ring, dirty and damp in the lowest 0.2 m, rope lines darker. New felt is nearly the light value, several years old the dark value (estimate).",
+  "basis": "Estimate: hue between the 1913 autochrome (pinkish, highlights nearly clipped) and a sunlit Kazakh yurt (warm); brightness put at 0.3-0.5, usual for raw off-white wool. Light = whitened felt, dark = brown or smoked felt.",
+  "measured": [
+   {
+    "file": "File:China, nach Kalgan. Nomadenlager, drei Maenner und ein Junge vor einer Jurte.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:China,_nach_Kalgan._Nomadenlager,_drei_Maenner_und_ein_Junge_vor_einer_Jurte.jpg",
+    "licence": "public domain",
+    "author": "Stéphane Passet (d. 1942)",
+    "part": [
+     0.12,
+     0.5,
+     0.19,
+     0.62
+    ],
+    "linear": [
+     0.799,
+     0.68,
+     0.584
+    ],
+    "light": "sun, autochrome plate, tint uncertain"
+   },
+   {
+    "file": "File:China, nach Kalgan. Nomadenlager, drei Maenner und ein Junge vor einer Jurte.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:China,_nach_Kalgan._Nomadenlager,_drei_Maenner_und_ein_Junge_vor_einer_Jurte.jpg",
+    "licence": "public domain",
+    "author": "Stéphane Passet (d. 1942)",
+    "part": [
+     0.3,
+     0.35,
+     0.42,
+     0.42
+    ],
+    "linear": [
+     0.723,
+     0.624,
+     0.539
+    ],
+    "light": "sun, autochrome"
+   },
+   {
+    "file": "File:Kazakhs people.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Kazakhs_people.jpg",
+    "licence": "CC BY-SA 3.0 / CC BY-SA 2.5 / CC BY-SA 2.0 / CC BY-SA 1.0 / GFDL",
+    "author": "Bernard Gagnon",
+    "part": [
+     0.62,
+     0.52,
+     0.74,
+     0.62
+    ],
+    "linear": [
+     0.392,
+     0.238,
+     0.12
+    ],
+    "light": "warm sun"
+   }
+  ],
+  "sources": [
+   "https://depts.washington.edu/silkroad/texts/rubruck.html (search summary)",
+   "https://en.wikipedia.org/wiki/Yurt",
+   "https://en.wikipedia.org/wiki/Architecture_of_Mongolia",
+   "https://mongoliabusiness.mn/?p=3407 (search summary)"
+  ],
+  "confidence": "medium",
+  "notes": "Rubruck 1253-55: white felt, often coated with chalk, white clay or powdered bone to be whiter, sometimes black; decorated felt round the crown collar. So variants: whitened [.68,.65,.59]; black felt [.05,.04,.035] (both estimates, no colour survives). The sleeping dwelling stood on carts for rulers. 1.6 m wall and 6.1 m diameter are a modern five-wall ger; medieval roofs were steeper with a smoke collar.",
+  "buildUp": {
+   "units": "wall sheets about 2-3 x 1.6 m, 25 mm thick (inch-thick: seller; sheet length estimate); roof in two or more large pieces (estimate); soft edges",
+   "laying": "roof felt overlaps the wall top by about 0.1-0.2 m (estimate); two layers in winter (estimate)",
+   "fixing": "three horizontal belts round the wall (sourced), ropes crossing the roof (photographs), no nails",
+   "joints": "overlaps, no open joints",
+   "profile": "flat sheet; rope round, 10-20 mm (estimate)",
+   "wear": "hem rots and frays first; rope rubs grooves; soot round the crown",
+   "realGeometry": "roof cone with slight sag, crown ring 1-1.5 m (estimate), door frame, rope diagonals, steep smoke collar in eras 0-2, cart platform and wheels"
+  }
+ },
+ {
+  "id": "ger-canvas-cover",
+  "name": "White cotton canvas cover over the felt, with dark rope belts",
+  "cultures": [
+   "Steppe"
+  ],
+  "eras": [
+   5,
+   6,
+   7
+  ],
+  "uses": [
+   "wall",
+   "roof"
+  ],
+  "baseColor": [
+   0.66,
+   0.645,
+   0.615
+  ],
+  "light": [
+   0.8,
+   0.8,
+   0.79
+  ],
+  "dark": [
+   0.3,
+   0.265,
+   0.235
+  ],
+  "roughness": 0.88,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "canvas-over-felt-with-ropes",
+   "metres": {
+    "wallHeight": 1.6,
+    "diameter": 6.1,
+    "beltSpacing": 0.45,
+    "ropeDiameter": 0.015
+   },
+   "irregularity": "shallow horizontal swelling between belts, vertical creases",
+   "relief": "bulge 0.03-0.05 between ropes (estimate)"
+  },
+  "joint": {
+   "what": "horsehair rope, dark brown to black",
+   "baseColor": [
+    0.05,
+    0.038,
+    0.028
+   ]
+  },
+  "weathering": "Yellow-grey within a few years, soot streaks below the stove pipe, splash zone 0.2 m. Coal smoke in Ulaanbaatar greys it further.",
+  "basis": "Measured hue is neutral (new) to slightly warm (old); highlights are clipped so brightness is set to 0.65-0.80 for white cotton (estimate).",
+  "measured": [
+   {
+    "file": "File:Gher (Yurt) settlement (2540209073).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Gher_(Yurt)_settlement_(2540209073).jpg",
+    "licence": "CC BY 2.0",
+    "author": "Francisco Anzola",
+    "part": [
+     0.25,
+     0.31,
+     0.35,
+     0.38
+    ],
+    "linear": [
+     0.88,
+     0.913,
+     0.939
+    ],
+    "light": "bright cloudy"
+   },
+   {
+    "file": "File:Gher (Yurt) settlement (2540209073).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Gher_(Yurt)_settlement_(2540209073).jpg",
+    "licence": "CC BY 2.0",
+    "author": "Francisco Anzola",
+    "part": [
+     0.85,
+     0.45,
+     0.98,
+     0.58
+    ],
+    "linear": [
+     0.799,
+     0.815,
+     0.839
+    ],
+    "light": "bright cloudy"
+   },
+   {
+    "file": "File:Ger District near power plant, Ulaanbaatar - Nathalie Daoust.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Ger_District_near_power_plant,_Ulaanbaatar_-_Nathalie_Daoust.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Nathalie Daoust",
+    "part": [
+     0.72,
+     0.6,
+     0.88,
+     0.65
+    ],
+    "linear": [
+     0.181,
+     0.133,
+     0.112
+    ],
+    "light": "sun and cloud; wall is in shade, roof lit"
+   },
+   {
+    "file": "File:Ger District near power plant, Ulaanbaatar - Nathalie Daoust.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Ger_District_near_power_plant,_Ulaanbaatar_-_Nathalie_Daoust.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Nathalie Daoust",
+    "part": [
+     0.6,
+     0.43,
+     0.72,
+     0.48
+    ],
+    "linear": [
+     0.855,
+     0.807,
+     0.753
+    ],
+    "light": "sun and cloud; wall is in shade, roof lit"
+   },
+   {
+    "file": "File:A külváros (The suburb) - panoramio (1).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:A_k%C3%BClv%C3%A1ros_(The_suburb)_-_panoramio_(1).jpg",
+    "licence": "CC BY 3.0",
+    "author": "Gyula Péter",
+    "part": [
+     0.35,
+     0.47,
+     0.48,
+     0.5
+    ],
+    "linear": [
+     0.429,
+     0.468,
+     0.491
+    ],
+    "light": "dull daylight"
+   },
+   {
+    "file": "File:Kazakh yurt.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Kazakh_yurt.jpg",
+    "licence": "CC BY-SA 2.0",
+    "author": "Ludovic Hirlimann",
+    "part": [
+     0.4,
+     0.28,
+     0.55,
+     0.38
+    ],
+    "linear": [
+     0.784,
+     0.745,
+     0.694
+    ],
+    "light": "sun"
+   }
+  ],
+  "sources": [
+   "https://en.wikipedia.org/wiki/Architecture_of_Mongolia",
+   "https://en.wikipedia.org/wiki/Yurt",
+   "https://mongoliabusiness.mn/?p=3407 (search summary)",
+   "https://en.wikipedia.org/wiki/Ger_district"
+  ],
+  "confidence": "high",
+  "notes": "Called a relatively recent addition to the ger (Wikipedia); the 1913 photograph shows bare felt. First era is therefore an estimate; do not use before era 5. Brown or khaki tarpaulin also occurs: 'A simple herder's ger' measured [.235,.144,.048]. Stove pipe in iron, eras 4 (18th-19th century) and later.",
+  "buildUp": {
+   "units": "one sewn cover for wall, one for roof (estimate)",
+   "laying": "over the felt; roof cover hangs about 0.1-0.3 m over the wall (photographs)",
+   "fixing": "two to three belts of hair rope, tied; often a stone ring or low stone plinth at the foot",
+   "joints": "sewn seams about 1 m apart (estimate)",
+   "profile": "not found",
+   "wear": "hem, rope lines, roof by the chimney",
+   "realGeometry": "low cone, scalloped valance, crown flap, stove pipe 0.1 x 1.5 m, orange door, stone plinth about 0.4 m"
+  }
+ },
+ {
+  "id": "ger-door-paint-orange",
+  "name": "Painted ger door, frame and roof poles, orange to yellow-orange",
+  "cultures": [
+   "Steppe"
+  ],
+  "eras": [
+   3,
+   4,
+   5,
+   6,
+   7
+  ],
+  "uses": [
+   "door",
+   "trim"
+  ],
+  "baseColor": [
+   0.44,
+   0.24,
+   0.05
+  ],
+  "light": [
+   0.6,
+   0.41,
+   0.13
+  ],
+  "dark": [
+   0.21,
+   0.09,
+   0.015
+  ],
+  "roughness": 0.5,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "panelled-door",
+   "metres": {
+    "doorWidth": 0.8,
+    "doorHeight": 1.5
+   },
+   "irregularity": "hand-painted green, blue and yellow scroll ornament on orange",
+   "relief": "panels 0.005-0.01 (estimate)"
+  },
+  "joint": {
+   "what": "none",
+   "baseColor": [
+    0.24,
+    0.05,
+    0.02
+   ]
+  },
+  "weathering": "Fades towards yellow-brown, flakes at the sill; wind side silvered.",
+  "basis": "The one door measured (20 px wide), median [.50,.31,.05], slightly darkened and reddened (estimate). Other doors seen small in photographs are orange to red: variant [.40,.12,.03] (estimate).",
+  "measured": [
+   {
+    "file": "File:Gher (Yurt) settlement (2540209073).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Gher_(Yurt)_settlement_(2540209073).jpg",
+    "licence": "CC BY 2.0",
+    "author": "Francisco Anzola",
+    "part": [
+     0.56,
+     0.4,
+     0.583,
+     0.45
+    ],
+    "linear": [
+     0.497,
+     0.309,
+     0.053
+    ],
+    "light": "bright cloudy, 20 px wide"
+   }
+  ],
+  "sources": [
+   "https://en.wikipedia.org/wiki/Yurt",
+   "https://commons.wikimedia.org/wiki/File:Gher_(Yurt)_settlement_(2540209073).jpg"
+  ],
+  "confidence": "low",
+  "notes": "Eras 0-2: use bare wood or a felt flap. Kazakh yurts have a red lattice and red woven bands inside, seen only through an open door.",
+  "buildUp": {
+   "units": "leaf about 0.8 x 1.5 x 0.03 m, frame 0.08 m (estimates)",
+   "laying": "single or double leaf in a frame, sill about 0.1 m above ground (estimate)",
+   "fixing": "wooden or iron pins, lashed to the lattice",
+   "joints": "none",
+   "profile": "rectangular panels",
+   "wear": "sill and lower rail",
+   "realGeometry": "frame stands 0.1-0.15 m proud of the wall; door faces south"
+  }
+ },
+ {
+  "id": "steppe-granite-slab",
+  "name": "Granite and granite-like slabs and boulders: deer stones, khirigsuur, tomb enclosures, statue bases",
+  "cultures": [
+   "Steppe"
+  ],
+  "eras": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7
+  ],
+  "uses": [
+   "monument",
+   "plinth",
+   "base",
+   "fortification"
+  ],
+  "baseColor": [
+   0.36,
+   0.315,
+   0.245
+  ],
+  "light": [
+   0.56,
+   0.49,
+   0.39
+  ],
+  "dark": [
+   0.17,
+   0.14,
+   0.1
+  ],
+  "roughness": 0.88,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "standing-slabs-and-boulder-ring",
+   "metres": {
+    "unitHeight": 2.0,
+    "unitWidth": 0.5,
+    "thickness": 0.3,
+    "ringStone": 0.4
+   },
+   "irregularity": "very irregular, split faces, rounded corners, lichen spots",
+   "relief": "carving 0.003-0.01 deep on deer stones (estimate)"
+  },
+  "joint": {
+   "what": "dry, grass and soil between",
+   "baseColor": [
+    0.25,
+    0.19,
+    0.12
+   ]
+  },
+  "weathering": "Orange, black and pale-green lichen on the north side; brown iron staining at the foot; carved faces smoothed by wind.",
+  "basis": "Medians of four parts [.32-.55], sun raises them; scaled to 0.3-0.4 for weathered granite. Pinkish boulders (.67,.50,.37 in full sun) are the warm end.",
+  "measured": [
+   {
+    "file": "File:Deer stone at Uushgiin Uvur 05.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Deer_stone_at_Uushgiin_Uvur_05.jpg",
+    "licence": "CC0",
+    "author": "Bernard Gagnon",
+    "part": [
+     0.4,
+     0.3,
+     0.6,
+     0.6
+    ],
+    "linear": [
+     0.429,
+     0.366,
+     0.287
+    ],
+    "light": "direct sun"
+   },
+   {
+    "file": "File:Deer stone at Uushgiin Uvur 05.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Deer_stone_at_Uushgiin_Uvur_05.jpg",
+    "licence": "CC0",
+    "author": "Bernard Gagnon",
+    "part": [
+     0.8,
+     0.8,
+     0.95,
+     0.85
+    ],
+    "linear": [
+     0.672,
+     0.503,
+     0.371
+    ],
+    "light": "direct sun"
+   },
+   {
+    "file": "File:Cementiri de tombes de Temeen Chuluu.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Cementiri_de_tombes_de_Temeen_Chuluu.jpg",
+    "licence": "CC BY 4.0",
+    "author": "Josep Renalias Lohen11",
+    "part": [
+     0.7,
+     0.62,
+     0.8,
+     0.73
+    ],
+    "linear": [
+     0.323,
+     0.292,
+     0.191
+    ],
+    "light": "cloudy with sun"
+   },
+   {
+    "file": "File:Cementiri de tombes de Temeen Chuluu.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Cementiri_de_tombes_de_Temeen_Chuluu.jpg",
+    "licence": "CC BY 4.0",
+    "author": "Josep Renalias Lohen11",
+    "part": [
+     0.22,
+     0.785,
+     0.48,
+     0.81
+    ],
+    "linear": [
+     0.546,
+     0.503,
+     0.386
+    ],
+    "light": "cloudy with sun"
+   },
+   {
+    "file": "File:Erdene Dsuu13.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:Erdene_Dsuu13.JPG",
+    "licence": "CC BY-SA 4.0",
+    "author": "Arabsalam",
+    "part": [
+     0.4,
+     0.52,
+     0.6,
+     0.65
+    ],
+    "linear": [
+     0.309,
+     0.279,
+     0.216
+    ],
+    "light": "sun"
+   }
+  ],
+  "sources": [
+   "https://en.wikipedia.org/wiki/Deer_stones_culture",
+   "https://en.wikipedia.org/wiki/Khirigsuur",
+   "https://en.wikipedia.org/wiki/Karakorum"
+  ],
+  "confidence": "high",
+  "notes": "Deer stones and khirigsuur are Bronze Age, so new only in era 0; later they stand as ruins in the grass. Deer stones: granite or greenstone, most over 0.9 m, up to 4.6 m (source). Karakorum: stone turtles and column bases, reused at Erdene Zuu.",
+  "buildUp": {
+   "units": "deer stone 0.9-4.6 m high (source), about 0.3-0.6 wide, 0.2-0.4 deep (estimate); boulders 0.2-0.8 m (photographs)",
+   "laying": "single uprights in rows, face to the east; khirigsuur: central stone mound with square or round stone enclosure and small mounds around",
+   "fixing": "set in a pit and packed with small stones (estimate)",
+   "joints": "dry, open",
+   "profile": "slanted or flat top",
+   "wear": "lean, break at the ground, sink and grass over",
+   "realGeometry": "everything: uprights, mound 1-3 m high (estimate), ring of single stones"
+  }
+ },
+ {
+  "id": "rammed-earth-steppe",
+  "name": "Rammed earth walls and platforms",
+  "cultures": [
+   "Steppe"
+  ],
+  "eras": [
+   1,
+   2,
+   3
+  ],
+  "uses": [
+   "fortification",
+   "platform",
+   "wall"
+  ],
+  "baseColor": [
+   0.33,
+   0.25,
+   0.165
+  ],
+  "light": [
+   0.43,
+   0.345,
+   0.245
+  ],
+  "dark": [
+   0.21,
+   0.145,
+   0.085
+  ],
+  "roughness": 0.97,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "rammed-layers",
+   "metres": {
+    "layerHeight": 0.1,
+    "lift": 1.0
+   },
+   "irregularity": "layer lines visible only where weathered; eroded crest",
+   "relief": "layer grooves 0.01-0.03, rills 0.1 (estimate)"
+  },
+  "joint": {
+   "what": "none; weak layer lines",
+   "baseColor": [
+    0.24,
+    0.175,
+    0.11
+   ]
+  },
+  "weathering": "Crest rounds off, rain rills, heap of washed earth at the foot, grass on top after abandonment.",
+  "basis": "Estimate: no clean photograph of an Orkhon wall was found on Commons. Hue is the mean of three steppe soils measured; brightness 0.2-0.35 for dry loam, below Sand in physicallybased.",
+  "measured": [
+   {
+    "file": "File:Ger district of Nalaikh.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Ger_district_of_Nalaikh.jpg",
+    "licence": "CC BY 4.0",
+    "author": "Quintin Soloviev",
+    "part": [
+     0.45,
+     0.62,
+     0.95,
+     0.95
+    ],
+    "linear": [
+     0.451,
+     0.366,
+     0.27
+    ],
+    "light": "overcast: soil as stand-in"
+   },
+   {
+    "file": "File:Piste in der Mongolei II.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Piste_in_der_Mongolei_II.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "GerritR",
+    "part": [
+     0.47,
+     0.5,
+     0.53,
+     0.65
+    ],
+    "linear": [
+     0.305,
+     0.178,
+     0.093
+    ],
+    "light": "overcast: soil as stand-in"
+   }
+  ],
+  "sources": [
+   "https://journal.num.edu.mn/MJAAE/article/download/11040/9559/22848 (search summary)",
+   "https://www.iranicaonline.org/?p=10201 (search summary)",
+   "https://publications.dainst.org/books/dai/catalog/view/2052/2379/4075 (search summary)",
+   "https://en.wikipedia.org/wiki/Architecture_of_Mongolia"
+  ],
+  "confidence": "medium",
+  "notes": "Karabalgasun: citadel mound with outer walls up to 12 m above ground, circuit about 420 x 340 m, one wall piece 7 m high. Liao city Bars-Hot: mud walls now 4 m thick. Karakorum Great Hall stood on a rammed-earth platform. Xiongnu walled sites also had walls and roof tiles, but their wall material is not confirmed by a source read here. Urban walls only: camps had none.",
+  "buildUp": {
+   "units": "layers about 0.08-0.12 m (estimate), lifts about 1 m (estimate)",
+   "laying": "continuous courses in shuttering",
+   "fixing": "none",
+   "joints": "flush; faint horizontal lines",
+   "profile": "batter about 1:8 to 1:5 (estimate)",
+   "wear": "crest and corners first, then undercut foot",
+   "realGeometry": "wall 7-12 m high, corner platform, wall thickness 4 m or more, towers"
+  }
+ },
+ {
+  "id": "adobe-earth-plaster",
+  "name": "Sun-dried brick or earth wall with mud plaster, buff",
+  "cultures": [
+   "Steppe"
+  ],
+  "eras": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6
+  ],
+  "uses": [
+   "wall",
+   "farm",
+   "roof"
+  ],
+  "baseColor": [
+   0.37,
+   0.255,
+   0.15
+  ],
+  "light": [
+   0.5,
+   0.385,
+   0.25
+  ],
+  "dark": [
+   0.2,
+   0.125,
+   0.065
+  ],
+  "roughness": 0.96,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "plastered-adobe",
+   "metres": {
+    "brickLength": 0.3,
+    "brickHeight": 0.08,
+    "joint": 0.02
+   },
+   "irregularity": "hand-smoothed, bulging; bricks show where plaster fell",
+   "relief": "brick edges 0.005-0.01, patches 0.02 (estimate)"
+  },
+  "joint": {
+   "what": "mud",
+   "baseColor": [
+    0.3,
+    0.2,
+    0.12
+   ]
+  },
+  "weathering": "Plaster falls off in plates, foot washed out 0.3 m high, grass grows on the flat earth roof (seen on a shop dated 1778).",
+  "basis": "Both wall photographs are lit warm, so saturation was cut by about a third towards the overcast soil hue.",
+  "measured": [
+   {
+    "file": "File:MaimaichengUB1.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:MaimaichengUB1.jpg",
+    "licence": "CC0",
+    "author": "Yastanovog",
+    "part": [
+     0.58,
+     0.4,
+     0.67,
+     0.53
+    ],
+    "linear": [
+     0.462,
+     0.227,
+     0.056
+    ],
+    "light": "low evening sun, much too yellow"
+   },
+   {
+    "file": "File:Раскопки. Горн по обжигу кирпича.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:%D0%A0%D0%B0%D1%81%D0%BA%D0%BE%D0%BF%D0%BA%D0%B8._%D0%93%D0%BE%D1%80%D0%BD_%D0%BF%D0%BE_%D0%BE%D0%B1%D0%B6%D0%B8%D0%B3%D1%83_%D0%BA%D0%B8%D1%80%D0%BF%D0%B8%D1%87%D0%B0.JPG",
+    "licence": "CC BY-SA 3.0",
+    "author": "Oksana harab",
+    "part": [
+     0.65,
+     0.4,
+     0.85,
+     0.55
+    ],
+    "linear": [
+     0.153,
+     0.074,
+     0.034
+    ],
+    "light": "sun, excavated kiln"
+   },
+   {
+    "file": "File:Раскопки. Горн по обжигу кирпича.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:%D0%A0%D0%B0%D1%81%D0%BA%D0%BE%D0%BF%D0%BA%D0%B8._%D0%93%D0%BE%D1%80%D0%BD_%D0%BF%D0%BE_%D0%BE%D0%B1%D0%B6%D0%B8%D0%B3%D1%83_%D0%BA%D0%B8%D1%80%D0%BF%D0%B8%D1%87%D0%B0.JPG",
+    "licence": "CC BY-SA 3.0",
+    "author": "Oksana harab",
+    "part": [
+     0.28,
+     0.5,
+     0.4,
+     0.56
+    ],
+    "linear": [
+     0.381,
+     0.212,
+     0.102
+    ],
+    "light": "sun, excavated kiln"
+   },
+   {
+    "file": "File:Раскопки. Горн по обжигу кирпича.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:%D0%A0%D0%B0%D1%81%D0%BA%D0%BE%D0%BF%D0%BA%D0%B8._%D0%93%D0%BE%D1%80%D0%BD_%D0%BF%D0%BE_%D0%BE%D0%B1%D0%B6%D0%B8%D0%B3%D1%83_%D0%BA%D0%B8%D1%80%D0%BF%D0%B8%D1%87%D0%B0.JPG",
+    "licence": "CC BY-SA 3.0",
+    "author": "Oksana harab",
+    "part": [
+     0.15,
+     0.25,
+     0.35,
+     0.29
+    ],
+    "linear": [
+     0.366,
+     0.223,
+     0.122
+    ],
+    "light": "sun, excavated kiln"
+   }
+  ],
+  "sources": [
+   "https://commons.wikimedia.org/wiki/File:MaimaichengUB1.jpg",
+   "https://evrazstep.ru/index.php/aes/article/download/1918/1597/5183 (search summary)",
+   "https://24.kz/ru/news/social/779157-unikalnye-sledy-epokhi-zolotoj-ordy-obnaruzhili-pavlodarskie-arkheologi (search summary)"
+  ],
+  "confidence": "medium",
+  "notes": "Mud-brick houses in Golden Horde towns (sourced); earth walls in the Urga trading town (photograph, 1778). In western Mongolia adobe houses are whitewashed today (Ölgii photograph). Ivolga houses: permanent and partly sunk, with a heating flue, but their wall material was not confirmed here.",
+  "buildUp": {
+   "units": "bricks about 0.30 x 0.15-0.30 x 0.08 m (estimate; Golden Horde fired brick 0.25 x 0.25)",
+   "laying": "stretcher courses in mud",
+   "fixing": "mud mortar; plaster 0.02-0.04 m (estimate)",
+   "joints": "0.02 m, hidden by plaster",
+   "profile": "flat or single-pitch roof: poles, brush, earth 0.2 m (estimate)",
+   "wear": "foot and wall crown",
+   "realGeometry": "projecting roof poles and earth edge, grass fringe, rounded corners"
+  }
+ },
+ {
+  "id": "grey-brick-steppe",
+  "name": "Grey fired brick, Chinese technique",
+  "cultures": [
+   "Steppe"
+  ],
+  "eras": [
+   2,
+   3,
+   4,
+   5
+  ],
+  "uses": [
+   "wall",
+   "plinth",
+   "plaza",
+   "platform",
+   "fortification"
+  ],
+  "baseColor": [
+   0.235,
+   0.215,
+   0.19
+  ],
+  "light": [
+   0.37,
+   0.335,
+   0.3
+  ],
+  "dark": [
+   0.105,
+   0.095,
+   0.085
+  ],
+  "roughness": 0.9,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "grey-brick-courses",
+   "metres": {
+    "unitLength": 0.3,
+    "unitHeight": 0.06,
+    "joint": 0.008
+   },
+   "irregularity": "bricks vary much in tone; spalled and replaced ones",
+   "relief": "joints 0.005-0.01 deep, worn bricks to 0.03 (estimate)"
+  },
+  "joint": {
+   "what": "lime mortar, pale where sound",
+   "baseColor": [
+    0.5,
+    0.48,
+    0.43
+   ]
+  },
+  "weathering": "Lime streaks run down from white parts above; lower metre spalls from frost and salt; black lichen on horizontal tops.",
+  "basis": "Median of five wall parts [.16-.39], tops lit by sky; museum brick of the Göktürk period [.287,.27,.279] confirms a neutral to cool grey. Placed at 0.21.",
+  "measured": [
+   {
+    "file": "File:Erdene Zuu Monastery Stupa.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Erdene_Zuu_Monastery_Stupa.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Chongkian",
+    "part": [
+     0.18,
+     0.52,
+     0.35,
+     0.58
+    ],
+    "linear": [
+     0.352,
+     0.296,
+     0.279
+    ],
+    "light": "cloudy"
+   },
+   {
+    "file": "File:Erdene Zuu Monastery Stupa.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Erdene_Zuu_Monastery_Stupa.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Chongkian",
+    "part": [
+     0.1,
+     0.63,
+     0.35,
+     0.68
+    ],
+    "linear": [
+     0.162,
+     0.147,
+     0.144
+    ],
+    "light": "cloudy"
+   },
+   {
+    "file": "File:Eastern Zuu Temple 02.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Eastern_Zuu_Temple_02.jpg",
+    "licence": "CC0",
+    "author": "Bernard Gagnon",
+    "part": [
+     0.12,
+     0.82,
+     0.4,
+     0.87
+    ],
+    "linear": [
+     0.212,
+     0.175,
+     0.136
+    ],
+    "light": "overcast"
+   },
+   {
+    "file": "File:Eastern Zuu Temple 02.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Eastern_Zuu_Temple_02.jpg",
+    "licence": "CC0",
+    "author": "Bernard Gagnon",
+    "part": [
+     0.72,
+     0.85,
+     0.98,
+     0.92
+    ],
+    "linear": [
+     0.392,
+     0.314,
+     0.246
+    ],
+    "light": "overcast"
+   },
+   {
+    "file": "File:Bogd Khan Green Palace 12.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Bogd_Khan_Green_Palace_12.jpg",
+    "licence": "public domain",
+    "author": "Brücke-Osteuropa",
+    "part": [
+     0.42,
+     0.92,
+     0.68,
+     0.97
+    ],
+    "linear": [
+     0.202,
+     0.209,
+     0.178
+    ],
+    "light": "overcast"
+   },
+   {
+    "file": "File:Gokturk.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Gokturk.jpg",
+    "licence": "CC BY-SA 3.0",
+    "author": "Yastanovog",
+    "part": [
+     0.16,
+     0.33,
+     0.37,
+     0.42
+    ],
+    "linear": [
+     0.287,
+     0.27,
+     0.279
+    ],
+    "light": "museum light"
+   }
+  ],
+  "sources": [
+   "https://en.wikipedia.org/wiki/Karakorum",
+   "https://publications.dainst.org/books/dai/catalog/view/2052/2379/4075 (search summary)",
+   "https://en.wikipedia.org/wiki/Erdene_Zuu_Monastery",
+   "https://www.wondermondo.com/erdene-zuu-monastery/ (search summary)",
+   "https://commons.wikimedia.org/wiki/File:Gokturk.jpg"
+  ],
+  "confidence": "high",
+  "notes": "Brick kilns were excavated at Karakorum. Great Hall floor: grey unglazed tiles at the margins, square green glazed tiles in the middle. Erdene Zuu: enclosure 1734-1806, about 470 x 415 m, brick, stupas about 15 m apart. Also the paving of temple courts. Large fired square bricks exist from the Göktürk memorials (era 2).",
+  "buildUp": {
+   "units": "about 0.30 x 0.15 x 0.06 m; floor tile about 0.30 square x 0.05 (estimates: no sourced size found)",
+   "laying": "running courses, headers irregular; floor tiles diagonal towards the centre in the Great Hall (sourced)",
+   "fixing": "lime mortar (estimate)",
+   "joints": "about 8 mm, flush to recessed 5 mm",
+   "profile": "rectangular",
+   "wear": "lowest metre and top course",
+   "realGeometry": "plinth steps 0.5-1.5 m, coping, pierced brick parapets with cross openings"
+  }
+ },
+ {
+  "id": "grey-roof-tile-steppe",
+  "name": "Unglazed grey barrel and pan roof tile",
+  "cultures": [
+   "Steppe"
+  ],
+  "eras": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "uses": [
+   "roof"
+  ],
+  "baseColor": [
+   0.2,
+   0.175,
+   0.145
+  ],
+  "light": [
+   0.36,
+   0.32,
+   0.27
+  ],
+  "dark": [
+   0.085,
+   0.07,
+   0.055
+  ],
+  "roughness": 0.9,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "barrel-and-pan-tile",
+   "metres": {
+    "rowSpacing": 0.24,
+    "tileLength": 0.33,
+    "barrelDiameter": 0.14
+   },
+   "irregularity": "rows slightly wavy, tiles slipped, some lichen",
+   "relief": "barrels 0.06-0.08 above the pans (estimate)"
+  },
+  "joint": {
+   "what": "lime or earth bedding",
+   "baseColor": [
+    0.35,
+    0.31,
+    0.26
+   ]
+  },
+  "weathering": "Brown-black in the pans, ochre lichen on barrels, grass in valleys and along the ridge.",
+  "basis": "Two overcast/clear roofs [.34] and [.21]; whole-roof median already contains shadow; placed at 0.18.",
+  "measured": [
+   {
+    "file": "File:Bogd Khan Green Palace 11.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Bogd_Khan_Green_Palace_11.jpg",
+    "licence": "public domain",
+    "author": "Brücke-Osteuropa",
+    "part": [
+     0.35,
+     0.27,
+     0.65,
+     0.48
+    ],
+    "linear": [
+     0.342,
+     0.305,
+     0.258
+    ],
+    "light": "overcast"
+   },
+   {
+    "file": "File:Monastery roof.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Monastery_roof.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Martin Vorel",
+    "part": [
+     0.6,
+     0.75,
+     0.85,
+     0.88
+    ],
+    "linear": [
+     0.205,
+     0.147,
+     0.093
+    ],
+    "light": "sun"
+   }
+  ],
+  "sources": [
+   "https://commons.wikimedia.org/wiki/File:XiongnuConstruction.jpg",
+   "https://journal.num.edu.mn/MJAAE/article/download/11040/9559/22848 (search summary)",
+   "https://publications.dainst.org/books/dai/catalog/view/2052/2379/4075 (search summary)",
+   "https://en.wikipedia.org/wiki/Architecture_of_Mongolia"
+  ],
+  "confidence": "high",
+  "notes": "Earliest tiles in Mongolia are Xiongnu, of Han type (round eaves discs and large pans photographed from Tereljiin Dorvoljin); Uyghur citadel roof was burnt-clay tile on timber frame. Only on palaces, temples and, from era 3, Chinese merchants' houses.",
+  "buildUp": {
+   "units": "barrel about 0.33 x 0.14 x 0.07; pan about 0.33 x 0.24 x 0.02 m (estimates from photographs)",
+   "laying": "pans overlap about half, barrels cover the side joints",
+   "fixing": "bedded in clay or lime over boards",
+   "joints": "tight, mortar at ridge",
+   "profile": "barrel a half circle radius 0.07, pan a shallow arc",
+   "wear": "eaves row slips, barrels crack",
+   "realGeometry": "round eaves discs, built-up ridge 0.3-0.5 m, end beasts, curved eaves, rafter ends"
+  }
+ },
+ {
+  "id": "green-glazed-tile-steppe",
+  "name": "Green glazed roof tile",
+  "cultures": [
+   "Steppe"
+  ],
+  "eras": [
+   2,
+   3,
+   4,
+   5
+  ],
+  "uses": [
+   "roof",
+   "trim"
+  ],
+  "baseColor": [
+   0.1,
+   0.17,
+   0.115
+  ],
+  "light": [
+   0.26,
+   0.42,
+   0.28
+  ],
+  "dark": [
+   0.035,
+   0.055,
+   0.035
+  ],
+  "roughness": 0.3,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "barrel-and-pan-tile",
+   "metres": {
+    "rowSpacing": 0.24,
+    "tileLength": 0.33,
+    "barrelDiameter": 0.14
+   },
+   "irregularity": "glaze patchy, every tile another green; orange-brown body where glaze is gone",
+   "relief": "barrels 0.06-0.08 (estimate)"
+  },
+  "joint": {
+   "what": "lime bedding",
+   "baseColor": [
+    0.35,
+    0.31,
+    0.26
+   ]
+  },
+  "weathering": "Glaze flakes: old roofs at Erdene Zuu read grey-green [.22,.21,.16]; roughness then 0.6-0.8. Dust in the pans.",
+  "basis": "Overcast pavilion median [.24,.37,.27] includes sky reflection; darkened to body colour of a lead-copper glaze (estimate). The 13th-century tile in yellow museum light [.047,.053,.009] is a deeper olive green.",
+  "measured": [
+   {
+    "file": "File:Bogd Khan Green Palace 12.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Bogd_Khan_Green_Palace_12.jpg",
+    "licence": "public domain",
+    "author": "Brücke-Osteuropa",
+    "part": [
+     0.72,
+     0.3,
+     0.82,
+     0.35
+    ],
+    "linear": [
+     0.242,
+     0.366,
+     0.266
+    ],
+    "light": "overcast, sky reflections"
+   },
+   {
+    "file": "File:Bogd Khan Green Palace 12.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Bogd_Khan_Green_Palace_12.jpg",
+    "licence": "public domain",
+    "author": "Brücke-Osteuropa",
+    "part": [
+     0.57,
+     0.2,
+     0.6,
+     0.28
+    ],
+    "linear": [
+     0.275,
+     0.361,
+     0.254
+    ],
+    "light": "overcast"
+   },
+   {
+    "file": "File:Eastern Zuu Temple 02.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Eastern_Zuu_Temple_02.jpg",
+    "licence": "CC0",
+    "author": "Bernard Gagnon",
+    "part": [
+     0.12,
+     0.42,
+     0.45,
+     0.49
+    ],
+    "linear": [
+     0.089,
+     0.1,
+     0.068
+    ],
+    "light": "overcast"
+   },
+   {
+    "file": "File:Eastern Zuu Temple 02.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Eastern_Zuu_Temple_02.jpg",
+    "licence": "CC0",
+    "author": "Bernard Gagnon",
+    "part": [
+     0.1,
+     0.45,
+     0.4,
+     0.47
+    ],
+    "linear": [
+     0.047,
+     0.042,
+     0.03
+    ],
+    "light": "overcast"
+   },
+   {
+    "file": "File:Eastern Zuu Temple 01.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Eastern_Zuu_Temple_01.jpg",
+    "licence": "CC0",
+    "author": "Bernard Gagnon",
+    "part": [
+     0.1,
+     0.41,
+     0.9,
+     0.46
+    ],
+    "linear": [
+     0.216,
+     0.209,
+     0.162
+    ],
+    "light": "overcast, aged"
+   },
+   {
+    "file": "File:KarakorumPalace.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:KarakorumPalace.jpg",
+    "licence": "CC BY-SA 3.0",
+    "author": "Yastanovog",
+    "part": [
+     0.05,
+     0.75,
+     0.3,
+     0.9
+    ],
+    "linear": [
+     0.047,
+     0.053,
+     0.009
+    ],
+    "light": "yellow museum light"
+   }
+  ],
+  "sources": [
+   "https://en.wikipedia.org/wiki/Karakorum",
+   "https://publications.dainst.org/books/dai/catalog/view/2052/2379/4075 (search summary)",
+   "https://en.wikipedia.org/wiki/Erdene_Zuu_Monastery",
+   "https://commons.wikimedia.org/wiki/File:KarakorumPalace.jpg"
+  ],
+  "confidence": "high",
+  "notes": "Green barrel tile is photographed from Karakorum (era 2); temples of Erdene Zuu have green tiles. A search for red and yellow tile at Karakorum found nothing, so keep other colours to eaves accents there. Blue accents occur at Erdene Zuu's Dalai Lama temple.",
+  "buildUp": {
+   "units": "as the grey tile; visible body red-brown at breaks (photograph)",
+   "laying": "pans overlapping, barrels over joints",
+   "fixing": "bedded, eaves barrel nailed (estimate)",
+   "joints": "tight",
+   "profile": "as grey tile",
+   "wear": "edges and barrel crowns lose glaze first",
+   "realGeometry": "upturned corners, ridge beasts, two-storey eaves, bell at corner"
+  }
+ },
+ {
+  "id": "amber-brown-glazed-tile",
+  "name": "Amber to dark red-brown glazed roof tile",
+  "cultures": [
+   "Steppe"
+  ],
+  "eras": [
+   3,
+   4,
+   5
+  ],
+  "uses": [
+   "roof"
+  ],
+  "baseColor": [
+   0.16,
+   0.075,
+   0.035
+  ],
+  "light": [
+   0.38,
+   0.235,
+   0.13
+  ],
+  "dark": [
+   0.045,
+   0.014,
+   0.009
+  ],
+  "roughness": 0.4,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "barrel-and-pan-tile",
+   "metres": {
+    "rowSpacing": 0.24,
+    "tileLength": 0.33,
+    "barrelDiameter": 0.14
+   },
+   "irregularity": "strong mix of amber, brown, near-black red tile by tile",
+   "relief": "barrels 0.06-0.08 (estimate)"
+  },
+  "joint": {
+   "what": "lime bedding",
+   "baseColor": [
+    0.35,
+    0.31,
+    0.26
+   ]
+  },
+  "weathering": "Glaze lost in patches, pale clay body showing; moss in pans.",
+  "basis": "Medians [.05-.24]; sunlit warm pictures, so saturation reduced.",
+  "measured": [
+   {
+    "file": "File:Monastery roof.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Monastery_roof.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Martin Vorel",
+    "part": [
+     0.55,
+     0.1,
+     0.95,
+     0.3
+    ],
+    "linear": [
+     0.051,
+     0.012,
+     0.006
+    ],
+    "light": "sun"
+   },
+   {
+    "file": "File:Mongolei Kloster Amarbajasgalant.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:Mongolei_Kloster_Amarbajasgalant.JPG",
+    "licence": "CC BY-SA 4.0",
+    "author": "Reisedoktor",
+    "part": [
+     0.32,
+     0.38,
+     0.7,
+     0.46
+    ],
+    "linear": [
+     0.235,
+     0.141,
+     0.083
+    ],
+    "light": "sun"
+   },
+   {
+    "file": "File:Monastery roof.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Monastery_roof.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Martin Vorel",
+    "part": [
+     0.35,
+     0.5,
+     0.55,
+     0.63
+    ],
+    "linear": [
+     0.061,
+     0.013,
+     0.009
+    ],
+    "light": "sun"
+   }
+  ],
+  "sources": [
+   "https://en.wikipedia.org/wiki/Architecture_of_Mongolia",
+   "https://commons.wikimedia.org/wiki/File:Monastery_roof.jpg"
+  ],
+  "confidence": "medium",
+  "notes": "Amarbayasgalant monastery (1727), Manchu imperial manner: glazed roofs on main halls, grey tile on side buildings. Use on one great monastery or palace, not on houses. Gilt bronze finials.",
+  "buildUp": {
+   "units": "as grey tile (estimates)",
+   "laying": "as grey tile",
+   "fixing": "bedded on boards",
+   "joints": "tight",
+   "profile": "as grey tile",
+   "wear": "barrel crowns",
+   "realGeometry": "two-tier hipped roof, ridge beasts, gilt finial"
+  }
+ },
+ {
+  "id": "lime-white-steppe",
+  "name": "White limewash on brick or stucco: stupas, Tibetan-style temples, later houses",
+  "cultures": [
+   "Steppe"
+  ],
+  "eras": [
+   3,
+   4,
+   5,
+   6,
+   7
+  ],
+  "uses": [
+   "wall",
+   "monument",
+   "trim"
+  ],
+  "baseColor": [
+   0.72,
+   0.7,
+   0.65
+  ],
+  "light": [
+   0.82,
+   0.805,
+   0.77
+  ],
+  "dark": [
+   0.46,
+   0.42,
+   0.36
+  ],
+  "roughness": 0.92,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "limewashed-brick",
+   "metres": {
+    "unitLength": 0.3,
+    "unitHeight": 0.06,
+    "joint": 0.008
+   },
+   "irregularity": "brick courses faintly visible; many coats",
+   "relief": "courses 0.002-0.004, flakes 0.01 (estimate)"
+  },
+  "joint": {
+   "what": "filled by limewash",
+   "baseColor": [
+    0.66,
+    0.64,
+    0.59
+   ]
+  },
+  "weathering": "Flakes off in large plates to grey brick below (stupas), rust-brown splash at the foot, streaks below cornices.",
+  "basis": "Medians about [.80,.79,.75] in overcast, near clipping; set to the lower part of the limewash range 0.7-0.85.",
+  "measured": [
+   {
+    "file": "File:Eastern Zuu Temple 02.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Eastern_Zuu_Temple_02.jpg",
+    "licence": "CC0",
+    "author": "Bernard Gagnon",
+    "part": [
+     0.15,
+     0.6,
+     0.2,
+     0.75
+    ],
+    "linear": [
+     0.807,
+     0.784,
+     0.761
+    ],
+    "light": "overcast"
+   },
+   {
+    "file": "File:Eastern Zuu Temple 01.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Eastern_Zuu_Temple_01.jpg",
+    "licence": "CC0",
+    "author": "Bernard Gagnon",
+    "part": [
+     0.2,
+     0.68,
+     0.4,
+     0.73
+    ],
+    "linear": [
+     0.799,
+     0.791,
+     0.73
+    ],
+    "light": "overcast"
+   },
+   {
+    "file": "File:Winter Palace of the Bogd Khan.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Winter_Palace_of_the_Bogd_Khan.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Chongkian",
+    "part": [
+     0.63,
+     0.5,
+     0.655,
+     0.68
+    ],
+    "linear": [
+     0.888,
+     0.896,
+     0.905
+    ],
+    "light": "sun"
+   }
+  ],
+  "sources": [
+   "https://en.wikipedia.org/wiki/Architecture_of_Mongolia",
+   "https://en.wikipedia.org/wiki/Erdene_Zuu_Monastery",
+   "https://www.wondermondo.com/erdene-zuu-monastery/ (search summary)"
+  ],
+  "confidence": "high",
+  "notes": "Lavrin temple (Erdene Zuu, 18th c., Tibetan tradition): white wall, dark red-brown parapet band with gilt discs, black-brown window frames. Bogd Khan winter palace (Russian-built) white with green metal roof. Small houses from era 5.",
+  "buildUp": {
+   "units": "underlying brick as grey-brick-steppe",
+   "laying": "as brick",
+   "fixing": "limewash about 1-3 mm in coats (estimate)",
+   "joints": "nearly closed",
+   "profile": "wall batter about 1:12 to 1:8 on Tibetan-style walls (estimate)",
+   "wear": "corners and ledges flake, foot splash",
+   "realGeometry": "battered walls, parapet band 1-1.5 m high, projecting window hoods, stepped stupa base with spire about 6-10 m (estimates)"
+  }
+ },
+ {
+  "id": "red-ochre-wash-steppe",
+  "name": "Dark red to salmon wash on plaster or brick, temple and palace walls",
+  "cultures": [
+   "Steppe"
+  ],
+  "eras": [
+   2,
+   3,
+   4,
+   5
+  ],
+  "uses": [
+   "wall",
+   "fortification",
+   "trim"
+  ],
+  "baseColor": [
+   0.28,
+   0.085,
+   0.05
+  ],
+  "light": [
+   0.45,
+   0.17,
+   0.09
+  ],
+  "dark": [
+   0.12,
+   0.035,
+   0.025
+  ],
+  "roughness": 0.92,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "washed-plaster-panels",
+   "metres": {
+    "panelWidth": 3.0,
+    "panelHeight": 1.6,
+    "frame": 0.4
+   },
+   "irregularity": "blotchy, patched in two reds; panels framed by grey or white brick",
+   "relief": "flat; patch edges 0.003 (estimate)"
+  },
+  "joint": {
+   "what": "grey brick frame",
+   "baseColor": [
+    0.235,
+    0.215,
+    0.19
+   ]
+  },
+  "weathering": "Fades to salmon, peels to pink-white plaster, bleached below the coping.",
+  "basis": "Five walls, medians from [.13,.05,.02] to [.64,.20,.08]; overcast ones at 0.13-0.34 red weigh most.",
+  "measured": [
+   {
+    "file": "File:Bogd Khan Green Palace 11.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Bogd_Khan_Green_Palace_11.jpg",
+    "licence": "public domain",
+    "author": "Brücke-Osteuropa",
+    "part": [
+     0.74,
+     0.6,
+     0.85,
+     0.85
+    ],
+    "linear": [
+     0.342,
+     0.127,
+     0.093
+    ],
+    "light": "overcast"
+   },
+   {
+    "file": "File:Bogd Khan Green Palace 12.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Bogd_Khan_Green_Palace_12.jpg",
+    "licence": "public domain",
+    "author": "Brücke-Osteuropa",
+    "part": [
+     0.37,
+     0.7,
+     0.47,
+     0.82
+    ],
+    "linear": [
+     0.168,
+     0.058,
+     0.042
+    ],
+    "light": "overcast"
+   },
+   {
+    "file": "File:Mongolei Kloster Amarbajasgalant.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:Mongolei_Kloster_Amarbajasgalant.JPG",
+    "licence": "CC BY-SA 4.0",
+    "author": "Reisedoktor",
+    "part": [
+     0.27,
+     0.6,
+     0.33,
+     0.67
+    ],
+    "linear": [
+     0.159,
+     0.061,
+     0.054
+    ],
+    "light": "sun"
+   },
+   {
+    "file": "File:Eastern Zuu Temple 01.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Eastern_Zuu_Temple_01.jpg",
+    "licence": "CC0",
+    "author": "Bernard Gagnon",
+    "part": [
+     0.0,
+     0.66,
+     0.14,
+     0.7
+    ],
+    "linear": [
+     0.386,
+     0.147,
+     0.084
+    ],
+    "light": "overcast"
+   },
+   {
+    "file": "File:Living in UB (20428738929).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Living_in_UB_(20428738929).jpg",
+    "licence": "CC BY 2.0",
+    "author": "Rob Oo from NL",
+    "part": [
+     0.05,
+     0.75,
+     0.35,
+     0.95
+    ],
+    "linear": [
+     0.184,
+     0.095,
+     0.091
+    ],
+    "light": "sun, modern wall"
+   }
+  ],
+  "sources": [
+   "https://en.wikipedia.org/wiki/Architecture_of_Mongolia",
+   "https://en.wikipedia.org/wiki/Erdene_Zuu_Monastery",
+   "https://commons.wikimedia.org/wiki/File:Bogd_Khan_Green_Palace_11.jpg"
+  ],
+  "confidence": "high",
+  "notes": "Era 2 use (Karakorum) is an estimate from Chinese technique; photographs show eras 3-5 buildings. Same red for timber columns (gloss oil paint, roughness 0.45). Yellow wall variant at Gandan today. Dark red-brown parapet band of Tibetan-style temples: use the dark value.",
+  "buildUp": {
+   "units": "plaster 0.01-0.02 m on brick (estimate)",
+   "laying": "panels between brick piers",
+   "fixing": "limewash or oil paint",
+   "joints": "none",
+   "profile": "flat",
+   "wear": "lowest 0.4 m and under leaking coping",
+   "realGeometry": "tile coping on walls, piers, white arched gate"
+  }
+ },
+ {
+  "id": "horde-brick-turquoise",
+  "name": "Golden Horde buff-red fired brick with turquoise and cobalt glazed tile",
+  "cultures": [
+   "Steppe"
+  ],
+  "eras": [
+   2
+  ],
+  "uses": [
+   "wall",
+   "palace",
+   "temple"
+  ],
+  "baseColor": [
+   0.38,
+   0.235,
+   0.145
+  ],
+  "light": [
+   0.52,
+   0.37,
+   0.25
+  ],
+  "dark": [
+   0.21,
+   0.115,
+   0.065
+  ],
+  "roughness": 0.88,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "square-brick-courses",
+   "metres": {
+    "unitLength": 0.25,
+    "unitHeight": 0.05,
+    "joint": 0.01
+   },
+   "irregularity": "warm buff to red units; tile as panels and bands",
+   "relief": "joint 0.004; tile proud 0.005 (estimate)"
+  },
+  "joint": {
+   "what": "lime or gypsum mortar",
+   "baseColor": [
+    0.55,
+    0.5,
+    0.43
+   ]
+  },
+  "weathering": "Glaze chips at edges, salts at the foot; the ruins were mined for brick.",
+  "basis": "Three parts in sun and museum light [.37-.45 red]; saturation slightly reduced. Turquoise accent: small spots [.22,.55,.52] and [.25,.40,.37], darkened by a third for glare (estimate); cobalt spot [.09,.12,.24] likewise. The light on them was greenish.",
+  "measured": [
+   {
+    "file": "File:Ghengisid's palace tile decor detail.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Ghengisid's_palace_tile_decor_detail.jpg",
+    "licence": "CC BY-SA 3.0",
+    "author": "shakko",
+    "part": [
+     0.3,
+     0.72,
+     0.5,
+     0.77
+    ],
+    "linear": [
+     0.451,
+     0.227,
+     0.112
+    ],
+    "light": "museum light"
+   },
+   {
+    "file": "File:Раскопки. Горн по обжигу кирпича.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:%D0%A0%D0%B0%D1%81%D0%BA%D0%BE%D0%BF%D0%BA%D0%B8._%D0%93%D0%BE%D1%80%D0%BD_%D0%BF%D0%BE_%D0%BE%D0%B1%D0%B6%D0%B8%D0%B3%D1%83_%D0%BA%D0%B8%D1%80%D0%BF%D0%B8%D1%87%D0%B0.JPG",
+    "licence": "CC BY-SA 3.0",
+    "author": "Oksana harab",
+    "part": [
+     0.65,
+     0.4,
+     0.85,
+     0.55
+    ],
+    "linear": [
+     0.153,
+     0.074,
+     0.034
+    ],
+    "light": "sun"
+   },
+   {
+    "file": "File:Раскопки. Горн по обжигу кирпича.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:%D0%A0%D0%B0%D1%81%D0%BA%D0%BE%D0%BF%D0%BA%D0%B8._%D0%93%D0%BE%D1%80%D0%BD_%D0%BF%D0%BE_%D0%BE%D0%B1%D0%B6%D0%B8%D0%B3%D1%83_%D0%BA%D0%B8%D1%80%D0%BF%D0%B8%D1%87%D0%B0.JPG",
+    "licence": "CC BY-SA 3.0",
+    "author": "Oksana harab",
+    "part": [
+     0.28,
+     0.5,
+     0.4,
+     0.56
+    ],
+    "linear": [
+     0.381,
+     0.212,
+     0.102
+    ],
+    "light": "sun"
+   },
+   {
+    "file": "File:Раскопки. Горн по обжигу кирпича.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:%D0%A0%D0%B0%D1%81%D0%BA%D0%BE%D0%BF%D0%BA%D0%B8._%D0%93%D0%BE%D1%80%D0%BD_%D0%BF%D0%BE_%D0%BE%D0%B1%D0%B6%D0%B8%D0%B3%D1%83_%D0%BA%D0%B8%D1%80%D0%BF%D0%B8%D1%87%D0%B0.JPG",
+    "licence": "CC BY-SA 3.0",
+    "author": "Oksana harab",
+    "part": [
+     0.15,
+     0.25,
+     0.35,
+     0.29
+    ],
+    "linear": [
+     0.366,
+     0.223,
+     0.122
+    ],
+    "light": "sun"
+   },
+   {
+    "file": "File:Ghengisid's palace tile decor detail.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Ghengisid's_palace_tile_decor_detail.jpg",
+    "licence": "CC BY-SA 3.0",
+    "author": "shakko",
+    "part": [
+     0.168,
+     0.427,
+     0.186,
+     0.44
+    ],
+    "linear": [
+     0.223,
+     0.552,
+     0.521
+    ],
+    "light": "museum light"
+   },
+   {
+    "file": "File:Ghengisid's palace tile decor detail.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Ghengisid's_palace_tile_decor_detail.jpg",
+    "licence": "CC BY-SA 3.0",
+    "author": "shakko",
+    "part": [
+     0.58,
+     0.105,
+     0.6,
+     0.115
+    ],
+    "linear": [
+     0.254,
+     0.397,
+     0.371
+    ],
+    "light": "museum light"
+   },
+   {
+    "file": "File:Ghengisid's palace tile decor detail.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Ghengisid's_palace_tile_decor_detail.jpg",
+    "licence": "CC BY-SA 3.0",
+    "author": "shakko",
+    "part": [
+     0.255,
+     0.475,
+     0.275,
+     0.485
+    ],
+    "linear": [
+     0.089,
+     0.12,
+     0.238
+    ],
+    "light": "museum light"
+   }
+  ],
+  "sources": [
+   "https://evrazstep.ru/index.php/aes/article/download/1918/1597/5183 (search summary)",
+   "https://24.kz/ru/news/social/779157-unikalnye-sledy-epokhi-zolotoj-ordy-obnaruzhili-pavlodarskie-arkheologi (search summary)",
+   "https://archaeology.org/issues/may-june-2024/collection/palaces-of-the-golden-horde/ (search summary)",
+   "https://commons.wikimedia.org/wiki/File:Ghengisid%27s_palace_tile_decor_detail.jpg"
+  ],
+  "confidence": "medium",
+  "notes": "Lower Volga only (Sarai, Selitrennoye), 13th-14th c. Fired brick for palaces and public buildings, mud brick or timber frame for houses. Not for Mongolia. Accent glaze roughness 0.2. Patterns: stars, hexagons, turquoise, cobalt, white, green, gilt.",
+  "buildUp": {
+   "units": "0.25 x 0.25 m (source: 'Golden Horde standard'), thickness about 0.05 (estimate)",
+   "laying": "running courses, half brick shift (estimate)",
+   "fixing": "lime or gypsum (estimate)",
+   "joints": "about 10 mm, flush",
+   "profile": "square tile-brick",
+   "wear": "tile panels fall first",
+   "realGeometry": "portal arch, dome, tile frieze"
+  },
+  "accent": {
+   "what": "turquoise glazed tile",
+   "baseColor": [
+    0.15,
+    0.37,
+    0.35
+   ],
+   "second": {
+    "what": "cobalt glaze",
+    "baseColor": [
+     0.05,
+     0.075,
+     0.2
+    ]
+   }
+  }
+ },
+ {
+  "id": "larch-board-log",
+  "name": "Weathered softwood: palisade logs, board fences (khashaa), log houses, carts",
+  "cultures": [
+   "Steppe"
+  ],
+  "eras": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7
+  ],
+  "uses": [
+   "wall",
+   "fence",
+   "fortification",
+   "farm",
+   "bridge",
+   "door"
+  ],
+  "baseColor": [
+   0.19,
+   0.155,
+   0.12
+  ],
+  "light": [
+   0.34,
+   0.3,
+   0.25
+  ],
+  "dark": [
+   0.065,
+   0.05,
+   0.038
+  ],
+  "roughness": 0.9,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "vertical-boards-or-horizontal-logs",
+   "metres": {
+    "boardWidth": 0.15,
+    "boardHeight": 2.0,
+    "thickness": 0.03,
+    "gap": 0.015,
+    "logDiameter": 0.22
+   },
+   "irregularity": "boards differ in width, height and grey; some lean, gaps",
+   "relief": "gaps full depth; grain 0.002-0.004"
+  },
+  "joint": {
+   "what": "open gaps; moss or clay in log walls",
+   "baseColor": [
+    0.05,
+    0.04,
+    0.03
+   ]
+  },
+  "weathering": "New yellow-brown [.42,.28,.15] (estimate) turns silver-grey in 3-5 years; foot darker and rotten; brown under eaves.",
+  "basis": "Overcast fence and post: [.23,.20,.17] and [.175,.14,.11]; mean taken.",
+  "measured": [
+   {
+    "file": "File:Ger district of Nalaikh.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Ger_district_of_Nalaikh.jpg",
+    "licence": "CC BY 4.0",
+    "author": "Quintin Soloviev",
+    "part": [
+     0.63,
+     0.42,
+     0.88,
+     0.47
+    ],
+    "linear": [
+     0.231,
+     0.198,
+     0.168
+    ],
+    "light": "overcast"
+   },
+   {
+    "file": "File:Ger district of Nalaikh.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Ger_district_of_Nalaikh.jpg",
+    "licence": "CC BY 4.0",
+    "author": "Quintin Soloviev",
+    "part": [
+     0.13,
+     0.35,
+     0.18,
+     0.95
+    ],
+    "linear": [
+     0.175,
+     0.141,
+     0.112
+    ],
+    "light": "overcast"
+   },
+   {
+    "file": "File:A külváros (The suburb) - panoramio (1).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:A_k%C3%BClv%C3%A1ros_(The_suburb)_-_panoramio_(1).jpg",
+    "licence": "CC BY 3.0",
+    "author": "Gyula Péter",
+    "part": [
+     0.0,
+     0.44,
+     0.3,
+     0.47
+    ],
+    "linear": [
+     0.216,
+     0.195,
+     0.15
+    ],
+    "light": "dull daylight"
+   },
+   {
+    "file": "File:A külváros (The suburb) - panoramio (1).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:A_k%C3%BClv%C3%A1ros_(The_suburb)_-_panoramio_(1).jpg",
+    "licence": "CC BY 3.0",
+    "author": "Gyula Péter",
+    "part": [
+     0.7,
+     0.86,
+     0.95,
+     0.9
+    ],
+    "linear": [
+     0.06,
+     0.047,
+     0.045
+    ],
+    "light": "dull daylight"
+   },
+   {
+    "file": "File:MaimaichengUB1.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:MaimaichengUB1.jpg",
+    "licence": "CC0",
+    "author": "Yastanovog",
+    "part": [
+     0.02,
+     0.7,
+     0.85,
+     0.95
+    ],
+    "linear": [
+     0.05,
+     0.031,
+     0.014
+    ],
+    "light": "evening sun and shade"
+   }
+  ],
+  "sources": [
+   "https://en.wikipedia.org/wiki/Ger_district",
+   "https://www.wikipedia.org/wiki/Ulanbator (search summary)",
+   "https://www.nomadic-kalmsu.ru/jour/article/download/111/122 (search summary)",
+   "https://sourcebooks.web.fordham.edu/source/attila1.asp (search summary)",
+   "https://commons.wikimedia.org/wiki/File:Khatgal_(2893541544).jpg"
+  ],
+  "confidence": "high",
+  "notes": "Species larch or pine is an estimate. Hun royal residence (Priscus, 448-449): halls of polished boards and round timbers within wooden enclosures, for show rather than defence, king's one with towers: use unweathered brown there. Urga: fences were often pointed logs earlier, boards later. House logs also painted dark red-brown [.06,.037,.041].",
+  "buildUp": {
+   "units": "boards 0.12-0.20 x 2.0 x 0.025 m (height: source; rest estimate); logs 0.18-0.25 m diameter (estimate)",
+   "laying": "boards upright side by side on two or three rails; logs horizontal with corner notches; early fences upright pointed logs",
+   "fixing": "nails to rails, posts every 2-3 m (estimate)",
+   "joints": "open 5-30 mm",
+   "profile": "log round; boards rectangular",
+   "wear": "board feet and tips, missing boards",
+   "realGeometry": "saw-tooth top of fence, gate posts and a roofed gate, log ends at corners, pointed palisade"
+  }
+ },
+ {
+  "id": "painted-sheet-metal-roof-steppe",
+  "name": "Painted profiled or standing-seam sheet roof: green, turquoise, red, blue",
+  "cultures": [
+   "Steppe"
+  ],
+  "eras": [
+   5,
+   6,
+   7
+  ],
+  "uses": [
+   "roof",
+   "fence"
+  ],
+  "baseColor": [
+   0.1,
+   0.27,
+   0.2
+  ],
+  "light": [
+   0.28,
+   0.48,
+   0.39
+  ],
+  "dark": [
+   0.045,
+   0.1,
+   0.08
+  ],
+  "roughness": 0.5,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "ribbed-sheet",
+   "metres": {
+    "sheetWidth": 1.0,
+    "ribSpacing": 0.2,
+    "ribHeight": 0.02
+   },
+   "irregularity": "every house another colour; sheets patched",
+   "relief": "ribs 0.02 (estimate)"
+  },
+  "joint": {
+   "what": "lap, same colour",
+   "baseColor": [
+    0.08,
+    0.2,
+    0.15
+   ]
+  },
+  "weathering": "Chalks and pales, red turns pink, rust runs from nails and edges, bare zinc patches.",
+  "basis": "Roof medians: faded green [.376,.533,.361], grey-green [.22,.27,.26], turquoise [.28,.50,.52], faded red [.46,.32,.31], blue [.02,.06,.20]. Sky sheen removed by estimate.",
+  "measured": [
+   {
+    "file": "File:A külváros (The suburb) - panoramio (1).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:A_k%C3%BClv%C3%A1ros_(The_suburb)_-_panoramio_(1).jpg",
+    "licence": "CC BY 3.0",
+    "author": "Gyula Péter",
+    "part": [
+     0.2,
+     0.29,
+     0.38,
+     0.32
+    ],
+    "linear": [
+     0.376,
+     0.533,
+     0.361
+    ],
+    "light": "dull daylight"
+   },
+   {
+    "file": "File:A külváros (The suburb) - panoramio (1).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:A_k%C3%BClv%C3%A1ros_(The_suburb)_-_panoramio_(1).jpg",
+    "licence": "CC BY 3.0",
+    "author": "Gyula Péter",
+    "part": [
+     0.62,
+     0.93,
+     0.85,
+     0.97
+    ],
+    "linear": [
+     0.279,
+     0.503,
+     0.521
+    ],
+    "light": "dull daylight"
+   },
+   {
+    "file": "File:A külváros (The suburb) - panoramio (1).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:A_k%C3%BClv%C3%A1ros_(The_suburb)_-_panoramio_(1).jpg",
+    "licence": "CC BY 3.0",
+    "author": "Gyula Péter",
+    "part": [
+     0.22,
+     0.93,
+     0.5,
+     0.97
+    ],
+    "linear": [
+     0.456,
+     0.323,
+     0.314
+    ],
+    "light": "dull daylight"
+   },
+   {
+    "file": "File:Ger district of Nalaikh.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Ger_district_of_Nalaikh.jpg",
+    "licence": "CC BY 4.0",
+    "author": "Quintin Soloviev",
+    "part": [
+     0.74,
+     0.3,
+     0.85,
+     0.37
+    ],
+    "linear": [
+     0.223,
+     0.266,
+     0.258
+    ],
+    "light": "overcast"
+   },
+   {
+    "file": "File:Living in UB (20428738929).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Living_in_UB_(20428738929).jpg",
+    "licence": "CC BY 2.0",
+    "author": "Rob Oo from NL",
+    "part": [
+     0.38,
+     0.33,
+     0.43,
+     0.36
+    ],
+    "linear": [
+     0.019,
+     0.063,
+     0.202
+    ],
+    "light": "sun"
+   },
+   {
+    "file": "File:Ger District.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Ger_District.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Zazaa Mongolia",
+    "part": [
+     0.12,
+     0.7,
+     0.22,
+     0.74
+    ],
+    "linear": [
+     0.012,
+     0.188,
+     0.188
+    ],
+    "light": "sun"
+   }
+  ],
+  "sources": [
+   "https://commons.wikimedia.org/wiki/File:A_k%C3%BClv%C3%A1ros_(The_suburb)_-_panoramio_(1).jpg",
+   "https://en.wikipedia.org/wiki/Ger_district",
+   "https://en.wikipedia.org/wiki/Architecture_of_Mongolia"
+  ],
+  "confidence": "high",
+  "notes": "metallic 0: the paint is what is seen; bare zinc patches metallic 1. Era 5: Bogd Khan winter palace green; multi-coloured ger districts mainly era 7. House below: pale plaster, red brick, grey block or dark log.",
+  "buildUp": {
+   "units": "sheets about 1 x 2-3 m, 0.5 mm (estimates)",
+   "laying": "ribs run down the slope, side lap one rib, end lap 0.15 (estimate)",
+   "fixing": "nails or screws through the rib into battens (estimate)",
+   "joints": "lapped",
+   "profile": "trapezoid or standing seam: (0,0) (.02,.02) (.05,.02) (.07,0), repeat .20 (estimate)",
+   "wear": "nail holes and eaves rust first",
+   "realGeometry": "gable or broken mansard roof, overhang 0.3 m, ridge cap, stove pipe"
+  },
+  "variants": {
+   "green": [
+    0.1,
+    0.27,
+    0.2
+   ],
+   "turquoise": [
+    0.07,
+    0.28,
+    0.28
+   ],
+   "fadedRed": [
+    0.36,
+    0.15,
+    0.13
+   ],
+   "red": [
+    0.24,
+    0.05,
+    0.055
+   ],
+   "blue": [
+    0.03,
+    0.09,
+    0.27
+   ],
+   "grey": [
+    0.22,
+    0.26,
+    0.25
+   ]
+  }
+ },
+ {
+  "id": "steppe-track-earth",
+  "name": "Trodden steppe earth and gravel: camp ground, lanes, tracks, corrals",
+  "cultures": [
+   "Steppe"
+  ],
+  "eras": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7
+  ],
+  "uses": [
+   "street",
+   "plaza",
+   "market",
+   "farm"
+  ],
+  "baseColor": [
+   0.3,
+   0.225,
+   0.15
+  ],
+  "light": [
+   0.43,
+   0.34,
+   0.245
+  ],
+  "dark": [
+   0.155,
+   0.105,
+   0.065
+  ],
+  "roughness": 0.97,
+  "metallic": 0,
+  "ior": 1.5,
+  "pattern": {
+   "kind": "compacted-earth-with-gravel",
+   "metres": {
+    "rutSpacing": 1.5,
+    "rutWidth": 0.35,
+    "gravel": 0.02
+   },
+   "irregularity": "parallel ruts that braid, thin grass between; small stones",
+   "relief": "ruts 0.03-0.10 deep (estimate)"
+  },
+  "joint": {
+   "what": "short dry grass",
+   "baseColor": [
+    0.19,
+    0.17,
+    0.075
+   ]
+  },
+  "weathering": "Pale dust when dry, a third darker when wet, black with coal ash in ger districts.",
+  "basis": "Three grounds: overcast brown [.305,.178,.093], overcast grey lane [.45,.37,.27], sunny red-brown [.445,.30,.216]. Put at 0.23, below Sand.",
+  "measured": [
+   {
+    "file": "File:Piste in der Mongolei II.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Piste_in_der_Mongolei_II.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "GerritR",
+    "part": [
+     0.47,
+     0.5,
+     0.53,
+     0.65
+    ],
+    "linear": [
+     0.305,
+     0.178,
+     0.093
+    ],
+    "light": "overcast, through a windscreen"
+   },
+   {
+    "file": "File:Ger district of Nalaikh.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Ger_district_of_Nalaikh.jpg",
+    "licence": "CC BY 4.0",
+    "author": "Quintin Soloviev",
+    "part": [
+     0.45,
+     0.62,
+     0.95,
+     0.95
+    ],
+    "linear": [
+     0.451,
+     0.366,
+     0.27
+    ],
+    "light": "overcast"
+   },
+   {
+    "file": "File:Ger District near power plant, Ulaanbaatar - Nathalie Daoust.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Ger_District_near_power_plant,_Ulaanbaatar_-_Nathalie_Daoust.jpg",
+    "licence": "CC BY-SA 4.0",
+    "author": "Nathalie Daoust",
+    "part": [
+     0.0,
+     0.7,
+     0.2,
+     0.78
+    ],
+    "linear": [
+     0.445,
+     0.301,
+     0.216
+    ],
+    "light": "sun"
+   }
+  ],
+  "sources": [
+   "https://commons.wikimedia.org/wiki/File:Piste_in_der_Mongolei_II.jpg",
+   "https://en.wikipedia.org/wiki/Ger_district"
+  ],
+  "confidence": "high",
+  "notes": "The street of every era here; Karakorum's streets were not researched. Paved courts only inside temples (grey brick, river cobbles at Erdene Zuu).",
+  "buildUp": {
+   "units": "loam with stones 5-40 mm (estimate)",
+   "laying": "none; several parallel tracks side by side",
+   "fixing": "compaction",
+   "joints": "none",
+   "profile": "two troughs with a grass crown",
+   "wear": "ruts deepen and are abandoned for new ones beside them",
+   "realGeometry": "shallow ruts only; corral of poles or dung blocks (estimate)"
+  }
+ }
+]

@@ -122,6 +122,9 @@ object WorksProbe {
         return found
     }
 
+    /** Whether it is a world wonder with ground of its own */
+    fun isLandmark(model: String) = Prefabs[model]!!.isLandmark
+
     /** Every model with how many faces it has from afar and from high above, and whether these are in order */
     fun faces(): List<Triple<String, Pair<Int, Int>, Boolean>> = Prefabs.names().map { name ->
         val prefab = Prefabs[name]!!

@@ -1,0 +1,76 @@
+{
+ "id": "eu-turf",
+ "name": "Walls and ramparts of sods",
+ "cultures": [
+  "NorthEurope",
+  "America",
+  "Steppe"
+ ],
+ "eras": [
+  0,
+  4
+ ],
+ "baseColor": {
+  "linear": [
+   0.15,
+   0.122,
+   0.105
+  ],
+  "srgb": "#6C625B"
+ },
+ "roughness": 1.0,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "mudbrick",
+  "params": {
+   "length": 0.44,
+   "height": 0.14,
+   "joint": 0.02,
+   "jointDepth": 0.012,
+   "coat": 0.6
+  },
+  "enlarge": 2.0,
+  "smallest": 0.14
+ },
+ "weathering": [
+  {
+   "kind": "moss",
+   "where": "up",
+   "amount": 0.6,
+   "color": {
+    "linear": [
+     0.075,
+     0.082,
+     0.018
+    ],
+    "srgb": "#4D5124"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05
+ },
+ "uses": [
+  "wall",
+  "roof",
+  "fortification",
+  "field_wall"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Icelandic_turf_house",
+  "https://en.wikipedia.org/wiki/Viking_ring_fortress",
+  "https://en.wikipedia.org/wiki/Dowse_Sod_House",
+  "https://nebraskastudies.org/en/1850-1874/the-challenges-of-the-plains/building-a-sod-house/ (search summary)",
+  "https://usgennet.org/usa/ne/topic/resources/NSHS/EDLFT/edlft03.html (search summary)",
+  "https://commons.wikimedia.org/wiki/File:Turf_wall.jpg",
+  "https://commons.wikimedia.org/wiki/File:Iceland_Glaumbaer.jpg",
+  "https://commons.wikimedia.org/wiki/File:Trelleborg_Nebengeb%C3%A4ude_01.JPG",
+  "https://commons.wikimedia.org/wiki/File:Dowse_sod_house_N_wall_upper_detail.JPG",
+  "https://commons.wikimedia.org/wiki/File:Anselmo,_Nebraska_sod_house.JPG"
+ ],
+ "notes": "Until there is a pattern for sods, on that of mud brick. Base colour: Wall measured directly in overcast light; blue/green lowered from 0.98 to 0.86 because of the grey sky (estimate)."
+}

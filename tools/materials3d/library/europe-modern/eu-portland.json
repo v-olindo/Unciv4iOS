@@ -1,0 +1,90 @@
+{
+ "id": "eu-portland",
+ "name": "Portland stone",
+ "cultures": [
+  "NorthEurope"
+ ],
+ "eras": [
+  3,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.45,
+   0.44,
+   0.395
+  ],
+  "srgb": "#B3B1A9"
+ },
+ "secondColor": {
+  "linear": [
+   0.42,
+   0.4,
+   0.35
+  ],
+  "srgb": "#ADAAA0"
+ },
+ "roughness": 0.85,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "ashlar",
+  "params": {
+   "course": 0.45,
+   "length": 0.95,
+   "joint": 0.004,
+   "jointDepth": 0.012,
+   "chamfer": 0.008,
+   "tooling": 0.25
+  },
+  "enlarge": 1.3,
+  "smallest": 0.45
+ },
+ "weathering": [
+  {
+   "kind": "soot",
+   "where": "down",
+   "amount": 0.5,
+   "color": {
+    "linear": [
+     0.03,
+     0.029,
+     0.028
+    ],
+    "srgb": "#30302F"
+   }
+  },
+  {
+   "kind": "soot",
+   "where": "streaks",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.03,
+     0.029,
+     0.028
+    ],
+    "srgb": "#30302F"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05
+ },
+ "uses": [
+  "wall",
+  "trim",
+  "column",
+  "bridge"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Portland_stone",
+  "https://en.wikipedia.org/wiki/London_stock_brick",
+  "https://commons.wikimedia.org/wiki/File:1_Berkeley_Square_London.jpg",
+  "https://commons.wikimedia.org/wiki/File:127_and_129_High_Holborn,_London,_August_2025.jpg"
+ ],
+ "notes": "Black where rain does not reach, white where it does: until the smoke ended in the 1950s. Base colour: Three London fronts, medians .402 .397 .361, .305 .309 .279 and .342 .323 .309 (windows in some patches); raised slightly to clean stone inside the stone range .2 to .5."
+}

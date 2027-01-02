@@ -1,0 +1,128 @@
+{
+ "id": "med-limewash",
+ "name": "Lime plaster, limewashed",
+ "cultures": [
+  "Mediterranean"
+ ],
+ "eras": [
+  0,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.68,
+   0.63,
+   0.53
+  ],
+  "srgb": "#D7D0C0"
+ },
+ "roughness": 0.88,
+ "metallic": 0,
+ "pattern": {
+  "generator": "plaster",
+  "params": {
+   "trowel": 0.5,
+   "cracks": 0.15,
+   "patches": 0.3
+  },
+  "enlarge": 1.0,
+  "smallest": null
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.45,
+   "color": {
+    "linear": [
+     0.26,
+     0.19,
+     0.12
+    ],
+    "srgb": "#8B7961"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "streaks",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.24,
+     0.2,
+     0.15
+    ],
+    "srgb": "#867C6C"
+   }
+  },
+  {
+   "kind": "limewashWear",
+   "where": "patches",
+   "amount": 0.25,
+   "color": {
+    "linear": [
+     0.45,
+     0.34,
+     0.22
+    ],
+    "srgb": "#B39E81"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.1,
+  "value": 0.06,
+  "palette": [
+   {
+    "linear": [
+     0.68,
+     0.63,
+     0.53
+    ],
+    "srgb": "#D7D0C0"
+   },
+   {
+    "linear": [
+     0.62,
+     0.47,
+     0.28
+    ],
+    "srgb": "#CEB690"
+   },
+   {
+    "linear": [
+     0.56,
+     0.33,
+     0.19
+    ],
+    "srgb": "#C59B79"
+   },
+   {
+    "linear": [
+     0.7,
+     0.66,
+     0.6
+    ],
+    "srgb": "#DAD4CB"
+   },
+   {
+    "linear": [
+     0.5,
+     0.38,
+     0.24
+    ],
+    "srgb": "#BCA686"
+   }
+  ]
+ },
+ "uses": [
+  "wall",
+  "wall_ground"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Whitewash",
+  "https://en.wikipedia.org/wiki/Lime_plaster"
+ ],
+ "notes": "Ochre and red earth washes as alternatives."
+}

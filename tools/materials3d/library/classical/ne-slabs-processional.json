@@ -1,0 +1,81 @@
+{
+ "id": "ne-slabs-processional",
+ "name": "Processional Way slabs: limestone road, red breccia side strips",
+ "cultures": [
+  "NearEast"
+ ],
+ "eras": [
+  0,
+  1
+ ],
+ "baseColor": {
+  "linear": [
+   0.61,
+   0.521,
+   0.371
+  ],
+  "srgb": "#CDBFA4"
+ },
+ "roughness": 0.6,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "flagstones",
+  "params": {
+   "size": 0.9,
+   "sizeJitter": 0.25,
+   "joint": 0.01,
+   "wear": 0.4
+  },
+  "enlarge": 1.3,
+  "smallest": 0.9
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "cavity",
+   "amount": 0.5,
+   "color": {
+    "linear": [
+     0.195,
+     0.144,
+     0.091
+    ],
+    "srgb": "#7A6A55"
+   }
+  },
+  {
+   "kind": "wetness",
+   "where": "patches",
+   "amount": 0.1
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "paving",
+  "street"
+ ],
+ "sources": [
+  "https://zenodo.org/records/2337318/files/article.pdf",
+  "https://en.wikipedia.org/wiki/Ishtar_Gate",
+  "https://artsandculture.google.com/asset/processional-way-from-babylon-with-brick-reliefs-of-walking-lions/3QF8-mkLj_9Nvg",
+  "https://commons.wikimedia.org/wiki/File:Processional_Way_(30573694965).jpg"
+ ],
+ "buildUp": {
+  "unitsMm": "1050 x 300 x 1050",
+  "range": "Limestone about 1050 square; breccia 660 square; thickness 300 ESTIMATED",
+  "laying": "Square grid-like courses: wide middle roadway of white limestone slabs, a strip of 660 mm red-and-white veined breccia on each side; slab edges bevelled; on a bed of brick and bitumen. Street up to 20 m wide between 180 m of lion-decorated walls with projecting towers",
+  "joints": "8 mm wide, 4 mm deep, Bitumen",
+  "overlapMm": null,
+  "surface": "Dressed flat, worn smooth; slab sides carry Nebuchadnezzar's inscription (not visible)",
+  "fixing": "Bitumen bed",
+  "wear": "Slight dishing, rounded edges; today only the lumpy bitumen bed survives in the open stretch"
+ },
+ "measured": [],
+ "confidence": "colour estimated, no photograph measured",
+ "notes": "ESTIMATE: no photograph of the slabs in place found; pale limestone Y 0.53 when clean, tone down to #BBAE95 in use. Breccia ground #96573F with veins #D8CBBB Foot-polished limestone; breccia 0.5 Research: docs/ios-port/materials/classical/ne_ancient.md, `processional_slabs`."
+}

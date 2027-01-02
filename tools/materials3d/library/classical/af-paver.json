@@ -1,0 +1,83 @@
+{
+ "id": "af-paver",
+ "name": "Interlocking concrete pavers",
+ "cultures": [
+  "SubSaharan"
+ ],
+ "eras": [
+  7,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.328,
+   0.314,
+   0.279
+  ],
+  "srgb": "#9B9890"
+ },
+ "roughness": 0.85,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "brick_paving",
+  "params": {
+   "width": 0.06,
+   "laying": "running"
+  },
+  "enlarge": 4.0,
+  "smallest": 0.06
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "cavity",
+   "amount": 0.5,
+   "color": {
+    "linear": [
+     0.195,
+     0.144,
+     0.091
+    ],
+    "srgb": "#7A6A55"
+   }
+  },
+  {
+   "kind": "wetness",
+   "where": "patches",
+   "amount": 0.1
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "street",
+  "paving"
+ ],
+ "sources": [
+  "https://store.astm.org/c0936_c0936m-24.html",
+  "https://commons.wikimedia.org/wiki/File:Stone_Town_Zanzibar.jpg"
+ ],
+ "buildUp": {
+  "unitsMm": "200 x 60 x 100",
+  "range": "200x100x60 foot, 80 for vehicles (general trade size, ESTIMATE, no national standard found)",
+  "laying": "Zig-zag or plain rectangle in 45 or 90 deg herringbone, concrete kerb",
+  "joints": "3 mm wide, 2 mm deep, sand",
+  "overlapMm": null,
+  "surface": "fine cast, 2 mm chamfer",
+  "fixing": "sand bed",
+  "wear": "sand-filled joints"
+ },
+ "measured": [
+  {
+   "srgb": "#B5BCAF",
+   "file": "File:Stone Town Zanzibar.jpg",
+   "light": "bright light, green cast; a worn grey paved lane, unit not identifiable"
+  }
+ ],
+ "confidence": "measured on 1 photographs, corrected for exposure",
+ "notes": "Cast removed and lowered, 0.31 linear cast concrete Research: docs/ios-port/materials/classical/subsaharan.md, `paver_concrete`."
+}

@@ -552,7 +552,9 @@ class WorksTest {
     fun `from high above nothing has more faces than before, and nothing is lost`() {
         for ((name, faces, isInOrder) in WorksProbe.faces()) {
             val (far, distant) = faces
-            assertTrue("$name: $far, $distant", distant <= far && distant <= 34 && (distant > 0 || far == 0) && isInOrder)
+            // Each wonder remodelled with ground of its own stands only once in a world
+            val most = if (WorksProbe.isLandmark(name)) 2600 else 34
+            assertTrue("$name: $far, $distant", distant <= far && distant <= most && (distant > 0 || far == 0) && isInOrder)
         }
     }
 
@@ -602,15 +604,16 @@ class WorksTest {
                     assertTrue("Seed $seed: ${piece.tile} lies $y, but the land $land", y > land - 0.10f)
                 }
                 for ((side, end, sign) in listOf(Triple(piece.from, piece.points.first(), -1), Triple(piece.to, piece.points.last(), 1))) if (side >= 0) {
-                    // Straight over the middle of the edge, as high as the one on the other side
+                    // Over the middle of the edge, in the direction and as high as the one on the other side. Only railways slant there.
                     val beside = grid.neighbors[piece.tile * 6 + side]
                     val length = hypot(HexGrid3D.NEIGHBOR_X[side], HexGrid3D.NEIGHBOR_Z[side])
-                    assertEquals(sign * HexGrid3D.NEIGHBOR_X[side] / length, end[2], 0.01f)
-                    assertEquals(sign * HexGrid3D.NEIGHBOR_Z[side] / length, end[3], 0.01f)
+                    val across = sign * (HexGrid3D.NEIGHBOR_X[side] * end[2] + HexGrid3D.NEIGHBOR_Z[side] * end[3]) / length
+                    assertTrue("Seed $seed: ${piece.tile} over $side at $across", across > if (piece.isRail) 0.85f else 0.999f)
                     val others = pieces.filter { it.tile == beside && it.isRail == piece.isRail }.flatMap { listOf(it.from to it.points.first(), it.to to it.points.last()) }.filter { it.first == (side + 3) % 6 }
                     // A road stops before a hill where all it could reach is a railway in a tunnel
                     val isLost = !piece.isRail && field.isHill(beside) && pieces.any { it.tile == beside && it.isRail && it.points.any { point -> point[5] == 1f } }
                     assertTrue("Seed $seed: nothing goes on from ${piece.tile} into $beside", others.isNotEmpty() || isLost)
+                    for ((_, other) in others) assertEquals("Seed $seed: a bend between ${piece.tile} and $beside, rail ${piece.isRail}, cities ${piece.tile in cities} ${beside in cities}, hills ${field.isHill(piece.tile)} ${field.isHill(beside)}, river ${field.hasRiverOn(piece.tile, side)}", 1f, abs(end[2] * other[2] + end[3] * other[3]), 0.001f)
                     for ((_, other) in others) assertEquals("Seed $seed: a step between ${piece.tile} and $beside, rail ${piece.isRail}, cities ${piece.tile in cities} ${beside in cities}, hills ${field.isHill(piece.tile)} ${field.isHill(beside)}, river ${field.hasRiverOn(piece.tile, side)}", end[4], other[4], 0.02f)
                 }
             }

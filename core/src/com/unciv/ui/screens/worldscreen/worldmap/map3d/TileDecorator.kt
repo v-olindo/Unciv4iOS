@@ -9,9 +9,13 @@ import com.unciv.models.metadata.GameSettings
 import com.unciv.ui.components.tilegroups.TileSetStrings
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D.Companion.CORNER_X
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D.Companion.CORNER_Z
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Ground
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.TrackModel
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.WayPieces
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Eras
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.BuildingBatch
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.CityCondition
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Clearing
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.CityLife
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.CityPlan
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Countryside
@@ -153,6 +157,8 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
     var conditionOf: (tile: Int) -> CityCondition = { CityCondition.FINE }
     /** A building that has to be among those shown in this city */
     var wishOf: (tile: Int) -> String? = { null }
+    /** Which world wonders stand outside of their cities, and where */
+    lateinit var wonderSites: WonderSites
     private lateinit var buildings: BuildingBatch
     private lateinit var ground: GroundBatch
     private val random get() = site.random
@@ -198,7 +204,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
             add(borders.signature(grid.indexOf(view)))
         }
         add(view.roadStatus)
-        if (view.roadStatus != RoadStatus.None || view.isCityCenter()) for (k in 0 until 6) neighborView(view, k).let { add(it?.roadStatus); add(it?.isCityCenter()) }
+        if (view.roadStatus != RoadStatus.None || view.isCityCenter()) for (k in 0 until 6) neighborView(view, k).let { add(it?.roadStatus); add(it?.isCityCenter()); if (it != null && (isRoad(it) || it.isCityCenter())) add(roadEra(it)) }
         if (isRoad(view) || view.isCityCenter()) {
             // Whether two tiles are joined depends on others around them
             anyView = view
@@ -206,15 +212,27 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
             val index = grid.indexOf(view)
             val links = ways.links(index)
             add(links)
+            // Curves of a railway begin on the next tile
+            add(ways.keyOf(index))
             add(field.held.isRoadPillaged(tileOf(view)))
             if (links == 0 && isRoad(view)) add(ways.beginning(index))
         }
+        // A wonder keeps its ground free here and next door
+        if (!view.isCityCenter()) for (k in -1 until 6) {
+            val index = if (k < 0) grid.indexOf(view) else grid.neighbors[grid.indexOf(view) * 6 + k]
+            if (index >= 0) wonderSites.on(index)?.let { add(index); add(it.ground.radius) }
+        }
         if (view.isCityCenter()) {
+            for (place in wonderSites.of(grid.indexOf(view))) { add(place.wonder); add(place.tile) }
             add(CityBuilder.signature(view.owningCity()!!))
             add(conditionOf(grid.indexOf(view)))
             add(field.isBesideFallout(grid.indexOf(view)))
         }
-        else (suburbOf(view) ?: cityBeside(view))?.let { add(CityBuilder.signature(neighborView(view, it)!!.owningCity()!!)) }
+        else {
+            (suburbOf(view) ?: cityBeside(view))?.let { add(CityBuilder.signature(neighborView(view, it)!!.owningCity()!!)) }
+            // Its walls may reach up to here, and nothing may come under them
+            if (view.isLand) for (k in 0 until 6) neighborView(view, k)?.let { if (it.isCityCenter() && CityBuilder.isWalled(it.owningCity()!!)) { add(CityBuilder.signature(it.owningCity()!!)); add(ways.links(grid.indexOf(it))) } }
+        }
         return hash
     }
 
@@ -289,7 +307,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
     private val tracks = Tracks(grid, field, ways) { tile ->
         val view = anyView.tileMapView.getTile(grid.tileMap.tileList[tile])
         (view.isExplored() || view.isForceVisible()) && view.isLand && !view.isCityCenter() && view.getShownImprovement() != null
-    }
+    }.also { it.ringOf = { tile -> towns[tile]?.second?.ring } }
 
     /** Places on the roads of a tile, relative to its middle */
     private fun roadsThrough(view: TileView): List<FloatArray> {
@@ -448,21 +466,23 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
 
         if (view.isCityCenter()) {
             val life = CityLife(tile)
-            val city = CityBuilder(site, props, buildings, ground, life, conditionOf(tile), wishOf(tile))
+            val city = CityBuilder(site, props, buildings, ground, life, conditionOf(tile), wishOf(tile), wonderSites.of(tile))
             // Among burnt land its gardens do not stay green
             val isScorched = field.isBesideFallout(tile)
             if (isScorched) {
                 ground.scorch = 1f
                 props.charring = 0.85f
             }
-            with(city) { build(view.owningCity()!!, (0 until 6).filter { k -> ways.isRoad(tile, k) || ways.isRail(tile, k) }) }
+            val town = townOn(view)
+            city.deckAt = { side, distance -> ways.bridge(tile, side)?.height(distance - HexGrid3D.HALF_ROW) ?: Float.NaN }
+            site.moveTo(grid.indexOf(view))
+            with(city) { build(view.owningCity()!!, town) }
             ground.scorch = 0f
             props.charring = 0f
             for (part in life.parts) part.tile = tile
             movers.addAll(life.parts)
             cities.add(life)
-            val from = city.roadsFrom
-            roadworks.add { roads(view).addToCity(grid.indexOf(view), from) }
+            roadworks.add { roads(view).addToCity(grid.indexOf(view), town.plan, town.ring) }
             return
         }
         if (isRoad(view)) roadworks.add { roads(view).add(grid.indexOf(view)) }
@@ -473,6 +493,9 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         val improvement = if (showImprovements) view.getShownImprovement() else null
         val resource = if (showImprovements) view.getViewableResource(civView)?.name else null
         stir(view, improvement, resource)
+        val clearing = clearingOn(view)
+        site.moveTo(grid.indexOf(view))
+        site.clearing = clearing
         val suburbSide = suburbOf(view)
         val works = Works(site, buildings, ground, country)
         works.improvementOf = { viewOf(it)?.getShownImprovement() }
@@ -482,14 +505,13 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         works.isWorked = isWorked(view, civView)
         works.isSparing = isSparing
         works.roads = roadsThrough(view)
+        works.clearing = clearing
         works.tracksFrom = { x, z -> tracks.from(grid.indexOf(view), x, z) }
         works.wayOut = wayOut(view)
         if (suburbSide != null) {
             val city = neighborView(view, suburbSide)!!.owningCity()!!
             works.isKeptOut = { x, z -> CityBuilder.isSuburban(city, x - HexGrid3D.NEIGHBOR_X[suburbSide], z - HexGrid3D.NEIGHBOR_Z[suburbSide]) }
         }
-        // A little beyond the edge too, as trees stand there
-        if (isRoad(view)) site.ways = works.roads + (0 until 6).filter { ways.isRoad(tile, it) || ways.isRail(tile, it) }.map { floatArrayOf(HexGrid3D.NEIGHBOR_X[it] * 0.56f, HexGrid3D.NEIGHBOR_Z[it] * 0.56f) }
         val isBurnt = TerrainField.FALLOUT in features(view)
         ground.scorch = if (isBurnt) 1f else 0f
         if (isBurnt) ashes(field.isGroundZero(grid.indexOf(view)))
@@ -518,11 +540,54 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         if (citySide == null) return
         val city = neighborView(view, citySide)!!.owningCity()!!
         val roads = lanesThrough(grid.indexOf(view))
-        fun isFree(x: Float, z: Float, distance: Float) = works.taken.none { it.touches(x, z, distance) } && roads.none { CityPlan.laneDistance(it, x, z) < RoadPaths.HALF_WIDTH * 0.8f + distance }
+        fun isFree(x: Float, z: Float, distance: Float) = clearing.isClearOfWalls(x, z, distance) && clearing.fromWays(x, z) > distance && works.taken.none { it.touches(x, z, distance) } && roads.none { CityPlan.laneDistance(it, x, z) < RoadPaths.HALF_WIDTH * 0.8f + distance }
         val builder = CityBuilder(site, props, buildings, ground)
         if (suburbSide != null) builder.suburb(city, grid.neighbors[tile * 6 + citySide], (citySide + 3) % 6, ::isFree) { works.taken.add(it) }
         yield(null)
         with(builder) { surroundings(city, grid.neighbors[tile * 6 + citySide], (citySide + 3) % 6, ::isFree) { works.taken.add(it) } }
+    }
+
+    /** By tile, how its city is laid out. The one used longest ago comes first. */
+    private val towns = LinkedHashMap<Int, Pair<Int, CityBuilder.Town>>(16, 0.75f, true)
+
+    /** How the city on a tile is laid out. Worked out by whoever comes first, the city itself or those who live around it. */
+    private suspend fun SequenceScope<ChunkScenery?>.townOn(view: TileView): CityBuilder.Town {
+        val center = grid.indexOf(view)
+        val city = view.owningCity()!!
+        val railSides = (0 until 6).filter { ways.isRail(center, it) }
+        val key = ((((CityBuilder.signature(city) * 31 + wonderSites.of(center).map { it.wonder }.hashCode()) * 31 + ways.links(center)) * 31 + conditionOf(center).hashCode()) * 31 + wishOf(center).hashCode()) * 31 + field.versionAt(center)
+        towns[center]?.let { (last, town) -> if (last == key) return town }
+        // With a place and chances of its own, so that it is the same whoever asks
+        val place = Site(grid, field).also { it.moveTo(center) }
+        val town = with(CityBuilder(place, props, buildings, ground, null, conditionOf(center), wishOf(center), wonderSites.of(center))) { layOut(city, (0 until 6).filter { ways.isRoad(center, it) || it in railSides }, railSides) }
+        towns[center] = key to town
+        if (towns.size > MOST_TOWNS) towns.remove(towns.keys.first())
+        return town
+    }
+
+    /** What stands alone on a tile with ground of its own, such as a wonder outside of its city: trees, fields and roads keep off it, see [Ground]. To be set before anything is built. */
+    var groundOf: (tile: Int) -> Ground?
+        get() = ways.groundOf
+        set(value) { ways.groundOf = value }
+
+    /** What is to be kept free on a tile: the walls of a town next to it, and the ways through this tile and those around it */
+    private suspend fun SequenceScope<ChunkScenery?>.clearingOn(view: TileView): Clearing {
+        val index = grid.indexOf(view)
+        val clearing = Clearing()
+        for (strand in ways.strands(index)) clearing.add(strand, 0f, 0f)
+        groundOf(index)?.let { clearing.add(it.x, it.z, it.radius) }
+        ways.station(index)?.let { s -> for (i in -1..1) clearing.add(s.x + cos(s.turn) * 0.11f * i, s.z - sin(s.turn) * 0.11f * i, 0.10f) }
+        for (k in 0 until 6) {
+            val beside = neighborView(view, k) ?: continue
+            val there = grid.indexOf(beside)
+            groundOf(there)?.let { clearing.add(it.x + HexGrid3D.NEIGHBOR_X[k], it.z + HexGrid3D.NEIGHBOR_Z[k], it.radius) }
+            if (beside.isCityCenter()) {
+                for (strand in ways.beds(there)) clearing.add(strand, HexGrid3D.NEIGHBOR_X[k], HexGrid3D.NEIGHBOR_Z[k])
+                if (CityBuilder.isWalled(beside.owningCity()!!)) townOn(beside).ring?.let { clearing.add(it, HexGrid3D.NEIGHBOR_X[k], HexGrid3D.NEIGHBOR_Z[k]) }
+            }
+            else for (strand in ways.strands(there)) clearing.add(strand, HexGrid3D.NEIGHBOR_X[k], HexGrid3D.NEIGHBOR_Z[k])
+        }
+        return clearing
     }
 
     /** What goes on here by itself, see [Atmosphere]. Not everywhere, or it would be a show. */
@@ -575,7 +640,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         sprites.addTileImage(location, grid.x[tile], field.groundHeight(tile, sample), grid.z[tile], scale, up = 0.05f, towardsEye = 0.9f)
 
     private fun ground(localX: Float, localZ: Float) = site.ground(localX, localZ)
-    private inline fun at(localX: Float, localZ: Float, action: (x: Float, y: Float, z: Float) -> Unit) = site.at(localX, localZ, action)
+    private inline fun at(localX: Float, localZ: Float, action: (x: Float, y: Float, z: Float) -> Unit) = site.at(localX, localZ, action = action)
     private fun angle() = site.angle()
     private inline fun scatter(count: Int, innerRadius: Float, action: (localX: Float, localZ: Float) -> Unit) = site.scatter(count, innerRadius, action = action)
 
@@ -919,9 +984,29 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
     private fun roads(view: TileView): Roads {
         anyView = view
         // As good as those who own the land could build it, or on nobody's land those who built it
-        val owner = view.getOwner() ?: return grid.tileMap.tileList[grid.indexOf(view)].getRoadOwner().let { Roads(ground, buildings, grid, ways, if (it == null) 4 else Eras.shown(it.getEraNumber()), CityBuilder.cultureOf(it?.civName)) }
-        return Roads(ground, buildings, grid, ways, Eras.shown(owner.getEraNumber()), CityBuilder.cultureOf(owner.civName))
+        val owner = view.getOwner()?.civName ?: grid.tileMap.tileList[grid.indexOf(view)].getRoadOwner()?.civName
+        return Roads(ground, buildings, grid, ways, roadEra(view), CityBuilder.cultureOf(owner)).also { it.eraOf = { tile -> viewOf(tile)?.let(::roadEra) } }
     }
+
+    /** See [CloseWays]: 0 if there are no ways on a tile, or nobody knows of them */
+    fun waysKey(tile: Int): Int {
+        val view = viewOf(tile) ?: return 0
+        if (!view.isExplored() && !view.isForceVisible() || ways.links(tile) == 0 || ways.isBroken(tile)) return 0
+        anyView = view
+        val town = if (view.isCityCenter()) towns[tile]?.first ?: return 0 else 0
+        return ((((ways.keyOf(tile).hashCode() * 31 + field.versionAt(tile)) * 31 + roadEra(view)) * 31 + town) * 31 + (0 until 6).sumOf { if (ways.isBroken(grid.neighbors[tile * 6 + it])) 1 shl it else 0 }) or 1
+    }
+
+    /** The ways of a tile as they are modelled for close views */
+    fun modelWays(tile: Int, isSimple: Boolean): Pair<WayPieces, Sequence<Unit>>? {
+        val view = viewOf(tile) ?: return null
+        anyView = view
+        val town = if (view.isCityCenter()) (towns[tile]?.second ?: return null) else null
+        val pieces = WayPieces(grid.x[tile], grid.z[tile], isSimple)
+        return pieces to roads(view).model(tile, TrackModel(pieces, roadEra(view)), pieces, town?.plan, town?.ring)
+    }
+
+    private fun roadEra(view: TileView) = roadEra(view, grid)
 
     private fun addBorders(view: TileView) {
         val owner = view.getOwner() ?: return
@@ -931,6 +1016,15 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
     //endregion
 
     companion object {
+        /** Their plans are small, but a late game has a hundred */
+        private const val MOST_TOWNS = 24
+
+        /** Of those who keep the road on a tile */
+        fun roadEra(view: TileView, grid: HexGrid3D): Int {
+            view.getOwner()?.let { return Eras.shown(it.getEraNumber()) }
+            return grid.tileMap.tileList[grid.indexOf(view)].getRoadOwner()?.let { Eras.shown(it.getEraNumber()) } ?: 4
+        }
+
         /** Null: nobody has been there */
         fun kindOf(view: TileView?) = when {
             view == null || !view.isExplored() && !view.isForceVisible() -> WayKind.None

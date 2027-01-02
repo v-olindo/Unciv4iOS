@@ -22,9 +22,11 @@ import com.unciv.ui.components.tilegroups.TileSetStrings
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Eras
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.CityCondition
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.CityLife
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.CloseWays
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Fumes
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Movers
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Earthworks
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Materials
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Prefabs
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Tints
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Traffic
@@ -62,6 +64,8 @@ internal class Map3DScene private constructor(
 
 
     private class Chunk(val block: Int, val tiles: IntArray, val centerX: Float, val centerZ: Float, val halfWidth: Float, val halfDepth: Float) {
+        /** How far beyond its edges its cities have built world wonders */
+        var reach = 0f
         var ground: Mesh? = null
         /** How many hexagons of each kind are in it, see [TerrainChunkBuilder.Result] */
         var hexagons = IntArray(0)
@@ -165,7 +169,8 @@ internal class Map3DScene private constructor(
     private val fumes = own(Fumes())
     private val landmarks = own(Landmarks(grid, field))
     private val monuments = own(Monuments()).also { Monument.switch(!isEconomical()) }
-    private val ways = Ways(grid, field, { field.held.isRoadPillaged(grid.tileMap.tileList[it]) }) { if (fog.isExplored(it)) TileDecorator.kindOf(tileViews[it]) else WayKind.None }
+    private val ways = Ways(grid, field, { field.held.isRoadPillaged(grid.tileMap.tileList[it]) }, { TileDecorator.roadEra(tileViews[it], grid) == 0 },
+        { tile -> tileViews[tile].owningCity()?.let { CityBuilder.isWalled(it) } == true }) { if (fog.isExplored(it)) TileDecorator.kindOf(tileViews[it]) else WayKind.None }
     private val earthworks = Earthworks(grid)
     private val traffic = Traffic(grid)
     val hasShadowMap get() = shadowMap != null
@@ -178,12 +183,25 @@ internal class Map3DScene private constructor(
     /** A quarter of the points, the same as [groundBuilder] uses for coarse views */
     private val farGroundBuilder = TerrainChunkBuilder(grid, field, detail = 4, isPlain = true)
     private fun createGroundBuilder() = TerrainChunkBuilder(grid, field, detail = if (isEconomical()) 6 else 8)
+    /** Which world wonders stand outside of their cities */
+    private val wonderSites = WonderSites(grid)
     private val decorator = TileDecorator(grid, field, ways).apply {
         conditionOf = { conditions[it] ?: CityCondition.FINE }
         wishOf = { wishes[it] }
+        wonderSites = this@Map3DScene.wonderSites
+        groundOf = { wonderSites.on(it)?.ground }
     }
     private var shadowMap: ShadowMap? = (if (quality == GameSettings.Map3DQuality.Full) ShadowMap.createOrNull() else null)?.let { own(it) }
-    private var shaders = own(Map3DShaders(isEconomical(), shadowMap != null))
+    /** Base colours and relief of buildings, if they are drawn with physical materials */
+    private var materials: List<Texture>? = null
+    /** Before any building is made or any shader of one. */
+    private fun loadMaterials() {
+        Materials.update()
+        if (Materials.isOn) materials = Materials.loadTextures()?.onEach { own(it) }
+        if (materials == null) Materials.update() // They were refused: everything as before
+    }
+    init { loadMaterials() }
+    private var shaders = own(Map3DShaders(isEconomical(), shadowMap != null, materials != null))
     private val fog = own(FogTexture(grid))
     val paint = own(TilePaintTexture(grid))
     private val landPicture = own(LandPicture(field, grid, fog))
@@ -205,8 +223,11 @@ internal class Map3DScene private constructor(
         setFilter(Texture.TextureFilter.MipMapLinearLinear, Texture.TextureFilter.Linear)
         setWrap(Texture.TextureWrap.Repeat, Texture.TextureWrap.Repeat)
     }
-    private val buildingAtlas = Gdx.files.internal(BuildingShader.ATLAS).takeIf { it.exists() }?.let {
-        own(MapPreloader.texture(BuildingShader.ATLAS)).apply {
+    private var buildingAtlas: Texture? = null
+    init { loadBuildingAtlas() }
+    /** Base colours of the materials, or the old atlas: never both */
+    private fun loadBuildingAtlas() {
+        buildingAtlas = materials?.get(0) ?: if (!Gdx.files.internal(BuildingShader.ATLAS).exists()) null else own(MapPreloader.texture(BuildingShader.ATLAS)).apply {
             setFilter(Texture.TextureFilter.MipMapLinearLinear, Texture.TextureFilter.Linear)
             setWrap(Texture.TextureWrap.Repeat, Texture.TextureWrap.ClampToEdge)
         }
@@ -312,6 +333,7 @@ internal class Map3DScene private constructor(
         lastTurn = gameInfo.turns
 
         field.held.update(gameInfo.tileMap.tileList, struck)
+        findWonderSites()
         field.refresh(gameInfo.tileMap.tileList, isFarmed = { tileViews[it.zeroBasedIndex].getShownImprovement() in FARMED }, ::markLandChanged) // The change also reaches into the neighbours
         refreshCities(heldHealth)
         news += chronicle.update(tileViews, civView, grid::indexOf)
@@ -329,11 +351,35 @@ internal class Map3DScene private constructor(
             fog.isExplored(tile) || (0 until 6).any { k -> grid.neighbors[tile * 6 + k].let { it >= 0 && fog.isExplored(it) } }
         }
         landmarks.update(tileViews, fog::isExplored)
+        closeWays.refresh()
         ways.refresh()
         earthworks.update(ways, field, ::markStaleAround)
         fauna.forgetGround()
         updateTraffic()
     }
+
+    /** As far as the player knows of the cities */
+    private fun findWonderSites() {
+        field.isLandform = wonderSites::isLandform
+        wonderSites.update(grid.tileMap.tileList) { tile ->
+            val view = tileViews[tile]
+            val city = if (view.isExplored() || view.isForceVisible()) view.owningCity() else null
+            if (city == null) emptyList()
+            else {
+                val isSeen = civView.isSpectator() || view.isForceVisible() || civView.canSeeTile(view)
+                Wonders.allOf(city) + listOfNotNull(if (isSeen) CityCondition.of(city, city.getHealth()).work else conditions[tile]?.work)
+            }
+        }
+        for (chunk in chunks) chunk.reach = chunk.tiles.maxOfOrNull { tile ->
+            wonderSites.of(tile).maxOfOrNull { max(abs(grid.x[tile] + it.dx - chunk.centerX) - chunk.halfWidth, abs(grid.z[tile] + it.dz - chunk.centerZ) - chunk.halfDepth) + 1f } ?: 0f
+        }?.coerceAtLeast(0f) ?: 0f
+    }
+
+    /** The city to which the world wonder on this tile belongs */
+    fun cityOfWonderOn(tile: Int): Int? = wonderSites.on(tile)?.city
+
+    /** Where a world wonder stands that is not in the city on this tile itself */
+    fun wonderOutside(city: Int, wonder: String): WonderPlace? = wonderSites.of(city).firstOrNull { it.wonder == wonder }?.let { WonderPlace(it.tile, grid.x[city] + it.dx, grid.z[city] + it.dz, it.scale) }
 
     private var heldSight = emptySet<Int>()
     var isRevealHeld = false
@@ -504,7 +550,8 @@ internal class Map3DScene private constructor(
                 height = mix(strand.y(i - 1), strand.y(i), t)
             }
         }
-        return height
+        // On the boards, not on the line they were measured along
+        return height + DECK_LIFT
     }
 
     private fun updateTraffic() = traffic.update(ways, ::isNavigable, isBusy = { tileViews[it].getShownImprovement() != null }, trade = tradeOverseas()) { tile ->
@@ -647,6 +694,57 @@ internal class Map3DScene private constructor(
         }
     }
 
+    /** Railways and roads with rails, sleepers and stones, for the tiles that are close by */
+    private val closeWays = own(CloseWays(decorator::waysKey, decorator::modelWays))
+    private val closeTiles = ArrayList<FloatArray>()
+
+    /** Whether nobody should stand at a place in a city because trains pass or stop there */
+    fun isOnRailway(city: Int, x: Float, z: Float) = ways.isOnRailway(city, x, z, 0.10f)
+
+    /** @return whether there is more to come */
+    private fun updateCloseWays(camera: Map3DCamera, zoom: Float, isOff: Boolean): Boolean {
+        if (isOff || zoom * camera.sizeAt(camera.targetZ + camera.groundNear) < CLOSE_WAYS_FROM_ZOOM) {
+            if (closeWays.bytes > 0L && (isCoarse || isFarAway || isEconomical())) closeWays.clear()
+            closeWays.begin()
+            return false
+        }
+        closeWays.begin()
+        closeTiles.clear()
+        for (i in visibleChunks.indices) {
+            val chunk = visibleChunks[i]
+            val offset = visibleOffsets[i]
+            if (chunk.scenery == null || chunk.rise < 1f) continue
+            for (tile in chunk.tiles) {
+                val size = zoom * camera.sizeAt(grid.z[tile])
+                if (size < CLOSE_WAYS_FROM_ZOOM || !camera.isVisible(grid.x[tile] + offset, grid.z[tile], 1f)) continue
+                closeTiles.add(floatArrayOf(tile.toFloat(), offset, size, hypot(grid.x[tile] + offset - camera.targetX, grid.z[tile] - camera.targetZ)))
+            }
+        }
+        closeTiles.sortBy { it[3] }
+        val isFull = quality == GameSettings.Map3DQuality.Full
+        var left = if (isFull) CLOSE_WAYS_TRIANGLES_FULL else CLOSE_WAYS_TRIANGLES
+        for (it in closeTiles) left -= closeWays.want(it[0].toInt(), it[1], isFarther = !isFull || it[2] < CLOSEST_WAYS_FROM_ZOOM, left)
+        // Whatever is missing altogether comes first
+        return closeWays.update(System.nanoTime() + if (works.isBusy) 0L else if (isStill) BuildBudget.FILLING / 2 else BuildBudget.USUAL, Gdx.graphics.deltaTime)
+    }
+
+    private fun drawCloseWays(camera: Map3DCamera, time: Float) {
+        if (closeWays.visible.isEmpty()) return
+        stats.part = Part.Roads
+        for (isFading in booleanArrayOf(false, true)) {
+            if (closeWays.visible.none { it.shown < 1f == isFading }) continue
+            val shader = begin(if (isFading) shaders.buildingFading ?: shaders.building else shaders.building, camera, time)
+            shader.set("u_atlas", 5)
+            shader.set("u_relief", 7)
+            for (near in closeWays.visible) if (near.shown < 1f == isFading) {
+                shader.set("u_offsetX", near.offset)
+                shader.set("u_shadowShift", near.offset)
+                if (isFading) shader.set("u_part", 0f, near.shown)
+                for (mesh in near.meshes) render(mesh, shader, 0, mesh.numIndices)
+            }
+        }
+    }
+
     private var hasNewLook = false
     private fun finish(chunk: Chunk) {
         hasNewLook = true
@@ -695,7 +793,7 @@ internal class Map3DScene private constructor(
     private var isRoomDue = false
 
     /** Memory taken by all chunks on the GPU. libGDX keeps a copy of it outside of the GPU. */
-    val meshBytes get() = chunks.sumOf { it.bytes } + farMeshes.bytes + landmarks.bytes + monuments.meshBytes
+    val meshBytes get() = chunks.sumOf { it.bytes } + farMeshes.bytes + landmarks.bytes + closeWays.bytes + monuments.meshBytes
 
     /** What [meshBytes] consists of, for the camera tool and for reports */
     fun describeMemory(): String {
@@ -704,7 +802,7 @@ internal class Map3DScene private constructor(
             "ground" to chunks.sumOf { it.ground?.bytes ?: 0L }, "plants" to scenery.sumOf { it.props.sumOf { part -> part.mesh.bytes } }, "small things" to scenery.sumOf { it.details.sumOf { part -> part.mesh.bytes } },
             "roads and fields" to scenery.sumOf { it.pavements?.mesh?.bytes ?: 0L }, "borders" to scenery.sumOf { it.decals?.mesh?.bytes ?: 0L },
             "buildings from near" to scenery.sumOf { it.buildings.sumOf { mesh -> mesh.bytes } }, "from afar" to scenery.sumOf { if (it.areSimpleGone) 0L else it.buildingsFar.sumOf { mesh -> mesh.bytes } },
-            "from high above" to scenery.sumOf { if (it.areSimpleGone) 0L else it.buildingsDistant.sumOf { mesh -> mesh.bytes } }, "blocks" to farMeshes.bytes
+            "from high above" to scenery.sumOf { if (it.areSimpleGone) 0L else it.buildingsDistant.sumOf { mesh -> mesh.bytes } }, "blocks" to farMeshes.bytes, "modelled ways" to closeWays.bytes
         )
         return "${meshBytes / 1024} KB in ${chunks.count { it.bytes > 0L }} chunks, ${chunks.count { it.scenery?.isFar == true }} of them for the far view: " + parts.joinToString { "${it.first} ${it.second / 1024}" }
     }
@@ -751,6 +849,7 @@ internal class Map3DScene private constructor(
         // The ArrayPool is kept: the next game needs it at once, and what RoboVM has taken for its heap it does not give back
         for (chunk in chunks) chunk.free()
         farMeshes.clear()
+        closeWays.clear()
         landmarks.trim()
         monuments.trim()
         smallBuffer?.dispose()
@@ -797,7 +896,7 @@ internal class Map3DScene private constructor(
         fun Texture.bytes(hasMipmaps: Boolean) = width * height * 4L * (if (hasMipmaps) 4 else 3) / 3
         fun buffer(width: Int, height: Int) = width * height * 8L // colour and depth
         return listOf(fog.texture, paint.texture, shadowMask.texture, effects.texture).sumOf { it.bytes(false) } +
-            (groundTextures + listOfNotNull(buildingAtlas, detail, trees)).sumOf { it.bytes(true) } + monuments.textureBytes +
+            (groundTextures + listOfNotNull(buildingAtlas.takeIf { materials == null }, detail, trees)).sumOf { it.bytes(true) } + (if (materials != null) Materials.bytes else 0L) + monuments.textureBytes +
             (smallBuffer?.let { buffer(it.width, it.height) } ?: 0L) +
             (shadowMap?.takeIf { !it.isFreed }?.let { buffer(it.width.toInt(), it.height.toInt()) } ?: 0L)
     }
@@ -907,13 +1006,18 @@ internal class Map3DScene private constructor(
         gl.glEnable(GL20.GL_BLEND)
         gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA)
         gl.glDepthMask(false)
+        // From high above relief is smaller than a pixel
+        val isPlain = isFarAway || DrawStages.skips(Stage.Materials)
         val hasDecals = !DrawStages.skips(Stage.Decals)
         val hasScenery = !DrawStages.skips(Stage.Scenery)
         if (hasDecals) buildingAtlas?.let { atlas ->
             atlas.bind(5)
             gl.glActiveTexture(GL20.GL_TEXTURE0)
-            val pavements = begin(shaders.pavement, camera, time)
+            materials?.get(1)?.bind(7)
+            gl.glActiveTexture(GL20.GL_TEXTURE0)
+            val pavements = begin(if (isPlain) shaders.plainPavement else shaders.pavement, camera, time)
             pavements.set("u_atlas", 5)
+            pavements.set("u_relief", 7)
             setTileUniforms(pavements)
             pavements.set("u_grid", GRID_STRENGTH)
             val asphalt = Prefabs.strip("asphalt")
@@ -943,8 +1047,11 @@ internal class Map3DScene private constructor(
             atlas.bind(5)
             gl.glActiveTexture(GL20.GL_TEXTURE0)
             stats.part = Part.Buildings
-            val buildings = begin(shaders.building, camera, time)
+            materials?.get(1)?.bind(7)
+            gl.glActiveTexture(GL20.GL_TEXTURE0)
+            val buildings = begin(if (isPlain) shaders.plainBuilding else shaders.building, camera, time)
             buildings.set("u_atlas", 5)
+            buildings.set("u_relief", 7)
             // Awnings, flags and sails are modelled with two sides
             gl.glEnable(GL20.GL_CULL_FACE)
             if (isFarAway) renderFar(FarMeshes.Layer.Buildings, buildings)
@@ -961,6 +1068,7 @@ internal class Map3DScene private constructor(
                 render(it, buildings, 0, it.numIndices)
             }
             shaders.buildingFading?.let { if (!isFarAway && visibleChunks.any { chunk -> chunk.isFading }) drawFading(begin(it, camera, time)) }
+            drawCloseWays(camera, time)
             gl.glDisable(GL20.GL_CULL_FACE)
         }
 
@@ -1137,7 +1245,7 @@ internal class Map3DScene private constructor(
         isTrimmed = false
         this.isFarAway = isFarAway
         this.isCoarse = isCoarse
-        if (quality != UncivGame.Current.settings.map3dQuality) changeQuality()
+        if (quality != UncivGame.Current.settings.map3dQuality || Materials.isChanging()) changeQuality()
         paint.uploadIfChanged()
         // Every other frame will do for what moves
         if (isMoving || wasMoving) isShadowDue = !isShadowDue
@@ -1157,6 +1265,7 @@ internal class Map3DScene private constructor(
         val isRising = advanceRise()
         if (hasNewLook || isRising) shadowMap?.invalidate()
         var isUnfinished = stats.staleChunks > 0 || works.isBusy || isRising || isFading
+        if (updateCloseWays(camera, if (zoom == Float.MAX_VALUE) 0f else zoom, isOff = isCoarse || isFarAway || isEconomical() || isBare)) isUnfinished = true
         if (isFarAway) {
             farMeshes.begin()
             for (chunk in visibleChunks) if (chunk.scenery?.areSimpleGone == true) chunk.lacks()
@@ -1292,8 +1401,12 @@ internal class Map3DScene private constructor(
         quality = UncivGame.Current.settings.map3dQuality
         // First the new, then away with the old: if one cannot be made, the scene is still whole and can be freed
         val newShadowMap = (if (quality == GameSettings.Map3DQuality.Full) ShadowMap.createOrNull() else null)?.let { own(it) }
-        val newShaders = own(Map3DShaders(isEconomical(), newShadowMap != null))
-        val old = listOfNotNull(shadowMap, shaders)
+        val oldAtlases = materials ?: listOfNotNull(buildingAtlas)
+        materials = null
+        loadMaterials()
+        val newShaders = own(Map3DShaders(isEconomical(), newShadowMap != null, materials != null))
+        loadBuildingAtlas()
+        val old = listOfNotNull(shadowMap, shaders) + oldAtlases
         shadowMap = newShadowMap
         shaders = newShaders
         owned.removeAll(old)
@@ -1370,6 +1483,11 @@ internal class Map3DScene private constructor(
     /** Natural wonders, before the plants that stand on them */
     private fun drawLandmarks(camera: Map3DCamera, time: Float) {
         stats.part = Part.Plants
+        // The relief of buildings was there
+        if (materials != null) groundTextures.firstOrNull()?.let {
+            it.bind(7)
+            Gdx.gl.glActiveTexture(GL20.GL_TEXTURE0)
+        }
         val shader = begin(shaders.landmark, camera, time)
         landmarks.begin(shader)
         forEachVisible(shader, isNearestFirst = true) { chunk ->
@@ -1382,10 +1500,8 @@ internal class Map3DScene private constructor(
         landmarks.end()
     }
 
-    /** Those of a chunk, if it is its detailed buildings that are drawn: the others have a simple version of each among them */
     private inline fun forEachMonument(chunk: Chunk, action: (MonumentSite) -> Unit) {
         val scenery = chunk.scenery ?: return
-        if (scenery.isFar || !scenery.areSimpleGone && (scenery.isOnlyDistant || chunk.isDistant || !chunk.isDetailed || scenery.areDetailsGone)) return
         for (city in scenery.cities) for (site in city.monuments) action(site)
     }
 
@@ -1396,7 +1512,9 @@ internal class Map3DScene private constructor(
         for (i in visibleChunks.indices) forEachMonument(visibleChunks[nearestFirst[i]]) { site ->
             val k = nearestFirst[i]
             // Each has large pictures of its own: not for those of a chunk that are off the screen
-            if (!camera.isVisible(site.x + visibleOffsets[k], site.z, 0.6f)) return@forEachMonument
+            if (!camera.isVisible(site.x + visibleOffsets[k], site.z, 0.6f * max(1f, site.scale / 1.5f))) return@forEachMonument
+            // What stands there twice as large is seen twice as well
+            val points = camera.pointsPerUnit * site.scale / Wonders.MONUMENT_SCALE
             val now = shader ?: begin(shaders.monument, camera, time).also {
                 shader = it
                 stats.part = Part.Buildings
@@ -1409,8 +1527,7 @@ internal class Map3DScene private constructor(
             now.set("u_offsetX", visibleOffsets[k])
             now.set("u_shadowShift", visibleOffsets[k])
             now.set("u_rise", smoothStep(0f, 1f, visibleChunks[k].rise))
-            monuments.prepare(now, site, camera.pointsPerUnit)
-            monuments.forEachPart(site, camera.pointsPerUnit) { mesh, first, count -> render(mesh, now, first, count) }
+            if (monuments.prepare(now, site, points)) monuments.forEachPart(site, points) { mesh, first, count -> render(mesh, now, first, count) }
         }
         if (shader == null) return
         Gdx.gl.glDisable(GL20.GL_CULL_FACE)
@@ -1420,6 +1537,7 @@ internal class Map3DScene private constructor(
     /** Both kinds of buildings of a chunk, each only in the pixels where the other is not */
     private fun drawFading(shader: ShaderProgram) {
         shader.set("u_atlas", 5)
+        shader.set("u_relief", 7)
         forEachVisible(shader) { chunk ->
             val scenery = chunk.scenery ?: return@forEachVisible
             if (!chunk.isFading) return@forEachVisible
@@ -1595,7 +1713,7 @@ internal class Map3DScene private constructor(
             val copies = if (grid.wrapWidth == 0f) 0 else 1
             for (copy in -copies..copies) {
                 val offset = copy * grid.wrapWidth
-                if (!camera.isVisible(chunk.centerX + offset, chunk.centerZ, chunk.halfWidth, chunk.halfDepth)) continue
+                if (!camera.isVisible(chunk.centerX + offset, chunk.centerZ, chunk.halfWidth + chunk.reach, chunk.halfDepth + chunk.reach)) continue
                 chunk.lastVisible = frame
                 visibleChunks.add(chunk)
                 visibleOffsets.add(offset)
@@ -1773,6 +1891,7 @@ internal class Map3DScene private constructor(
     companion object {
         /** From the middle of a bridge to its rail, and a little more for whoever leans on that */
         private const val BRIDGE_REACH = 0.15f
+        private const val DECK_LIFT = 0.012f
         private const val CHUNK_TILES = 8
         /** So many chunks wide and deep is what is drawn at once from high above, see [FarMeshes] */
         private const val BLOCK_CHUNKS = 2
@@ -1808,6 +1927,11 @@ internal class Map3DScene private constructor(
         /** The most that is ever in view is about half of this */
         /** What needs ships to get there. Treaties and open borders do not. */
         private val GOODS = setOf(TradeOfferType.Luxury_Resource, TradeOfferType.Strategic_Resource, TradeOfferType.Gold_Per_Turn)
+        /** From this size on rails are as wide as two pixels, and on with bolts and bevels; and how many triangles all of them may have */
+        private const val CLOSE_WAYS_FROM_ZOOM = 2.3f
+        private const val CLOSEST_WAYS_FROM_ZOOM = 4.2f
+        private const val CLOSE_WAYS_TRIANGLES = 90_000
+        private const val CLOSE_WAYS_TRIANGLES_FULL = 150_000
         private const val MESH_BUDGET_BYTES = 48L * 1024 * 1024
         /** Enough for all that is in view. In a hurry it goes on after the first picture. */
         private const val FIRST_SCENERY_NANOS = 3_000_000_000L

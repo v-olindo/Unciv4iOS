@@ -1,0 +1,69 @@
+{
+ "id": "ea-gold-leaf",
+ "name": "Gold leaf on lacquer; gilded bronze",
+ "cultures": [
+  "EastAsia"
+ ],
+ "eras": [
+  1,
+  7
+ ],
+ "baseColor": {
+  "linear": [
+   0.95,
+   0.7,
+   0.3
+  ],
+  "srgb": "#F9DA95"
+ },
+ "roughness": 0.34,
+ "metallic": 1,
+ "reference": "Gold",
+ "pattern": {
+  "generator": "metal_plain",
+  "params": {},
+  "enlarge": 1.0,
+  "smallest": null
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "cavity",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.102,
+     0.061,
+     0.03
+    ],
+    "srgb": "#5A4630"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.07
+ },
+ "uses": [
+  "ornament",
+  "metalwork"
+ ],
+ "sources": [
+  "https://physicallybased.info",
+  "https://www.worldhistory.org/Kinkakuji/",
+  "https://online.bunka.go.jp/suisensyo/kyoto/MAINTEXT/3b-M.html",
+  "https://commons.wikimedia.org/wiki/File:Kinkaku-ji_in_November_2016_-02.jpg",
+  "https://commons.wikimedia.org/wiki/File:Flickr_-_archer10_(Dennis)_-_China-6237.jpg"
+ ],
+ "buildUp": {
+  "units": "0.1 um leaf",
+  "laying": "over black lacquer on boards",
+  "joints": "none",
+  "profile": "flat boards between posts; bracket rails",
+  "wear": "rails, sills",
+  "realGeometry": "veranda rails, shutters, thin shingled eaves"
+ },
+ "confidence": "high",
+ "notes": "Lightness: physicallybased.info gold reflectance, red clamped to 1; photo ratio 1.46-1.75:1:0.22-0.34 is consistent Today's leaf on Kinkaku-ji (1986-87) is 0.5 um, five times the usual 0.1 um; building rebuilt 1955. Ground storey is unpainted timber and white plaster, not gold."
+}

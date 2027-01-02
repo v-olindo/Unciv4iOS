@@ -1,0 +1,79 @@
+{
+ "id": "ro-travertine-paving",
+ "name": "Forum and plaza slabs: travertine or white marble",
+ "cultures": [
+  "Mediterranean"
+ ],
+ "eras": [
+  1,
+  3
+ ],
+ "baseColor": {
+  "linear": [
+   0.485,
+   0.423,
+   0.328
+  ],
+  "srgb": "#B9AE9B"
+ },
+ "roughness": 0.5,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "flagstones",
+  "params": {
+   "size": 0.9,
+   "sizeJitter": 0.25,
+   "joint": 0.01,
+   "wear": 0.4
+  },
+  "enlarge": 1.3,
+  "smallest": 0.9
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "cavity",
+   "amount": 0.5,
+   "color": {
+    "linear": [
+     0.195,
+     0.144,
+     0.091
+    ],
+    "srgb": "#7A6A55"
+   }
+  },
+  {
+   "kind": "wetness",
+   "where": "patches",
+   "amount": 0.1
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "paving"
+ ],
+ "sources": [
+  "https://www.hmdb.org/m.asp?m=84411",
+  "https://mercatiditraiano.it/en/node/18488",
+  "https://formaurbis.stanford.edu/fragment_16b.html"
+ ],
+ "buildUp": {
+  "unitsMm": "1200 x 800 x 150",
+  "range": "600-1800 long, 100-250 thick (ESTIMATE; no measured source seen)",
+  "laying": "Rectangular slabs in straight parallel courses of one width, perpends staggered; gutter block along steps",
+  "joints": "3 mm wide, 2 mm deep, Dry, lead clamps recorded for the Roman Forum",
+  "overlapMm": null,
+  "surface": "Honed, then foot-polished",
+  "fixing": "Clamps in lead, mortar or rubble bed",
+  "wear": "Cracked corners, hollowed 5-15 mm on main paths; inlaid letters"
+ },
+ "measured": [],
+ "confidence": "colour estimated, no photograph measured",
+ "notes": "ESTIMATE: the travertine base, little changed: cleaner but foot-worn. Foot-polished Research: docs/ios-port/materials/classical/med_roman.md, `travertine_paving`."
+}

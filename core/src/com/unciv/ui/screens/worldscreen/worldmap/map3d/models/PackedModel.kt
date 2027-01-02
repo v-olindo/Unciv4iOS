@@ -297,12 +297,13 @@ object PackedModel {
             for (k in 0..2) vertices[at + k] = places[placeOf[i] * 3 + k] * unit
             // The last byte of each four stays below 127 or, for colours, is even: 127 or more could make a float that is not a number, and those may not survive copying
             unfold(looks[0][i] / NORMAL_STEPS, looks[1][i] / NORMAL_STEPS, normal)
-            vertices[at + 3] = fourBytes((normal.x * 126f).roundToInt(), (normal.y * 126f).roundToInt(), (normal.z * 126f).roundToInt(), 0)
+            vertices[at + 3] = fourBytes((normal.x * 126f).roundToInt(), (normal.y * 126f).roundToInt(), (normal.z * 126f).roundToInt(), (looks[10][i].toInt() and 0x7F) shr 2)
             val green = looks[2][i].toInt()
             vertices[at + 4] = fourBytes((green + looks[3][i]) * 4, green * 4, (green + looks[4][i]) * 4, looks[5][i] * 127 and 0xFE)
             vertices[at + BONES_AT] = fourBytes(looks[6][i].toInt(), looks[7][i].toInt(), looks[8][i] * 17, looks[9][i].toInt())
+            // Above that is what it is made of, see UnitMaterials
             // The material's pattern is laid on along one axis, or not at all
-            val axis = looks[10][i].toInt()
+            val axis = looks[10][i].toInt() and 3
             val across = vertices[at + (if (axis == 0) 1 else 0)] * pattern
             val along = vertices[at + (if (axis == 2) 1 else 2)] * pattern
             vertices[at + 6] = if (axis == 3) 0f else java.lang.Float.intBitsToFloat(textureShort(across) or (textureShort(along) shl 16))

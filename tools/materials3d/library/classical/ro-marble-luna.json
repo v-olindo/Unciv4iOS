@@ -1,0 +1,91 @@
+{
+ "id": "ro-marble-luna",
+ "name": "White Luna/Proconnesian marble and revetment slabs",
+ "cultures": [
+  "Mediterranean"
+ ],
+ "eras": [
+  1,
+  2
+ ],
+ "baseColor": {
+  "linear": [
+   0.716,
+   0.687,
+   0.624
+  ],
+  "srgb": "#DCD8CF"
+ },
+ "roughness": 0.35,
+ "metallic": 0,
+ "ior": 1.5,
+ "reference": "Marble",
+ "pattern": {
+  "generator": "marble_polished",
+  "params": {
+   "veins": 0.25
+  },
+  "enlarge": 1.0,
+  "smallest": null
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.195,
+     0.144,
+     0.091
+    ],
+    "srgb": "#7A6A55"
+   }
+  },
+  {
+   "kind": "soot",
+   "where": "streaks",
+   "amount": 0.25,
+   "color": {
+    "linear": [
+     0.107,
+     0.091,
+     0.07
+    ],
+    "srgb": "#5C554B"
+   }
+  },
+  {
+   "kind": "lichen",
+   "where": "up",
+   "amount": 0.15
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "wall",
+  "column",
+  "trim"
+ ],
+ "sources": [
+  "https://press.uni-mainz.de/less-wastage-during-production-of-marble-slabs-in-the-roman-imperial-period-than-today/",
+  "https://mercatiditraiano.it/en/node/18488"
+ ],
+ "buildUp": {
+  "unitsMm": "1150 x 1150 x 15",
+  "range": "Ephesus slabs ~15 mm thick, ~1.3 m2 each; architectural revetment 15-40; temple paving 50-100 (estimate)",
+  "laying": "Large upright slabs side by side, book-matched pairs cut from one block, over a 30-60 mm mortar bed (estimate) with moulded base and cornice. Solid blocks for temple fronts.",
+  "joints": "1 mm wide, 0 mm deep, Fine lime; slabs also pinned",
+  "overlapMm": null,
+  "surface": "Polished inside, honed outside",
+  "fixing": "Metal cramps near slab edges plus mortar backing (from memory; not in sources seen)",
+  "wear": "Joints open, edges chip"
+ },
+ "measured": [],
+ "confidence": "colour estimated, no photograph measured",
+ "notes": "No photograph measured (Commons queue rate-limited). ESTIMATE: white marble at Y~0.68 per the given plausible range; Luna slightly cool, soft grey veins. Honed; .15-.2 if freshly polished Research: docs/ios-port/materials/classical/med_roman.md, `marble_luna`."
+}

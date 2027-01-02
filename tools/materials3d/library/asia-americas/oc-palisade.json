@@ -1,0 +1,71 @@
+{
+ "id": "oc-palisade",
+ "name": "Pa palisade: split and round posts, lashed rails",
+ "cultures": [
+  "Oceania"
+ ],
+ "eras": [
+  0,
+  4
+ ],
+ "baseColor": {
+  "linear": [
+   0.202,
+   0.181,
+   0.156
+  ],
+  "srgb": "#7C766E"
+ },
+ "roughness": 0.88,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "planks",
+  "params": {
+   "width": 0.18,
+   "direction": "vertical"
+  },
+  "enlarge": 1.6,
+  "smallest": 0.18
+ },
+ "weathering": [
+  {
+   "kind": "moss",
+   "where": "foot",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.07,
+     0.084,
+     0.03
+    ],
+    "srgb": "#4B5230"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.07
+ },
+ "uses": [
+  "fortification",
+  "beam"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/P%C4%81",
+  "https://nzetc.victoria.ac.nz/tm/scholarly/tei-BesPaMa-t1-body-d3-d1-d4.html",
+  "https://nzetc.victoria.ac.nz/tm/scholarly/tei-BesPaMa-t1-body-d3-d1-d5.html",
+  "https://commons.wikimedia.org/wiki/File:Pu%CA%BBuhonua_o_H%C5%8Dnaunau.jpg"
+ ],
+ "buildUp": {
+  "units": "heavy posts 0.25-0.46 m diameter (10-18 in), others 0.20-0.30 m; about 3 m high, in places over 6 m; posts of about 5.5 m sunk 0.9 m",
+  "laying": "set in dug holes, lashed with vine to horizontal rails; often double line with ditch and bank",
+  "joints": "gaps 2-10 cm (estimated from photo)",
+  "profile": "tops pointed or carved",
+  "wear": "foot rots, posts lean",
+  "realGeometry": "all posts over 0.3 m, rails, fighting stages, ditch and bank"
+ },
+ "confidence": "medium",
+ "notes": "Lightness: photo of the Hale o Keawe fence: 0.30 of sunlit coral sand x 0.5-0.55 = 0.16; slightly raised because the photo is hazy No photo of a Maori pa was usable; colour from grey palings in Hawaii."
+}

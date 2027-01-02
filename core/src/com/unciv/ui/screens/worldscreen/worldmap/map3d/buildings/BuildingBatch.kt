@@ -24,14 +24,32 @@ import kotlin.math.min
 import kotlin.math.sin
 
 /** Colours of one particular building. The order is that of the slots in tools/buildings3d/mesh.py. */
-/** @param royal For the roofs of palaces */
-internal class Tints(wall: Paint, roof: Paint, nation1: Paint, nation2: Paint, royal: Paint = roof) {
-    val paints = arrayOf(Paint(1f, 1f, 1f), wall, roof, dyed(nation1), dyed(nation2), royal)
+/** @param royal For the roofs of palaces
+ *  @param usualWall,usualRoof What others are compared with: materials have a colour of their own, of which a house only differs a little */
+internal class Tints(wall: Paint, roof: Paint, nation1: Paint, nation2: Paint, royal: Paint = roof, private val usualWall: Paint? = null, private val usualRoof: Paint? = null) {
+    val paints = arrayOf(Paint(1f, 1f, 1f), wall, roof, dyed(nation1), dyed(nation2), royal, varied(wall, usualWall, 0.6f), varied(roof, usualRoof, 0.5f))
 
-    /** The same under another roof */
-    fun under(roof: Paint) = Tints(paints[1], roof, paints[3], paints[4], paints[5])
+    /** The same under another roof, which is then the usual one: straw is not compared with tiles */
+    fun under(roof: Paint) = Tints(paints[1], roof, paints[3], paints[4], paints[5], usualWall, null)
+
+    /** With other colours of its materials, each `null` for what it has */
+    fun colored(wall: Paint?, roof: Paint?): Tints {
+        if (wall == null && roof == null) return this
+        val result = Tints(paints[1], paints[2], paints[3], paints[4], paints[5], usualWall, usualRoof)
+        wall?.let { result.paints[6] = it.shade(ownShade(paints[1])) }
+        roof?.let { result.paints[7] = it.shade(ownShade(paints[2])) }
+        return result
+    }
 
     companion object {
+        /** A little brighter or darker from house to house. Not as dark as the old colours are: its material has a brightness of its own. */
+        private fun ownShade(paint: Paint) = 0.95f + 0.10f * ((paint.r + paint.g + paint.b) * 7f).mod(1f)
+
+        private fun varied(paint: Paint, usual: Paint?, share: Float): Paint {
+            if (usual == null) return (0.5f + 0.5f * (paint.r * 0.30f + paint.g * 0.59f + paint.b * 0.11f) / 0.85f).coerceIn(0.85f, 1.08f).let { Paint(it, it, it) }
+            fun of(own: Float, other: Float) = (1f + share * (own / max(other, 0.1f) - 1f)).coerceIn(0.6f, 1.12f)
+            return Paint(of(paint.r, usual.r), of(paint.g, usual.g), of(paint.b, usual.b))
+        }
         /** Cloth and roof tiles in the open are never as pure as a colour on a screen. Bright ones lose more; what is grey already stays as it is, also when this is done twice, nearly. */
         private fun dyed(paint: Paint): Paint {
             val strongest = maxOf(paint.r, paint.g, paint.b)
@@ -63,10 +81,14 @@ internal class BuildingBatch(private val shadows: ShadowCasters, private val has
      *  @param isSmall Not worth drawing from afar
      *  @param standIn Drawn from afar instead, in the same size
      */
-    /** @param hasNear `false` if something else shows it from nearby
+    /** @param isOnlyCasting Something else draws it from nearby, and this its shadow and what is seen from high above
      *  @param slope Rises by this along its x, while all that is upright stays upright: for bridges */
-    fun add(prefab: Prefab, x: Float, y: Float, z: Float, turn: Float, tints: Tints, scaleX: Float = 1f, scaleY: Float = scaleX, scaleZ: Float = scaleX, isSmall: Boolean = false, isCasting: Boolean = true, standIn: Prefab? = null, slope: Float = 0f, hasNear: Boolean = true) {
-        if (hasDetails && !isDistant && hasNear) near.copy(prefab.near, x, y, z, turn, tints, scaleX, scaleY, scaleZ, prefab.height * rise, slope)
+    fun add(prefab: Prefab, x: Float, y: Float, z: Float, turn: Float, tints: Tints, scaleX: Float = 1f, scaleY: Float = scaleX, scaleZ: Float = scaleX, isSmall: Boolean = false, isCasting: Boolean = true, standIn: Prefab? = null, slope: Float = 0f, isOnlyCasting: Boolean = false) {
+        if (isOnlyCasting) {
+            distant.copy(prefab.distant, x, y, z, turn, tints, scaleX, scaleY, scaleZ, prefab.height * rise, slope)
+            return cast(prefab, x, z, turn, scaleX, scaleY, scaleZ)
+        }
+        if (hasDetails && !isDistant) near.copy(prefab.near, x, y, z, turn, tints, scaleX, scaleY, scaleZ, prefab.height * rise, slope)
         if (standIn != null) {
             fun copyTo(output: Output, shape: Prefab.Shape) =
                 output.copy(shape, x, y, z, turn, tints, scaleX * prefab.width / standIn.width, scaleY * prefab.height / standIn.height, scaleZ * prefab.depth / standIn.depth, standIn.height * rise)
@@ -80,8 +102,11 @@ internal class BuildingBatch(private val shadows: ShadowCasters, private val has
         if (isCasting) cast(prefab, x, z, turn, scaleX, scaleY, scaleZ)
     }
 
+    /** A shadow for something put together of pieces that were added without one */
+    fun cast(x: Float, z: Float, radius: Float, height: Float) = shadows.add(x, z, radius, height)
+
     /** As one or two posts along its longer side */
-    private fun cast(prefab: Prefab, x: Float, z: Float, turn: Float, scaleX: Float, scaleY: Float, scaleZ: Float) {
+    fun cast(prefab: Prefab, x: Float, z: Float, turn: Float, scaleX: Float, scaleY: Float, scaleZ: Float) {
         val width = prefab.width * scaleX
         val depth = prefab.depth * scaleZ
         val radius = min(width, depth) * 0.42f
@@ -168,7 +193,7 @@ internal class BuildingBatch(private val shadows: ShadowCasters, private val has
                 target[at + 2] = corners[i * 3 + 2]
                 val nx = shape.normalX[i] / 254f
                 val nz = shape.normalZ[i] / 254f
-                target[at + 3] = MeshWriter.packBytes(nx * c + nz * s + 0.5f, shape.normalY[i] / 254f + 0.5f, -nx * s + nz * c + 0.5f, 0f)
+                target[at + 3] = MeshWriter.packBytes(nx * c + nz * s + 0.5f, shape.normalY[i] / 254f + 0.5f, -nx * s + nz * c + 0.5f, (shape.matter[i].toInt() and 0xFF) / 255f)
                 // The upper half stays far below 0x7F80, so this is never read as "not a number", which some hardware would alter
                 target[at + 4] = Float.fromBits(shape.uv[i])
                 // Where it ends for now there are joists and boards, whatever will be above
@@ -277,6 +302,11 @@ internal class GroundBatch(private val field: TerrainField, private val grid: He
         // Green turns brown when most of it is taken away
         val dead = if (scorch > 0f && strip in growing) scorch else 0f
         val range = BuildingBatch.COLOR_RANGE
+        strip.tint?.let {
+            // The material has its colour; only how bright it is meant to be counts
+            val light = ((paint.r * 0.30f + paint.g * 0.59f + paint.b * 0.11f) / 0.92f).coerceIn(0.85f, 1.1f) / range
+            return MeshWriter.packBytes(it.r * light, it.g * light, it.b * light, alpha)
+        }
         return MeshWriter.packBytes(paint.r * mix(1f, 0.60f, dead) / range, paint.g * mix(1f, 0.42f, dead) / range, paint.b * mix(1f, 0.52f, dead) / range, alpha)
     }
 
@@ -289,6 +319,12 @@ internal class GroundBatch(private val field: TerrainField, private val grid: He
     fun height(tile: Int, localX: Float, localZ: Float) = field.surfaceHeight(tile, grid.x[tile] + localX, grid.z[tile] + localZ, sample)
     fun measure() = intArrayOf(writer.indexCount / 3, writer.fingerprint())
 
+    /** How much is seen of what lies on the ground: less where a river runs over it */
+    fun dryness(tile: Int, localX: Float, localZ: Float): Float {
+        field.surfaceHeight(tile, grid.x[tile] + localX, grid.z[tile] + localZ, sample)
+        return mix(0.34f, 1f, smoothStep(0.26f, 0.42f, sample.river))
+    }
+
     /** @param v 0 to 1 across the strip
      *  @param u in repeats of the atlas */
     fun vertex(tile: Int, localX: Float, localZ: Float, strip: Prefabs.Strip, u: Float, v: Float, paint: Paint, alpha: Float, lift: Float = 0f): Int {
@@ -297,7 +333,7 @@ internal class GroundBatch(private val field: TerrainField, private val grid: He
         writer.put(x)
         writer.put(field.surfaceHeight(tile, x, z, sample) + 0.010f + lift)
         writer.put(z)
-        writer.put(UP)
+        writer.put(up(strip))
         writer.put(BuildingBatch.packCoordinates(u, strip.bottom + (strip.top - strip.bottom) * v))
         writer.put(packPaint(strip, paint, alpha))
         return writer.vertexCount - 1
@@ -313,7 +349,7 @@ internal class GroundBatch(private val field: TerrainField, private val grid: He
         writer.put(x)
         writer.put(height + 0.010f + lift)
         writer.put(z)
-        writer.put(UP)
+        writer.put(up(strip))
         writer.put(BuildingBatch.packCoordinates(u, strip.bottom + (strip.top - strip.bottom) * v))
         writer.put(packPaint(strip, paint, visible))
         return writer.vertexCount - 1
@@ -330,6 +366,43 @@ internal class GroundBatch(private val field: TerrainField, private val grid: He
     /** Only to be seen from nearby, or only from high above */
     fun nearTriangle(a: Int, b: Int, c: Int) = writer.nearTriangle(a, b, c)
     fun farTriangle(a: Int, b: Int, c: Int) = writer.farTriangle(a, b, c)
+
+    /**
+     *  A triangle covered with a material that has no direction, always in line with the map, so that several of them make one surface. Only to be seen from nearby.
+     *  @param width Of the strip of the atlas where it lies. Every other one is mirrored, so that no seam shows.
+     */
+    fun area(tile: Int, xs: FloatArray, zs: FloatArray, ys: FloatArray, strip: Prefabs.Strip, width: Float, paint: Paint, lift: Float) {
+        val repeats = repeatsPerUnit(width)
+        val originX = kotlin.math.floor(grid.x[tile])
+        val from = kotlin.math.floor((grid.z[tile] + zs.minOrNull()!!) / width).toInt()
+        val to = kotlin.math.floor((grid.z[tile] + zs.maxOrNull()!!) / width).toInt()
+        for (band in from..to) {
+            // Cut to what lies in this band
+            var corners = List(3) { floatArrayOf(xs[it], zs[it], ys[it]) }
+            for (isLower in booleanArrayOf(true, false)) {
+                val edge = (if (isLower) band else band + 1) * width - grid.z[tile]
+                fun inside(point: FloatArray) = if (isLower) point[1] - edge else edge - point[1]
+                val kept = ArrayList<FloatArray>()
+                for (i in corners.indices) {
+                    val a = corners[i]
+                    val b = corners[(i + 1) % corners.size]
+                    val ia = inside(a)
+                    val ib = inside(b)
+                    if (ia >= 0f) kept.add(a)
+                    if (ia > 0f && ib < 0f || ia < 0f && ib > 0f) (ia / (ia - ib)).let { t -> kept.add(FloatArray(3) { mix(a[it], b[it], t) }) }
+                }
+                corners = kept
+            }
+            if (corners.size < 3 || !hasRoomFor(corners.size)) continue
+            var first = -1
+            for (corner in corners) {
+                val across = ((grid.z[tile] + corner[1]) / width - band).coerceIn(0f, 1f)
+                val id = vertex(tile, corner[0], corner[1], strip, (grid.x[tile] - originX + corner[0] + 2f) * repeats, if (band and 1 == 0) across else 1f - across, paint, 1f, max(0f, corner[2] - height(tile, corner[0], corner[1])) + lift)
+                if (first < 0) first = id
+            }
+            for (i in 1 until corners.size - 1) nearTriangle(first, first + i, first + i + 1)
+        }
+    }
 
     /** What was entered as [rows] of [columns] rectangles from [first] on, each row from its lower to its upper edge, as one row of larger ones */
     fun farStrip(first: Int, columns: Int, rows: Int, step: Int) {
@@ -364,7 +437,12 @@ internal class GroundBatch(private val field: TerrainField, private val grid: He
             }
             for (across in LANE_ACROSS) {
                 val side = (across - 0.5f) * 2 * halfWidth
-                vertex(tile, point[0] - dz / length * side, point[1] + dx / length * side, strip, u, across, paint, if (isSoft && (across == 0f || across == 1f)) 0f else alpha, 0.003f + lift)
+                val x = point[0] - dz / length * side
+                val z = point[1] + dx / length * side
+                val cover = if (isSoft && (across == 0f || across == 1f)) 0f else alpha
+                // Tracks go on over the edge of their tile
+                if (isBeaten) vertexAnywhere(tile, x, z, strip, u, across, paint, cover, 0.003f + lift, isLevel = true)
+                else vertex(tile, x, z, strip, u, across, paint, cover, 0.003f + lift)
             }
         }
         for (i in 0 until points.size - 1) for (c in 0 until 3) {
@@ -386,6 +464,7 @@ internal class GroundBatch(private val field: TerrainField, private val grid: He
         private val GROWING = listOf("garden", "crops", "wheat")
         private val LANE_ACROSS = floatArrayOf(0f, 0.2f, 0.8f, 1f)
         private val UP = MeshWriter.packBytes(0.5f, 1f, 0.5f, 0f)
+        private fun up(strip: Prefabs.Strip) = if (strip.matter == 0) UP else MeshWriter.packBytes(0.5f, 1f, 0.5f, strip.matter / 255f)
         /** How often the atlas repeats per world unit, when a strip of 48 pixels is as wide as this */
         fun repeatsPerUnit(stripWidth: Float) = 48f / 512f / stripWidth
     }

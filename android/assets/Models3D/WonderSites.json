@@ -1,0 +1,48 @@
+{
+	// Where world wonders stand on the 3D map. Read by WonderSites.kt, explained in docs/ios-port/Wonder-sites.md.
+	// real: where the real one stands. on: kinds of tiles next to its city, the best one first; all words joined by + have to be true of the tile.
+	//   mountain hill flat desert plains grassland tundra river shore (land by the sea) coast (the water itself) lake beside-mountain beside-desert
+	// Nothing that changes in the course of the game, such as woods, may count: a wonder must not move.
+	// within: how many tiles away from its city, 1 if left out. fills: it is the landform of its tile, as a natural wonder is.
+	// Without `on` it belongs into the city, as does one that finds no tile of these kinds, or that has no ground of its own yet.
+	"Temple of Artemis": { "real": "marshy plain by the river Cayster, before the city of Ephesus", "on": ["flat+river", "flat+shore", "flat"] },
+	"Stonehenge": { "real": "open chalk downland of Salisbury Plain", "on": ["flat+grassland", "flat+plains", "flat", "hill"] },
+	"The Great Library": { "real": "palace quarter of Alexandria" },
+	"The Pyramids": { "real": "edge of the desert above the floodplain of the Nile", "on": ["flat+desert+river", "flat+desert", "flat+plains+river", "flat+plains", "flat"] },
+	"Mausoleum of Halicarnassus": { "real": "terrace above the harbour of Halicarnassus", "on": ["hill+shore", "shore", "hill"] },
+	"Statue of Zeus": { "real": "sacred grove at the foot of a hill, where the Kladeos meets the Alpheios", "on": ["flat+river", "flat+grassland", "flat+plains", "flat"] },
+	"The Great Lighthouse": { "real": "islet of Pharos before the harbour", "on": ["coast", "shore"] },
+	"Hanging Gardens": { "real": "bank of the Euphrates", "on": ["flat+river", "flat+desert", "flat+plains", "flat"] },
+	"Terracotta Army": { "real": "plain at the foot of Mount Li, beside the tomb of the First Emperor", "on": ["flat+beside-mountain", "flat+plains", "flat+grassland", "flat", "hill"] },
+	"The Oracle": { "real": "terraces on the slope of Mount Parnassus", "on": ["hill+beside-mountain", "hill", "flat+beside-mountain"] },
+	"Petra": { "real": "gorge in the sandstone of the Jordanian desert", "on": ["flat+desert+beside-mountain", "flat+desert", "hill+desert", "hill+beside-desert", "flat+beside-desert"] },
+	"Great Wall": { "real": "ridges of the northern frontier; the model brings one of its own", "on": ["flat+beside-mountain", "flat+plains", "flat", "hill"] },
+	"Colossus": { "real": "mouth of the harbour of Rhodes", "on": ["coast", "shore"] },
+	"Hagia Sophia": { "real": "first hill of Constantinople, by the palace" },
+	"Great Mosque of Djenne": { "real": "market square of Djenné" },
+	"Chichen Itza": { "real": "clearing in the forest of Yucatán", "on": ["flat+plains", "flat+grassland", "flat"] },
+	"Machu Picchu": { "real": "saddle between two peaks above the Urubamba, 2,430 m", "on": ["mountain"], "within": 2, "fills": true },
+	"Angkor Wat": { "real": "cleared jungle, within a moat", "on": ["flat+river", "flat+grassland", "flat+plains", "flat"] },
+	"Alhambra": { "real": "spur of the Sabika hill above Granada", "on": ["hill+river", "hill+beside-mountain", "hill"] },
+	"Notre Dame": { "real": "Île de la Cité, in the middle of Paris" },
+	"Sistine Chapel": { "real": "Vatican palace" },
+	"Forbidden Palace": { "real": "centre of Beijing, on its axis" },
+	"Leaning Tower of Pisa": { "real": "cathedral square of Pisa" },
+	"Himeji Castle": { "real": "Himeyama hill over the castle town", "on": ["hill", "flat+river", "flat"] },
+	"Taj Mahal": { "real": "south bank of the Yamuna, in a walled garden", "on": ["flat+river", "flat+grassland", "flat+plains", "flat"] },
+	"Porcelain Tower": { "real": "south bank of the Qinhuai, outside of the gate of Nanjing", "on": ["flat+river", "flat+grassland", "flat+plains", "flat"] },
+	"Kremlin": { "real": "Borovitsky hill, in the middle of Moscow" },
+	"The Louvre": { "real": "right bank of the Seine, in the middle of Paris" },
+	"Big Ben": { "real": "north bank of the Thames at Westminster" },
+	"Brandenburg Gate": { "real": "end of Unter den Linden in Berlin" },
+	"Eiffel Tower": { "real": "Champ de Mars by the Seine" },
+	"Statue of Liberty": { "real": "Liberty Island in Upper New York Bay", "on": ["coast", "shore", "flat+river"] },
+	"Neuschwanstein": { "real": "crag above the gorge of the Pöllat, before the Alps", "on": ["hill+beside-mountain", "hill", "flat+beside-mountain"] },
+	"Cristo Redentor": { "real": "summit of Corcovado, 700 m above Rio de Janeiro", "on": ["hill+shore", "hill+beside-mountain", "hill", "flat+shore"] },
+	"Pentagon": { "real": "flat land by the Potomac, across from Washington", "on": ["flat+river", "flat+grassland", "flat+plains", "flat"] },
+	"Sydney Opera House": { "real": "Bennelong Point, in the harbour", "on": ["shore+flat", "shore"] },
+	"Great Firewall": { "real": "no place" },
+	"CN Tower": { "real": "former railway lands by the lake in Toronto" },
+	"Hubble Space Telescope": { "real": "orbit; launched from the coast of Florida", "on": ["shore+flat", "flat+desert", "flat+plains", "flat"] },
+	"United Nations": { "real": "Turtle Bay, by the East River in Manhattan" }
+}

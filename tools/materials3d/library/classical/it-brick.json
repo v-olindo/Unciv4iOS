@@ -1,0 +1,138 @@
+{
+ "id": "it-brick",
+ "name": "Italian medieval/Renaissance brick (Siena, Bologna, Venice, Roman campanili)",
+ "cultures": [
+  "Mediterranean"
+ ],
+ "eras": [
+  2,
+  4
+ ],
+ "baseColor": {
+  "linear": [
+   0.381,
+   0.198,
+   0.125
+  ],
+  "srgb": "#A67B63"
+ },
+ "secondColor": {
+  "linear": [
+   0.509,
+   0.434,
+   0.332
+  ],
+  "srgb": "#BDB09C"
+ },
+ "roughness": 0.88,
+ "metallic": 0,
+ "ior": 1.5,
+ "reference": "Brick",
+ "pattern": {
+  "generator": "brick",
+  "params": {
+   "length": 0.29,
+   "height": 0.06,
+   "joint": 0.008,
+   "bond": "flemish"
+  },
+  "enlarge": 1.0,
+  "smallest": 0.06
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.195,
+     0.144,
+     0.091
+    ],
+    "srgb": "#7A6A55"
+   }
+  },
+  {
+   "kind": "soot",
+   "where": "streaks",
+   "amount": 0.25,
+   "color": {
+    "linear": [
+     0.107,
+     0.091,
+     0.07
+    ],
+    "srgb": "#5C554B"
+   }
+  },
+  {
+   "kind": "lichen",
+   "where": "up",
+   "amount": 0.15
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "wall",
+  "fortification"
+ ],
+ "sources": [
+  "https://commons.wikimedia.org/wiki/File:SiCappellaDelPiazzaRoofDetail.JPG",
+  "https://commons.wikimedia.org/wiki/File:Muro_in_mattoni,_Venezia.jpg",
+  "https://commons.wikimedia.org/wiki/File:Siena_roofs.JPG",
+  "https://commons.wikimedia.org/wiki/File:01_Santa_Maria_in_Trastevere_Facade.jpg",
+  "https://research.unipd.it/handle/11577/3279816",
+  "https://portici.comune.bologna.it/en/node/268",
+  "https://staff.polito.it/alberto.carpinteri/papers/820_CARPINTERI_MOD.pdf",
+  "https://www.taylorfrancis.com/chapters/oa-edit/10.1201/9781003308867-86/garisenda-tower-bologna-effects-degradation-selenite-basement-static-behaviour-dallavalle-di-tommaso-gottardi-trombetti-lancellotta-lugli"
+ ],
+ "buildUp": {
+  "unitsMm": "290 x 60 x 140",
+  "range": "ESTIMATE 270-300 x 50-65 x 130-145; Venetian bricks usually taken as slightly smaller (about 260 x 55 x 125, estimate)",
+  "laying": "Irregular header-and-stretcher mix in every course (not a strict Flemish or English bond): 1-2 stretchers then a header, perpends wandering 30-60 mm off from course to course; square putlog holes about 120-150 mm in rows, kept open. Visible on Palazzo Pubblico.",
+  "joints": "8 mm wide, 2 mm deep, pale lime mortar, warm off-white #BDB09C (est.)",
+  "overlapMm": null,
+  "surface": "hand-moulded, edges rounded 2-4 mm, face relief 1-2 mm; Bologna fine work is 'sagramato': rubbed flat with another brick, leaving joints 3-5 mm (est.) and a thin skin",
+  "fixing": "lime mortar; facing leaf over rubble/mortar core ('a sacco') in towers",
+  "wear": "edges rounded, joints eroded 5-10 mm low on walls"
+ },
+ "measured": [
+  {
+   "srgb": "#6A5853",
+   "file": "File:SiCappellaDelPiazzaRoofDetail.JPG",
+   "light": "open shade / soft skylight, slightly cool"
+  },
+  {
+   "srgb": "#735E57",
+   "file": "File:SiCappellaDelPiazzaRoofDetail.JPG",
+   "light": "open shade / soft skylight, slightly cool"
+  },
+  {
+   "srgb": "#715B53",
+   "file": "File:SiCappellaDelPiazzaRoofDetail.JPG",
+   "light": "open shade / soft skylight, slightly cool"
+  },
+  {
+   "srgb": "#5A5154",
+   "file": "File:01 Santa Maria in Trastevere Facade.jpg",
+   "light": "overcast daylight"
+  },
+  {
+   "srgb": "#9D8875",
+   "file": "File:Muro in mattoni, Venezia.jpg",
+   "light": "bright shade, strong contrast processing; old lower wall"
+  },
+  {
+   "srgb": "#7C604D",
+   "file": "File:Muro in mattoni, Venezia.jpg",
+   "light": "same picture; old eroded upper wall"
+  }
+ ],
+ "confidence": "measured on 3 photographs, corrected for exposure",
+ "notes": "Brick beside weathered white marble (#858C9D, Y 0.26, cool): scaled until the marble reads about Y 0.5 and neutral, which gives Y about 0.24 open fired clay, no glaze Research: docs/ios-port/materials/classical/med_later.md, `brick_italian`."
+}

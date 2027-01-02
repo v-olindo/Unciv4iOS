@@ -1,0 +1,71 @@
+{
+ "id": "sa-wood-carved",
+ "name": "Dark carved timber (sal, teak, shisham)",
+ "cultures": [
+  "SouthAsia"
+ ],
+ "eras": [
+  1,
+  7
+ ],
+ "baseColor": {
+  "linear": [
+   0.074,
+   0.04,
+   0.021
+  ],
+  "srgb": "#4D3828"
+ },
+ "roughness": 0.75,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "planks",
+  "params": {
+   "width": 0.18,
+   "direction": "vertical"
+  },
+  "enlarge": 1.6,
+  "smallest": 0.18
+ },
+ "weathering": [
+  {
+   "kind": "bleaching",
+   "where": "edge",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.22,
+     0.198,
+     0.168
+    ],
+    "srgb": "#817B72"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.07
+ },
+ "uses": [
+  "beam",
+  "door",
+  "trim"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Nyatapola_Temple",
+  "https://en.wikipedia.org/wiki/Tomb_of_Shah_Rukn-e-Alam",
+  "https://commons.wikimedia.org/wiki/File:Pachpanna_Jhyale_Durbar_(55_window_palace),_Bhaktapur_Durbar_Square.jpg"
+ ],
+ "buildUp": {
+  "units": "posts 0.15-0.3, planks 0.03-0.05 thick, carving 0.01-0.05 deep (estimated from photo)",
+  "laying": "mortise, tenon, pegs",
+  "joints": "0.001-0.003 dark",
+  "profile": "lattice bars 0.02, gaps 0.03 (estimated from photo)",
+  "wear": "lower ends, sills, strut feet",
+  "realGeometry": "struts 1-2 m at 45 degrees, window frames 0.2-0.4 proud, lattice"
+ },
+ "confidence": "medium",
+ "notes": "Lightness: hue: middle of the measured photos; lightness: 0.045, an assumed mid-range for this stone (no published albedo found, UNVERIFIED) Sal wood for Nyatapola (1701). Species mix in other regions is general knowledge."
+}

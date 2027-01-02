@@ -1,0 +1,70 @@
+{
+ "id": "common-gravel",
+ "name": "Gravel metalling",
+ "cultures": [
+  "common"
+ ],
+ "eras": [
+  0,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.311,
+   0.263,
+   0.223
+  ],
+  "srgb": "#978C82"
+ },
+ "secondColor": {
+  "linear": [
+   0.245,
+   0.187,
+   0.14
+  ],
+  "srgb": "#887869"
+ },
+ "roughness": 0.95,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "gravel",
+  "params": {},
+  "enlarge": 3.0,
+  "smallest": 0.1
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "cavity",
+   "amount": 0.5,
+   "color": {
+    "linear": [
+     0.1,
+     0.075,
+     0.05
+    ],
+    "srgb": "#594D3F"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08,
+  "roughness": 0.05
+ },
+ "uses": [
+  "street",
+  "road",
+  "paving"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Road_surface",
+  "https://www.intarch.ac.uk/journal/issue71/7/ia.71.7.pdf",
+  "https://commons.wikimedia.org/wiki/File:%21%D0%9B%D1%8F%D1%81%D0%BD%D1%8B_%D0%B7%D0%B0%D0%B2%D1%83%D0%BB%D0%B0%D0%BA_%D0%9F%D1%96%D0%BB%D1%8C%D0%BD%D1%96%D1%86%D1%8B_(%D0%9C%D0%B5%D0%BD%D1%81%D0%BA%D1%96_%D1%80%D0%B0%D1%91%D0%BD,_2021_%D0%B3%D0%BE%D0%B4).jpg",
+  "https://commons.wikimedia.org/wiki/File:2025-08-21_Imedo_Pkhakadze_Street.jpg",
+  "https://commons.wikimedia.org/wiki/File:2017_Droga_szutrowa_w_Starej_Morawie_2.jpg"
+ ],
+ "notes": "In use from era 1; allowed from 0, because the game's model of that age stands until the next one. Base colour: Hue: mean of the measured medians, each scaled to equal luminance. Luminance set to 0.270: estimate, between dry earth (0.22) and weathered light stone; pictures range 0.11 to 0.61 uncalibrated, pale limestone or granite chips to dark basaltic gravel. The light/dark spread is an estimate guided by the 20% lightest and darkest pixels, which also contain shadow, gaps and noise."
+}

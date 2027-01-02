@@ -1,0 +1,76 @@
+{
+ "id": "ne-reed-house",
+ "name": "Mudhif: reed bundle arches and mats",
+ "cultures": [
+  "NearEast"
+ ],
+ "eras": [
+  0,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.485,
+   0.279,
+   0.144
+  ],
+  "srgb": "#B9906A"
+ },
+ "roughness": 0.8,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "thatch",
+  "params": {
+   "course": 0.4,
+   "bundle": 0.15,
+   "thickness": 0.06
+  },
+  "enlarge": 1.8,
+  "smallest": 0.15
+ },
+ "weathering": [],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "roof",
+  "ridge"
+ ],
+ "sources": [
+  "https://craftsofiraq.uvic.ca/iraqi-marshes-reed-house-builders/",
+  "https://en.wikipedia.org/wiki/Mudhif",
+  "https://commons.wikimedia.org/wiki/File:Mudhif_Reception_Hall_(30943793762).jpg"
+ ],
+ "buildUp": {
+  "unitsMm": "0 x 0 x 0",
+  "range": "Reeds about 6 m (up to 10 m) long. Corner columns 900-1000 mm at foot tapering to 350-400 at top, 5-6 m high: ESTIMATED against the standing men",
+  "laying": "Odd number of parabolic arches (superstition; 7, 9, 11), bundles tied every 120-200 mm, tapering to the crown; arches about 2 m apart ESTIMATED; horizontal reed purlins about 100 mm; woven mats in herringbone (strips 15-25 mm) overlapping like tiles; end wall with 4 free columns and diagonal lattice screens",
+  "joints": "0 mm wide, 0 mm deep, Reed or palm-fibre ties",
+  "overlapMm": 300,
+  "surface": "Vertical reed stalks 10-20 mm, rope rings standing 10-20 mm proud",
+  "fixing": "Lashed",
+  "wear": "Gold when new, silver grey in 2-3 years; rebuilt about every 10 years (one source)"
+ },
+ "measured": [
+  {
+   "srgb": "#C0956E",
+   "file": "File:Mudhif Reception Hall (30943793762).jpg",
+   "light": "bright overcast; new reed"
+  },
+  {
+   "srgb": "#D1A279",
+   "file": "File:Mudhif Reception Hall (30943793762).jpg",
+   "light": "same; mat"
+  },
+  {
+   "srgb": "#684D39",
+   "file": "File:Mudhif Reception Hall (30943793762).jpg",
+   "light": "shaded side wall"
+  }
+ ],
+ "confidence": "measured on 1 photographs, corrected for exposure",
+ "notes": "New reed in overcast Y 0.34-0.41, reduced to Y 0.31 Waxy stalk but fine broken texture; sheen along reeds Research: docs/ios-port/materials/classical/ne_ancient.md, `reed_house`."
+}

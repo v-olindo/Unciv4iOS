@@ -1,0 +1,122 @@
+{
+ "id": "ne-limestone-persepolis",
+ "name": "Grey Persepolis limestone",
+ "cultures": [
+  "NearEast"
+ ],
+ "eras": [
+  0,
+  1
+ ],
+ "baseColor": {
+  "linear": [
+   0.27,
+   0.254,
+   0.235
+  ],
+  "srgb": "#8E8A85"
+ },
+ "roughness": 0.65,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "ashlar",
+  "params": {
+   "course": 0.59,
+   "length": 1.2,
+   "lengthJitter": 0.12,
+   "joint": 0.008,
+   "jointDepth": 0.03,
+   "chamfer": 0.03,
+   "tooling": 0.6
+  },
+  "enlarge": 1.0,
+  "smallest": 0.59
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.323,
+     0.22,
+     0.125
+    ],
+    "srgb": "#9A8163"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "up",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.521,
+     0.397,
+     0.254
+    ],
+    "srgb": "#BFA98A"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "streaks",
+   "amount": 0.15,
+   "color": {
+    "linear": [
+     0.352,
+     0.254,
+     0.15
+    ],
+    "srgb": "#A08A6C"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "wall",
+  "trim",
+  "column"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Persepolis",
+  "https://iranicaonline.org/articles/persepolis",
+  "https://www.thehistoryofart.org/architecture/landmarks/persepolis/",
+  "https://commons.wikimedia.org/wiki/File:Stone_bloks_at_Terrace_Stairway_of_Persepolis_01.jpg"
+ ],
+ "buildUp": {
+  "unitsMm": "2000 x 900 x 1000",
+  "range": "No published block sizes seen. In the photograph long blocks are about 5:1 to 2:1, heights vary by a factor of 4 within one wall: 1000-4000 x 300-1300 ESTIMATED",
+  "laying": "Terrace wall: irregular trapezoidal masonry, large blocks fitted dry with stepped and notched edges, near-horizontal broken courses, small closing pieces; no through courses longer than 3-4 blocks. Palace door and window frames and stairs: monoliths",
+  "joints": "1 mm wide, 1 mm deep, Dry",
+  "overlapMm": null,
+  "surface": "Fine-pointed or smoothed face; palace frames, reliefs and column bases polished to a dark sheen; relief 10-40 mm ESTIMATED",
+  "fixing": "Iron clamps set in lead, dovetail-shaped cuttings on the top beds",
+  "wear": "Flat edges, tight joints; natural cracks"
+ },
+ "measured": [
+  {
+   "srgb": "#818186",
+   "file": "File:Stone bloks at Terrace Stairway of Persepolis 01.jpg",
+   "light": "open shade; unstained grey stone"
+  },
+  {
+   "srgb": "#A59C95",
+   "file": "File:Stone bloks at Terrace Stairway of Persepolis 01.jpg",
+   "light": "open shade; warm patina"
+  },
+  {
+   "srgb": "#8D8782",
+   "file": "File:Stone bloks at Terrace Stairway of Persepolis 01.jpg",
+   "light": "same"
+  }
+ ],
+ "confidence": "measured on 1 photographs, corrected for exposure",
+ "notes": "Unstained grey Y 0.22 in shade, patina 0.34; new stone set to Y 0.26 neutral. Polished version #55534F, roughness 0.25 Smooth dressed limestone; polished reliefs 0.25 Research: docs/ios-port/materials/classical/ne_ancient.md, `limestone_persepolis`."
+}

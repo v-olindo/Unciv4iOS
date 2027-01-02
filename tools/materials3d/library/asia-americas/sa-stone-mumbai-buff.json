@@ -1,0 +1,76 @@
+{
+ "id": "sa-stone-mumbai-buff",
+ "name": "Buff-yellow Malad/Kurla stone of Mumbai",
+ "cultures": [
+  "SouthAsia"
+ ],
+ "eras": [
+  4,
+  7
+ ],
+ "baseColor": {
+  "linear": [
+   0.397,
+   0.216,
+   0.089
+  ],
+  "srgb": "#A98054"
+ },
+ "roughness": 0.88,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "ashlar",
+  "params": {
+   "course": 0.45,
+   "length": 0.95,
+   "joint": 0.004,
+   "jointDepth": 0.012,
+   "chamfer": 0.008,
+   "tooling": 0.25
+  },
+  "enlarge": 1.3,
+  "smallest": 0.45
+ },
+ "weathering": [
+  {
+   "kind": "soot",
+   "where": "streaks",
+   "amount": 0.45,
+   "color": {
+    "linear": [
+     0.091,
+     0.067,
+     0.045
+    ],
+    "srgb": "#55493C"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.07
+ },
+ "uses": [
+  "wall",
+  "trim",
+  "plinth"
+ ],
+ "sources": [
+  "https://artsandculture.google.com/story/cQUBqFzBGzp0Jw",
+  "https://en.wikipedia.org/wiki/Chhatrapati_Shivaji_Terminus",
+  "https://en.wikipedia.org/wiki/Porbandar_stone",
+  "https://commons.wikimedia.org/wiki/File:Chhatrapati_shivaji_terminus,_esterno_01.jpg"
+ ],
+ "buildUp": {
+  "units": "blocks 0.3-0.8 x 0.25-0.35 x 0.2, bulging 10-30 mm where rock-faced (estimated from photo; course heights UNVERIFIED)",
+  "laying": "coursed facing over brick or rubble core",
+  "joints": "4-8 mm, flush, pale lime",
+  "profile": "drafted margin 20-30 mm on better work (estimated)",
+  "wear": "carved limestone dissolves, ledges flake",
+  "realGeometry": "Pointed arches with two-colour voussoirs, string courses every storey, gables, turrets: all modelled. Roof of the same building is clay tile"
+ },
+ "confidence": "medium",
+ "notes": "Lightness: hue from three wall patches in one photo; lightness Y about 0.25 from white taxi and cars in the same photo taken as 0.75 Replaces sa-basalt-kurla-stone as the main wall. Sources: body in yellow Malad stone, white Porbandar limestone carving, grey basalt and red sandstone highlights; 'Kurla stone' is described as golden, not grey."
+}

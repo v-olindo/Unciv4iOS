@@ -69,6 +69,8 @@ class TerrainField(private val grid: HexGrid3D) {
 
     /** Cuts and banks. Whoever sets or changes it says which tiles have to be built again. */
     var groundworks: Groundworks? = null
+    /** Mountains that have become a wonder, which brings its own. To be set before [refresh]. */
+    var isLandform: (tile: Int) -> Boolean = { false }
     /** Goes up with every change of the land itself */
     var version = 0
         private set
@@ -128,6 +130,7 @@ class TerrainField(private val grid: HexGrid3D) {
         var hash = tile.baseTerrain.hashCode()
         for (feature in held.features(tile)) hash = hash * 31 + feature.hashCode()
         hash = hash * 31 + tile.naturalWonder.hashCode()
+        if (isLandform(tile.zeroBasedIndex)) hash++
         if (hasFallout(tile) || tile.isCityCenter()) hash = hash * 31 + (if (isGroundZero(tile)) 2 else 0) + (if (isBesideFallout(tile)) 1 else 0)
         return hash * 16 + (if (isFarmed) 8 else 0) + (if (tile.hasBottomLeftRiver) 1 else 0) + (if (tile.hasBottomRiver) 2 else 0) + (if (tile.hasBottomRightRiver) 4 else 0)
     }
@@ -199,6 +202,7 @@ class TerrainField(private val grid: HexGrid3D) {
             tile.baseTerrain == LAKES -> Relief.Lake
             tile.isWater -> Relief.Coast
             tile.naturalWonder != null -> Relief.Plinth // for a model or sprite to stand on
+            isLandform(tile.zeroBasedIndex) -> Relief.Plinth
             tile.baseTerrain == Constants.mountain -> Relief.Mountain
             isGroundZero(tile) && !tile.isAdjacentToRiver() -> Relief.Blast
             Constants.hill in features -> Relief.Hill
@@ -218,7 +222,7 @@ class TerrainField(private val grid: HexGrid3D) {
             Relief.Mountain -> MOUNTAIN
             Relief.Crater -> CRATER
             Relief.Island -> SHALLOWS
-            Relief.Plinth -> WONDER_GROUNDS[tile.naturalWonder] ?: LOOKS[tile.baseTerrain] ?: moddedLook(tile)
+            Relief.Plinth -> WONDER_GROUNDS[tile.naturalWonder] ?: (if (tile.naturalWonder == null) LOOKS[Constants.grassland] else null) ?: LOOKS[tile.baseTerrain] ?: moddedLook(tile)
             else -> LOOKS[tile.baseTerrain] ?: moddedLook(tile)
         }
         val features = held.features(tile)

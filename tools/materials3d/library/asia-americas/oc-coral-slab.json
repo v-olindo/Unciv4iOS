@@ -1,0 +1,91 @@
+{
+ "id": "oc-coral-slab",
+ "name": "Coral limestone and beachrock slabs",
+ "cultures": [
+  "Oceania"
+ ],
+ "eras": [
+  1,
+  7
+ ],
+ "baseColor": {
+  "linear": [
+   0.328,
+   0.279,
+   0.235
+  ],
+  "srgb": "#9B9085"
+ },
+ "roughness": 0.93,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "ashlar",
+  "params": {
+   "course": 0.59,
+   "length": 1.2,
+   "lengthJitter": 0.12,
+   "joint": 0.008,
+   "jointDepth": 0.03,
+   "chamfer": 0.03,
+   "tooling": 0.6
+  },
+  "enlarge": 1.0,
+  "smallest": 0.59
+ },
+ "weathering": [
+  {
+   "kind": "moss",
+   "where": "streaks",
+   "amount": 0.45,
+   "color": {
+    "linear": [
+     0.04,
+     0.038,
+     0.034
+    ],
+    "srgb": "#383734"
+   }
+  },
+  {
+   "kind": "lichen",
+   "where": "patches",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.195,
+     0.198,
+     0.205
+    ],
+    "srgb": "#7A7B7D"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.07
+ },
+ "uses": [
+  "plinth",
+  "wall",
+  "fortification"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Ha%CA%BBamonga_%CA%BBa_Maui",
+  "https://www.cambridge.org/core/product/61E5AB1BFFA00935DBD17112CB90AAE5",
+  "https://oceanrep.geomar.de/id/eprint/49194/1/JSO_149_0281.pdf",
+  "https://commons.wikimedia.org/wiki/File:Ha%CA%BBamonga_%CA%BBa_Maui_-_2012.jpg",
+  "https://commons.wikimedia.org/wiki/File:Marae,_Raiatea_2.jpg"
+ ],
+ "buildUp": {
+  "units": "Ha'amonga: 5.2 m high, 5.8 m long, 1.4 m wide, 3 stones, uprights 30-40 t; langi slabs 1-6 x 0.5-1.3 x 0.2-0.5 m (estimated, UNVERIFIED)",
+  "laying": "trilithon: lintel let into slots in the uprights, tops flush; langi: slabs on edge, earth and coral fill behind, steps set back",
+  "joints": "0.5-2 cm, flush",
+  "profile": "",
+  "wear": "arrises round to 3-5 cm, pits everywhere",
+  "realGeometry": "all slabs are geometry"
+ },
+ "confidence": "high",
+ "notes": "Lightness: published range of weathered limestone about 0.25-0.4 (general knowledge, UNVERIFIED); hue from sunlit parts 1.20:1:0.8-0.87 Langi slabs: no photo obtained; build-up of the tomb steps from text, sizes estimated. Paepae o Telea: three tiers."
+}

@@ -1,0 +1,105 @@
+{
+ "id": "eg-limestone-tura",
+ "name": "Tura fine white limestone casing",
+ "cultures": [
+  "Egypt"
+ ],
+ "eras": [
+  0,
+  1
+ ],
+ "baseColor": {
+  "linear": [
+   0.723,
+   0.651,
+   0.515
+  ],
+  "srgb": "#DDD3BE"
+ },
+ "roughness": 0.6,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "ashlar",
+  "params": {
+   "course": 0.45,
+   "length": 0.95,
+   "joint": 0.004,
+   "jointDepth": 0.012,
+   "chamfer": 0.008,
+   "tooling": 0.25
+  },
+  "enlarge": 1.3,
+  "smallest": 0.45
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.323,
+     0.22,
+     0.125
+    ],
+    "srgb": "#9A8163"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "up",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.521,
+     0.397,
+     0.254
+    ],
+    "srgb": "#BFA98A"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "streaks",
+   "amount": 0.15,
+   "color": {
+    "linear": [
+     0.352,
+     0.254,
+     0.15
+    ],
+    "srgb": "#A08A6C"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "wall",
+  "trim",
+  "cladding"
+ ],
+ "sources": [
+  "https://link.springer.com/10.1186/s40494-020-0356-9",
+  "https://gizamedia.rc.fas.harvard.edu/images/MFA-images/Giza/GizaImage/full/library/petrie_gizeh.pdf",
+  "https://nms.ac.uk/discover-catalogue/casing-stone-from-the-great-pyramid-of-giza",
+  "https://www.cheops-pyramide.ch/khufu-pyramid/print/casing-stones.html"
+ ],
+ "buildUp": {
+  "unitsMm": "685 x 546 x 860",
+  "range": "One surviving casing block 685 wide x 546 high x 860 deep, 298 kg (NMS). Base-course casing blocks far larger: joint faces about 35 sq ft (Petrie); casing depth 71 +-5 in = 1.8 m at the top edge in one analysis",
+  "laying": "Level courses, each block the full course height, vertical joints at slightly varying angles, never stacked; outer face dressed after laying so the joints disappear",
+  "joints": "0.5 mm wide, 0 mm deep, film of gypsum mortar, white",
+  "overlapMm": null,
+  "surface": "smooth-rubbed, relief under 0.3 mm; faint chisel lines 1-2 mm apart only near joints",
+  "fixing": "thin gypsum mortar; lower edges show lever notches (estimate)",
+  "wear": "edges chip; weathered face turns honey to grey-brown"
+ },
+ "measured": [],
+ "confidence": "colour estimated, no photograph measured",
+ "notes": "ESTIMATE, no photograph of fresh Tura stone obtained: fine white limestone taken at Y 0.65, slightly warm; old exposed skin darker fine-grained, rubbed smooth: soft sheen at low angle, not mirror Research: docs/ios-port/materials/classical/egypt.md, `limestone_tura`."
+}

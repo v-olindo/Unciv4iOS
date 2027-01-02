@@ -1,0 +1,74 @@
+{
+ "id": "an-adobe-highland",
+ "name": "Highland adobe, red-brown with ichu straw",
+ "cultures": [
+  "Andes"
+ ],
+ "eras": [
+  1,
+  7
+ ],
+ "baseColor": {
+  "linear": [
+   0.301,
+   0.165,
+   0.109
+  ],
+  "srgb": "#95715D"
+ },
+ "roughness": 0.95,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "mudbrick",
+  "params": {
+   "length": 0.44,
+   "height": 0.14,
+   "joint": 0.02,
+   "jointDepth": 0.012,
+   "coat": 0.6
+  },
+  "enlarge": 2.0,
+  "smallest": 0.14
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.4,
+   "color": {
+    "linear": [
+     0.171,
+     0.095,
+     0.065
+    ],
+    "srgb": "#735748"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.07
+ },
+ "uses": [
+  "wall"
+ ],
+ "sources": [
+  "https://www.getty.edu/conservation/publications_resources/pdf_publications/pdf/proyecto_v2_apen_c_ca.pdf",
+  "https://en.wikipedia.org/wiki/Raqch%27i",
+  "https://en.wikipedia.org/wiki/Inca_architecture",
+  "https://commons.wikimedia.org/wiki/File:Casa_de_Sayri_T%C3%BApac_(Interior).jpg",
+  "https://commons.wikimedia.org/wiki/File:Peru_-_Cusco_052_-_traditional_courtyard_(6938771030).jpg"
+ ],
+ "buildUp": {
+  "units": "0.75 x 0.15 x 0.35 m, +-15 mm, arrises rounded 15 mm, face flat with straw",
+  "laying": "running bond, half-length shift; stands on a stone plinth of 0.5-3 m; Raqchi wall tapers from 1.65 m to 1.30 m",
+  "joints": "20-30 mm mud, flush, slightly paler or darker than the brick (estimated)",
+  "profile": "-",
+  "wear": "corners and sill line first, then foot",
+  "realGeometry": "stone plinth, wall taper, 0.6-1.6 m wall thickness, roof overhang, timber lintels"
+ },
+ "confidence": "medium",
+ "notes": "Lightness: Hue from sunlit wall faces (1.6-2.05 : 1 : 0.6-0.7). Lightness: 0.19 luminance, in the dry soil range Ichu fibre inside the adobe of the Raqchi temple is reported by Sillar and Perez (search extract)."
+}

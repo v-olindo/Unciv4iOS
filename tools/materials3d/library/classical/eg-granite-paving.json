@@ -1,0 +1,78 @@
+{
+ "id": "eg-granite-paving",
+ "name": "Granite slab and sett paving of restored streets",
+ "cultures": [
+  "Egypt"
+ ],
+ "eras": [
+  6,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.254,
+   0.216,
+   0.188
+  ],
+  "srgb": "#8A8078"
+ },
+ "roughness": 0.6,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "flagstones",
+  "params": {
+   "size": 0.9,
+   "sizeJitter": 0.25,
+   "joint": 0.01,
+   "wear": 0.4
+  },
+  "enlarge": 1.3,
+  "smallest": 0.9
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "cavity",
+   "amount": 0.5,
+   "color": {
+    "linear": [
+     0.195,
+     0.144,
+     0.091
+    ],
+    "srgb": "#7A6A55"
+   }
+  },
+  {
+   "kind": "wetness",
+   "where": "patches",
+   "amount": 0.1
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "street",
+  "paving"
+ ],
+ "sources": [
+  "https://arabcont.com/English/project-447"
+ ],
+ "buildUp": {
+  "unitsMm": "600 x 80 x 400",
+  "range": "unit sizes ESTIMATE",
+  "laying": "Slabs along shop fronts, setts in the middle; black Aswan granite 7500 m2 plus pinkish slabs and blocks on al-Muizz",
+  "joints": "5 mm wide, 2 mm deep, sand/cement",
+  "overlapMm": null,
+  "surface": "flamed or sawn",
+  "fixing": "bedded",
+  "wear": "polished on walking lines"
+ },
+ "measured": [],
+ "confidence": "colour estimated, no photograph measured",
+ "notes": "ESTIMATE: grey-pink granite under dust, Y 0.22; black granite #4A4745 sawn, trodden Research: docs/ios-port/materials/classical/egypt.md, `granite_paving_cairo`."
+}

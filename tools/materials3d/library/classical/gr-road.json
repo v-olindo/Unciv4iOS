@@ -1,0 +1,90 @@
+{
+ "id": "gr-road",
+ "name": "Beaten earth and gravel street",
+ "cultures": [
+  "Mediterranean"
+ ],
+ "eras": [
+  0,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.462,
+   0.352,
+   0.202
+  ],
+  "srgb": "#B5A07C"
+ },
+ "roughness": 0.97,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "dirt_road",
+  "params": {},
+  "enlarge": 1.0,
+  "smallest": null
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "cavity",
+   "amount": 0.5,
+   "color": {
+    "linear": [
+     0.195,
+     0.144,
+     0.091
+    ],
+    "srgb": "#7A6A55"
+   }
+  },
+  {
+   "kind": "wetness",
+   "where": "patches",
+   "amount": 0.1
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "road"
+ ],
+ "sources": [
+  "https://commons.wikimedia.org/wiki/File:20231210_055_Kerkouane.jpg",
+  "https://commons.wikimedia.org/wiki/File:20231210_030_Kerkouane.jpg",
+  "https://en.wikipedia.org/wiki/Panathenaic_Way"
+ ],
+ "buildUp": {
+  "unitsMm": "",
+  "range": "gravel 5-30 mm (estimate); Agora road has 34-35 packed gravel layers, risen up to 6 m",
+  "laying": "Cambered or dished packed gravel in clay; shallow side runnel, terracotta or stone drain in main streets; potsherds 1%",
+  "joints": "0 mm wide, 0 mm deep, ",
+  "overlapMm": null,
+  "surface": "relief 5-15 mm, ruts 30-50 mm",
+  "fixing": "rammed",
+  "wear": "paler in wheel and foot lines"
+ },
+ "measured": [
+  {
+   "srgb": "#D3B17F",
+   "file": "File:20231210 055 Kerkouane.jpg",
+   "light": "full sun, bright exposure"
+  },
+  {
+   "srgb": "#CCB185",
+   "file": "File:20231210 055 Kerkouane.jpg",
+   "light": "full sun"
+  },
+  {
+   "srgb": "#ABA28A",
+   "file": "File:20231210 030 Kerkouane.jpg",
+   "light": "thin sun, stony, dry grass"
+  }
+ ],
+ "confidence": "measured on 2 photographs, corrected for exposure",
+ "notes": "Sun readings 0.46 lowered to linear 0.36, dry pale Mediterranean soil; use #A08E70 for Greek inland streets loose earth Research: docs/ios-port/materials/classical/med_greek.md, `earth_packed`."
+}

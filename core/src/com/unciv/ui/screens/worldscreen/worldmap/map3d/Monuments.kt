@@ -13,7 +13,9 @@ import java.io.BufferedInputStream
 import java.io.ByteArrayInputStream
 import java.io.DataInputStream
 import java.nio.ByteBuffer
-import java.util.concurrent.FutureTask
+import java.util.concurrent.Callable
+import java.util.concurrent.Executors
+import java.util.concurrent.Future
 import java.util.zip.InflaterInputStream
 import kotlin.concurrent.thread
 import kotlin.math.max
@@ -133,15 +135,17 @@ internal class Monument private constructor(val name: String) {
 /** Where a [Monument] stands. Belongs to the city, and is gone with it. */
 internal class MonumentSite(
     val monument: Monument, val stage: Int, val x: Float, val y: Float, val z: Float, val scale: Float, val scaleY: Float,
+    /** How far its ground goes to each side, at most */
+    private val reach: Float,
     /** Of the land around it, by place relative to its middle */
     groundAt: AmountAt
 ) {
     /** In rows, relative to its foot */
-    private val land = FloatArray(LAND * LAND) { i -> groundAt((i % LAND / (LAND - 1f) * 2 - 1) * REACH, (i / LAND / (LAND - 1f) * 2 - 1) * REACH) - y }
+    private val land = FloatArray(LAND * LAND) { i -> groundAt((i % LAND / (LAND - 1f) * 2 - 1) * reach, (i / LAND / (LAND - 1f) * 2 - 1) * reach) - y }
 
     fun landAt(localX: Float, localZ: Float): Float {
-        val column = ((localX / REACH + 1) / 2 * (LAND - 1)).coerceIn(0f, LAND - 1.001f)
-        val row = ((localZ / REACH + 1) / 2 * (LAND - 1)).coerceIn(0f, LAND - 1.001f)
+        val column = ((localX / reach + 1) / 2 * (LAND - 1)).coerceIn(0f, LAND - 1.001f)
+        val row = ((localZ / reach + 1) / 2 * (LAND - 1)).coerceIn(0f, LAND - 1.001f)
         val c = column.toInt()
         val r = row.toInt()
         return mix(mix(land[r * LAND + c], land[r * LAND + c + 1], column - c), mix(land[(r + 1) * LAND + c], land[(r + 1) * LAND + c + 1], column - c), row - r)
@@ -149,12 +153,11 @@ internal class MonumentSite(
 
     private companion object {
         const val LAND = 13
-        const val REACH = 0.34f
     }
 }
 
 /**
- *  The wonders that are seen from nearby: a simpler mesh and smaller pictures for the usual view, all there is for close views, kept for as long as they are looked at.
+ *  World wonders: all there is for close views, else a simpler mesh with smaller pictures, kept for as long as they are looked at.
  *  Each site has meshes of its own, as they bend to its land. Pictures are shared: a wonder stands only once in a world, but several cities may be building it.
  */
 internal class Monuments : Disposable {
@@ -162,16 +165,16 @@ internal class Monuments : Disposable {
         val meshes = arrayOfNulls<MapMesh>(Monument.LEVELS)
         /** Of each mesh, what there is at this stage: first index and how many, in turn */
         val parts = Array(Monument.LEVELS) { IntArray(0) }
-        var meshSoon: FutureTask<Monument.Level>? = null
+        val meshesSoon = arrayOfNulls<Future<Monument.Level>>(Monument.LEVELS)
         val lastUsed = LongArray(Monument.LEVELS)
     }
 
     private class Painted(val monument: Monument) {
-        /** Large and small */
-        val pictures = arrayOfNulls<List<Texture>>(2)
-        var picturesSoon: FutureTask<List<Monument.Picture>>? = null
-        val bytes = LongArray(2)
-        val lastUsed = LongArray(2)
+        /** By [SIDES] */
+        val pictures = arrayOfNulls<List<Texture>>(SIDES.size)
+        val picturesSoon = arrayOfNulls<Future<List<Monument.Picture>>>(SIDES.size)
+        val bytes = LongArray(SIDES.size)
+        val lastUsed = LongArray(SIDES.size)
     }
 
     private val shown = ArrayList<Shown>()
@@ -186,28 +189,28 @@ internal class Monuments : Disposable {
         val sites = shown.iterator()
         while (sites.hasNext()) {
             val it = sites.next()
-            for (level in 0..1) if (frame - it.lastUsed[level] > KEPT_FRAMES) release(it, level)
-            if (it.meshes.all { mesh -> mesh == null }) sites.remove()
+            for (level in it.meshes.indices) if (frame - it.lastUsed[level] > KEPT_FRAMES) release(it, level)
+            if (it.meshes.all { mesh -> mesh == null } && it.meshesSoon.all { soon -> soon == null }) sites.remove()
         }
         val wonders = painted.iterator()
         while (wonders.hasNext()) {
             val it = wonders.next()
-            for (level in 0..1) if (frame - it.lastUsed[level] > KEPT_FRAMES) release(it, level)
-            if (it.pictures.all { pictures -> pictures == null }) wonders.remove()
+            for (size in SIDES.indices) if (frame - it.lastUsed[size] > KEPT_FRAMES) release(it, size)
+            if (it.pictures.all { pictures -> pictures == null } && it.picturesSoon.all { soon -> soon == null }) wonders.remove()
         }
     }
 
     private fun release(it: Shown, level: Int) {
         it.meshes[level]?.dispose()
         it.meshes[level] = null
-        if (level == 0) it.meshSoon = null
+        it.meshesSoon[level] = null
     }
 
-    private fun release(it: Painted, level: Int) {
-        it.pictures[level]?.forEach { texture -> texture.dispose() }
-        it.pictures[level] = null
-        it.bytes[level] = 0L
-        if (level == 0) it.picturesSoon = null
+    private fun release(it: Painted, size: Int) {
+        it.pictures[size]?.forEach { texture -> texture.dispose() }
+        it.pictures[size] = null
+        it.bytes[size] = 0L
+        it.picturesSoon[size] = null
     }
 
     private fun of(site: MonumentSite): Shown {
@@ -216,7 +219,7 @@ internal class Monuments : Disposable {
         for (i in shown.indices.reversed()) {
             val old = shown[i]
             if (old.site.monument !== site.monument || old.lastUsed.any { frame - it <= 1 }) continue
-            for (level in 0..1) release(old, level)
+            for (level in old.meshes.indices) release(old, level)
             shown.removeAt(i)
         }
         return Shown(site).also { shown.add(it) }
@@ -224,73 +227,66 @@ internal class Monuments : Disposable {
 
     private fun of(monument: Monument) = painted.firstOrNull { it.monument === monument } ?: Painted(monument).also { painted.add(it) }
 
-    private fun <T> soon(make: () -> T) = FutureTask(make).also {
-        thread(name = "Monument", isDaemon = true) {
-            it.run()
-            Gdx.app.postRunnable { Gdx.graphics.requestRendering() }
-        }
+    /** Read one after the other, beside the game */
+    private fun <T> soon(make: () -> T): Future<T> = WORKER.submit(Callable { make().also { Gdx.app.postRunnable { Gdx.graphics.requestRendering() } } })
+
+    /** @return that mesh, or `null` while it is being read */
+    private fun mesh(it: Shown, level: Int): MapMesh? {
+        it.lastUsed[level] = frame
+        it.meshes[level]?.let { mesh -> return mesh }
+        val soon = it.meshesSoon[level] ?: soon { it.site.monument.level(level) }.also { task -> it.meshesSoon[level] = task }
+        if (!soon.isDone) return null
+        it.meshesSoon[level] = null
+        return make(it, level, soon.get())
     }
 
-    /** @param points How large a world unit is on the screen, in points */
-    private fun mesh(site: MonumentSite, points: Float): MapMesh {
-        val it = of(site)
-        if (points >= CLOSE_POINTS) {
-            it.lastUsed[0] = frame
-            it.meshes[0]?.let { mesh -> return mesh }
-            val soon = it.meshSoon ?: soon { site.monument.level(0) }.also { task -> it.meshSoon = task }
-            if (soon.isDone) return make(it, 0, soon.get()).also { _ ->
-                it.meshSoon = null
-            }
-        }
-        it.lastUsed[1] = frame
-        return it.meshes[1] ?: make(it, 1, site.monument.level(1))
+    private fun pictures(it: Painted, size: Int): List<Texture>? {
+        it.lastUsed[size] = frame
+        it.pictures[size]?.let { pictures -> return pictures }
+        val soon = it.picturesSoon[size] ?: soon { it.monument.pictures(SIDES[size]) }.also { task -> it.picturesSoon[size] = task }
+        if (!soon.isDone) return null
+        it.picturesSoon[size] = null
+        return load(it, size, soon.get())
     }
 
-    /** Binds its pictures */
-    private fun bind(site: MonumentSite, points: Float) {
-        val it = of(site.monument)
-        var chosen: List<Texture>? = null
-        if (points >= CLOSE_POINTS) {
-            it.lastUsed[0] = frame
-            chosen = it.pictures[0]
-            val soon = it.picturesSoon ?: if (chosen == null) soon { site.monument.pictures(LARGE) }.also { task -> it.picturesSoon = task } else null
-            if (chosen == null && soon != null && soon.isDone) {
-                chosen = load(it, 0, soon.get())
-                it.picturesSoon = null
-            }
-        }
-        if (chosen == null) {
-            it.lastUsed[1] = frame
-            chosen = it.pictures[1] ?: load(it, 1, site.monument.pictures(SMALL))
-        }
-        chosen[0].bind(PICTURE_UNIT)
-        chosen[1].bind(SURFACE_UNIT)
+    /** What is wanted, or while that is being read whatever there is */
+    private fun <T> best(wanted: Int, all: Array<T?>, get: (Int) -> T?): T? {
+        get(wanted)?.let { return it }
+        for (i in all.indices) if (i != wanted && all[i] != null) return get(i)
+        return null
     }
 
-    private fun load(it: Painted, level: Int, pictures: List<Monument.Picture>): List<Texture> {
-        it.bytes[level] = pictures.sumOf { picture -> picture.bytes }
+    private fun load(it: Painted, size: Int, pictures: List<Monument.Picture>): List<Texture> {
+        it.bytes[size] = pictures.sumOf { picture -> picture.bytes }
         return pictures.map { picture ->
             Texture(picture).apply {
                 setFilter(Texture.TextureFilter.MipMapLinearLinear, Texture.TextureFilter.Linear)
                 setWrap(Texture.TextureWrap.ClampToEdge, Texture.TextureWrap.ClampToEdge)
             }
-        }.also { textures -> it.pictures[level] = textures }
+        }.also { textures -> it.pictures[size] = textures }
     }
 
-    /** @param render What there is of it: mesh, first index, count. Few pieces, one when it is finished */
+    /**
+     *  @param points How large a world unit is on the screen, in points
+     *  @param render What there is of it: mesh, first index, count. Few pieces, one when it is finished; none while it is being read
+     */
     fun forEachPart(site: MonumentSite, points: Float, render: (MapMesh, Int, Int) -> Unit) {
-        val mesh = mesh(site, points)
         val it = of(site)
+        val mesh = best(if (points >= CLOSE_POINTS) 0 else 1, it.meshes) { level -> mesh(it, level) } ?: return
         val parts = it.parts[if (it.meshes[0] === mesh) 0 else 1]
         for (i in parts.indices step 2) render(mesh, parts[i], parts[i + 1])
     }
 
-    /** Before [forEachPart] with [shader] */
-    fun prepare(shader: com.badlogic.gdx.graphics.glutils.ShaderProgram, site: MonumentSite, points: Float) {
-        bind(site, points)
+    /** Binds its pictures, before [forEachPart] with [shader]. @return `false` while there are none yet */
+    fun prepare(shader: com.badlogic.gdx.graphics.glutils.ShaderProgram, site: MonumentSite, points: Float): Boolean {
+        val it = of(site.monument)
+        val chosen = best(if (points >= CLOSE_POINTS) 0 else if (points >= USUAL_POINTS) 1 else 2, it.pictures) { size -> pictures(it, size) } ?: return false
+        chosen[0].bind(PICTURE_UNIT)
+        chosen[1].bind(SURFACE_UNIT)
         Gdx.gl.glActiveTexture(GL20.GL_TEXTURE0)
         shader.set("u_picture", PICTURE_UNIT)
         shader.set("u_surface", SURFACE_UNIT)
+        return true
     }
 
     private fun make(at: Shown, level: Int, shape: Monument.Level): MapMesh {
@@ -331,8 +327,8 @@ internal class Monuments : Disposable {
 
     /** They are loaded again when next seen */
     fun trim() {
-        for (it in shown) for (level in 0..1) release(it, level)
-        for (it in painted) for (level in 0..1) release(it, level)
+        for (it in shown) for (level in it.meshes.indices) release(it, level)
+        for (it in painted) for (size in SIDES.indices) release(it, size)
         shown.clear()
         painted.clear()
     }
@@ -345,8 +341,10 @@ internal class Monuments : Disposable {
         private const val CLOSE_POINTS = 45f
         private const val KEPT_FRAMES = 600
         private const val LIFT = 0.012f
-        private const val LARGE = 1024
-        private const val SMALL = 512
+        /** From here on up half of the picture is enough, below it a quarter: the usual view */
+        private const val USUAL_POINTS = 24f
+        private val SIDES = intArrayOf(1024, 512, 256)
+        private val WORKER = Executors.newSingleThreadExecutor { thread(name = "Monuments", isDaemon = true, start = false, block = it::run) }
         /** Those of the atlas of buildings and of the trees, which are bound anew before each use */
         private const val PICTURE_UNIT = 5
         private const val SURFACE_UNIT = 7

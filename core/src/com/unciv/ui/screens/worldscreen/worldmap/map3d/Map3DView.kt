@@ -552,7 +552,7 @@ internal class Map3DView(
         val city = tileGroups[tile].tileView.owningCity()
         val out = if (isShip) 1.25f else if (city != null && CityBuilder.isWalled(city)) 1.20f else 1f
         return GARRISON_POSTS.firstOrNull { post ->
-            floatArrayOf(0f, -0.22f, 0.22f).all { isFit(tile, isShip, post.x * out + it, post.y * out) }
+            floatArrayOf(0f, -0.22f, 0.22f).all { isFit(tile, isShip, post.x * out + it, post.y * out) && !scene.isOnRailway(tile, post.x * out + it * 0.8f, post.y * out) }
         }.let { Vector2(it ?: GARRISON_POSTS[0]).scl(if (it == null) 1f else out) }
     }
 
@@ -2271,6 +2271,12 @@ internal class Map3DView(
     /** Whether the last frame showed the place the camera is at, with all that is to be built and loaded there and nothing halfway between near and far. For the benchmark. */
     val isAtRest get() = isBuilt && !isOpening && heldSince == 0L && !scene.isViewNew && !scene.models.isLoading && (nameChange == 0f || nameChange == 1f)
             && farness == (if (closeUp != null) 0f else smoothStep(FAR_FROM_ZOOM, FAR_FULL_ZOOM, mapHolder.scaleX))
+    /** What keeps it from being [isAtRest], in words */
+    val whatGoesOn get() = listOfNotNull(
+        if (isBuilt) null else "not all is built (${scene.stats.describe()})", if (isOpening) "opening" else null, if (heldSince == 0L) null else "the last picture is held",
+        if (scene.isViewNew) "other land in view" else null, if (scene.models.isLoading) "models are being read" else null,
+        if (nameChange == 0f || nameChange == 1f) null else "names change: $nameChange", "zoom ${mapHolder.scaleX}, farness $farness"
+    ).joinToString()
     /** With the next frame, as if something had moved. For the benchmark. */
     fun redrawShadows() = scene.redrawShadows()
     /** How many there were to show since this view is there. For the benchmark. */
@@ -2354,21 +2360,22 @@ internal class Map3DView(
         raise: Float = 0f, aside: Float = -0.225f
     ) {
         val tile = grid.indexOf(tileView)
-        val slot = tileView.owningCity()?.takeIf { wonder != null && tileView.isCityCenter() }?.let { Wonders.of(it).indexOf(wonder) } ?: -1
+        val outside = if (wonder != null && tileView.isCityCenter()) scene.wonderOutside(tile, wonder) else null
+        val slot = if (outside != null) 0 else tileView.owningCity()?.takeIf { wonder != null && tileView.isCityCenter() }?.let { Wonders.of(it).indexOf(wonder) } ?: -1
         // Where it stands once it is built, else where they usually do
         val place = if (slot < 0) null else scene.cityLifeAt(tile)?.places?.get(wonder)
-        val x = place?.x ?: (grid.x[tile] + (if (slot < 0) 0f else CityBuilder.WONDER_X[slot]))
-        val z = place?.z ?: (grid.z[tile] + (if (slot < 0) 0f else CityBuilder.WONDER_Z[slot]))
+        val x = outside?.x ?: place?.x ?: (grid.x[tile] + (if (slot < 0) 0f else CityBuilder.WONDER_X[slot]))
+        val z = outside?.z ?: place?.z ?: (grid.z[tile] + (if (slot < 0) 0f else CityBuilder.WONDER_Z[slot]))
         // A tower needs more room than a low hall, which would be lost in it
-        val wonderHeight = if (slot < 0) 0f else Wonders.heightOf(wonder!!) ?: 0.5f
+        val wonderHeight = if (slot < 0) 0f else if (outside != null) Wonders.heightAt(outside, wonder!!) else Wonders.heightOf(wonder!!) ?: 0.5f
         val landmark = if (slot < 0) tileView.naturalWonder?.let { Landmark.of(it) } else null
         // Those can be looked at from close by
         val isMonument = slot >= 0 && Monument.exists(wonder!!)
         val lift = if (landmark != null) landmark.top * 0.5f else if (isMonument) wonderHeight * 0.52f else if (slot >= 0) (wonderHeight * 0.5f + 0.24f).coerceAtMost(0.75f) else if (tileView.naturalWonder != null) 0.45f else 0.15f
         closeUp = CloseUp(
-            x, z, if (landmark != null) heightFor(landmark, raise, aside) else if (slot < 0) 3.0f else if (isMonument) (0.42f + wonderHeight * 1.1f).coerceIn(0.85f, 1.7f) else (0.95f + wonderHeight).coerceIn(1.35f, 2.0f), lift,
-            clearestDirection(tile, x, z, lift, from = if (slot < 0) 0.95f else 0.35f, aside, if (place == null) null else scene.cityLifeAt(tile), landmark?.let { it.look - ORBIT_REACH } ?: 0f, hasFront = isMonument), raise, aside, scene.groundHeight(tile, sample),
-            tile, wonder.takeIf { slot >= 0 && place == null }
+            x, z, if (landmark != null) heightFor(landmark, raise, aside) else if (slot < 0) 3.0f else if (outside != null) (0.30f + 0.75f * Wonders.widthAt(outside, wonder!!) + 0.75f * wonderHeight).coerceIn(0.9f, 3.2f) else if (isMonument) (0.42f + wonderHeight * 1.1f).coerceIn(0.85f, 1.7f) else (0.95f + wonderHeight).coerceIn(1.35f, 2.0f), lift,
+            clearestDirection(tile, x, z, lift, from = if (slot < 0) 0.95f else 0.35f, aside, if (place == null) null else scene.cityLifeAt(tile), landmark?.let { it.look - ORBIT_REACH } ?: 0f, hasFront = isMonument), raise, aside, scene.groundHeight(outside?.tile ?: tile, sample),
+            tile, wonder.takeIf { slot >= 0 && place == null && outside == null }
         )
         scene.wonderTile = if (slot >= 0) tile else -1
         overlay.isVisible = false
@@ -4557,8 +4564,9 @@ internal class Map3DView(
         val tile = pickTile(x, y) ?: return false
         // What is tall reaches into the picture of the tile behind it
         val index = grid.indexOf(tile)
-        for (at in intArrayOf(index, grid.neighbors[index * 6], grid.neighbors[index * 6 + 1], grid.neighbors[index * 6 + 2], grid.neighbors[index * 6 + 3], grid.neighbors[index * 6 + 4], grid.neighbors[index * 6 + 5])) {
-            if (at < 0) continue
+        val around = (listOf(index) + (0 until 6).map { grid.neighbors[index * 6 + it] }).filter { it >= 0 }
+        // A wonder on a tile of its own may stand farther from its city
+        for (at in (around + around.mapNotNull { scene.cityOfWonderOn(it) }).distinct()) {
             val city = tileGroups[at].tileView.takeIf { it.isCityCenter() }?.owningCity() ?: continue
             val places = BuildingNames.known(city, scene.buildingPlaces(at) ?: continue)
             val names = BuildingNames.at(viewX, viewY, places, scene.allThatStandsAt(at), MAP_UNITS_PER_WORLD_UNIT * mapHolder.scaleX, projection)

@@ -1,0 +1,60 @@
+{
+ "id": "med-oak-weathered",
+ "name": "Oak, weathered: beams, doors, shutters",
+ "cultures": [
+  "Mediterranean"
+ ],
+ "eras": [
+  0,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.155,
+   0.105,
+   0.066
+  ],
+  "srgb": "#6E5B49"
+ },
+ "roughness": 0.8,
+ "metallic": 0,
+ "pattern": {
+  "generator": "planks",
+  "params": {
+   "width": 0.18,
+   "direction": "vertical"
+  },
+  "enlarge": 1.6,
+  "smallest": 0.18
+ },
+ "weathering": [
+  {
+   "kind": "bleaching",
+   "where": "up",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.28,
+     0.25,
+     0.21
+    ],
+    "srgb": "#90897E"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "beam",
+  "door",
+  "shutter",
+  "trim"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Oak"
+ ],
+ "notes": "Estimated."
+}

@@ -1,0 +1,90 @@
+{
+ "id": "ea-rammed-earth",
+ "name": "Rammed earth (hangtu)",
+ "cultures": [
+  "EastAsia"
+ ],
+ "eras": [
+  0,
+  2
+ ],
+ "baseColor": {
+  "linear": [
+   0.347,
+   0.231,
+   0.15
+  ],
+  "srgb": "#9F846C"
+ },
+ "roughness": 0.95,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "rammed_earth",
+  "params": {
+   "lift": 0.09,
+   "formHeight": 1.4,
+   "formLength": 3.0,
+   "putlogs": false
+  },
+  "enlarge": 2.7,
+  "smallest": 0.09
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.159,
+     0.102,
+     0.06
+    ],
+    "srgb": "#6F5A45"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "streaks",
+   "amount": 0.25,
+   "color": {
+    "linear": [
+     0.205,
+     0.122,
+     0.065
+    ],
+    "srgb": "#7D6248"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.07
+ },
+ "uses": [
+  "fortification",
+  "wall",
+  "plinth"
+ ],
+ "sources": [
+  "https://www.ancient-history-sites.com/?p=133304",
+  "https://faculty.washington.edu/dwaugh/CA/cities/dunhuang/yumen1.htm",
+  "https://en.wikipedia.org/wiki/Rammed_earth",
+  "https://www.scribd.com/document/500179760/Albedo-Bueno",
+  "https://par.nsf.gov/servlets/purl/10209484",
+  "https://commons.wikimedia.org/wiki/File:JiayuguanWall.jpg",
+  "https://commons.wikimedia.org/wiki/File:Han_Dynasty_Granary_west_of_Dunhuang.jpg"
+ ],
+ "buildUp": {
+  "units": "layer 0.08-0.10 m high (sourced); shuttering lift length UNVERIFIED; face flat within 1 cm when new, ledges 1-3 cm when worn (estimated from photo)",
+  "laying": "poured loose, rammed to about half the volume; layers level, vertical lift joints staggered",
+  "joints": "hairline seam, eroded 1-3 cm deep, same colour, never mortar (estimated from photo)",
+  "profile": "wall tapers upward: Han Chang'an 12-16 m at the base, 12 m high (another source: 8 m high, 16 m thick)",
+  "wear": "seams recede, foot is undercut, crown rounds",
+  "realGeometry": "battered wall body, platform, putlog holes, tile or thatch coping; fascine layers 15 cm at the western limes"
+ },
+ "confidence": "high",
+ "notes": "Lightness: Lightness: dry soil albedo 0.15-0.35, Loess Plateau bare soil 0.20 broadband (search excerpt, exact record among the NSF PAR results not confirmed); set to luminance 0.24; hue from two boxes on one wall (R/G 1.72-1.91, B/G 0.53-0.69) Far western Han walls alternate earth with reed and tamarisk: fascines about 15 cm, clay and gravel 7.5-10 cm (Stein)"
+}

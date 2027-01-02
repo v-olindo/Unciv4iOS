@@ -520,7 +520,7 @@ def make(name, objects, scale, folder, sources, blend, side=SIDE, reach=None, cl
     else: maps = bake(fine, plain, side, reach)
     log(f"  baked; {time.time() - start:.0f} s")
     pictures, metal, there = finished(maps)
-    shapes = levels_of(plain, [None, usual, 2400, 900], scale)
+    shapes = levels_of(plain, [None, usual, 2400], scale)
     os.makedirs(folder, exist_ok=True)
     places = shapes[0]["place"] / UNIT
     low, high = places.min(0), places.max(0)
@@ -543,8 +543,8 @@ def make(name, objects, scale, folder, sources, blend, side=SIDE, reach=None, cl
         return {f"{what}_place": a["place"][used].astype(np.int16), f"{what}_normal": a["normal"][used].astype(np.int8), f"{what}_color": np.round(c).astype(np.uint8),
                 f"{what}_sun": sampled(pictures[1], uv)[:, 3], f"{what}_tri": tri.reshape(-1, 3).astype(np.uint16)}
     for stage in range(1, DONE + 1):
-        out = {**simple("near", shapes[2] if stage == DONE else shapes[3], stage), **simple("far", shapes[3], stage)}
-        np.savez_compressed(os.path.join(sources, name + ("" if stage == DONE else f"#{stage}") + ".npz"), **out)
+        # With less than this, the ground closes up into a few large triangles
+        np.savez_compressed(os.path.join(sources, name + ("" if stage == DONE else f"#{stage}") + ".npz"), **simple("near", shapes[2], stage))
     from PIL import Image
     evidence = os.path.join(blend, name)
     os.makedirs(evidence, exist_ok=True)

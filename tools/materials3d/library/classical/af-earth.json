@@ -1,0 +1,84 @@
+{
+ "id": "af-earth",
+ "name": "Packed sandy earth, Sahel streets and squares",
+ "cultures": [
+  "SubSaharan"
+ ],
+ "eras": [
+  0,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.491,
+   0.314,
+   0.165
+  ],
+  "srgb": "#BA9871"
+ },
+ "roughness": 0.97,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "packed_earth",
+  "params": {},
+  "enlarge": 1.0,
+  "smallest": null
+ },
+ "weathering": [],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "street",
+  "paving",
+  "road"
+ ],
+ "sources": [
+  "https://commons.wikimedia.org/wiki/File:Djenne_great_mud_mosque.jpg",
+  "https://commons.wikimedia.org/wiki/File:Ségou.jpg",
+  "https://commons.wikimedia.org/wiki/File:ASC_Leiden_-_van_Achterberg_Collection_-_05_-_43_-_Une_entrée_de_la_mosquée_de_Sankoré_-_Tombouctou,_Mali_-_Novembre-décembre_1993.jpg",
+  "https://commons.wikimedia.org/wiki/File:Sankore_Mosque_in_Timbuktu.jpg"
+ ],
+ "buildUp": {
+  "unitsMm": "",
+  "range": "",
+  "laying": "Foot-trodden sand-silt, loose 5-20 mm sand in the middle, hard crust by the walls; shallow central drain; house sill raised 200-400 mm as a mud step",
+  "joints": "0 mm wide, 0 mm deep, ",
+  "overlapMm": null,
+  "surface": "prints and wheel marks 5-15 mm, scattered pebbles and straw",
+  "fixing": "",
+  "wear": "churned to grey mud in the rains"
+ },
+ "measured": [
+  {
+   "srgb": "#D1A880",
+   "file": "File:Djenne great mud mosque.jpg",
+   "light": "direct sun, warm haze"
+  },
+  {
+   "srgb": "#CCA77F",
+   "file": "File:Ségou.jpg",
+   "light": "sun, slightly over"
+  },
+  {
+   "srgb": "#DFD0AA",
+   "file": "File:Sankore Mosque in Timbuktu.jpg",
+   "light": "strong sun, warm print, bright"
+  },
+  {
+   "srgb": "#90877E",
+   "file": "File:ASC Leiden - van Achterberg Collection - 05 - 43 - Une entrée de la mosquée de Sankoré - Tombouctou, Mali - Novembre-décembre 1993.jpg",
+   "light": "overcast, Timbuktu sand"
+  },
+  {
+   "srgb": "#796655",
+   "file": "File:Ségou.jpg",
+   "light": "dappled shade"
+  }
+ ],
+ "confidence": "measured on 4 photographs, corrected for exposure",
+ "notes": "Two sunny places (Djenné, Ségou) agree; lowered to 0.34 linear because both are bright frames dusty Research: docs/ios-port/materials/classical/subsaharan.md, `earth_packed`."
+}

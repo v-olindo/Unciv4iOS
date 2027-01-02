@@ -1,0 +1,91 @@
+{
+ "id": "an-sandstone-tiwanaku",
+ "name": "Red sandstone (Tiwanaku, Pumapunku)",
+ "cultures": [
+  "Andes"
+ ],
+ "eras": [
+  1,
+  2
+ ],
+ "baseColor": {
+  "linear": [
+   0.25,
+   0.136,
+   0.1
+  ],
+  "srgb": "#896759"
+ },
+ "roughness": 0.88,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "ashlar",
+  "params": {
+   "course": 0.59,
+   "length": 1.2,
+   "lengthJitter": 0.12,
+   "joint": 0.008,
+   "jointDepth": 0.03,
+   "chamfer": 0.03,
+   "tooling": 0.6
+  },
+  "enlarge": 1.0,
+  "smallest": 0.59
+ },
+ "weathering": [
+  {
+   "kind": "lichen",
+   "where": "patches",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.418,
+     0.451,
+     0.361
+    ],
+    "srgb": "#ADB3A2"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.4,
+   "color": {
+    "linear": [
+     0.279,
+     0.13,
+     0.091
+    ],
+    "srgb": "#906555"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.07
+ },
+ "uses": [
+  "wall",
+  "plinth",
+  "fortification"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Pumapunku",
+  "https://en.wikipedia.org/wiki/Tiwanaku",
+  "https://www.cambridge.org/core/product/33F80E9D04F8E4DB292F823399C24FD5/core-reader",
+  "https://commons.wikimedia.org/wiki/File:Tiwanaku_09.jpg",
+  "https://commons.wikimedia.org/wiki/File:Puma_Punku_foundation_plate_joint.JPG"
+ ],
+ "buildUp": {
+  "units": "infill 0.2-0.8 x 0.2-0.6 m; pillars 0.5-0.9 x 3-4 m; arrises sharp 3-8 mm on ashlar, rounded 20 mm on pillars",
+  "laying": "pillars every 2-4 m, infill coursed between, joints nearly tight",
+  "joints": "2-6 mm dry or thin clay, flush",
+  "profile": "-",
+  "wear": "bedding flakes, rounded pillar heads",
+  "realGeometry": "pillars standing 0.1-0.3 m proud, tenon heads, channel drains, clamp sockets 20-60 mm deep"
+ },
+ "confidence": "medium",
+ "notes": "Lightness: Between the deep-toned Kalasasaya photo (2.2-2.6 : 1 : 0.7) and the pale Pumapunku photo (1.25 : 1 : 0.88); luminance 0.16 assumed for red sandstone (0.12-0.25) The Kalasasaya infill is largely a 20th-century rebuild (general knowledge, not checked). Slabs carry clamp sockets (I, T shapes)."
+}

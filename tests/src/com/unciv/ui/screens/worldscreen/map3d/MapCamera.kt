@@ -23,6 +23,7 @@ import kotlin.system.exitProcess
  *  Reads its orders from a file, one per line, places as in [ShowcaseMaker]:
  *
  *      quality Full
+ *      materials off                 (buildings as before there were PBR materials, or on)
  *      bare                          (from now on without the panels around the map)
  *      scenery                       (bare, and without names, flags and borders either: a picture of the land)
  *      reveal                        (the whole map, without fog: for saved games)
@@ -42,7 +43,9 @@ import kotlin.system.exitProcess
  *      time 0 -1 1.0 shadows         (the same while the shadow map is drawn anew for every frame)
  *      film out.gif 6 600 200 500 300 460 0 -1 3.0
  *                                    (seconds, the part of the window to keep as x y width height, width of the GIF, column, row, zoom; needs ffmpeg and "ambient". One more number: out to that zoom and back meanwhile.
- *                                    `pan`: the map moves on to the right at an even speed. `orbit`: the camera goes around the tile, as when a city is founded or taken)
+ *                                    `pan`: the map moves on to the right at an even speed. `orbit`: the camera goes around the tile, as when a city is founded or taken. `turn`: all the way around it)
+ *      fly out.gif 6 600 200 500 300 460 3.0 0,-1 1,-1 2,0
+ *                                    (like film, along these tiles at an even speed)
  *      march out.gif 4 600 200 500 300 460 0 -1 3.0 -1,-1>0,-1>1,-1 2,0>3,0
  *                                    (like film, at 25 frames a second, while whoever is on the first tile of each path goes along it: the military unit, or else the civilian or the aircraft)
  *                                    (what follows +0.6 is sent off 0.6 seconds later)
@@ -98,6 +101,19 @@ object MapCamera {
                     world().shouldUpdate = true
                     isBare = true
                 }
+                // ground 0 -1 0 0 0.5 0 0.5: a place for something large on that tile, by its middle, radius and door, see Ground
+                "ground" -> onGlThread {
+                    val scene = view().javaClass.getDeclaredField("scene").apply { isAccessible = true }.get(view())
+                    val decorator = scene.javaClass.getDeclaredField("decorator").apply { isAccessible = true }.get(scene)
+                    val tile = world().gameInfo.tileMap.values.first { it.getColumn() == words[1].toInt() && it.getRow() == words[2].toInt() }.zeroBasedIndex
+                    val kind = Class.forName("com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Ground")
+                    val ground = kind.constructors[0].newInstance(*words.subList(3, 8).map { it.toFloat() }.toTypedArray())
+                    val before = decorator.javaClass.getMethod("getGroundOf").invoke(decorator) as (Int) -> Any?
+                    val after = { at: Int -> if (at == tile) ground else before(at) }
+                    decorator.javaClass.getMethod("setGroundOf", Function1::class.java).invoke(decorator, after)
+                    world().shouldUpdate = true
+                }
+                "materials" -> onGlThread { UncivGame.Current.settings.map3dMaterials = words[1] == "on" }
                 "quality" -> onGlThread { UncivGame.Current.settings.map3dQuality = Map3DQuality.valueOf(words[1]) }
                 "shot" -> {
                     goTo(words[2].toInt(), words[3].toInt(), words[4].toFloat(), "marked" in words)
@@ -200,6 +216,21 @@ object MapCamera {
                         val start = view().javaClass.methods.first { it.name.startsWith("startCloseUp") && !it.name.contains("default") }
                         start.invoke(view(), tile, null, 0f, 0f)
                     }
+                    // `turn`: all the way around at an even speed, from the usual height. The camera's own way around is bent to that.
+                    if ("turn" in words) {
+                        onGlThread {
+                            val tile = world().gameInfo.tileMap.values.first { it.getColumn() == words[8].toInt() && it.getRow() == words[9].toInt() }.position.let { place -> world().mapHolder.tileGroups.values.first { it.tileView.position() == place }.tileView }
+                            view().javaClass.methods.first { it.name.startsWith("startCloseUp") && !it.name.contains("default") }.invoke(view(), tile, null, 0f, 0f)
+                        }
+                        val closeUp = view().javaClass.getDeclaredField("closeUp").apply { isAccessible = true }.get(view())
+                        fun set(name: String, value: Any) = closeUp.javaClass.getDeclaredField(name).apply { isAccessible = true }.set(closeUp, value)
+                        var frame = 0
+                        while (recordOrder.exists()) onGlThread {
+                            set("amount", 1f); set("seconds", 0f)
+                            set("direction", (2 * Math.PI * frame++ / (words[2].toInt() * 25)).toFloat())
+                            Gdx.graphics.requestRendering()
+                        }
+                    }
                     if ("pan" in words) while (recordOrder.exists()) onGlThread {
                         world().mapHolder.scrollX += world().mapHolder.width * 0.012f
                         world().mapHolder.updateVisualScroll()
@@ -215,6 +246,35 @@ object MapCamera {
                             Gdx.graphics.requestRendering()
                         }
                     }
+                    ProcessBuilder("ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgba", "-s", "${words[5]}x${words[6]}", "-r", "12.5", "-i", raw.path, "-vf",
+                        "vflip,format=rgb24,scale=${words[7]}:-2:flags=lanczos,split[a][b];[a]palettegen=stats_mode=full:max_colors=160[p];[b][p]paletteuse=dither=none:diff_mode=rectangle", words[1]).inheritIO().start().waitFor()
+                    raw.delete()
+                }
+                "fly" -> {
+                    // Been there once, so that everything on the way is built
+                    val stops = words.drop(9).map { place ->
+                        place.split(",").let { goTo(it[0].toInt(), it[1].toInt(), words[8].toFloat()) }
+                        world().mapHolder.let { floatArrayOf(it.scrollX, it.scrollY) }
+                    }
+                    fun lookAt(at: Double) = onGlThread {
+                        // A curve through all of them
+                        val i = at.toInt().coerceIn(0, stops.size - 2)
+                        val t = (at - i).toFloat()
+                        fun along(axis: Int): Float {
+                            val (a, b, c, d) = List(4) { stops[(i - 1 + it).coerceIn(0, stops.size - 1)][axis] }
+                            return b + 0.5f * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)))
+                        }
+                        world().mapHolder.scrollX = along(0)
+                        world().mapHolder.scrollY = along(1)
+                        world().mapHolder.updateVisualScroll()
+                        Gdx.graphics.requestRendering()
+                    }
+                    for (i in 0..30) { lookAt(0.0); Thread.sleep(40) }
+                    val raw = File(recordOrder.path + ".raw")
+                    val frames = words[2].toInt() * 25
+                    File(recordOrder.path + ".new").apply { writeText("$frames 2 ${words.subList(3, 7).joinToString(" ")} $raw") }.renameTo(recordOrder)
+                    var frame = 0
+                    while (recordOrder.exists()) lookAt((frame++ / frames.toDouble()).coerceAtMost(0.9999) * (stops.size - 1))
                     ProcessBuilder("ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgba", "-s", "${words[5]}x${words[6]}", "-r", "12.5", "-i", raw.path, "-vf",
                         "vflip,format=rgb24,scale=${words[7]}:-2:flags=lanczos,split[a][b];[a]palettegen=stats_mode=full:max_colors=160[p];[b][p]paletteuse=dither=none:diff_mode=rectangle", words[1]).inheritIO().start().waitFor()
                     raw.delete()
@@ -463,6 +523,8 @@ object MapCamera {
         onGlThread {
             val holder = world().mapHolder
             val tile: Tile = world().gameInfo.tileMap.values.first { it.getColumn() == column && it.getRow() == row }
+            // Closer than a player comes on this branch, if that is asked for
+            holder.maxZoom = maxOf(holder.maxZoom, zoom)
             holder.zoom(zoom)
             holder.setCenterPosition(tile.position, immediately = true, selectUnit = false)
             // The tile would blink three times by the game's clock, which is slow here, and then keep its outline

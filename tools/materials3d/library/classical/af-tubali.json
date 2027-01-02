@@ -1,0 +1,91 @@
+{
+ "id": "af-tubali",
+ "name": "Hausa tubali wall with laso/makuba-type smooth render",
+ "cultures": [
+  "SubSaharan"
+ ],
+ "eras": [
+  2,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.262,
+   0.195,
+   0.133
+  ],
+  "srgb": "#8C7A66"
+ },
+ "roughness": 0.93,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "hand_render",
+  "params": {},
+  "enlarge": 1.0,
+  "smallest": 0.12
+ },
+ "weathering": [
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.4,
+   "color": {
+    "linear": [
+     0.147,
+     0.089,
+     0.047
+    ],
+    "srgb": "#6B543D"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "streaks",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.195,
+     0.117,
+     0.065
+    ],
+    "srgb": "#7A6048"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "wall",
+  "wall_ground",
+  "fortification"
+ ],
+ "sources": [
+  "https://archnet.org/sites/20542",
+  "https://www.africanhistoryextra.com/p/hausa-urban-architecture-construction",
+  "https://commons.wikimedia.org/wiki/File:Gidan_Makama_Museum_Kano.jpg",
+  "https://commons.wikimedia.org/wiki/File:Gobarau_minaret.jpg"
+ ],
+ "buildUp": {
+  "unitsMm": "250 x 100 x 100",
+  "range": "cones 250x100 and 150x100 (sourced as 100x250 and 100x150); size varies by city",
+  "laying": "Conical bricks laid side by side on their bases/tips in level courses, each course buried in thick mud, inverted cones filling gaps; wall tapers from 5-6 bricks wide at the base to about 2 at the top. Nothing of this shows under the render",
+  "joints": "25 mm wide, 0 mm deep, mud with chopped straw",
+  "overlapMm": null,
+  "surface": "Body of the wall: fan-shaped arcs of four fingers, each arc 150-300 mm wide with grooves 15-20 mm apart and 2-4 mm deep (ESTIMATE from photo). Portals: smoothed and painted",
+  "fixing": "by hand",
+  "wear": "re-rendered every few years (ESTIMATE)"
+ },
+ "measured": [
+  {
+   "srgb": "#6E665E",
+   "file": "File:Gidan Makama Museum Kano.jpg",
+   "light": "overcast, backlit, underexposed, neutral"
+  }
+ ],
+ "confidence": "measured on 1 photographs, corrected for exposure",
+ "notes": "Backlit and dark; raised to about 0.20 linear, hue kept slightly warmer clay, finger-combed Research: docs/ios-port/materials/classical/subsaharan.md, `tubali_hausa`."
+}

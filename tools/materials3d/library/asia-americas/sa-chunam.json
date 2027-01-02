@@ -1,0 +1,103 @@
+{
+ "id": "sa-chunam",
+ "name": "Polished lime plaster (chunam, araish)",
+ "cultures": [
+  "SouthAsia"
+ ],
+ "eras": [
+  1,
+  7
+ ],
+ "baseColor": {
+  "linear": [
+   0.768,
+   0.716,
+   0.644
+  ],
+  "srgb": "#E3DCD2"
+ },
+ "roughness": 0.35,
+ "metallic": 0,
+ "ior": 1.5,
+ "pattern": {
+  "generator": "plaster",
+  "params": {
+   "trowel": 0.5,
+   "cracks": 0.15,
+   "patches": 0.3
+  },
+  "enlarge": 1.0,
+  "smallest": null
+ },
+ "weathering": [
+  {
+   "kind": "moss",
+   "where": "streaks",
+   "amount": 0.35,
+   "color": {
+    "linear": [
+     0.105,
+     0.1,
+     0.091
+    ],
+    "srgb": "#5B5955"
+   }
+  },
+  {
+   "kind": "dirt",
+   "where": "foot",
+   "amount": 0.3,
+   "color": {
+    "linear": [
+     0.258,
+     0.191,
+     0.12
+    ],
+    "srgb": "#8B7961"
+   }
+  }
+ ],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.07,
+  "palette": [
+   {
+    "linear": [
+     0.768,
+     0.716,
+     0.644
+    ],
+    "srgb": "#E3DCD2"
+   },
+   {
+    "linear": [
+     0.665,
+     0.533,
+     0.381
+    ],
+    "srgb": "#D5C1A6"
+   }
+  ]
+ },
+ "uses": [
+  "wall"
+ ],
+ "sources": [
+  "https://www.indiarchitecture.com/luxurious-lime-plasters-of-india",
+  "https://physicallybased.info/",
+  "https://commons.wikimedia.org/wiki/File:Udaipur,_India,_Architecture_of_the_Udaipur_City_Palace.jpg",
+  "https://commons.wikimedia.org/wiki/File:Mor_chowk_wall,_City_Palace,_Udaipur.jpg",
+  "https://commons.wikimedia.org/wiki/File:Bahauddin_Zakariya_Tomb_01.jpg"
+ ],
+ "buildUp": {
+  "units": "continuous skin, total 0.02-0.05 on rubble or brick (estimated from photo)",
+  "laying": "two or three coarse coats, thin burnished finish",
+  "joints": "none; hairline crazing",
+  "profile": "soft cusped arches, mouldings run in plaster",
+  "wear": "blisters and falls in sheets at the foot, edges of arches chip",
+  "realGeometry": "chhatri domes, jharokha balconies, bangla roofs, cusped arches"
+ },
+ "confidence": "medium",
+ "notes": "Lightness: fresh limewash about 0.75 (brief), lowered slightly; hue from sunlit Udaipur palace and the lime dome at Multan Lime with marble powder, burnished with a stone while setting, per craft sources; layer thickness not found. Use 0.35 for polished, 0.8 for plain limewash."
+}
