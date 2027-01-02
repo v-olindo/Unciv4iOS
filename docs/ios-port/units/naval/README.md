@@ -91,14 +91,39 @@ A battle of 180 ships, 36 of each, on a map of 24 x 16 tiles, Full quality, in t
 At the usual zoom a ship is now as heavy as one of the new foot units (1,200 to 2,700), and nearly half as heavy again as the old ships. What a phone makes of that has not been measured: there is none here. The sim draws with the processor; there the frame took
 327 ms before and 415 ms now. Wake, smoke and shot go into batches that were there and need no draw calls of their own. Once for all ships: 0.67 MB for the larger effects texture.
 
+## What is done and what is still old
+
+| | Units | Model files |
+|---|---|---|
+| From Blender | 5: Trireme, Galley, Work Boats, Caravel, Frigate | 5 |
+| Old generator | 15: Quinquereme, Dromon, Galleass, Turtle Ship, Ship of the Line, Privateer, Sea Beggar, Ironclad, Battleship, Destroyer, Submarine, Nuclear Submarine, Carrier, Missile Cruiser, Great Admiral | 35, with their versions by nation and age |
+| | Transports of those who are embarked | 8 |
+| | Work Boats of the Industrial and the Modern age | 2 |
+
+Next: the transports, as every land unit that crosses water sits in one.
+
+## Larger than before
+
+| | Length before, now (a tile is 2 wide) | Height before, now |
+|---|---|---|
+| Trireme | 2.02, 2.93 | 0.95, 0.98 |
+| Galley | 1.82, 2.42 | 0.86, 0.87 |
+| Work Boats | 1.53, 2.13, with the skiff and the net | 0.74, 0.86 |
+| Caravel | 2.03, 2.40 | 1.16, 2.11 |
+| Frigate | 2.38, 3.17 | 1.16, 2.10 |
+
+The masts have the height that they had, which is where most of the difference comes from, and people are as small beside them as they were. To be decided at the review: until the others are made anew, a frigate is longer than the old Ship of the Line (2.51) and as
+long as a battleship (3.19). `length` in each ship's `Ship(...)` is the one number to change; the size of everything follows from it.
+
 ## What is weak
 
 - **People are small and simple.** A man has some 300 triangles and 30 pixels of height at zoom 7. Closer than that one sees flat faces and mittens for hands.
 - **A turn on the spot.** Ships turn as all units do, about their middle and at the corner of a tile. The wake follows the stern now, but a real ship of 47 m goes round in a wide arc.
-- **The crew does not serve the guns,** neither on the frigate (they are below deck there) nor at the swivels of the caravel. Nobody reloads.
+- **Hardly anybody serves the guns.** One man holds a swivel of the caravel; on the frigate the crews would be below deck. Nobody reloads.
+- **The struck galley is not stove in.** She shakes and turns red like everybody, and the oars on that side stay whole.
 - **Masts and sails stay up in a fight** under oars, which no captain would have allowed.
 - **Oars go at the speed of the map.** To cross a tile in less than a second the trireme rows 90 strokes a minute, twice what people can.
-- **One Work Boats for all.** Canoe, sampan and dhow come with the transports.
+- **One Work Boats for all peoples,** and the old ones from the Industrial age on. Canoe, sampan, dhow and trawler come with the transports.
 - **Half the upper rowers are left out from afar** on the trireme. Every oar is there.
 
 ## Pictures that were out of reach

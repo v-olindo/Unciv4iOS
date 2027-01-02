@@ -63,7 +63,8 @@ class FarShape private constructor(
         /** As in [PackedModel], and [CANVAS] for what is known by its roughness alone: a crowd has no room for that of everything else */
         private fun materialOf(vertices: FloatArray, vertex: Int): Int {
             val material = ((looks(vertices, vertex, 5) ushr 24) and 7).coerceAtMost(FLAG)
-            return if (material != FLAG && looks(vertices, vertex, 3) ushr 24 == UnitMaterials.CANVAS_CODE.toFloat().toInt()) CANVAS else material
+            val isCanvas = (material == 0 || material == PAINT) && looks(vertices, vertex, 3) ushr 24 == UnitMaterials.CANVAS_CODE.toFloat().toInt()
+            return if (isCanvas) CANVAS else material
         }
         private fun signedByte(value: Int, shift: Int) = (value shr shift).toByte() / 127f
 
@@ -214,6 +215,7 @@ class FarShape private constructor(
         private const val DOWN = -0.80f
         /** The material of flags, see tools/models3d/figure.py */
         const val FLAG = 6
+        private const val PAINT = 5
         /** Sailcloth, through which the sun shines. Painted otherwise. Only in the crowd, see `CROWD_VERTEX`. */
         const val CANVAS = 7
         private const val LONG = 1.35f

@@ -8,9 +8,11 @@ package com.unciv.ui.screens.worldscreen.worldmap.map3d
  *  by the kind of material it had already (`v_surface.z`, which also chooses the pattern in Surface.png), and a byte that was free.
  */
 internal object UnitMaterials {
-    /** Roughness by which sailcloth is known: nothing else has it. `canvas` in tools/models3d/matter.py. */
+    /** Roughness by which sailcloth is known, if it is not that of leather ([LEATHER]), which is as rough. `canvas` in tools/models3d/matter.py. */
     const val CANVAS = "0.8125"
     const val CANVAS_CODE = "13.0"
+    /** The kind of material that leather and wood are of */
+    const val LEATHER = "2.0"
 
     /**
      *  code: 0 for what its kind usually is, 1 to 15 for something that is not metal, as rough as code / 16, 16 to 31 for metal as rough as (code - 15) / 16.

@@ -465,6 +465,9 @@ stains of tanks would be as large as a gun turret here. Foam lies round every sh
 - Guns hang on bones `gunL0`… or, if they stand in the rail, `swivelL0`…, and `UnitModel.battery` says where they are. `Map3DView.fireBroadside` lets them go off from the bow to the stern; flash, smoke, ball and recoil of each come from the same moment and place
   (`forEachGun`; `ShipsTest` compares it with the mesh). Until the Industrial era ships fire solid shot (`hasSolidShot`): dark balls, one in four short of the target, and where they strike splinters and water (`SolidShotHit`) instead of fire. Ships of that
   time without such bones yet get three guns a side where theirs would be.
+- Ships without guns ram (`Ramming.kt`): the target turns its side and makes off, the attacker gathers way and stops where the bow of the one meets the waterline of the other. It used to be the distance at which swordsmen meet, and ships sailed half
+  through each other.
+- In the crowd, where a vertex has no room for its roughness, sailcloth is a material of its own (`FarShape.CANVAS`), or sails would be grey cards on their shaded side ([before and now](screenshots/units-naval/crowd-sails.jpg)).
 
 **Flags** (`models/FlagTexture`, material 6). Every ship from the galley to the submarine, every admiral and general and one man of each company from the Great War to the marines carries the flag of its owner: the emblem of the
 nation's icon in the inner colour on a field of the outer one, with a border, as on the plates of its cities. The flags of all nations in the game are drawn side by side into one texture (1024 wide, 128 high for up to

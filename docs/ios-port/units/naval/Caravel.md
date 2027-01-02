@@ -40,7 +40,7 @@ Texts: F. Castro on ships of the discoveries (themua.org); E. Lyon on the papers
 
 ## How it is built
 
-Hull planked over ribs, three wales and six riders. Both lateens hang on one side of their masts, as in the photographs, and the crosses are cut into the cloth's own mesh, so that they bend with every fold. Two men haul on a halyard that runs through their hands. The nation's outer colour paints the strake under the rail and the cross, its inner one the line within the cross.
+Hull planked over ribs, three wales and six riders. Both lateens hang on one side of their masts, as in the photographs, and the crosses are cut into the cloth's own mesh, so that they bend with every fold. Two men haul on a halyard that runs through their hands. The tiller of these ships works below the castle, so nobody steers on top of it; one man has a rail gun by its tail. Two guns a side go off one after the other, each ball from its own muzzle. The nation's outer colour paints the strake under the rail and the cross, its inner one the line within the cross.
 
 ## Liberties
 

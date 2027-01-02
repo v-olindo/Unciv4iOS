@@ -46,6 +46,8 @@ Texts: Morrison, Coates, Rankov, *The Athenian Trireme* (2000); Fourdrinoy and o
 
 Hull from nine stations, planked with real strakes of 6.5 m over caulking, pitch below the water. 170 oars that hang between two bones a side, which is exactly how a stiff pole turns about its thole. 62 rowers of the upper row, each with both hands on his own handle, sliding on his seat as crews did on their cushions. Linen sails simulated as cloth, blown and hanging; the game blends the two. Nation's colours on sails, the panel along the outrigger, shields, crests and flag.
 
+She fights with her ram, as Athens did: the other ship turns to get away, she gathers way and takes her in the after quarter, stops with the ram in the planks and backs off. How near she comes follows from the length of the one and the breadth of the other (`Ramming.kt`), so neither goes through the other, at any zoom.
+
 ## Liberties
 
 - The deck is 3.8 m wide instead of 5.3, or nobody would see her rowers. Its posts stand under its edge, not on the outrigger.

@@ -1274,7 +1274,7 @@ void main() {
     vec3 nation = a_color.a > 0.25 ? u_nation1 : u_nation2;
     vec3 own = mix(a_color.rgb, vec3(1.0), u_pictured);
     // Ships are painted, not dyed: their colours are those of their flag
-    bool isPainted = material > 4.5 || floor(a_normal.w * 127.0 + 0.5) == ${UnitMaterials.CANVAS_CODE};
+    bool isPainted = material > 4.5 || material < 0.5 && floor(a_normal.w * 127.0 + 0.5) == ${UnitMaterials.CANVAS_CODE};
     v_color = a_color.a > 0.75 ? own : own * (isPainted ? nation * 0.94 + 0.02 : dyed(nation));
     v_color *= material < 0.5 ? vec3(u_cloth.x) : material < 1.5 ? u_skin : material > 3.5 && material < 4.5 ? u_hair : vec3(1.0);
     v_normal = normal;
@@ -1408,7 +1408,7 @@ void main() {
 #endif
 #ifdef MATERIAL
     // Sailcloth lets the sun through: from behind it is as bright as what falls onto its other side
-    float isCanvas = step(abs(v_matter.x - ${UnitMaterials.CANVAS}), 0.01);
+    float isCanvas = step(abs(v_matter.x - ${UnitMaterials.CANVAS}), 0.01) * step(0.5, abs(v_surface.z - ${UnitMaterials.LEATHER}));
     // Light that comes through its folds evens them out
     normal = normalize(mix(normal, normalize(v_normal), 0.55 * isCanvas));
     // Edge-on to the sun it still glows, as light wanders about between its threads

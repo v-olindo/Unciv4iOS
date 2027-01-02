@@ -21,7 +21,7 @@ KINDS = {
     'silk':        (0.50, False, None),
     'wool':        (0.94, False, None),
     'linen':       (0.88, False, None),
-    'canvas':      (0.81, False, None),      # sails. Nothing else may be as rough: the shader knows them by it and lets the sun through
+    'canvas':      (0.81, False, None),      # sails. Of cloth and paint nothing else may be as rough: the shader knows them by it and lets the sun through
     'leather':     (0.62, False, None),
     'boots':       (0.44, False, None),      # waxed
     'wood':        (0.75, False, None),
