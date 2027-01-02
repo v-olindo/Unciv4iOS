@@ -12,11 +12,17 @@ import java.io.RandomAccessFile
 import java.util.zip.InflaterInputStream
 import kotlin.math.hypot
 import kotlin.math.max
+import kotlin.math.roundToInt
 
-/** A building, ready to be copied into a mesh. Front towards +z, standing on y = 0. */
-internal class Prefab(val name: String, val minX: Float, val maxX: Float, val minZ: Float, val maxZ: Float, val height: Float, private val packed: Packed) {
+/** A building, ready to be copied into a mesh. Front towards +z, standing on y = 0.
+ *  @param remake What is done to each of its shapes once it is unpacked */
+internal class Prefab(val name: String, val minX: Float, val maxX: Float, val minZ: Float, val maxZ: Float, val height: Float, private val packed: Packed, private val remake: ((Shape) -> Shape)? = null) {
     private var unpacked: Pair<Shape, Shape>? = null
-    private val shapes get() = unpacked ?: Prefabs.unpack(packed.bytes()).also { unpacked = it }
+    private val shapes get() = unpacked ?: Prefabs.unpack(packed.bytes()).let { if (remake == null) it else Pair(remake.invoke(it.first), remake.invoke(it.second)) }.also { unpacked = it }
+    private val resurfaced = HashMap<Prefabs.Strip, Prefab>()
+    /** The same with what is made of the strip [from] made of the material [to] instead: the deck of a bridge, which is paved like the road that leads to it */
+    fun resurfaced(from: Prefabs.Strip, to: Prefabs.Strip) =
+        if (from === to) this else resurfaced.getOrPut(to) { Prefab(name, minX, maxX, minZ, maxZ, height, packed) { it.resurfaced(from, to) } }
     val near get() = shapes.first
     val far get() = shapes.second
     /** From high above, where it is a few pixels wide: only the largest faces of [far] */
@@ -26,6 +32,7 @@ internal class Prefab(val name: String, val minX: Float, val maxX: Float, val mi
     fun forget() {
         unpacked = null
         reduced = null
+        resurfaced.clear()
     }
     val width get() = maxX - minX
     val depth get() = maxZ - minZ
@@ -42,6 +49,22 @@ internal class Prefab(val name: String, val minX: Float, val maxX: Float, val mi
         val slot: ByteArray,
         val indices: ShortArray
     ) {
+        fun resurfaced(from: Prefabs.Strip, to: Prefabs.Strip): Shape {
+            val other = uv.copyOf()
+            val colors = arrayOf(red.copyOf(), green.copyOf(), blue.copyOf())
+            val kinds = matter.copyOf()
+            // The material's own colour, and not what the strip was painted with: as GroundBatch does it for roads
+            val tint = to.tint?.let { floatArrayOf(it.r, it.g, it.b) }
+            for (i in uv.indices) {
+                val share = ((uv[i] ushr 16) / V_UNITS - from.top) / (from.bottom - from.top)
+                if (matter[i].toInt() != 0 || share < -0.01f || share > 1.01f) continue
+                other[i] = ((to.top + share.coerceIn(0f, 1f) * (to.bottom - to.top)) * V_UNITS).roundToInt().shl(16) or (uv[i] and 0xFFFF)
+                if (tint != null) for (c in 0..2) colors[c][i] = (tint[c] * COLOR_UNITS).roundToInt().coerceAtMost(255).toByte()
+                kinds[i] = to.matter.toByte()
+            }
+            return Shape(x, y, z, normalX, normalY, normalZ, other, colors[0], colors[1], colors[2], occlusion, kinds, slot, indices)
+        }
+
         /** The faces that make up most of what is seen from above and in front, whichever way it is turned */
         fun reduced(): Shape {
             val count = indices.size / 3
@@ -77,6 +100,8 @@ internal class Prefab(val name: String, val minX: Float, val maxX: Float, val mi
 
     companion object {
         const val UNIT = 1 / 20000f
+        private const val V_UNITS = 32767f
+        private const val COLOR_UNITS = 127.5f
         private const val FEWEST_FACES = 6
         private const val MOST_FACES = 34
         private const val ENOUGH = 0.92f

@@ -9,6 +9,7 @@ import numpy as np
 from mathutils import Matrix, Vector
 import craft
 import slots
+import timber
 from craft import move
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "blender3d"))
@@ -28,6 +29,33 @@ PLAIN_COATS = {"plaster", "marble", "metal", "cloth", "flat", "pool", "sheet", "
 STRETCH = {"tiles": 1.5, "shingles": 1.5, "ashlar": 1.35, "rubble": 1.5, "thatch": 2.6, "paving": 1.5, "brick_upper": 1.0, "flutes": 99}
 
 
+def grained(thing):
+    """@return the way the grain runs, if this is a trunk, a post, a beam or a single board: then it is not a wall of boards, and gets the picture without joints between them.
+    Until this was told apart every log had the edges of boards across it, and a wall of logs looked like one of bricks"""
+    if thing.get("turned") or thing.get("uv"): return None
+    if thing.get("unwrap") in ("along", "grain"): return Vector(thing["axis"])
+    co = np.array([v.co for v in thing.data.vertices])
+    if len(co) < 4: return None
+    size = np.ptp(co, axis=0)
+    if thing.get("unwrap") == "round": return Vector((0, 0, 1)) if size[2] > 2.2 * max(size[0], size[1]) else None
+    # However it lies or leans: its longest way
+    _, _, ways = np.linalg.svd(co - co.mean(0), full_matrices=False)
+    spans = np.ptp((co - co.mean(0)) @ ways.T, axis=0)
+    order = np.argsort(-spans)
+    return Vector(ways[order[0]]) if spans[order[0]] > 1.7 * spans[order[1]] and spans[order[1]] < 0.75 else None
+
+
+def single_wood(thing):
+    """Faces of boards on such a part go to a twin of their material with that picture. @return the way of the grain"""
+    mesh = thing.data
+    if not any(m and m.get("strip") == "planks" for m in mesh.materials): return None
+    way = grained(thing)
+    if way is None: return None
+    for i, m in enumerate(list(mesh.materials)):
+        if m and m["strip"] == "planks": mesh.materials[i] = slots.slot(m.name + " grain", "timber", m["color"], m["kind"], scale=1 / timber.DENSER)
+    return way
+
+
 def unwrap(thing):
     """Coordinates in strips: u goes around with the picture, v from 0 to 1 over its height. Written to the layer "strip".
     flat: along the level and up the slope of each face; round: around z; along: along the axis of a pole. "fit" squeezes v into one strip."""
@@ -36,6 +64,7 @@ def unwrap(thing):
     layer = mesh.uv_layers.get("strip") or mesh.uv_layers.new(name="strip")
     if thing.get("uv"): return
     strips = slots.strips()
+    grain = single_wood(thing)
     co = np.array([v.co for v in mesh.vertices])
     middle = (co.min(0) + co.max(0)) / 2
     radius = max(1e-3, np.hypot(co[:, 0] - middle[0], co[:, 1] - middle[1]).max())
@@ -43,23 +72,40 @@ def unwrap(thing):
     side = axis.orthogonal().normalized()
     other = axis.cross(side)
     start = (co @ np.array(axis)).min()
-    shift = (abs(hash((round(middle[0], 2), round(middle[1], 2)))) % 61) / 61
+    shift = (abs(hash((round(middle[0], 2), round(middle[1], 2), round(middle[2], 2)) if grain else (round(middle[0], 2), round(middle[1], 2)))) % 61) / 61
+    girth = min(0.178, max(0.03, np.linalg.norm((co - middle) - np.outer((co - middle) @ np.array(axis), np.array(axis)), axis=1).mean()))          # the picture goes around the thickest trunk once
     for f in mesh.polygons:
         m = mesh.materials[f.material_index]
         height = strips[m["strip"]][1]
         k = slots.PIXELS / m["scale"]
         n = f.normal
         points = [mesh.vertices[i].co for i in f.vertices]
-        if kind == "round" and math.hypot(n.x, n.y) > 0.05:
+        if m["strip"] == "timber" and kind in ("flat", "grain"):
+            across = grain.cross(n)
+            # The sawn ends have no grain that runs on: a little of it, as a dot of wood
+            pairs = [(p.dot(grain), p.dot(across.normalized())) for p in points] if across.length > 0.5 else [(p.dot(side_of(grain)) * 0.3, p.dot(grain.cross(side_of(grain)))) for p in points]
+            low = min(v for _, v in pairs); pairs = [(u, v - low) for u, v in pairs]         # every side begins at the foot of the picture, so that none is cut at its edge
+        elif kind == "round" and m["strip"] == "timber" and math.hypot(n.x, n.y) > 0.05:
+            turns = [math.atan2(p.y - middle[1], p.x - middle[0]) for p in points]
+            if max(turns) - min(turns) > math.pi: turns = [t + 2 * math.pi if t < 0 else t for t in turns]
+            pairs = [(p.z, t * girth) for t, p in zip(turns, points)]
+        elif kind == "round" and math.hypot(n.x, n.y) > 0.05:
             turns = [math.atan2(p.y - middle[1], p.x - middle[0]) for p in points]
             good = [t for t, p in zip(turns, points) if math.hypot(p.x - middle[0], p.y - middle[1]) > 1e-3]
             turns = [t if math.hypot(p.x - middle[0], p.y - middle[1]) > 1e-3 else sum(good) / len(good) for t, p in zip(turns, points)]
             if max(turns) - min(turns) > math.pi: turns = [t + 2 * math.pi if t < 0 else t for t in turns]
             pairs = [(t * radius * 0.8, -math.hypot(p.x - middle[0], p.y - middle[1]) * abs(n.z) + (p.z - middle[2]) * math.hypot(n.x, n.y)) for t, p in zip(turns, points)]
         elif kind == "along" and abs(n.dot(axis)) < 0.7:
-            turns = [math.atan2((p - Vector(middle)).dot(other), (p - Vector(middle)).dot(side)) for p in points]
+            round_ = [((p - Vector(middle)).dot(side), (p - Vector(middle)).dot(other)) for p in points]
+            turns = [math.atan2(b, a) for a, b in round_]
+            good = [t for t, q in zip(turns, round_) if math.hypot(*q) > 0.03 * girth]
+            if good and len(good) < len(turns):                  # a pointed end belongs to each of its faces
+                if max(good) - min(good) > math.pi: good = [t + 2 * math.pi if t < 0 else t for t in good]
+                turns = [t if math.hypot(*q) > 0.03 * girth else sum(good) / len(good) for t, q in zip(turns, round_)]
             if max(turns) - min(turns) > math.pi: turns = [t + 2 * math.pi if t < 0 else t for t in turns]
-            pairs = [(p.dot(axis) - start, t * 0.16) for t, p in zip(turns, points)]
+            pairs = [(p.dot(axis) - start, t * (girth if m["strip"] == "timber" else 0.16)) for t, p in zip(turns, points)]
+        elif kind == "along":               # its sawn ends: near the rest in the picture, or the whole has to be cut where the picture ends
+            pairs = [((p - Vector(middle)).dot(side), (p - Vector(middle)).dot(other)) for p in points]
         else:
             up = Vector((0, 0, 1)) - n * n.z
             up = up.normalized() if up.length > 0.05 else Vector((0, 1, 0))
@@ -67,14 +113,21 @@ def unwrap(thing):
             pairs = [(p.dot(level), p.dot(up)) for p in points]
             if thing.get("turned") and abs(n.z) < 0.5: pairs = [(b, a) for a, b in pairs]        # boards that lie
         for loop, (u, v) in zip(f.loop_indices, pairs): layer.data[loop].uv = (u * k / slots.WIDTH + shift, v * k / height)
-    v = np.array([d.uv[1] for d in layer.data]); low, high = v.min(), v.max()
-    # A picture that is a little too low for a part is stretched over it: every cut at its edge costs as many triangles again
-    if not fit and high - low <= 0.96:                  # fits, but may lie across an edge
-        for d in layer.data: d.uv[1] += 0.02 - low
-        return
-    if not fit and "fit" not in thing: fit = high - low < min(STRETCH.get(m["strip"], 2.6 if m["strip"] in PLAIN_COATS else 1.7) for m in mesh.materials if m)
-    if fit:
-        for d in layer.data: d.uv[1] = 0.03 + (d.uv[1] - low) / max(1e-6, high - low) * 0.94
+    # Tops and sides each for themselves: how far north a lid lies has nothing to do with how high a wall is
+    lids = np.zeros(len(layer.data), bool)
+    if kind != "along":
+        for f in mesh.polygons: lids[list(f.loop_indices)] = abs(f.normal.z) > 0.7
+    v = np.array([d.uv[1] for d in layer.data])
+    for group in (lids, ~lids):
+        if not group.any(): continue
+        low, high = v[group].min(), v[group].max()
+        # A picture that is a little too low for a part is stretched over it: every cut at its edge costs as many triangles again
+        if fit or ("fit" not in thing and 0.96 < high - low < min(STRETCH.get(m["strip"], 2.6 if m["strip"] in PLAIN_COATS else 1.7) for m in mesh.materials if m)): v[group] = 0.03 + (v[group] - low) / max(1e-6, high - low) * 0.94
+        elif high - low <= 0.96: v[group] += 0.02 - low                  # fits, but may lie across an edge
+    for d, value in zip(layer.data, v): d.uv[1] = value
+
+
+def side_of(axis): return axis.orthogonal().normalized()
 
 
 def joined(things, name):

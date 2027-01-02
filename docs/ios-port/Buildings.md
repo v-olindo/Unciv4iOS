@@ -208,9 +208,34 @@ Done: 11 models each (six houses, wall, tower, gate, platform, palace) for Rome,
 
 **Single stalks are for pictures only.** Baked from, they made roofs nearly black: between stalks it is dark. **The far models** are built by the same functions with fewer parts, not by decimation: at 100 to 700 triangles a decimated roof lost its corners first.
 
-## The second era: Classical, taken out again
+## The second era: Classical, in Blender
 
-It had been generated, after the owner had asked for Blender. It is not in the game: `SHIPPED = False` in `tools/buildings3d/classical.py`, and era 1 looks as before it, in all 14 cultures (at zoom 3.5 no pixel differs by more than 12 of 255). The file stays as a plan with measures. When a culture gets a `Culture/palace@=1` from Blender, its second era changes by itself (`CulturalModels.hasClassical`): houses closer together, yards, ground by culture (`CLASSICAL_GROUND`), stones in the streets only around the Mediterranean. Names with `@=1` are for that era alone.
+The generated one was taken out. Its place was taken culture by culture by models made in Blender, and all fourteen have it now: `Culture/palace@=1` switches it on (`CulturalModels.hasClassical`), and with it houses closer together, yards, ground by culture (`CLASSICAL_GROUND`), stones in the streets only around the Mediterranean. Names with `@=1` are for that era alone. `tools/buildings3d/classical.py` stays as a plan with measures, `SHIPPED = False`.
+
+| File in `studio/` | Town | What it is recognised by |
+|---|---|---|
+| `urbs.py` | Rome | red tiles, white walls with a red foot, courts, flats over shops |
+| `oppidum.py` | northern Europe | white panels between oak, thatch, walls of stone with beam ends |
+| `gelon.py` | eastern Europe | a city all of wood: logs below, white rooms above, roofs of split boards, a wooden Greek temple, felt wagons, gold stags |
+| `ptolemy.py` | Egypt | tall houses of mud brick, pylons |
+| `parthia.py` | Persia | vaults open to a court, blue bands |
+| `han.py` | China | grey swept roofs, red posts, towers in storeys |
+| `sanchi.py` | India | barrel roofs with horseshoe ends, railed galleries, white walls with stepped battlements, the stupa |
+| `aksum.py` | Africa south of the Sahara | stone and timber in turns, round beam ends, stelae, round houses |
+| `teotihuacan.py` | Mesoamerica | white stucco with a red foot, slope and panel, steps on the roofs |
+| `moche.py` | Andes | painted friezes on adobe, ramps, clubs along the ridge |
+| `ordu.py` | the steppe | white and grey felt, carts, a hall with Chinese tiles |
+| `ganondagan.py` | Haudenosaunee | longhouses under sheets of bark, leaning palisades, the tree of peace |
+| `marae.py` | Oceania | oval roofs on posts, platforms of lava, carved posts, canoes with a sail |
+| `williamsburg.py` | America | clapboard and brick, chimneys, pales, a state house |
+
+The tents, longhouses and oval houses are used in later eras as well, as the generated ones were, and the palaces, walls, towers and gates of those three peoples serve the first era too.
+
+`plazas.py` has what stands between the houses in every age: park, garden, pond, fountain, graveyard, shrine, palms, theatre, watchtower, column, arch, colonnade, obelisks, and the landmarks and monuments of each people.
+
+`plots.py` has rows of grain, cabbages and beans, turned earth and fruit trees. `CityBuilder.field` lays them over tilled earth before the walls, each row at the height of the ground under it; before, these were blurred strips of a texture. Where the ground is uneven the strip stays, which bends with it.
+
+`harbour.py` has the merchant ships of five ages (a round ship for grain, a cog, a fluyt, a paddle steamer, a freighter), the landing stage, two lighthouses and two stores. Stores stand behind the quay since then, where houses, walls and roads leave room. Quays, moles and cranes are of `tools/ways3d`, stations of `tools/tracks3d`.
 
 ### What they are modelled after
 
@@ -218,11 +243,11 @@ Form, size and colour only, as above. *In italics what no source was found for.*
 
 - **Rome.** Insulae with shops below and flats above, balconies at Ostia, at most some 70 Roman feet; atrium with the roofs sloping inwards to a pool, peristyle with a garden behind it. *Measures and look of the walls.* [Insula](https://en.wikipedia.org/wiki/Insula_(Roman)), [Smarthistory, insula](https://smarthistory.org/roman-domestic-architecture-insula), [Smarthistory, domus](https://smarthistory.org/roman-domestic-architecture-domus), [Pompeii](https://pompeiisites.org/en/pompeii-map/analysis/roman-housing/)
 - **Northern Europe.** Wall of beams and stone (murus gallicus) at Bibracte and Manching, houses of posts of 40 to 100 m2 and long houses, thatch. Temple: a square room with a walk around it, in Gaul and Britain. *The gate.* [Penn Museum](https://www.penn.museum/sites/expedition/?p=6907), [Oppidum of Manching](https://en.wikipedia.org/wiki/Oppidum_of_Manching), [Romano-Celtic temple](https://en.wikipedia.org/wiki/Romano-Celtic_temple)
-- **Eastern Europe.** Fortified and open settlements of the Zarubintsy culture with houses on and in the ground. Sanctuary: Peryn, a post in the middle of a round ditch with fires; *it is of the 10th century, far later, and that it was a sanctuary is disputed. White walls and blue trim, the smaller idols around.* [Zarubintsy](https://en.wikipedia.org/wiki/Zarubintsy_culture), [Peryn](https://en.wikipedia.org/wiki/Peryn)
+- **Eastern Europe.** Gelonus, which Herodotus describes (4.108): a city of wood, its wall "high and all of wood", wooden houses, and "shrines adorned in the Greek way with statues, altars and wooden shrines", for its people were Greeks who had settled among the Budini. Perhaps it is the hillfort of Bilsk on the Vorskla, with three strongholds and ramparts of 33 km. *No building of it is known: forms, blue and red trim, white upper floors, the gold stags on gates (after Scythian goldwork) and the shape of the temple are made up. Felt wagons after Hippocrates, from general knowledge.* [Gelonus](https://en.wikipedia.org/wiki/Gelonus), [Budini](https://en.wikipedia.org/wiki/Budini), [Bilsk](https://en.wikipedia.org/wiki/Bilsk_hillfort)
 - **Egypt.** Tower houses of mud brick at Karanis, with beams between the courses and small high windows. *Palace and chapel after temples with pylons, from general knowledge.* [UCL](https://www.ucl.ac.uk/museums-static/digitalegypt/karanis/house.html), [Kelsey Museum](https://exhibitions.kelsey.lsa.umich.edu/galleries/Exhibits/Karanis83/KaranisExcavation/domesticlife2.html)
 - **Persia.** The Apadana: a square hall of six by six columns, porches on three sides, towers at the corners, a double stair up the terrace. Houses with a vaulted hall open to a court (iwan), as at Ashur and Hatra, and a main room under a barrel vault, as at Seleucia. Temple: a dome on four arches; *those known are Sasanian, later than this era. Battlements in steps and glazed bands.* [Apadana](https://en.wikipedia.org/wiki/Apadana), [Iwan](https://en.wikipedia.org/wiki/Iwan), [Parthian art](https://www.worldhistory.org/Parthian_Art/), [Iranica on the čahārṭāq](https://www.iranicaonline.org/articles/cahartaq/cahartaq-i-in-pre-islamic-iran/)
 - **China.** Models from Han tombs: towers in storeys with eaves on brackets, galleries, lattice, walled courts. Weiyang palace on platforms of beaten earth; free-standing gate towers (que). *Grey tiles, white walls, and the round upper room of the temple, after later tales of a bright hall.* [The Met](https://www.metmuseum.org/art/collection/search/49517), [UMMA](https://umma.umich.edu/objects/model-of-a-four-storied-pavilion-1993-1-71-4/), [Weiyang Palace](https://en.wikipedia.org/wiki/Weiyang_Palace), [Que](https://en.wikipedia.org/wiki/Que_(tower))
-- **India.** Towns with walls and large gates, houses of several storeys, horseshoe arches on the reliefs of Sanchi and Bharhut. Temple: the stupa of Sanchi with terrace, railing, four gates of three beams, and three parasols. [Ancient Indian architecture](https://en.wikipedia.org/wiki/Ancient_Indian_architecture), [Rhys Davids](https://www.ibiblio.org/britishraj/RhysDavids/chapter05.html), [Sanchi](https://en.wikipedia.org/wiki/Sanchi)
+- **India.** Towns with walls and large gates, houses of several storeys, horseshoe arches on the reliefs of Sanchi and Bharhut. Temple: the stupa of Sanchi with terrace, railing, four gates of three beams, and three parasols. Gate, galleries, barrel roofs, eight-sided bastions and stepped battlements follow the relief of the siege of Kushinagara on the southern gate of Sanchi (1st century BC) and the reconstruction Percy Brown drew from it, which is in the public domain; both were looked at, not copied. *The hall of pillars after the one found at Pataliputra, the lion pillar after those of Ashoka: general knowledge.* [relief](https://commons.wikimedia.org/wiki/File:City_of_Kushinagar_in_the_5th_century_BCE_according_to_a_1st_century_BCE_frieze_in_Sanchi_Stupa_1_Southern_Gate.jpg), [Percy Brown](https://commons.wikimedia.org/wiki/File:Conjectural_reconstruction_of_the_main_gate_of_Kusinagara_circa_500_BCE_adapted_from_a_relief_at_Sanchi.jpg), [Ancient Indian architecture](https://en.wikipedia.org/wiki/Ancient_Indian_architecture), [Rhys Davids](https://www.ibiblio.org/britishraj/RhysDavids/chapter05.html), [Sanchi](https://en.wikipedia.org/wiki/Sanchi)
 - **Steppe.** Ivolga, a walled town of the Xiongnu; the hall of mud walls with Chinese tiles near Abakan. *Cairn with streamers and standing stones.* [Ivolga](https://www.ancient-history-sites.com/?p=169879), [the hall](https://historicmysteries.com/?p=33626)
 - **Aksum.** Walls of stone and mud with beams between, set back in turns, rounded beam ends at the openings, stepped feet of stone, palaces of at most two storeys; round or plain houses with thatch around them. Temple: Yeha, dressed stone without mortar behind six square pillars. [The Met](https://www.metmuseum.org/en/essays/monumental-architecture-and-stelae-of-the-aksumite-empire), [Dungur](https://en.wikipedia.org/wiki/Dungur), [Yeha, UNESCO](https://whc.unesco.org/en/tentativelists/6477)
 - **Mesoamerica.** Teotihuacan: compounds for many families around patios behind one thick wall, paintings, platforms of slope and panel. *That the roofs were flat and the stucco red.* [The Met](https://www.metmuseum.org/essays/teotihuacan), [Talud-tablero](https://en.wikipedia.org/wiki/Talud-tablero)
@@ -238,19 +263,7 @@ Form, size and colour only, as above. *In italics what no source was found for.*
 - `Works.kt`: `firstMine`, camps, forts and hamlets of the first era; straw on whatever is named `@0`. `WorkModels.kt`: `what@0` for the first era alone. `Fields.kt`: yards of the first era larger by a quarter.
 
 - Town edges (`claude/continuity`), two small things: pieces of wall overlap at corners without a tower (`walls`), and the place before a gate without a road is of earth in the first era (`Roads.forecourt`).
-- Second era: `CulturalModels.hasClassical` decides, for each culture, in `CityBuilder`, `Works`, `Fields` and `WorkModels`. No culture has one now.
-
-### Joining it with `claude/pbr-foundation` and `claude/unit-models`
-
-Tried on 1 January against 2d619e2d (units), which has the materials in it. Conflicts are in `CityBuilder.kt`, in a comment of `MapCamera.kt` and in the packs. **One thing breaks without a conflict.**
-
-| Where | What to take |
-|---|---|
-| `tools/tracks3d/build.py` | writes `BLD2`, which the materials' `Prefabs.kt` refuses: then **no building is read ahead of time** ("Not a pack of buildings"). Write `BLD3` there and run it again; it knows materials already |
-| `precinct(...)`, call and declaration | both new arguments: `plan.isAvenueBent` and the strip of `"plaza"`; under `if (!isEarly)` |
-| streets in `pave` | those of this branch. In front of `Prefabs.strip(...)` for the street: `Materials.of(culture, era, "street")` unless there are logs or a track, and then without the colour of the old stones; `Materials.of(culture, era, "road")` for lanes that are not trodden |
-| `tools/buildings3d/build.py` | in `make`, models from Blender go through `materials.assign(name, a)` as well; this branch does so by itself as soon as there is a `materials.py` |
-| both `.bin` | run `build.py --models` and `build_works.py` again |
+- Second era: `CulturalModels.hasClassical` decides, for each culture, in `CityBuilder`, `Works`, `Fields` and `WorkModels`. All have one now.
 
 ## Checked
 

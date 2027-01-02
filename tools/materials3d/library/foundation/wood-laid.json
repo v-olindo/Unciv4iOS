@@ -1,0 +1,40 @@
+{
+ "id": "wood-laid",
+ "name": "Grain of wood that is modelled piece by piece",
+ "cultures": [
+  "common"
+ ],
+ "eras": [
+  0,
+  8
+ ],
+ "baseColor": {
+  "linear": [
+   0.155,
+   0.105,
+   0.066
+  ],
+  "srgb": "#6E5B49"
+ },
+ "roughness": 0.85,
+ "metallic": 0,
+ "pattern": {
+  "generator": "wood_grain",
+  "params": {},
+  "enlarge": 2.5
+ },
+ "weathering": [],
+ "variation": {
+  "hue": 0.01,
+  "saturation": 0.08,
+  "value": 0.08
+ },
+ "uses": [
+  "beam"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/Wood_grain",
+  "https://en.wikipedia.org/wiki/Log_building"
+ ],
+ "notes": "Only the patch is used; each culture's own timber gives the colour. Checks and knots are drawn larger than life: a texel is 3.7 cm."
+}

@@ -14,7 +14,7 @@ EXTRA = {
     "red": ("plaster", (0.72, 0.27, 0.18), PLAIN), "blue": ("plaster", (0.24, 0.44, 0.62), PLAIN), "ochre": ("plaster", (0.92, 0.66, 0.28), PLAIN), "green": ("plaster", (0.34, 0.54, 0.38), PLAIN),
     "palmmat": ("wattle", (0.96, 0.84, 0.58), PLAIN), "sandstone": ("ashlar", (1.04, 0.90, 0.70), PLAIN), "tuff": ("ashlar", (0.90, 0.74, 0.54), PLAIN), "tile": ("tiles", (0.84, 0.46, 0.33), PLAIN), "ridge": ("plaster", (0.72, 0.36, 0.25), PLAIN), "cream": ("plaster", (1.04, 0.94, 0.77), PLAIN),
     "water": ("pool", (0.80, 1.0, 1.02), PLAIN), "gold": ("metal", (0.98, 0.76, 0.32), PLAIN), "leaf": ("foliage", (0.60, 0.80, 0.42), PLAIN), "lacquer": ("planks", (0.76, 0.22, 0.14), PLAIN), "loess": ("plaster", (1.02, 0.86, 0.60), PLAIN), "granite": ("rock", (1.0, 0.72, 0.60), PLAIN),
-    "shakes": ("shingles", (0.96, 0.90, 0.80), PLAIN), "logs": ("planks", (0.84, 0.62, 0.42), PLAIN), "white": ("plaster", (1.10, 1.05, 0.95), PLAIN), "slab": ("paving", (1.0, 0.92, 0.80), PLAIN),
+    "splitwood": ("planks", (0.76, 0.69, 0.61), PLAIN), "shakes": ("shingles", (0.96, 0.90, 0.80), PLAIN), "logs": ("planks", (0.84, 0.62, 0.42), PLAIN), "white": ("plaster", (1.10, 1.05, 0.95), PLAIN), "slab": ("paving", (1.0, 0.92, 0.80), PLAIN),
 }
 
 
@@ -132,8 +132,9 @@ def palm(x, y, h=5.5, seed=1, z=0.0):
             wide = h * 0.055 * math.sin(math.pi * min(1, 0.15 + t * 0.85))
             rows.append([p + side * wide - Vector((0, 0, wide * 0.5)), p, p - side * wide - Vector((0, 0, wide * 0.5))])
         frond = grid(rows, S.leaf, "frond")
-        modify(frond, "SOLIDIFY", thickness=0.02, offset=-1) if L.fine else None
-        if L.fine: settle(frond)
+        # One layer in the game: nobody sees them from below
+        if sum(f.normal.z for f in frond.data.polygons) < 0: frond.data.flip_normals()
+        if L.high: modify(frond, "SOLIDIFY", thickness=0.02, offset=-1); settle(frond)
         out.append(paint(frond, lambda p, q, k=rnd.uniform(0.8, 1.2): k))
     return out
 
@@ -252,10 +253,21 @@ def column(x, y, z, h, r, material, style="plain", band=None):
 
 
 def small_tree(x, y, h=2.4, z=0.0, seed=1, material=None):
-    """Round crown of leaves on a trunk"""
-    b = bmesh.new()
-    bmesh.ops.create_icosphere(b, subdivisions=L(4, 2, 1), radius=h * 0.34)
-    crown = from_bmesh(b, "crown", material or S.leaf, True)
-    lumps(crown, h * 0.16, h * 0.20, seed)
-    paint(crown, lambda p, n: 0.72 + 0.42 * max(0, n.z) + 0.16 * speckle(p, 0.5, seed))
-    return [move(crown, (x, y, z + h * 0.68)), pole((x, y, z - 0.1), (x, y, z + h * 0.5), h * 0.045, M.bark, sides=L(8, 4, 3), cap=False)]
+    """Crown of several clumps of leaves on a forked trunk: one ball would show its corners"""
+    material, rnd = material or S.leaf, random.Random(seed * 13 + 5)
+    r = h * 0.25
+    clumps = [(0.0, 0.0, h * 0.74, r * 1.08)] + [(math.cos(a) * r * 0.92, math.sin(a) * r * 0.92, h * rnd.uniform(0.54, 0.68), r * rnd.uniform(0.66, 0.90)) for a in [2 * math.pi * (k + rnd.uniform(-0.2, 0.2)) / L(6, 3 if timber.PLAINER.on else 4, 2) + seed for k in range(L(6, 3 if timber.PLAINER.on else 4, 2))]]
+    out = []
+    for i, (cx, cy, cz, cr) in enumerate(clumps):
+        b = bmesh.new()
+        bmesh.ops.create_icosphere(b, subdivisions=L(4, 2, 1), radius=cr)
+        for v in b.verts: v.co = Vector((v.co.x + cx, v.co.y + cy, v.co.z * 0.86 + cz))
+        crown = from_bmesh(b, "crown", material, True); crown["unwrap"] = "round"          # leaves that go on over the edges of faces, or each of them shows
+        lumps(crown, cr * L(0.30, 0.22, 0.1), cr * 0.75, seed + i * 3)
+        # Light from above, dark between the clumps and under them
+        tone = rnd.uniform(0.90, 1.10)
+        out.append(paint(crown, lambda p, n, cz=cz, cr=cr, tone=tone: tone * (0.58 + 0.30 * max(0, min(1, (p.z - cz + cr) / (2 * cr))) + 0.22 * max(0, n.z) + 0.26 * speckle(p, cr * 0.5, seed))))
+    for t in out: move(t, (x, y, z))
+    trunk = [pole((x, y, z - 0.3), (x + 0.03 * h, y, z + h * 0.56), h * 0.030, M.bark, h * 0.022, sides=L(10, 5, 3), bend=0.06 if L.high else 0, cap=False)]
+    if L.fine and not timber.PLAINER.on: trunk += [pole((x + 0.02 * h, y, z + h * 0.34), (x + clumps[k][0] * 0.8, y + clumps[k][1] * 0.8, z + clumps[k][2]), h * 0.018, M.bark, h * 0.010, sides=L(8, 4, 3), cap=False) for k in (1, 2)]
+    return out + trunk

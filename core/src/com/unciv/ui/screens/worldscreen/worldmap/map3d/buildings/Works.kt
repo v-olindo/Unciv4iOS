@@ -96,6 +96,7 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
                 boat(-0.36f, -0.16f, 1.9f)
                 boat(0.38f, 0.12f, 1.75f)
                 float("catch", 0.04f, -0.40f, 1.6f, site.between(-0.4f, 0.4f))
+                landing()
             }
             "Academy" -> greatWork("academy", 1.75f, isPaved = era in 1..3)
             "Landmark" -> greatWork("landmark", 1.75f, isPaved = false)
@@ -402,12 +403,29 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
     /** The oldest houses have straw on them, whatever the colour of the roofs that came later */
     private val thatched get() = Tints(tints.paints[1], STRAW, tints.paints[3], tints.paints[4])
 
+    /** Where the boats come home to: on the nearest shore, the viewer's side last, as what stands there would hide the boats. Not before a town, which has a harbour. */
+    private fun landing() {
+        if (progress < 1f) return
+        for (side in intArrayOf(1, 2, 0, 3, 5, 4)) {
+            val beside = site.grid.neighbors[site.tile * 6 + side]
+            if (beside < 0 || site.field.isWater(beside) || site.field.isMountain(beside) || site.grid.tileMap.tileList[beside].isCityCenter()) continue
+            val dx = HexGrid3D.NEIGHBOR_X[side] / HexGrid3D.SQRT3
+            val dz = HexGrid3D.NEIGHBOR_Z[side] / HexGrid3D.SQRT3
+            var out = 0.45f
+            while (out < 1.05f && site.field.surfaceHeight(site.tile, site.x + dx * out, site.z + dz * out, site.sample) < 0.012f) out += 0.01f
+            if (out > 1.02f) continue
+            val model = Prefabs[MODELS.find("landing", culture, era) ?: return] ?: return
+            buildings.add(model, site.x + dx * out, 0.034f, site.z + dz * out, atan2(-dx, -dz), tints, 1.25f, isCasting = false)
+            return
+        }
+    }
+
     /** A length of fence, hedge or wall between two places, following the ground */
     fun piece(name: String, x0: Float, z0: Float, x1: Float, z1: Float, height: Float, isSmall: Boolean = false) {
         val middleX = (x0 + x1) / 2
         val middleZ = (z0 + z1) / 2
         val y = (ground(x0, z0) + ground(x1, z1)) / 2
-        if (y < 0.02f || site.sample.river < 0.5f || isKeptOut(middleX, middleZ) || isOnRoad(middleX, middleZ, 0.15f) || !clearing.isClearOfWalls(x0, z0) || !clearing.isClearOfWalls(x1, z1)) return
+        if (min(ground(x0, z0), ground(x1, z1)) < 0.055f || y < 0.02f || site.sample.river < 0.5f || isKeptOut(middleX, middleZ) || isOnRoad(middleX, middleZ, 0.15f) || !clearing.isClearOfWalls(x0, z0) || !clearing.isClearOfWalls(x1, z1)) return
         buildings.add(model(name), site.x + middleX, y, site.z + middleZ, atan2(-(z1 - z0), x1 - x0), tints, hypot(x1 - x0, z1 - z0) / PIECE_LENGTH, height, height, isSmall)
     }
 
@@ -599,9 +617,40 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
     private fun quarry(resource: String?) {
         val stone = if (resource == "Marble") Paint(0.88f, 0.86f, 0.83f) else Paint(0.84f, 0.79f, 0.70f)
         yard(0f, 0f, 0.56f, "spoil", stone.shade(1.12f))
-        put("quarry", 0f, -0.18f, 1.75f, site.between(-0.12f, 0.12f), Tints(stone, stone, tints.paints[3], tints.paints[4]))
+        val turn = hillside(tracksFrom(0f, 0.24f).also { tracks = it }, Tints(stone, stone, tints.paints[3], tints.paints[4]))
+        put("quarry", 0f, -0.18f, 1.75f, turn ?: site.between(-0.12f, 0.12f), Tints(stone, stone, tints.paints[3], tints.paints[4]))
         track(0f, 0.24f)
         if (isBusy) walk(-0.16f, 0.12f, 0.26f, 0.20f)
+    }
+
+    /**
+     *  The living rock that a quarry is cut into, round three sides of the pit: cut stone does not lie on a meadow.
+     *  Turned a little if a way would run through it, and left out where every way of standing is in one.
+     *  @return how it is turned
+     */
+    private fun hillside(paths: List<List<FloatArray>>, rock: Tints): Float? {
+        if (progress < 1f) return null
+        val kept = roads + paths.flatten()
+        // All of it, or else what is behind and on one side: the left one, or that mirrored
+        for (sides in 0..2) for (turn in floatArrayOf(0.06f, -0.45f, 0.45f, -0.9f, 0.9f)) {
+            val model = Prefabs[MODELS.find(if (sides == 0) "quarry-face" else "quarry-side", culture, era) ?: return null] ?: return null
+            val isClear = ((if (sides == 2) -1 else -4)..(if (sides == 1) 1 else 4)).all { n ->
+                val angle = n * 0.46f
+                // As the piece is made: an arc that is open in front
+                val alongX = 0.30f * sin(angle) * FACE
+                val alongZ = -0.245f * cos(angle) * FACE
+                val x = alongX * cos(turn) + alongZ * sin(turn)
+                val z = -0.10f - alongX * sin(turn) + alongZ * cos(turn)
+                isFree(x, z) && kept.none { hypot(it[0] - x, it[1] - z) < 0.15f }
+            }
+            if (!isClear) continue
+            var low = Float.MAX_VALUE
+            for (n in 0..5) low = min(low, ground(0.40f * cos(n * 1.05f), -0.16f + 0.36f * sin(n * 1.05f)))
+            val isMirrored = sides == 2
+            buildings.add(model, site.x, low - 0.004f, site.z - 0.10f, turn + if (isMirrored) PI.toFloat() else 0f, rock, FACE, FACE, if (isMirrored) -FACE else FACE)
+            return turn
+        }
+        return null
     }
 
     /** A clearing in the wood */
@@ -927,6 +976,8 @@ Part("works/part-jack-blue", -0.117f, 0.076f, 0.060f, Mover.Motion.Nod), Part("w
         val MODELS = WorkModels { Prefabs[it] != null }
         /** Length of the models that [piece] stretches */
         private const val PIECE_LENGTH = 0.2f
+        /** Size of the rock round a quarry */
+        private const val FACE = 1.85f
         private const val FIELD_STRIP = 0.24f
         private const val YARD_STRIP = 0.22f
         private val WHITE = Paint(1f, 1f, 1f)

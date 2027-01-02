@@ -4,7 +4,8 @@
   "0": {
    "road": "dirt-road",
    "road_plain": "common-earth-yard",
-   "thatch_laid": "straw-laid"
+   "thatch_laid": "straw-laid",
+   "wood_laid": "wood-laid"
   },
   "4": {
    "rail_ballast": "common-ballast",

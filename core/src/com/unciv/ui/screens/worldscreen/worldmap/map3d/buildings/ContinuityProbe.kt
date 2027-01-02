@@ -18,9 +18,25 @@ object ContinuityProbe {
     /** [fields]: x and z of four corners each */
     class Land(val wild: List<FloatArray>, val fields: List<FloatArray>, val fromWalls: (Float, Float) -> Float)
 
-    private fun strands(sides: List<Int>, isRail: Boolean) = Ways.pairs(sides).map { (a, b) -> Ways.Strand(0, a, b, isRail, Ways.flat(a, b, isRail, isFork = sides.size > 2)) }
+    private fun strands(sides: List<Int>, isRail: Boolean) = Ways.pairs(sides).map { (a, b) -> Ways.Strand(0, a, b, isRail, Ways.flat(a, b, isRail, sides)) }
 
     fun railways(sides: List<Int>) = strands(sides, true).map { strand -> Curve(strand.from, strand.to, List(strand.size) { floatArrayOf(strand.x(it), strand.z(it), strand.dx(it), strand.dz(it)) }) }
+
+    /** A railway over several tiles in a row, as it goes from each to the next over one of its [sides], in the coordinates of the first */
+    fun chain(sides: List<Int>): List<Curve> {
+        // Tile n lies behind side n - 1
+        fun exits(tile: Int) = listOfNotNull(sides.getOrNull(tile - 1)?.let { (it + 3) % 6 }, sides.getOrNull(tile))
+        val easing = Easing({ tile, side -> if (side == sides.getOrNull(tile)) tile + 1 else tile - 1 }, ::exits) { _, _ -> false }
+        var x = 0f
+        var z = 0f
+        return (1 until sides.size).map { n ->
+            x += NEIGHBOR_X[sides[n - 1]]
+            z += NEIGHBOR_Z[sides[n - 1]]
+            val (from, to) = exits(n)
+            val points = easing.points(n, from, to)
+            Curve(from, to, List(points.size / Ways.STRIDE) { i -> floatArrayOf(x + points[i * Ways.STRIDE], z + points[i * Ways.STRIDE + 1], points[i * Ways.STRIDE + 2], points[i * Ways.STRIDE + 3]) })
+        }
+    }
 
     fun rails(sides: List<Int>) = TrackWork(strands(sides, true)).rails.map { rail -> Line(List(rail.size) { floatArrayOf(rail.points[it * 4], rail.points[it * 4 + 1]) }, rail.isGuard) }
 
@@ -33,6 +49,19 @@ object ContinuityProbe {
     fun fork(sides: List<Int>) = RoadFork(strands(sides, false), RoadPaths.HALF_WIDTH * 0.68f).run { kerbs.map { floatArrayOf(it.x - x, it.z - z, if (it.isMouth) 1f else 0f) } }
 
     fun gates(plan: CityPlan) = plan.ring.gates.map { Gate(it.x, it.z, it.dx, it.dz, it.side, it.isMain) }
+
+    /** x and z of a road and its directions, from one side of a tile to the door of something that stands there on a round ground of its own */
+    fun roadAround(x: Float, z: Float, radius: Float, door: Float, side: Int): Curve {
+        val points = Ground(x, z, radius, x + kotlin.math.cos(door) * radius, z + kotlin.math.sin(door) * radius).road(side)
+        return Curve(side, -1, List(points.size / Ways.STRIDE) { floatArrayOf(points[it * Ways.STRIDE], points[it * Ways.STRIDE + 1], points[it * Ways.STRIDE + 2], points[it * Ways.STRIDE + 3]) })
+    }
+
+    /** What becomes of railways that come into a town over these sides: lines that run through as x and z of their points, the sides of those that end there, and its stations and platforms as x and z */
+    class Arrival(val through: List<Line>, val ends: List<Int>, val stations: List<FloatArray>, val platforms: List<FloatArray>)
+    fun arrival(sides: List<Int>, isWalled: Boolean) = TownRails(sides, isWalled).run {
+        Arrival(through.map { (a, b) -> TownRails.lineOf(a, b).let { line -> Line(List(line.size / Ways.STRIDE) { floatArrayOf(line[it * Ways.STRIDE], line[it * Ways.STRIDE + 1]) }, false) } }, ends,
+            stations.map { floatArrayOf(it.x, it.z, it.turn) }, platforms)
+    }
 
     /** What may grow and be sown on the tile next to a walled town, on a grid all over it. [side]: which of the town's neighbours it is */
     fun besideTown(plan: CityPlan, side: Int): Land {

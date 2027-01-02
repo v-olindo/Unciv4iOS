@@ -42,7 +42,7 @@ def log_box(w, d, h, r=0.17, seed=1, ends=0.32, material=None, z=0.0):
 
 def boards(w, d, eave, rise, over=0.45, ends=0.45, seed=1, material=None, painted=True, z=0.0):
     """Two layers of split boards, each of its own width and length, a hollowed trunk along the ridge, carved boards crossed over the gables"""
-    material = material or S.shakes
+    material = material or S.splitwood
     half, reach, rnd = d / 2 + over, w / 2 + ends, random.Random(seed)
     slope = rise / (d / 2); eave += z + 0.05
     top, out = eave + rise, []
@@ -53,9 +53,9 @@ def boards(w, d, eave, rise, over=0.45, ends=0.45, seed=1, material=None, painte
         while x < reach - 0.05:
             wide = min(rnd.uniform(0.42, 0.66) * L(0.7, 1.15, 1), reach - x)
             far = rnd.uniform(-0.10, 0.12)
-            lift = 0.05 * rnd.random()
+            lift = 0.07 * rnd.random()           # they lap over each other: gaps between them flickered from afar
             low = Vector((0, -s * (half + far), eave - (over + far) * slope + lift)); high = Vector((0, 0, top + lift))
-            b = box((wide - 0.04, 0.09, (high - low).length), (0, 0, 0), material)
+            b = box((wide + 0.03, 0.09, (high - low).length), (0, 0, 0), material)
             lean = math.degrees(math.atan2(high.y - low.y, high.z - low.z))
             move(b, (x + wide / 2, low.y, low.z), tilt=(-lean, 0))
             tone = rnd.uniform(0.78, 1.12)
@@ -197,7 +197,7 @@ def podium():
                     tone = rnd.uniform(0.82, 1.12); out.append(paint(log, lambda p, q, t=tone: t))
         out.append(box((w - 0.2, d - 0.2, h + 1.5), (0, 0, -1.6), M.dark))
         n = 34
-        for i in range(n): b = box((w / n - 0.05, d - 0.1, 0.16), (((i + 0.5) / n - 0.5) * w, 0, h - 0.06), M.pale); tone = rnd.uniform(0.74, 1.02); out.append(paint(b, lambda p, q, t=tone: t))
+        for i in range(n): b = box((w / n + 0.02, d - 0.1, 0.16), (((i + 0.5) / n - 0.5) * w, 0, h - 0.06 + 0.035 * (i * 7 % 3)), M.pale); tone = rnd.uniform(0.74, 1.02); out.append(paint(b, lambda p, q, t=tone: t))
     else: out += [box((w, d, h + 3), (0, 0, -3), S.logs), box((w - 0.1, d - 0.1, 0.08), (0, 0, h), M.pale)]
     return out + flight(4.6, h, 6, -d / 2 - 0.2, 0.42, M.oak)
 

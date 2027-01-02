@@ -101,6 +101,18 @@ object MapCamera {
                     world().shouldUpdate = true
                     isBare = true
                 }
+                // ground 0 -1 0 0 0.5 0 0.5: a place for something large on that tile, by its middle, radius and door, see Ground
+                "ground" -> onGlThread {
+                    val scene = view().javaClass.getDeclaredField("scene").apply { isAccessible = true }.get(view())
+                    val decorator = scene.javaClass.getDeclaredField("decorator").apply { isAccessible = true }.get(scene)
+                    val tile = world().gameInfo.tileMap.values.first { it.getColumn() == words[1].toInt() && it.getRow() == words[2].toInt() }.zeroBasedIndex
+                    val kind = Class.forName("com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Ground")
+                    val ground = kind.constructors[0].newInstance(*words.subList(3, 8).map { it.toFloat() }.toTypedArray())
+                    val before = decorator.javaClass.getMethod("getGroundOf").invoke(decorator) as (Int) -> Any?
+                    val after = { at: Int -> if (at == tile) ground else before(at) }
+                    decorator.javaClass.getMethod("setGroundOf", Function1::class.java).invoke(decorator, after)
+                    world().shouldUpdate = true
+                }
                 "materials" -> onGlThread { UncivGame.Current.settings.map3dMaterials = words[1] == "on" }
                 "quality" -> onGlThread { UncivGame.Current.settings.map3dQuality = Map3DQuality.valueOf(words[1]) }
                 "shot" -> {
@@ -510,6 +522,8 @@ object MapCamera {
         onGlThread {
             val holder = world().mapHolder
             val tile: Tile = world().gameInfo.tileMap.values.first { it.getColumn() == column && it.getRow() == row }
+            // Closer than a player comes on this branch, if that is asked for
+            holder.maxZoom = maxOf(holder.maxZoom, zoom)
             holder.zoom(zoom)
             holder.setCenterPosition(tile.position, immediately = true, selectUnit = false)
             // The tile would blink three times by the game's clock, which is slow here, and then keep its outline

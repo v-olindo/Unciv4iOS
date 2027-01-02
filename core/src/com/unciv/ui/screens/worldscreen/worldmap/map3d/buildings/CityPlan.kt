@@ -161,7 +161,7 @@ class CityPlan(
      */
     fun wonderSites(count: Int): List<FloatArray> {
         val usual = CityBuilder.WONDER_X.indices.map { floatArrayOf(CityBuilder.WONDER_X[it], CityBuilder.WONDER_Z[it], 1f) }
-        val isGood = usual.map { isDry(it[0], it[1], 0f, WONDER_WIDTH, WONDER_DEPTH) }
+        val isGood = usual.map { isDry(it[0], it[1], 0f, WONDER_WIDTH, WONDER_DEPTH) && isClearOfRails(it[0], it[1], WONDER_WIDTH, WONDER_DEPTH) }
         val sites = usual.take(count).toMutableList()
         for (i in 0 until count) if (isGood[i]) reserve(sites[i][0], sites[i][1], 0f, WONDER_WIDTH, WONDER_DEPTH)
         for (i in 0 until count) {
@@ -179,6 +179,15 @@ class CityPlan(
         }
         for ((x, z, _) in sites) reserve(x, z + (WONDER_DEPTH + WONDER_APRON) / 2, 0f, WONDER_WIDTH, WONDER_APRON)
         return sites
+    }
+
+    /** Whether no train runs or stops in a place */
+    private fun isClearOfRails(x: Float, z: Float, width: Float, depth: Float): Boolean {
+        fun isIn(px: Float, pz: Float, room: Float) = abs(px - x) < width / 2 + room && abs(pz - z) < depth / 2 + room
+        if (rails.stations.any { isIn(it.x, it.z, 0.10f) }) return false
+        for (side in rails.ends) for (i in 0..4) (mix(Ways.RAIL_END, HexGrid3D.HALF_ROW, i / 4f) / HexGrid3D.SQRT3).let { if (isIn(NEIGHBOR_X[side] * it, NEIGHBOR_Z[side] * it, 0.07f)) return false }
+        for ((a, b) in rails.through) TownRails.lineOf(a, b).let { line -> for (i in line.indices step Ways.STRIDE) if (isIn(line[i], line[i + 1], 0.07f)) return false }
+        return true
     }
 
     /** A strip along one of the streets that run away from the viewer, kept free of houses: for a canal
@@ -207,7 +216,16 @@ class CityPlan(
     /** Where the avenue begins, along the city's own direction */
     val frontOfSquare = centreZ + centre.depth / 2 - 0.05f
     /** Roads through the city, from the square in the middle to the edge of the tile */
-    private val roads = if (isWalled) emptyList() else RoadPaths.paths(roadSides, ::squareEdge)
+    internal val rails = TownRails(railSides, isWalled)
+    private val roads = if (isWalled) emptyList() else RoadPaths.paths(roadSides.filter { rails.throughOf(it) == null }, ::squareEdge) +
+        rails.through.map { (a, b) -> TownRails.lineOf(a, b).let { line -> List(line.size / Ways.STRIDE) { floatArrayOf(line[it * Ways.STRIDE], line[it * Ways.STRIDE + 1]) } } } + rails.crossings.map { toStation(it) }
+
+    /** A street from the square to where a line runs past it */
+    private fun toStation(crossing: FloatArray): List<FloatArray> {
+        val length = lengthOf(crossing[0], crossing[1])
+        val near = min(squareEdge(atan2(crossing[1], crossing[0])) / length, 0.8f)
+        return List(4) { mix(near, 0.96f, it / 3f).let { at -> floatArrayOf(crossing[0] * at, crossing[1] * at) } }
+    }
     /** The same within walls, by side. The one from the front is the avenue. */
     private val streetSides = if (isWalled) roadSides.filter { it != FRONT || it in railSides } else emptyList()
     private val streets = streetSides.map { RoadPaths.paths(listOf(it), ::squareEdge) }
@@ -394,6 +412,8 @@ class CityPlan(
 
     /** Nobody walks there */
     fun isRailway(lane: List<FloatArray>) = lane !in paths && railSides.any { lengthOf(lane.last()[0] - NEIGHBOR_X[it] / 2, lane.last()[1] - NEIGHBOR_Z[it] / 2) < 0.02f }
+    /** Streets from the square to stations beside lines that run through */
+    val stationStreets get() = rails.crossings.map { toStation(it) }
 
     private fun isNearLane(lane: List<FloatArray>, x: Float, z: Float, distance: Float) = laneDistance(lane, x, z) < LANE / 2 + distance
 

@@ -22,6 +22,8 @@ def strips():
     for name, _ in textures.STRIPS:
         places[name] = (top, heights[name])
         top += heights[name]
+    # The grain of single trunks and boards: in the materials it has a picture of its own, the old atlas has none left for it
+    places["timber"] = places["planks"]
     return places
 
 
@@ -31,6 +33,14 @@ def strip_image(strip, top, height):
     if known: return known
     from PIL import Image
     import numpy as np
+    if strip == "timber":
+        from scipy import ndimage
+        rnd = np.random.default_rng(5)
+        streaks = sum(a * ndimage.gaussian_filter(rnd.normal(0, 1, (height, WIDTH)), s, mode="wrap") * s[1] ** 0.5 for a, s in ((0.13, (0.5, 14)), (0.10, (1.4, 30))))
+        pixels = np.repeat(np.clip(0.77 + streaks, 0.2, 1)[..., None], 3, 2).astype(np.float32)
+        image = bpy.data.images.new("strip timber", WIDTH, height)
+        image.pixels.foreach_set(np.concatenate([pixels, np.ones((height, WIDTH, 1), np.float32)], 2).ravel()); image.pack()
+        return image
     pixels = np.asarray(Image.open(ATLAS).convert("RGB").crop((0, top, WIDTH, top + height)), np.float32)[::-1] / 255
     image = bpy.data.images.new("strip " + strip, WIDTH, height)
     image.pixels.foreach_set(np.concatenate([pixels, np.ones((height, WIDTH, 1), np.float32)], 2).ravel())

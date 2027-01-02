@@ -44,12 +44,20 @@ python build.py --models && python build_works.py                               
 | `timber.py` | parts: thatch in courses, daub, doorways, palisades, stores, hurdles, racks, people, banners |
 | `celtic.py`, one for each family | the buildings. A function builds its scene at three levels: HIGH to bake from and to look at, NEAR and FAR for the game |
 | `yards.py` | what stands between the houses in all cultures: yards with their animals, well, stalls, garden, shrine |
+| `storeys.py`, `masonry.py` | walls in one piece with their openings recessed, tiled, swept and hipped roofs, arcades, galleries, porches, shops, flat roofs with what lies on them, trees, columns; `with Plain():` the same with less carving, for farms and forts |
+| `plots.py`, `harbour.py` | rows of crops and fruit trees; ships, lighthouses, stores |
+| `plazas.py` | parks, ponds, columns, landmarks and monuments, for every era |
 | `slots.py` | Principled materials by name, each bound to a strip, a colour and a slot of the game, which `tools/materials3d` can go on replacing |
 | `export.py` | on top of `tools/blender3d/export.py`, which all sessions share: unwraps, cuts at the edges of strips, splits edges where light changes, and has shade and wear baked from the high-poly (`tools/blender3d/highpoly.py`) |
 | `look.py`, `family.py` | pictures, of what is baked as well; what every family does when it is run |
 | `*.blend` | all models of a family with their parts, to open in Blender. Not in the app |
 
 Single stalks of thatch are for pictures only: baked from, they made roofs nearly black.
+
+**One piece of wood, one grain.** A trunk, beam or board that is modelled by itself must not get the strip `planks`, which has the joints between boards in it. `export.py` (`grained`) sees to it: such a part goes to the strip
+`timber`, along its longest way, and `materials.py` gives that the patch `wood-laid`. For a wall of boards that lie, set `thing["turned"] = 1`. Straw has a patch of its own as well: `timber.bands`.
+
+`python density.py` measures in all models whether a picture is stretched.
 
 ## How true the wonders are
 

@@ -242,7 +242,7 @@ def fort():
         for i, (a, b) in enumerate(zip(corners, corners[1:])):
             long = math.hypot(b[0] - a[0], b[1] - a[1]); turn = math.degrees(math.atan2(b[1] - a[1], b[0] - a[0])); mid = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 0)
             seg = [lumps(box((long + 0.35, 1.2, h + 1.0), (0, 0, -1.0), S.rubble, 0.05, taper=0.94), 0.05, 0.6, 141 + i), box((long + 0.3, 0.12, 0.85), (0, -0.48, h), M.oak)] + bank(long + 0.4, 2.0, h * 0.75, 1.1, 150 + i)
-            if L.fine: seg += slight([box((0.27, 0.3, 0.27), (((k + 0.5) / 3 - 0.5) * long, -0.56, z), S.beamend) for z in (0.8, 1.8) for k in range(3)])
+            if L.fine: seg += slight([box((0.27, 0.3, 0.27), (((k + 0.5) / L(3, 2, 1) - 0.5) * long, -0.56, z), S.beamend) for z in (0.8, 1.8) for k in range(L(3, 2, 0))])
             o += place(seg, mid, turn)
         o += place([pole((a * 1.75, b * 0.9, -0.5), (a * 1.75, b * 0.9, 4.9), 0.17, M.bark, sides=L(12, 5, 3)) for a in (1, -1) for b in (1, -1)] + [box((4.2, 2.3, 0.2), (0, 0, 3.0), M.oak)] + [box((4.1, 0.10, 0.9), (0, s * 1.08, 3.2), M.oak) for s in (1, -1)] + place(gable_thatch(4.3, 3.0, 4.7, 6.6, 160, 0.34, 1), (0, 0, 0)), (0, -6.7, 0)) + banner(0, -7.86, 4.0, 1.0, 1.2)
         o += place(long_house(6.0, 2.8, 1, 3, (1,), 161), (0.2, 3.6, 0), 4) + place(round_house(1.5, 1.35, 162, porch=False), (-3.9, 0.5, 0), 40) + place(round_house(1.5, 1.35, 163, porch=False), (3.9, 0.1, 0), -40)

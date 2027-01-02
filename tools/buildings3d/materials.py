@@ -125,6 +125,9 @@ def assign(name, a, laid=False):
     what, _, since = what.partition("@")
     era = int(since.lstrip("=")) if since else 1      # "@=1": in that one alone
     n = len(a["pos"])
+    # Trunks, beams and boards that are modelled one by one: wood like any other, but with a picture that is nothing but grain
+    single = np.array(a["strip"]) == "timber"
+    if single.any(): a["strip"] = np.where(single, "planks", a["strip"])
     place, color, slot, matter = np.zeros((n, 2)), a["col"].copy(), a["slot"].copy(), np.zeros(n, np.int32)
     upright = np.abs(a["nor"][:, 1]) < 0.3
     for i in range(n):
@@ -185,4 +188,7 @@ def assign(name, a, laid=False):
                 if w["where"] == "foot" and a["pos"][i][1] < 0.004: share = 0.8 * w["amount"]
                 elif w["where"] == "north" and a["nor"][i] @ np.array((-0.735, 0.640, -0.224)) < 0: share = 0.5 * w["amount"]
                 color[i] = np.sqrt(color[i] ** 2 * (1 - share) + dirt * share)
+    if single.any():
+        place[single] = found["wood-laid"][0]
+        matter[single & (matter == 0)] = found["wood-laid"][2]
     a.update(place=place, col2=color, slot2=slot, matter=matter)

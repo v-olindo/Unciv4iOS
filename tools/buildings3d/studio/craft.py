@@ -65,7 +65,9 @@ def modify(thing, kind, **settings):
 def move(thing, at=(0, 0, 0), turn=0.0, size=1.0, tilt=(0, 0)):
     """For good. [turn] around z, [tilt] around x and y, in degrees"""
     scale = Matrix.Diagonal((*size, 1)) if isinstance(size, tuple) else Matrix.Scale(size, 4)
-    thing.data.transform(Matrix.Translation(at) @ Matrix.Rotation(math.radians(turn), 4, 'Z') @ Matrix.Rotation(math.radians(tilt[0]), 4, 'X') @ Matrix.Rotation(math.radians(tilt[1]), 4, 'Y') @ scale)
+    spin = Matrix.Rotation(math.radians(turn), 4, 'Z') @ Matrix.Rotation(math.radians(tilt[0]), 4, 'X') @ Matrix.Rotation(math.radians(tilt[1]), 4, 'Y')
+    thing.data.transform(Matrix.Translation(at) @ spin @ scale)
+    if "axis" in thing: thing["axis"] = tuple(spin.to_3x3() @ Vector(thing["axis"]))       # the grain of a trunk turns with it
     return thing
 
 

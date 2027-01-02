@@ -81,7 +81,8 @@ internal class BuildingBatch(private val shadows: ShadowCasters, private val has
      *  @param isSmall Not worth drawing from afar
      *  @param standIn Drawn from afar instead, in the same size
      */
-    /** @param slope Rises by this along its x, while all that is upright stays upright: for bridges */
+    /** @param slope Rises by this along its x, while all that is upright stays upright: for bridges
+     *  @param scaleZ Negative: mirrored */
     fun add(prefab: Prefab, x: Float, y: Float, z: Float, turn: Float, tints: Tints, scaleX: Float = 1f, scaleY: Float = scaleX, scaleZ: Float = scaleX, isSmall: Boolean = false, isCasting: Boolean = true, standIn: Prefab? = null, slope: Float = 0f) {
         if (hasDetails && !isDistant) near.copy(prefab.near, x, y, z, turn, tints, scaleX, scaleY, scaleZ, prefab.height * rise, slope)
         if (standIn != null) {
@@ -140,6 +141,7 @@ internal class BuildingBatch(private val shadows: ShadowCasters, private val has
         private val full = ArrayList<MeshWriter>()
 
         fun copy(shape: Prefab.Shape, x: Float, y: Float, z: Float, turn: Float, tints: Tints, scaleX: Float, scaleY: Float, scaleZ: Float, top: Float, slope: Float = 0f) {
+            val isMirrored = scaleZ < 0f
             if (!writer.hasRoomFor(shape.x.size)) {
                 full.add(writer)
                 writer = MeshWriter(FLOATS_PER_VERTEX)
@@ -166,9 +168,10 @@ internal class BuildingBatch(private val shadows: ShadowCasters, private val has
                 kept = 0
             }
             for (face in faces.indices step 3) {
-                if (isTrimmed && !isEverSeen(corners, faces, face)) continue
+                if (isTrimmed && !isMirrored && !isEverSeen(corners, faces, face)) continue
                 for (k in 0..2) {
-                    val corner = faces[face + k].toInt() and 0xFFFF
+                    // In a mirror corners go around the other way
+                    val corner = faces[face + if (isMirrored) 2 - k else k].toInt() and 0xFFFF
                     seen[faceCount++] = corner
                     if (isTrimmed && numbers[corner] < 0) {
                         numbers[corner] = 0
@@ -187,7 +190,7 @@ internal class BuildingBatch(private val shadows: ShadowCasters, private val has
                 target[at + 1] = corners[i * 3 + 1]
                 target[at + 2] = corners[i * 3 + 2]
                 val nx = shape.normalX[i] / 254f
-                val nz = shape.normalZ[i] / 254f
+                val nz = (if (isMirrored) -1 else 1) * shape.normalZ[i] / 254f
                 target[at + 3] = MeshWriter.packBytes(nx * c + nz * s + 0.5f, shape.normalY[i] / 254f + 0.5f, -nx * s + nz * c + 0.5f, (shape.matter[i].toInt() and 0xFF) / 255f)
                 // The upper half stays far below 0x7F80, so this is never read as "not a number", which some hardware would alter
                 target[at + 4] = Float.fromBits(shape.uv[i])
