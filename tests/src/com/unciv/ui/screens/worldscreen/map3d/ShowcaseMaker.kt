@@ -35,7 +35,7 @@ import java.io.File
  *      claim 0 0 2                    (all land up to this far from the city there belongs to it)
  *      land 3 2 Farm Wheat           (improvement or -, resource or -, then road, rail, torn (up by enemies), pillaged; _ stands for a blank)
  *      land 3 3 Mine - building 2    (not finished yet: turns that are left; "laying 2": a road; after "pillaged": in repair)
- *      unit 0 1 Rome Warrior
+ *      unit 0 1 Rome Warrior         (then its health, if that is not 100)
  *      state 0 0 health=60 resisting festive puppet razed founder=Greece work=The_Great_Library done=70    (of a city; health in percent, done in production)
  *      trade Rome China              (one sends the other a luxury for gold)
  *      war Rome China
@@ -118,7 +118,7 @@ class ShowcaseMaker {
                 queueImprovement(name, line[line.indexOf("building") + 1].toInt())
             }
         }
-        for (line in lines) if (line[0] == "unit") game.addUnit(line[4].replace('_', ' '), civ(line[3]), tileAt(line)!!)
+        for (line in lines) if (line[0] == "unit") game.addUnit(line[4].replace('_', ' '), civ(line[3]), tileAt(line)!!).let { unit -> line.getOrNull(5)?.let { unit.health = it.toInt() } }
         for (tile in map.values) for (civ in game.gameInfo.civilizations) tile.setExplored(civ, true)
         for (first in civs.values) for (second in civs.values) if (first != second && !first.knows(second)) first.diplomacyFunctions.makeCivilizationsMeet(second)
 

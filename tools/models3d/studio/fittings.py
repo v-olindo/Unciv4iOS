@@ -68,8 +68,8 @@ def above(thing, z):
     return thing
 
 
-def patch(rows, name, material=None, towards=None, seams=()):
-    """A surface through rows of places, with 'atlas' in metres"""
+def patch(rows, name, material=None, towards=None, seams=(), even=False):
+    """A surface through rows of places, with 'atlas' in metres. [even]: as a band of one width, so that boards along it are straight on the picture"""
     b = bmesh.new()
     layer = b.loops.layers.uv.new('atlas')
     grid = [[b.verts.new(p) for p in row] for row in rows]
@@ -78,6 +78,9 @@ def patch(rows, name, material=None, towards=None, seams=()):
     for i, (r, q) in enumerate(zip(grid, grid[1:])):
         across = [0.0]
         for a, c in zip(r, r[1:]): across.append(across[-1] + (c.co - a.co).length)
+        if even:
+            if not i: whole = across[-1]
+            across = [whole * k / (len(r) - 1) for k in range(len(r))]
         for j in range(len(r) - 1):
             f = b.faces.new((r[j], r[j + 1], q[j + 1], q[j]))
             shift = 1000.0 * sum(1 for k in seams if i >= k)
@@ -89,6 +92,15 @@ def patch(rows, name, material=None, towards=None, seams=()):
     return craft.from_bmesh(b, name, material)
 
 
+def hanging(a, b, bone, rest='hull'):
+    """Weights of a rope whose upper end, at [a], goes where [bone] goes: a sheet when its sail is drawn up"""
+    a, b = Vector(a), Vector(b)
+    def on(p):
+        t = clamp(1 - (p - a).dot(b - a) / (b - a).length_squared)
+        return {bone: t, rest: 1 - t}
+    return on
+
+
 def on_yard(sail, c):
     """Where the yard is nearest to a place"""
     a, b = sail.corners[:2]
@@ -98,8 +110,8 @@ def on_yard(sail, c):
 class Build:
     def __init__(self, oak=(0.20, 0.115, 0.06), pale=(0.50, 0.35, 0.19), rope=(0.30, 0.22, 0.13), tarred=(0.05, 0.042, 0.035)):
         self.pieces, self.bones = [], {'hull': (None, (0, 0, 0))}
-        self.heavy = S.timber('oak', oak, 'Y', change=0.15, weathered=0.2)
-        self.light = S.timber('pine', pale, 'Y', change=0.22, weathered=0.25)
+        self.heavy = S.timber('oak', oak, 'long', change=0.15, weathered=0.2)
+        self.light = S.timber('pine', pale, 'long', change=0.22, weathered=0.25)
         self.oak, self.pine = Swatch('oak', self.heavy, 'wood'), Swatch('pine', self.light, 'wood')
         def laid(material):
             return lambda x, y: [craft.rope([(dx, -x / 2 + x * i / 30, 0.0) for i in range(31)], 0.022, 'strand', material) for dx in [-y / 2 + y * k / 5 for k in range(6)]]
@@ -144,17 +156,22 @@ class Build:
 
     # --- Ropes: none thinner than about a pixel where one is as close as one can be
 
-    def rope(self, a, b, r=0.055, sag=0.02, n=4, tarred=False, far=False):
+    def rope(self, a, b, r=0.055, sag=0.02, n=4, tarred=False, far=False, hangs=None):
+        """[hangs]: the bone that its first end is on, if that is not the hull"""
+        if hangs:
+            piece = self.add('sheet of ' + hangs, S.line(S.sagging(a, b, sag, n if sag else 1), r, 'sheet low'), None, 'rope', on=hanging(a, b, hangs), swatch=self.hemp, sharp=0)
+            piece.show = [S.line(S.sagging(a, b, sag, 14), r * 0.45, 'sheet', self.hemp.material, sides=8)]
+            return
         (self.stays if tarred else self.ropes).append(S.line(S.sagging(a, b, sag, n if sag else 1), r, 'rope'))
         self.thin[tarred].append(S.line(S.sagging(a, b, sag, 14 if sag else 1), r * 0.45, 'rope', (self.tarred if tarred else self.hemp).material, sides=8))
         if far: self.far_ropes.append(S.line([a, b], r * 1.7, 'rope far'))
 
-    def shrouds(self, foot, head, count, r=0.055, ratlines=None, mirror=True, rise=0.0):
-        """From a channel, [foot]: (first, last) places, to the mast [head]. [ratlines]: metres between them"""
+    def shrouds(self, foot, head, count, r=0.055, ratlines=None, mirror=True, rise=0.0, sides=None):
+        """From a channel, [foot]: (first, last) places, to the mast [head]. [ratlines]: metres between them. [sides]: 1 to port, -1 to starboard, both if nothing is said"""
         a, b, head = Vector(foot[0]), Vector(foot[1]), Vector(head)
         feet = [a.lerp(b, i / max(1, count - 1)) for i in range(count)]
         heads = [head + Vector((0.10, 0, -0.06 * i)) for i in range(count)]
-        for side in ((1, -1) if mirror else (1,)):
+        for side in sides or ((1, -1) if mirror else (1,)):
             f = Matrix.Scale(-1, 4, (1, 0, 0)) if side < 0 else Matrix.Identity(4)
             for p, q in zip(feet, heads): 
                 self.stays.append(S.line([f @ p, f @ q], r, 'shroud'))

@@ -3076,12 +3076,15 @@ internal class Map3DView(
             } else {
                 route.at(march.time - march.delay)
                 // From where it stood to where it will stand: beside others, or before a city
-                val leaving = 1f - smoothStep(0f, 0.8f, route.atProgress)
-                val arriving = if (figure.tile != march.tiles.last()) 0f else smoothStep(route.lastProgress - 0.8f, route.lastProgress, route.atProgress)
                 standing(figure)
+                // Ships go straight out of their berth, not by the gate of the town
+                val isOut = Vector2.len(march.startX, march.startZ) > 0.9f && figure.unit.getBaseUnit().isWaterUnit
+                val leaving = if (isOut) 1f - min(1f, route.atProgress) else 1f - smoothStep(0f, 0.8f, route.atProgress)
+                val arriving = if (figure.tile != march.tiles.last()) 0f else if (figure.berth != null) max(0f, route.atProgress - route.lastProgress + 1f) else smoothStep(route.lastProgress - 0.8f, route.lastProgress, route.atProgress)
                 figure.x = grid.wrapNear(route.atX + march.startX * leaving + figure.standsX * arriving, camera.targetX)
                 figure.z = route.atZ + march.startZ * leaving + figure.standsZ * arriving
-                scene.headings.put(figure.unit.id, MathUtils.atan2(route.alongX, route.alongZ) * MathUtils.radiansToDegrees)
+                // Before the quay they come round and back in, stern first
+                scene.headings.put(figure.unit.id, figure.berth?.takeIf { route.atProgress > route.lastProgress - BACKING }?.heading ?: (MathUtils.atan2(route.alongX, route.alongZ) * MathUtils.radiansToDegrees))
                 // It waits for the last of its people
                 if (march.time - march.delay > route.seconds + 0.02f && march.trail == 0f) figure.clip = "idle"
             }
@@ -5167,6 +5170,8 @@ internal class Map3DView(
         private const val GIANT_HEIGHT = 1.9f
         private const val SPRITE_FLAG_HEIGHT = 0.95f
         private const val USUAL_UNIT_SCALE = 0.80f
+        /** Of the last leg, in which a ship goes astern into its berth */
+        private const val BACKING = 0.55f
         private const val UNITS_GROW_ZOOM = 2f
         private const val UNIT_SPRITE_SCALE = 1.45f
         private const val SPRITE_ASIDE = 0.55f

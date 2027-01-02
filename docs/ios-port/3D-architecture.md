@@ -462,6 +462,10 @@ stains of tanks would be as large as a gun turret here. Foam lies round every sh
   the bow at 19.5 degrees. Oars leave a swirl for every other stroke. All of it goes into the batch of ground shadows, with no draw call of its own. Three pictures of foam were added to the effects texture, which is 512 x 512 now (0.67 MB more).
 - Sails have two shapes that were simulated as cloth, blown and hanging; clip `slack` holds the second, and `ShipGait` blends by the way she makes, with a flutter in between. The shader knows sailcloth by its roughness (`canvas`): light comes through it, the
   shade that one sail throws on another is soft.
+- Sails are drawn up to their yards (`Furling.kt`) in port and when a ship closes in to ram: bones `belly…` and `yard…` of a sail are squeezed along the line from the one to the other, whichever way the sail is set, and the cloth is gathered at the yard with
+  the sheets that hang on it. `Map3DScene.furled` says how far each ship has got. The frigate keeps hers set, as four sails share a bone there.
+- In port she has a berth (`buildings/Berths.kt`): stern to the quay that the harbour built (`TileDecorator.waterfrontOf`), at the end that the mole leaves free, with water all around her, which `BerthsProbe` and `ShipsTest` look at for every ship. She leaves it in a
+  straight line; coming in, she turns before the quay and goes astern for the last half tile (`BACKING` in `Map3DView`).
 - Guns hang on bones `gunL0`… or, if they stand in the rail, `swivelL0`…, and `UnitModel.battery` says where they are. `Map3DView.fireBroadside` lets them go off from the bow to the stern; flash, smoke, ball and recoil of each come from the same moment and place
   (`forEachGun`; `ShipsTest` compares it with the mesh). Until the Industrial era ships fire solid shot (`hasSolidShot`): dark balls, one in four short of the target, and where they strike splinters and water (`SolidShotHit`) instead of fire. Ships of that
   time without such bones yet get three guns a side where theirs would be.

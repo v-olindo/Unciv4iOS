@@ -106,6 +106,11 @@ class Lines:
     def sheer(self, y): return self.at(max(0.0, min(1.0, self.s_of(y))), 1).z
 
 
+def _flat(thing):
+    """Timber is planed: its faces are flat to the eased edge, and do not look like rods"""
+    craft.modify(thing, 'WEIGHTED_NORMAL', mode='FACE_AREA', weight=100, keep_sharp=False)
+
+
 def paces(lines, along, s=(0, 1), fine=240):
     """Steps along a hull, short ones where it bends or sweeps up, as flat pieces lie too far from planks that do: what is baked onto them would come out broken"""
     at = [s[0] + (s[1] - s[0]) * i / fine for i in range(fine + 1)]
@@ -155,10 +160,10 @@ def grid(lines, name, along=40, around=12, s=(0, 1), v=(0, 1), off=0.0, side=1, 
     return craft.from_bmesh(b, name, material)
 
 
-def planks(lines, name, material, strakes=14, long=7.0, thick=0.045, s=(0, 1), v=(0, 1), side=1, lap=0.0, seed=1, gap=0.010, fine=72, drop=None):
+def planks(lines, name, material, strakes=14, long=7.0, thick=0.045, s=(0, 1), v=(0, 1), side=1, lap=0.0, seed=1, gap=0.010, fine=72, drop=None, ease=0.012):
     """
     The shell laid plank by plank, each a piece of timber of its own with its edges eased: butts never lie next to each other. [lap]: clinker, each strake over the one below by so much of its thickness.
-    [drop]: (strake, s) → its breadth as a share of the usual one: where a hull grows narrow some strakes run out into a point, or all would be laths there.
+    [drop]: (strake, s) → its breadth as a share of the usual one: where a hull grows narrow some strakes run out into a point, or all would be laths there. [ease]: of their edges; what is planed smooth shows little more than a hair's breadth of a seam.
     """
     rnd = random.Random(seed)
     b = bmesh.new()
@@ -218,7 +223,8 @@ def planks(lines, name, material, strakes=14, long=7.0, thick=0.045, s=(0, 1), v
     b.normal_update()
     out = craft.from_bmesh(b, name, material)
     craft.modify(out, 'SOLIDIFY', thickness=thick, offset=0.0)
-    craft.modify(out, 'BEVEL', width=min(0.012, thick * 0.3), segments=2, limit_method='ANGLE', angle_limit=math.radians(40))
+    craft.modify(out, 'BEVEL', width=min(ease, thick * 0.3), segments=2, limit_method='ANGLE', angle_limit=math.radians(40))
+    _flat(out)
     craft.settle(out)
     # What is seen in the seams: caulking, not the daylight behind
     behind = grid(lines, 'caulking', fine, strakes,  # in the same steps as the planks, or it would look out between them
@@ -227,19 +233,24 @@ def planks(lines, name, material, strakes=14, long=7.0, thick=0.045, s=(0, 1), v
     return craft.join([out, behind], name)
 
 
-def boarded(rows, name, material, boards=5, thick=0.04, gap=0.014, seed=1):
-    """A wall of boards along [rows] of (foot, head), each nailed to what is behind it: one above the other, a dark gap between, their edges eased"""
+def boarded(rows, name, material, boards=5, thick=0.04, gap=0.014, seed=1, level=0.0):
+    """A wall of boards along [rows] of (foot, head), each nailed to what is behind it: one above the other, a dark gap between, their edges eased. [level]: metres of one board, if they lie level and the head of the wall cuts through them"""
     rnd = random.Random(seed)
     b = bmesh.new()
     uv = b.loops.layers.uv.new('grain')
     rows = [[Vector(p) for p in r] for r in rows]
+    if level: boards = math.ceil(max((head - foot).length for foot, head in rows) / level)
     for k in range(boards):
         grain, before = (rnd.uniform(0, 50), rnd.randint(0, 50)), None
         far = 0.0
         for i, (foot, head) in enumerate(rows):
             tall = max(0.05, (head - foot).length)
             e = gap / 2 / tall * 1.0
-            here = [b.verts.new(foot.lerp(head, k / boards + e + (1 / boards - 2 * e) * j / 2)) for j in range(3)]
+            low, high = (min(1.0, k * level / tall), min(1.0, (k + 1) * level / tall)) if level else (k / boards, (k + 1) / boards)
+            if (high - low) * tall < gap * 2.5:  # cut off there
+                before = None
+                continue
+            here = [b.verts.new(foot.lerp(head, low + e + (high - low - 2 * e) * j / 2)) for j in range(3)]
             if before:
                 step = (here[1].co - before[1].co).length
                 for j in range(2):
@@ -251,6 +262,7 @@ def boarded(rows, name, material, boards=5, thick=0.04, gap=0.014, seed=1):
     out = craft.from_bmesh(b, name, material)
     craft.modify(out, 'SOLIDIFY', thickness=thick, offset=0.0)
     craft.modify(out, 'BEVEL', width=min(0.008, thick * 0.25), segments=2, limit_method='ANGLE', angle_limit=math.radians(40))
+    _flat(out)
     craft.settle(out)
     # No daylight between them
     c = bmesh.new()
@@ -294,6 +306,7 @@ def floor(outline, up, name, material, y=(0, 1), wide=0.22, long=6.0, thick=0.05
     out = craft.from_bmesh(b, name, material)
     craft.modify(out, 'SOLIDIFY', thickness=thick, offset=-1.0)
     craft.modify(out, 'BEVEL', width=min(0.010, thick * 0.25), segments=2, limit_method='ANGLE', angle_limit=math.radians(40))
+    _flat(out)
     return craft.settle(out)
 
 
@@ -320,9 +333,23 @@ def sheet(outline, up, name, y=(0, 1), along=14, across=4, flip=False, seams=())
 
 # --- Timber
 
+def grained(b, along=None):
+    """The layer 'grain' for a timber that has 'atlas' in metres, another piece of a log for each. [along]: of a box, the axis its grain runs in"""
+    atlas, grain = b.loops.layers.uv['atlas'], b.loops.layers.uv.new('grain')
+    shift = Vector((hash(round(sum(v.co.x + v.co.y * 3 + v.co.z * 7 for v in b.verts), 2)) % 97 * 0.37, hash(len(b.verts)) % 89 * 0.41))
+    for f in b.faces:
+        k = None if along is None else max(range(3), key=lambda i: abs(f.normal[i]))
+        for l in f.loops:
+            if along is None: l[grain].uv = l[atlas].uv + shift
+            else:
+                p = l.vert.co
+                other = next(i for i in range(3) if i != along and i != k)
+                l[grain].uv = Vector((p[along], p[other])) + shift
+
+
 def beam(points, name, material=None, wide=0.16, deep=0.12, up=(0, 0, 1), taper=1.0, ease=0.02, closed=False, tall=True):
     """
-    A squared timber along points. [wide]: across, [deep]: along [up] (one direction, or one for each point). [taper]: how large its far end is. The edges are eased by a bevel if it is [tall];
+    A squared timber along points. [wide]: across, [deep]: along [up] (one direction, or one for each point). [taper]: how large its far end is, or a list of sizes at even distances. The edges are eased by a bevel if it is [tall];
     the low one is four bare sides. Has 'atlas' in metres, for a swatch.
     """
     b = bmesh.new()
@@ -336,8 +363,13 @@ def beam(points, name, material=None, wide=0.16, deep=0.12, up=(0, 0, 1), taper=
         u = Vector(up[i] if many else up)
         side = way.cross(u).normalized()
         u = side.cross(way).normalized()
-        k = 1 + (taper - 1) * i / max(1, n - 1)
-        rings.append([b.verts.new(p + side * (wide / 2 * k * sx) + u * (deep / 2 * k * sy)) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
+        if isinstance(taper, (list, tuple)):
+            at = i / max(1, n - 1) * (len(taper) - 1)
+            j = min(int(at), len(taper) - 2)
+            k = taper[j] + (taper[j + 1] - taper[j]) * (at - j)
+            thin = 0.5 + 0.5 * k  # across it changes less than to the side that is shaped
+        else: k = thin = 1 + (taper - 1) * i / max(1, n - 1)
+        rings.append([b.verts.new(p + side * (wide / 2 * thin * sx) + u * (deep / 2 * k * sy)) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
     far, pairs = 0.0, list(zip(rings, rings[1:])) + ([(rings[-1], rings[0])] if closed else [])
     girth = [0, wide, wide + deep, 2 * wide + deep, 2 * (wide + deep)]
     for r, q in pairs:
@@ -351,9 +383,11 @@ def beam(points, name, material=None, wide=0.16, deep=0.12, up=(0, 0, 1), taper=
             f = b.faces.new(r[::-1] if flip else r)
             for l, (x, y) in zip(f.loops, ((0, 0), (wide, 0), (wide, deep), (0, deep))): l[layer].uv = (x, y)
     bmesh.ops.recalc_face_normals(b, faces=b.faces)
+    grained(b)
     out = craft.from_bmesh(b, name, material)
     if tall:
         craft.modify(out, 'BEVEL', width=min(ease, wide * 0.3, deep * 0.3), segments=2, limit_method='ANGLE', angle_limit=math.radians(50))
+        _flat(out)
         craft.settle(out)
     return out
 
@@ -383,6 +417,7 @@ def spar(a, b_, radii, name, material=None, sides=16, rings=1):
         f = b.faces.new(r[::-1] if flip else r)
         for l in f.loops: l[layer].uv = (0.05, 0.05)
     b.normal_update()
+    grained(b)
     return craft.from_bmesh(b, name, material)
 
 
@@ -432,9 +467,11 @@ def box(at, size, name, material=None, turn=(0, 0, 0), ease=0.015, tall=True, fa
         for l in f.loops:
             p = l.vert.co
             l[layer].uv = (p.y, p.z) if k == 0 else (p.x, p.z) if k == 1 else (p.y, p.x)
+    grained(b, along=size.index(max(size)))
     out = craft.from_bmesh(b, name, material)
     if tall:
         craft.modify(out, 'BEVEL', width=min(ease, min(size) * 0.3), segments=2)
+        _flat(out)
         craft.settle(out)
     return craft.move(out, at=at, turn=turn)
 
@@ -620,29 +657,29 @@ def _calc(tree, kind, a, b=0.0, c=0.0):
     return n.outputs[0]
 
 
-def timber(name, color, along='grain', rough=0.72, change=0.28, sea=None, wet=(-0.1, 0.55), weathered=0.0, sheen=None, carved=1.0, pegs=0.0, salt=0.0):
+def timber(name, color, along='grain', rough=0.72, change=0.28, sea=None, wet=(-0.1, 0.55), weathered=0.0, sheen=None, carved=1.0, pegs=0.0, salt=0.0, seams=0.5):
     """
-    Planks and beams: grain along the layer 'grain' (u runs along the plank, v across it from 0 to 0.22, and whole numbers that tell planks apart) or along an axis of the object, 'X', 'Y' or 'Z'.
+    Planks and beams: grain along the layer 'grain' (u runs along the plank, v across it from 0 to 0.22, and whole numbers that tell planks apart) along the same layer of a beam or spar that may be bent ('long'), or along an axis of the object, 'X', 'Y' or 'Z'.
     [sea]: colour below the water, pitched or sheathed; above it the wood is darker where the waves wet it, between the heights [wet], with weed and scum at the waterline. [weathered]: how grey it has
-    become. [carved]: how far the grain stands out, 1 for old bare wood, less for what is planed and oiled. [pegs]: metres between the nails or pegs along both edges of a plank. [salt]: streaks of it that ran down.
+    become. [carved]: how far the grain stands out, 1 for old bare wood, less for what is planed and oiled. [pegs]: metres between the nails or pegs along both edges of a plank. [salt]: streaks of it that ran down. [seams]: how dark pitch has made the edges.
     """
     m, tree, shader = M._new(name, rough)
     if not tree: return m
-    if along == 'grain':
+    if along in ('grain', 'long'):
         layer = tree.nodes.new('ShaderNodeUVMap')
         layer.uv_map = 'grain'
-        source, scale = layer.outputs[0], (0.55, 11, 1)
+        source, scale = layer.outputs[0], (0.45, 17, 1) if along == 'grain' else (0.45, 22, 1)
     else:
-        source, scale = tree.nodes.new('ShaderNodeTexCoord').outputs['Object'], tuple(0.55 if a == along else 11 for a in 'XYZ')
+        source, scale = tree.nodes.new('ShaderNodeTexCoord').outputs['Object'], tuple(0.45 if a == along else 24 for a in 'XYZ')
     def streaks(finer, *noise):
         place = tree.nodes.new('ShaderNodeMapping')
         place.inputs['Scale'].default_value = tuple(x if x < 1 else x * finer for x in scale)
         tree.links.new(source, place.inputs[0])
         return M._noise(tree, place.outputs[0], *noise)
-    grain, fine = streaks(1, 2.2, 9, 0.66), streaks(4, 2.6, 6, 0.6)
+    grain, fine = streaks(1.6, 2.2, 9, 0.66), streaks(6, 2.6, 6, 0.6)
     c = color
-    base = M._ramp(tree, grain, (0.28, tuple(x * 0.46 for x in c)), (0.50, c), (0.74, tuple(min(1, x * 1.40) for x in c)))
-    base = M._mixed(tree, base, M._ramp(tree, fine, (0.36, (0.70, 0.66, 0.62)), (0.52, (1, 1, 1)), (0.70, (1.14, 1.12, 1.08))))
+    base = M._ramp(tree, grain, (0.30, tuple(x * 0.56 for x in c)), (0.49, c), (0.70, tuple(min(1, x * 1.32) for x in c)))
+    base = M._mixed(tree, base, M._ramp(tree, fine, (0.36, (0.62, 0.57, 0.52)), (0.50, (1, 1, 1)), (0.70, (1.16, 1.14, 1.10))))
     # No two trees are alike: lighter and darker, redder and yellower
     each = _each(tree)
     tone = M._ramp(tree, each, (0.0, (1 - change, 1 - change * 1.05, 1 - change * 1.1)), (0.5, (1, 1, 1)), (1.0, (1 + change * 0.6, 1 + change * 0.55, 1 + change * 0.45)))
@@ -656,7 +693,7 @@ def timber(name, color, along='grain', rough=0.72, change=0.28, sea=None, wet=(-
     if weathered:
         grey = sum(c) / 3
         base = M._blend(tree, base, (grey * 1.25, grey * 1.22, grey * 1.16), _scaled(tree, broad, 0.68 - 0.4 * weathered, 0.98 - 0.4 * weathered))
-    base = M._mixed(tree, base, M._ramp(tree, broad, (0.30, (0.70, 0.68, 0.66)), (0.60, (1, 1, 1))), k=0.6)
+    base = M._mixed(tree, base, M._ramp(tree, broad, (0.30, (0.52, 0.50, 0.49)), (0.58, (1, 1, 1))), k=0.8)
     worn = None
     if along == 'grain':
         split = tree.nodes.new('ShaderNodeSeparateXYZ')
@@ -665,12 +702,12 @@ def timber(name, color, along='grain', rough=0.72, change=0.28, sea=None, wet=(-
         edge = _calc(tree, 'ABSOLUTE', _calc(tree, 'SUBTRACT', across, 0.5))  # 0 in the middle, 0.5 at its edges
         # Pitch of the seams has gone into the edges
         worn = _scaled(tree, _calc(tree, 'MULTIPLY_ADD', M._noise(tree, M._place(tree), 3.0, 4), 0.14, edge), 0.50, 0.58)
-        base = M._mixed(tree, base, M._ramp(tree, worn, (0.0, (1, 1, 1)), (1.0, (0.50, 0.46, 0.43))))
+        base = M._mixed(tree, base, M._ramp(tree, worn, (0.0, (1, 1, 1)), (1.0, (1 - seams, 1 - seams * 1.08, 1 - seams * 1.14))))
         if pegs:
             side = _calc(tree, 'GREATER_THAN', across, 0.5)
-            u = _calc(tree, 'SUBTRACT', _calc(tree, 'FRACT', _calc(tree, 'MULTIPLY_ADD', side, 0.5, _calc(tree, 'DIVIDE', split.outputs[0], pegs))), 0.5)
+            u = _calc(tree, 'SUBTRACT', _calc(tree, 'FRACT', _calc(tree, 'MULTIPLY_ADD', side, 0.37, _calc(tree, 'MULTIPLY_ADD', _calc(tree, 'FLOOR', _calc(tree, 'DIVIDE', split.outputs[0], pegs * 2.3)), 0.31, _calc(tree, 'DIVIDE', split.outputs[0], pegs)))), 0.5)
             far = _calc(tree, 'SQRT', _calc(tree, 'ADD', _calc(tree, 'POWER', _calc(tree, 'MULTIPLY', u, pegs), 2), _calc(tree, 'POWER', _calc(tree, 'MULTIPLY', _calc(tree, 'SUBTRACT', edge, 0.30), 0.18), 2)))
-            base = M._mixed(tree, base, M._ramp(tree, _scaled(tree, far, 0.016, 0.009), (0.0, (1, 1, 1)), (1.0, (0.22, 0.19, 0.17))))
+            base = M._mixed(tree, base, M._ramp(tree, _scaled(tree, far, 0.011, 0.005), (0.0, (1, 1, 1)), (1.0, (0.42, 0.37, 0.33))))
     if sea:
         up = _up(tree)
         ragged = _calc(tree, 'MULTIPLY_ADD', M._noise(tree, M._place(tree, (1, 1, 0.3)), 1.1, 6), 0.5, up)
@@ -709,7 +746,7 @@ def field(material, color, where, worn=0.35):
     before = shader.inputs['Base Color'].links[0].from_socket
     mix = tree.nodes.new('ShaderNodeMix')
     mix.data_type = 'RGBA'
-    tree.links.new(_calc(tree, 'MULTIPLY', amount, _calc(tree, 'MULTIPLY_ADD', rubbed, 0.45, 0.55)), mix.inputs[0])
+    tree.links.new(_calc(tree, 'MULTIPLY', amount, _calc(tree, 'MULTIPLY_ADD', rubbed, 0.22, 0.78)), mix.inputs[0])
     tree.links.new(before, mix.inputs[6])
     # The grain is still seen in it
     grey = tree.nodes.new('ShaderNodeRGBToBW')
@@ -720,8 +757,8 @@ def field(material, color, where, worn=0.35):
     return material
 
 
-def canvas(name, color=(0.74, 0.66, 0.50), cloth=0.62, stains=0.30, reefs=(), across=False):
-    """Sailcloth: widths sewn together, each of another dye, seams that cast a little shadow, tablings and salt stains. [cloth]: metres of one width, [reefs]: heights below the head with a band."""
+def canvas(name, color=(0.74, 0.66, 0.50), cloth=0.62, stains=0.30, reefs=(), across=False, brails=0.0, sewn=0.03):
+    """Sailcloth: widths sewn together, each of another dye, seams that cast a little shadow, tablings and salt stains. [cloth]: metres of one width, [reefs]: heights below the head with a band, [brails]: metres between the lines that gather it up, [sewn]: how far seams stand out."""
     m, tree, shader = M._new(name, 0.90)
     if not tree: return m
     layer = tree.nodes.new('ShaderNodeUVMap')
@@ -751,8 +788,17 @@ def canvas(name, color=(0.74, 0.66, 0.50), cloth=0.62, stains=0.30, reefs=(), ac
     spots = M._noise(tree, place, 0.55, 7, 0.62)
     base = M._mixed(tree, base, M._ramp(tree, spots, (0.32, (0.66, 0.60, 0.50)), (0.60, (1, 1, 1))), k=stains * 2)
     tree.links.new(base, shader.inputs['Base Color'])
-    M._bump(tree, shader, seam, 0.03, 0.7)
-    M._bump(tree, shader, M._noise(tree, place, 1.2, 3), 0.03, 0.2)
+    M._bump(tree, shader, seam, sewn, 0.7)
+    if brails:
+        off = calc('MULTIPLY', calc('ABSOLUTE', calc('SUBTRACT', calc('FRACT', calc('DIVIDE', u, brails)), 0.5)), brails)
+        cord = calc('SUBTRACT', 1.0, _scaled(tree, off, 0.018, 0.034))
+        base = M._mixed(tree, base, M._ramp(tree, cord, (0.0, (1, 1, 1)), (1.0, (0.50, 0.42, 0.32))))
+        # Small rings that it runs through
+        rings = calc('MULTIPLY', calc('SUBTRACT', 1.0, _scaled(tree, off, 0.055, 0.075)), calc('LESS_THAN', calc('ABSOLUTE', calc('SUBTRACT', calc('FRACT', calc('DIVIDE', v, 0.95)), 0.5)), 0.05))
+        base = M._mixed(tree, base, M._ramp(tree, rings, (0.0, (1, 1, 1)), (1.0, (0.34, 0.28, 0.20))))
+        tree.links.new(base, shader.inputs['Base Color'])
+        M._bump(tree, shader, cord, 0.02, 0.8)
+    M._bump(tree, shader, M._noise(tree, M._place(tree, (1, 1, 0.35)), 2.2, 5), 0.05, 0.35)
     return m
 
 

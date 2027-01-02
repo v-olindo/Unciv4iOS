@@ -12,20 +12,20 @@ import com.badlogic.gdx.utils.Array
  *  for square sails and for slanting ones alike. Both bones get the same squeeze along it, and what the wind has blown out falls in. Allocates nothing once it is made.
  */
 class Furling private constructor(private val bellies: IntArray, private val yards: IntArray,
-                                           /** By sixes: a place on the yard and the direction down from it */
+                                           /** By nines: a place on the yard, the direction down from it, and the one the wind blows in */
                                            private val lines: FloatArray,
                                            /** By threes: where a sail without wind hangs, against how it was modelled */
                                            private val slack: FloatArray) {
+    /** Rows of the squeeze, and what it shifts */
+    private val squeeze = FloatArray(12)
+
     /** @param bones sixteen numbers for each, as they are after the ship has been posed
      *  @param share 0 set, 1 drawn up */
     fun apply(bones: FloatArray, share: Float) {
         if (share <= 0f) return
-        val squeeze = share * GATHERED
         for (i in bellies.indices) {
             val y = yards[i] * 16
             val b = bellies[i] * 16
-            val px = lines[i * 6]; val py = lines[i * 6 + 1]; val pz = lines[i * 6 + 2]
-            val dx = lines[i * 6 + 3]; val dy = lines[i * 6 + 4]; val dz = lines[i * 6 + 5]
             // How far the wind holds the belly out now, in the axes of the ship
             val tx = bones[b + 12] - bones[y + 12]
             val ty = bones[b + 13] - bones[y + 13]
@@ -33,27 +33,44 @@ class Furling private constructor(private val bellies: IntArray, private val yar
             val outX = (bones[y] * tx + bones[y + 1] * ty + bones[y + 2] * tz).let { it + (slack[i * 3] - it) * share }
             val outY = (bones[y + 4] * tx + bones[y + 5] * ty + bones[y + 6] * tz).let { it + (slack[i * 3 + 1] - it) * share }
             val outZ = (bones[y + 8] * tx + bones[y + 9] * ty + bones[y + 10] * tz).let { it + (slack[i * 3 + 2] - it) * share }
-            val lift = squeeze * (px * dx + py * dy + pz * dz)
+            squeezeOf(i, share)
+            // How it is for the belly: blown out or not, and then squeezed
+            val atX = squeeze[0] * outX + squeeze[1] * outY + squeeze[2] * outZ
+            val atY = squeeze[4] * outX + squeeze[5] * outY + squeeze[6] * outZ
+            val atZ = squeeze[8] * outX + squeeze[9] * outY + squeeze[10] * outZ
             for (row in 0..2) {
                 val a0 = bones[y + row]
                 val a1 = bones[y + 4 + row]
                 val a2 = bones[y + 8 + row]
-                val down = (a0 * dx + a1 * dy + a2 * dz)
-                bones[y + row] = a0 - squeeze * down * dx
-                bones[y + 4 + row] = a1 - squeeze * down * dy
-                bones[y + 8 + row] = a2 - squeeze * down * dz
-                bones[y + 12 + row] += down * lift
-                bones[b + row] = bones[y + row]
-                bones[b + 4 + row] = bones[y + 4 + row]
-                bones[b + 8 + row] = bones[y + 8 + row]
-                bones[b + 12 + row] = bones[y + 12 + row] + a0 * outX + a1 * outY + a2 * outZ
+                for (column in 0..2) {
+                    bones[y + column * 4 + row] = a0 * squeeze[column] + a1 * squeeze[4 + column] + a2 * squeeze[8 + column]
+                    bones[b + column * 4 + row] = bones[y + column * 4 + row]
+                }
+                bones[y + 12 + row] += a0 * squeeze[3] + a1 * squeeze[7] + a2 * squeeze[11]
+                bones[b + 12 + row] = bones[y + 12 + row] + a0 * atX + a1 * atY + a2 * atZ
             }
+        }
+    }
+
+    /** Everything nearer to the yard: most of all from below, and also from before and behind, as the cloth is bundled */
+    private fun squeezeOf(i: Int, share: Float) {
+        val up = share * GATHERED
+        val together = share * BUNDLED
+        for (row in 0..2) {
+            var shift = 0f
+            for (column in 0..2) {
+                val value = up * lines[i * 9 + 3 + row] * lines[i * 9 + 3 + column] + together * lines[i * 9 + 6 + row] * lines[i * 9 + 6 + column]
+                squeeze[row * 4 + column] = (if (row == column) 1f else 0f) - value
+                shift += value * lines[i * 9 + column]
+            }
+            squeeze[row * 4 + 3] = shift
         }
     }
 
     companion object {
         /** How much of its height a sail loses */
-        private const val GATHERED = 0.90f
+        private const val GATHERED = 0.91f
+        private const val BUNDLED = 0.70f
 
         /** At rest, whatever clip has just been played */
         private fun placeOf(node: Node): Vector3 = generateSequence(node) { it.parent }.fold(Vector3()) { sum, it -> sum.add(it.translation) }
@@ -73,14 +90,17 @@ class Furling private constructor(private val bellies: IntArray, private val yar
             val bellies = bones.indices.filter { bones[it].startsWith("belly") && bones[it].replace("belly", "yard") in bones }
             if (bellies.isEmpty()) return null
             val yards = bellies.map { bones.indexOf(bones[it].replace("belly", "yard")) }
-            val lines = FloatArray(bellies.size * 6)
+            val lines = FloatArray(bellies.size * 9)
             val loose = FloatArray(bellies.size * 3)
             fun FloatArray.put(to: Int, value: Vector3) { this[to] = value.x; this[to + 1] = value.y; this[to + 2] = value.z }
             for (i in bellies.indices) {
                 val yard = Vector3(places(yards[i]))
-                lines.put(i * 6, yard)
-                lines.put(i * 6 + 3, Vector3(places(bellies[i])).sub(yard).nor())
-                loose.put(i * 3, hangs(bellies[i]))
+                val down = Vector3(places(bellies[i])).sub(yard).nor()
+                val blown = Vector3(hangs(bellies[i]))
+                lines.put(i * 9, yard)
+                lines.put(i * 9 + 3, down)
+                lines.put(i * 9 + 6, Vector3(blown).mulAdd(down, -blown.dot(down)).nor())
+                loose.put(i * 3, blown)
             }
             return Furling(bellies.toIntArray(), yards.toIntArray(), lines, loose)
         }

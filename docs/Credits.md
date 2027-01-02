@@ -1016,6 +1016,9 @@ The ships of `tools/models3d/studio` (`Trireme`, `Galley`, `Work Boats`, `Carave
 Those sources, with authors and licences, are listed for each ship in `docs/ios-port/units/naval/`. Ten of the photographs are shown beside the models on the sheets `docs/ios-port/screenshots/units-naval/*-sheet.jpg`, with the
 name of their author and their licence on the picture, and are not part of the game: George E. Koronaios (CC BY-SA 4.0), Templar52 (attribution), Gts-tg (CC BY-SA 4.0), Deror avi (CC BY-SA 3.0), Pedro from Lisboa (CC BY 2.0),
 Norbert Nagel (CC BY-SA 4.0), Travellers & Tinkers (CC BY-SA 4.0), Xopolino (CC BY-SA 4.0), Jp.sembely (CC BY-SA 4.0), Jebulon (CC0). All were made smaller, some cropped.
+The sheets in `docs/ios-port/screenshots/units/naval/Trireme/` (`01-views.jpg`, `02-close-*.jpg`) show photographs beside the model, smaller and cropped: of *Olympias* by George E. Koronaios (CC BY-SA 4.0) and Templar52 (attribution), her section drawn by Eric Gaba (CC BY-SA 3.0),
+the Lenormant relief (Wikimedia Commons, CC BY-SA 2.5) and the head of Aristotle in Palazzo Altemps (Wikimedia Commons, public domain). Those sheets are under CC BY-SA 4.0 for that. Each picture is linked on `docs/ios-port/units/naval/Trireme.md`. None is part of the game.
+Sky and light of the studio pictures of ships: [Kloofendal 48d Partly Cloudy (Pure Sky)](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky) by Greg Zaal and Jarod Guest, Poly Haven, CC0. It is not part of the game either.
 
 `android/assets/Models3D/Landmarks/*.bin` are original to this project and computed by `tools/landmarks3d/`. Photographs and texts were only looked at
 for form and colour, see the links in `docs/ios-port/Natural-wonders.md`; none is included.

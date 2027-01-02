@@ -124,13 +124,13 @@ def work_boats():
         k = f.index % across
         return 0.5 if k in ((2, 5) if across == 8 else (1,)) else 0.0 if across == 4 and k == 2 else 1.0
     sail, ends = b.square('sail', 'belly', -1.2 + o.y, 4.35, 2.9, 2.7, 1.9, cloth, x=o.x, brace=16, ahead=0.10, r=0.035, low=(8, 5), far=(4, 2), full=0.20, team=striped, larger=1.0, back=0.25)
-    def rope(p, q, r=0.055 * thin, sag=0.03, n=4): b.rope(p, q, r, sag, n)
+    def rope(p, q, r=0.055 * thin, sag=0.03, n=4, **k): b.rope(p, q, r, sag, n, **k)
     top = o + Vector((0, -1.16, 4.62))
     rope(top, o + Vector((0, -4.5, 1.42)), sag=0.0)
     for s_ in (1, -1):
         rope(top, o + Vector((0.95 * s_, 1.5, 0.78)), sag=0.0)
         rope(ends[0 if s_ > 0 else 1], o + Vector((0.8 * s_, 2.6, 0.9)), sag=0.05)
-        rope(sail.place(0 if s_ > 0 else 1, 1), o + Vector((0.95 * s_, 1.0, 0.75)), sag=0.06)
+        rope(sail.place(0 if s_ > 0 else 1, 1), o + Vector((0.95 * s_, 1.0, 0.75)), sag=0.06, hangs='yard')
         rope(top, ends[0 if s_ > 0 else 1], sag=0.0)
 
     # Oars: four, by two men; they trail while the net is hauled
@@ -156,8 +156,8 @@ def work_boats():
         hz = handles[y]
         b.people('fisher', 'rowing', [(y + hand.y + o.y, o.x, hz - 0.03 - hand.z, 180)], bone='loomR', triangles=520, larger=1.5, far=0.34, height=2.6, how=dict(pull=0.35), holds={'L': 'loomR', 'R': 'loomL'}, **k)
         b.add('thwart of the rower', S.box((o.x, y + hand.y + o.y, hz - 0.03 - hand.z + 0.38), (2 * big.half(y + hand.y, 0.5) - 0.08, 0.24, 0.05), 'thwart', tall=False), None, swatch=b.pine, far=1.0)
-    helmsman = (3.02 + o.y, o.x - 0.05, 0.85, 0)
-    b.people('fisher', 'steering', [helmsman], seed=73, bone='sway', triangles=620, larger=1.6, far=0.34, how=dict(side=-1, at=spot_on(helmsman, o + Vector((-0.31, 2.72, 1.80)), o + Vector((-0.26, 2.48, 1.96)))), holds={'L': 'steer', 'R': 'steer'}, dress=dict(color=(0.34, 0.36, 0.34)))
+    helmsman = (2.99 + o.y, o.x - 0.05, 0.85, 0)
+    b.people('fisher', 'steering', [helmsman], seed=73, bone='sway', triangles=620, larger=1.6, far=0.34, how=dict(side=-1, at=spot_on(helmsman, o + Vector((-0.333, 2.66, 1.806)), o + Vector((-0.274, 2.48, 1.949)))), holds={'L': 'steer', 'R': 'steer'}, dress=dict(color=(0.34, 0.36, 0.34)))
     helm = craft.join([S.spar((-0.235, 2.36, 2.045), (-0.95, 4.55, 0.30), (0.035, 0.035), 'loom', None, 5), S.beam([(-0.93, 4.5, 0.36), (-1.05, 4.80, 0.05), (-1.22, 5.15, -0.36)], 'blade', None, 0.24, 0.04, (1, 0, 0), tall=False)], 'steering oar')
     add('steering oar', helm, bone='steer', swatch=b.pine, far=1.0)
     b.bones['steer'] = ('hull', tuple(o + Vector((-0.6, 3.8, 1.1))))

@@ -40,9 +40,9 @@ def standing(p, lean=0, look=(4, 0, 0), wide=0.16, hands=None, turn=0, step=0.0)
         p.hand(s, at[:3], at[3] if len(at) > 3 else (0, 0.1, 1), at[4] if len(at) > 4 else (0, -1, 0.1) if len(at) < 4 else None, (0.25 * k, -0.25, -0.35))
 
 
-def rowing(p, pull=0.0, out=0.0, legs=0.52, slope=0.0):
-    """On a thwart. [pull]: 0 arms stretched ahead, 1 drawn to the chest, [slope]: how steep the handle rises towards his left"""
-    p.body((0, 0, 0), (22 - 40 * pull, 0, 0), (-8 + 22 * pull, 0, 0), sink=0.50, ahead=-0.06)
+def rowing(p, pull=0.0, out=0.0, legs=0.52, slope=0.0, look=(0, 0, 0)):
+    """On a thwart. [look]: where his head is turned. [pull]: 0 arms stretched ahead, 1 drawn to the chest, [slope]: how steep the handle rises towards his left"""
+    p.body((0, 0, 0), (22 - 40 * pull, 0, 0), (-8 + 22 * pull + look[0], look[1], look[2]), sink=0.50, ahead=-0.06)
     for s in 'LR': p.foot(s, 0.13, legs, out=8)
     for s, k in (('L', 1), ('R', -1)):
         p.hand(s, (0.15 * k + out, 0.755 + 0.06 * pull + 0.15 * k * slope, 0.62 - 0.40 * pull), (-k, 0, 0), (0, 0.5, 1), (0.35 * k, -0.25, -0.3))
@@ -79,9 +79,9 @@ def steering(p, side=0, up=1.02, out=0.30, at=None):
     standing(p, lean=4, look=(2, -8 * side, 0), wide=0.19, hands={s: (out * k if side == 0 else 0.25 * side + 0.13 * k, up, 0.34, (-k, 0.1, 0), (0, 0.5, 1)) for s, k in (('L', 1), ('R', -1))}, step=0.14)
 
 
-def on_guard(p):
+def on_guard(p, look=(0, -12, 0)):
     """Shield before the chest, spear upright in the right hand"""
-    standing(p, lean=3, look=(0, -12, 0), wide=0.18, step=0.10, turn=-12,
+    standing(p, lean=3, look=look, wide=0.18, step=0.10, turn=-12,
              hands={'L': (0.20, 1.12, 0.30, (0.25, 1, 0), (0.1, 0, 1)), 'R': (-0.34, 1.10, 0.20, (0, 1, 0.03), (-0.3, 0, 1))})
 
 
@@ -93,9 +93,25 @@ def climbing(p, k=0):
     """On the shrouds: [k] flips which leg is up"""
     a, b = ('L', 'R') if k == 0 else ('R', 'L')
     p.body((6, 0, 0), (4, 0, 0), (-24, 0, 0), sink=0.02)
-    p.foot(a, 0.12, 0.16, lift=0.38, pitch=20)
-    p.foot(b, 0.12, 0.10, lift=0.0, pitch=20)
-    for s, k_, up in ((a, 1 if a == 'L' else -1, 1.42), (b, 1 if b == 'L' else -1, 1.72)): p.hand(s, (0.17 * k_, up, 0.46), (1, 0, 0), (0, 0.3, 1), (0.4 * k_, -0.4, -0.2))
+    p.foot(a, 0.12, 0.17, lift=0.34, pitch=20)
+    p.foot(b, 0.12, 0.16, lift=0.0, pitch=20)
+    for s, k_, up in ((a, 1 if a == 'L' else -1, 1.42), (b, 1 if b == 'L' else -1, 1.72)): p.hand(s, (0.17 * k_, up, 0.55), (1, 0, 0), (0, 0.3, 1), (0.4 * k_, -0.4, -0.2))
+
+
+GRIPPING = ('rowing', 'hauling', 'steering', 'climbing', 'on_guard')  # where a pose says where a hand is, that is the hollow of its fist
+
+
+class Fists(rigging.Poser):
+    hollow = None  # where that is, against the control of the hand
+
+    def hand(self, side, at, *a, **k):
+        super().hand(side, at, *a, **k)
+        if not self.hollow: return
+        aim, wrist = rigging.spot(*at), rigging.spot(*at)
+        for _ in range(5):  # as another wrist has other limits
+            bpy.context.view_layer.update()
+            wrist += aim - self.p['hand.ik.' + side].matrix @ self.hollow[side]
+            super().hand(side, (wrist.x, wrist.z, -wrist.y), *a, **k)
 
 
 class Hands:
@@ -144,6 +160,10 @@ class Man:
         self.rows = rigging.weights(self.body)
         self.bare = {}
         self.parts = [('skin', 1.0, self.body, None)]  # made of, team, thing, bone or None: as the body beneath
+        for ball in human.eyes(self.full, (0.12, 0.17, 0.20) if people == 'north' and seed % 2 else (0.10, 0.055, 0.028)):
+            at_ = human.at(self.full, 'eye.' + ball.name.split('.')[0][-1])
+            ball.data.transform(Matrix.Translation(at_) @ Matrix.Scale(1.13, 4) @ Matrix.Translation(-at_))  # as large as the head
+            self.parts.append(('skin', 1.0, ball, 'head'))
         self.hides, self.solids = [], []
         self.seed = seed
         self.body.data.materials.clear()
@@ -178,8 +198,8 @@ class Man:
 
     def is_arm(self, i): return self.arm[i]
 
-    def garment(self, kind, color, where, off=0.014, team=1.0, covers=True, thick=0.0, folds=0.0, name='garment', material=None):
-        """Cut from the body's own surface. Its edges lie close to the skin; [folds]: how far cloth stands out between them."""
+    def garment(self, kind, color, where, off=0.014, team=1.0, covers=True, thick=0.0, folds=0.0, name='garment', material=None, wrapped=False):
+        """Cut from the body's own surface. Its edges lie close to the skin; [folds]: how deep they are in which it hangs from the shoulders, or lies around the hips if [wrapped]."""
         b = bmesh.new()
         b.from_mesh(self.body.data)
         b.verts.ensure_lookup_table()
@@ -193,19 +213,81 @@ class Man:
         for _ in range(4):  # a hem is no staircase of faces
             to = {v: sum((e.other_vert(v).co for e in v.link_edges if e.is_boundary), Vector()) / max(1, sum(1 for e in v.link_edges if e.is_boundary)) for v in rim}
             for v, q in to.items(): v.co = v.co.lerp(q, 0.6)
-        next_ = {o for v in rim for e in v.link_edges for o in [e.other_vert(v)]} - rim
-        for v, n in [(v, v.normal.copy()) for v in b.verts]:
-            far = off(v.co) if callable(off) else off
-            if folds:
-                # Hangs in folds from the shoulders
-                c = v.co + Vector((self.seed * 3.1, 0, 0))
-                far += folds * (1.0 - 2.0 * abs(noise.noise(Vector((c.x * 24, c.y * 24, c.z * 2.4)))) - 0.8 * abs(noise.noise(Vector((c.x * 40, c.y * 40, c.z * 7)))))
-            v.co += n * far * (0.35 if v in rim else 0.8 if v in next_ else 1.0)
-        out = craft.from_bmesh(b, name)
+        if folds:
+            out = self._drape(b, off, folds, wrapped)
+        else:
+            next_ = {o for v in rim for e in v.link_edges for o in [e.other_vert(v)]} - rim
+            for v, n in [(v, v.normal.copy()) for v in b.verts]:
+                v.co += n * (off(v.co) if callable(off) else off) * (0.35 if v in rim else 0.8 if v in next_ else 1.0)
+            out = craft.from_bmesh(b, name)
         out.data.materials.clear()
         out.data.materials.append(material or self.cloth(kind, color, team))
         self.parts.append((kind, team, out, None))
         return out
+
+    def _drape(self, b, off, folds, wrapped):
+        """Cloth does not show each muscle: it spans hollows, hangs in folds from the shoulders, which deepen towards the belt, and bulges over that; what is [wrapped] lies in turns around the hips"""
+        from mathutils.kdtree import KDTree
+        layer = b.verts.layers.int['like']
+        kd = KDTree(len(b.verts))
+        for v in b.verts: kd.insert(v.co, v[layer])
+        kd.balance()
+        for _ in range(2): bmesh.ops.subdivide_edges(b, edges=list(b.edges), cuts=1, use_grid_fill=True, smooth=0.6)
+        inner = [v for v in b.verts if not v.is_boundary]
+        for _ in range(14): bmesh.ops.smooth_vert(b, verts=inner, factor=0.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)
+        b.normal_update()
+        y, high, low = human.at(self.full, 'spine05').y, self.neck, self.waist
+        skin = BVHTree.FromPolygons([v.co.copy() for v in self.body.data.vertices], [tuple(p.vertices) for p in self.body.data.polygons])
+        edge = {v: 0 for v in b.verts if v.is_boundary}  # steps from the nearest hem
+        front = set(edge)
+        for k in range(1, 9):
+            front = {o for v in front for e in v.link_edges for o in [e.other_vert(v)]} - set(edge)
+            for v in front: edge[v] = k
+        def ridge(x, sharp=1.5): return (1 - min(1, abs(x) * 2.4)) ** sharp
+        moved = []
+        for v in b.verts:
+            c = v.co
+            like = kd.find(c)[1]
+            far = off(c) if callable(off) else off
+            a = math.atan2(c.x, -(c.y - y))
+            s = self.seed * 3.7
+            if wrapped:
+                turn = c.z * 30 + math.sin(a + s) * 1.3 + 0.9 * noise.noise(Vector((math.cos(a), math.sin(a), c.z * 6 + s)))
+                far += folds * (ridge(noise.noise(Vector((turn, math.sin(a) * 0.5, s)))) + 0.35 * ridge(noise.noise(Vector((turn * 2.3, math.cos(a), s + 9)))))
+            elif self.arm[like]:
+                t = self.along(c, 'L' if c.x > 0 else 'R')
+                far += folds * 0.8 * ridge(noise.noise(Vector((t * 5.5 + c.z * 5, c.y * 9, s))))
+            else:
+                t = max(0, min(1, (high - c.z) / max(0.01, high - low)))
+                wander = a + 0.20 * noise.noise(Vector((c.z * 4, math.sin(a), s)))
+                deep = 0.25 + 0.9 * t
+                def round_(r, z, s_): return noise.noise(Vector((math.cos(wander) * r, math.sin(wander) * r, z + s_)))
+                far += folds * deep * (1.1 * ridge(round_(3.2, c.z * 1.3, s)) + 0.45 * ridge(round_(7.5, c.z * 2.6, s + 5))) - 0.25 * folds * t
+                if c.z > low - 0.02: far += folds * 1.1 * math.exp(-((c.z - low - 0.055) / 0.042) ** 2)  # bulges over the belt
+                far += folds * 0.28 * math.exp(-abs(c.z - low) / 0.05) * math.sin(a * 23 + 3 * noise.noise(Vector((math.cos(a) * 2, math.sin(a) * 2, s))))
+                far *= 1 - 0.80 * math.exp(-((c.z - low) / 0.020) ** 2)  # drawn in by it
+            k = edge.get(v, 9)
+            far *= 0.30 + 0.70 * min(1, k / 6)
+            hit, n, _, _ = skin.find_nearest(c)
+            under = (c - hit).dot(n)
+            moved.append((v, c + v.normal * (far - min(under, far * 0.6)), like))
+        for v, at, like in moved:
+            v.co = at
+            v[layer] = like
+        bmesh.ops.smooth_vert(b, verts=inner, factor=0.35, use_axis_x=True, use_axis_y=True, use_axis_z=True)
+        for _ in range(12):  # hems are cut, not torn
+            to = {v: [e.other_vert(v).co for e in v.link_edges if e.is_boundary] for v in b.verts if v.is_boundary}
+            to = {v: sum(q, Vector()) / len(q) for v, q in to.items()}
+            for v, q in to.items(): v.co = v.co.lerp(q, 0.5)
+        near = [v for v in b.verts if 0 < edge.get(v, 9) < 4]
+        for _ in range(4): bmesh.ops.smooth_vert(b, verts=near, factor=0.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)
+        for v in b.verts:  # nobody shines through
+            hit, n, _, _ = skin.find_nearest(v.co)
+            out = (v.co - hit).dot(n)
+            least = 0.004 if edge.get(v, 9) < 2 else 0.008
+            if out < least: v.co += n * (least - out)
+        bmesh.ops.recalc_face_normals(b, faces=b.faces)
+        return craft.from_bmesh(b, 'garment')
 
     def cloth(self, kind, color, team):
         if team < 0.9: color = (0.82, 0.82, 0.82)
@@ -231,7 +313,7 @@ class Man:
     def skirt(self, kind, color, hem, team=1.0, flare=0.30):
         """Hangs from the waist in folds; its weights are those of the thighs beneath"""
         y = human.at(self.full, 'spine05').y
-        count, rows = 36, 7
+        count, rows = 108, 14
         b = bmesh.new()
         ring, _ = craft.around(self.trunk, (0, y, self.waist), (0, 0, 1), count=count, off=0.018)
         rnd = random.Random(self.seed)
@@ -242,7 +324,9 @@ class Man:
             line = []
             for i, p in enumerate(ring):
                 a = 2 * math.pi * i / count
-                fold = 1 + 0.07 * t * math.sin(a * 9 + phase) + 0.03 * t * math.sin(a * 5)
+                # Gathered under the belt, in fewer and deeper folds the further down
+                wave = noise.noise(Vector((math.cos(a) * 2.6, math.sin(a) * 2.6, phase + t * 0.5)))
+                fold = 1 + (0.02 + 0.10 * t) * math.sin(a * 9 + phase + 5 * wave) + 0.05 * t * math.sin(a * 5 + 3 * wave) + 0.018 * (1 - 0.5 * t) * math.sin(a * 21 + 8 * wave)
                 wide = (1 + (0.16 if t < 0.3 else 0.16) * min(1, t * 2.5) + flare * max(0, t - 0.25)) * fold
                 line.append(b.verts.new((p.x * wide * 1.02, y + (p.y - y) * wide * 1.12, p.z - hem * t)))
             grid.append(line)
@@ -262,7 +346,7 @@ class Man:
         self.parts.append((kind, team, out, None))
 
     def loincloth(self, color, kind='linen', team=1.0):
-        self.garment(kind, color, lambda p, arm: not arm and self.hip - 0.13 < p.z < self.waist, 0.016, team, folds=0.016)
+        self.garment(kind, color, lambda p, arm: not arm and self.hip - 0.13 < p.z < self.waist, 0.012, team, folds=0.017, wrapped=True)
         self.ring(self.waist - 0.005, 0.045, 0.030, kind, tuple(c * 0.9 for c in color), team)  # its end, rolled in
 
     def trousers(self, kind, color, down=0.06, off=0.020):
@@ -286,16 +370,26 @@ class Man:
         def comb(p, n):
             away = p - Vector((0, head.y + 0.045, top))
             along = away - n * away.dot(n)
-            return along.normalized() + Vector((0, 0.15, -1.1 if p.z < middle + 0.06 else -0.45))
+            whorl = min(1, away.length / 0.045)
+            return (along.normalized() * whorl + Vector((0.5, -0.9, 0.0)) * (1 - whorl)) + Vector((0, 0.15, -1.1 if p.z < middle + 0.06 else -0.45))
         look = M.strands(f'hair {tuple(round(x, 3) for x in c)}', c, tips=1.7)
         dense = M.strands(f'hair beneath {tuple(round(x, 3) for x in c)}', tuple(x * 0.7 for x in c))
         def mass(far, size): return lambda p: far + 0.005 * max(-0.6, noise.noise(p * size + Vector((self.seed * 2.3, 0, 0))))
         def grown(where, how, far, count, length, flow, seed):
             if not any(where(f.center) for f in self.body.data.polygons): return
             self.garment('fur', c, where, mass(far, 46), covers=False, name='hair', material=dense)
-            strands = craft.coat(self.body, count, length, 'strands', look, flow=flow, lift=how, curl=0.60, thick=0.0036, seed=seed, where=where, steps=6, clump=0.70)
+            strands = craft.coat(self.body, count, length, 'strands', look, flow=flow, lift=how, curl=0.60, thick=0.0023, seed=seed, where=where, steps=6, clump=0.70)
             self.parts.append(('fur', 1.0, strands, 'head'))
-        grown(scalp, 0.95, 0.006, 2600 if not covered else 900, long * 1.25, comb, self.seed + 60)
+        grown(scalp, 0.95, 0.006, 5200 if not covered else 1800, long * 1.25, comb, self.seed + 60)
+        if not covered:  # nobody is bald where it parts
+            crown = Vector((0, head.y + 0.045, top))
+            more = craft.coat(self.body, 800, long * 1.1, 'strands', look, flow=lambda p, n: (0.5 * math.sin(p.x * 90), -1, 0.25), lift=0.5, curl=0.7, thick=0.0023, seed=self.seed + 70, where=lambda p: (p - crown).length < 0.060, steps=6, clump=0.5)
+            self.parts.append(('fur', 1.0, more, 'head'))
+        if not covered or beard:
+            for s in (-1, 1):
+                e = human.at(self.full, 'eye.L' if s > 0 else 'eye.R')
+                brow = craft.coat(self.body, 170, 0.0085, 'brow', look, flow=lambda p, n, s=s, e=e: (s, 0, 0.35 - 14 * max(0, s * (p.x - e.x))), lift=0.22, curl=0.10, thick=0.0010, seed=self.seed + 90 + s, steps=3, where=lambda p, e=e: 0.014 < p.z - e.z < 0.0215 and abs(p.x - e.x) < 0.027 and p.y < e.y + 0.02)
+                self.parts.append(('fur', 1.0, brow, 'head'))
         if not beard: return
         jaw = human.at(self.full, 'jaw')
         mouth = (human.at(self.full, 'oris05') + human.at(self.full, 'oris01')) / 2
@@ -305,7 +399,7 @@ class Man:
             if p.z > mouth.z + (0.022 + max(0, side / k - 0.045) * 0.9) * k: return False
             lips = side < 0.028 * k and abs(p.z - mouth.z) < 0.010 * k
             return not lips and (p - head).length < 0.24 * k and p.z > mouth.z - 0.075 * k and not (side < 0.012 and p.z > mouth.z + 0.016 * k)
-        grown(chin, 0.60, 0.004, 1100, 0.036, lambda p, n: (p.x * 2.0, -0.28, -1), self.seed + 80)
+        grown(chin, 0.60, 0.004, 2600, 0.036, lambda p, n: (p.x * 2.0, -0.28, -1), self.seed + 80)
 
     def cloak(self, color=(1, 1, 1), team=0.5, down=0.95, kind='wool', front=-35, back=205):
         """Pinned on the right shoulder, over the left and down his back in deep folds. [front], [back]: how far round him it goes, in degrees from straight ahead over his left"""
@@ -473,7 +567,9 @@ class Man:
     def finish(self, pose, triangles=420, **how):
         bones = rigging.build(self.full)
         from wardrobe import held
-        poser = rigging.Poser(bones, {s: held(self.full, s)[1:] for s in 'RL'})
+        fists = {s: held(self.full, s) for s in 'RL'}
+        poser = Fists(bones, {s: fists[s][1:] for s in 'RL'})
+        if pose in GRIPPING: poser.hollow = {s: bones.data.bones['hand.ik.' + s].matrix_local.inverted() @ fists[s][0] for s in 'RL'}
         names = list(rigging.BONES)
         # Skin under clothes is not needed
         hidden = {i for some in self.hides for i in some}
@@ -588,7 +684,9 @@ OCHRE, CREAM, BROWN, RUST, GREY, INDIGO, WHITE = (0.52, 0.34, 0.13), (0.72, 0.62
 def oarsman(m, color=CREAM, bare=False):
     """Of the Mediterranean: in the heat with no more than a cloth round the hips"""
     if bare: m.loincloth(color)
-    else: m.garment('wool', color, lambda p, arm: not arm and m.hip - 0.15 < p.z < m.neck - 0.005, 0.014, folds=0.022)
+    else:
+        m.garment('wool', color, lambda p, arm: not arm and m.hip - 0.17 < p.z < m.neck - 0.005, 0.014, folds=0.022)
+        m.ring(m.waist, 0.024, 0.028, 'rope', (0.34, 0.25, 0.15))
     m.mop(beard=m.seed % 2 == 0)
 
 

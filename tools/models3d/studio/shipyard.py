@@ -351,7 +351,7 @@ def whole_ship(ship):
     seen = set()
     for p in ship.pieces:
         if not p.near: continue
-        things = [t for t in getattr(p, 'show', None) or p.tall or [p.low] if t.name not in seen]  # an eye is painted on the planks of the hull
+        things = [t for t in (getattr(p, 'show', None) if getattr(p, 'show', None) is not None else p.tall) or [p.low] if t.name not in seen]  # an eye is painted on the planks of the hull
         seen |= {t.name for t in things}
         if not p.tall:
             p.low.data.materials.clear()

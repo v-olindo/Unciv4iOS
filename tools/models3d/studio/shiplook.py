@@ -26,14 +26,21 @@ def water(size=300):
     m.use_nodes = True
     t = m.node_tree
     shader = next(n for n in t.nodes if n.type == 'BSDF_PRINCIPLED')
-    shader.inputs['Base Color'].default_value, shader.inputs['Roughness'].default_value = (0.010, 0.060, 0.085, 1), 0.12
+    shader.inputs['Base Color'].default_value, shader.inputs['Roughness'].default_value = (0.005, 0.034, 0.040, 1), 0.07
     noise, bump = t.nodes.new('ShaderNodeTexNoise'), t.nodes.new('ShaderNodeBump')
     noise.inputs['Scale'].default_value, noise.inputs['Detail'].default_value = 0.35, 6
     place = t.nodes.new('ShaderNodeTexCoord')
     t.links.new(place.outputs['Object'], noise.inputs['Vector'])
     t.links.new(noise.outputs[0], bump.inputs['Height'])
     bump.inputs['Distance'].default_value = 0.35
-    t.links.new(bump.outputs[0], shader.inputs['Normal'])
+    # Ripples on the swell, so that what is mirrored is broken
+    fine, over = t.nodes.new('ShaderNodeTexNoise'), t.nodes.new('ShaderNodeBump')
+    fine.inputs['Scale'].default_value, fine.inputs['Detail'].default_value = 2.4, 5
+    t.links.new(place.outputs['Object'], fine.inputs['Vector'])
+    t.links.new(fine.outputs[0], over.inputs['Height'])
+    over.inputs['Distance'].default_value = 0.055
+    t.links.new(bump.outputs[0], over.inputs['Normal'])
+    t.links.new(over.outputs[0], shader.inputs['Normal'])
     mesh.materials.append(m)
     return sea
 

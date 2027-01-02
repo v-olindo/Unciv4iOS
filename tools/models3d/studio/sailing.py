@@ -242,8 +242,8 @@ def caravel():
         y = foot.y
         half = lines.at(lines.s_of(min(10.3, y + 1.2)), 1)
         # Tackles that are let go on the side to which the yard swings
-        b.shrouds(((half.x + 0.02, y + 0.3, half.z - 0.3), (half.x + 0.02, y + (3.4 if bone == 'belly' else 2.2), half.z - 0.25)), high, 4 if bone == 'belly' else 3, 0.05)
-        b.rope(sail.place(1, 1), (2.2, 7.4, 4.3) if bone == 'belly' else (0, 15.5, 3.9), 0.05, 0.03)
+        b.shrouds(((half.x + 0.02, y + 0.3, half.z - 0.3), (half.x + 0.02, y + (3.4 if bone == 'belly' else 2.2), half.z - 0.25)), high, 4 if bone == 'belly' else 3, 0.05, sides=(-1,))  # let go to leeward, where the sail is
+        b.rope(sail.place(1, 1), (2.2, 7.4, 4.3) if bone == 'belly' else (0, 15.5, 3.9), 0.05, 0.03, hangs=bone.replace('belly', 'yard'))
         b.rope(ends[0], (0.5, max(-11.2, lo[1] - 1.2), 3.6 if y < 0 else 2.6), 0.045, 0.03)
         # What holds the yard up, and guys to its peak
         b.rope(high, Vector(ends[0]).lerp(Vector(ends[1]), 0.50), 0.05, 0)
@@ -566,7 +566,7 @@ def frigate():
             cloth, ends = b.square(label, bone, y + rake * z, z, head, foot, deep, look, brace=brace, ahead=(0.80, 0.92, 0.95, 0.86)[k], r=(0.30, 0.24, 0.17, 0.12)[k] * (r / 0.46), low=cells[k], far=((4, 2), (4, 2), (3, 2), (2, 2))[k], full=0.085, wind=wind, larger=0.72,
                                    back=0.35, furls=False)  # four on one bone
             for s, e in ((1, ends[0]), (-1, ends[1])):
-                b.rope(e, (s * 0.5, y + 6.0 if name != 'mizzen' else y - 6, max(7.5, z - 9)), 0.05 * thick, 0.015, 3)
+                b.rope(e, (s * 0.5, y + 6.0, max(7.5, z - 9)) if name != 'mizzen' else ((0.45, 19.3, 15.9) if k < 2 else (0.85, 22.8, 18.3)), 0.05 * thick, 0.015, 3)  # those of the mizzen to its gaff: ahead they would go through its own sails
                 if k < 3: b.rope((0, y - 0.3, z + 2.2), e, 0.045 * thick, 0.0)
         if name == 'mizzen': b.spar('crossjack yard', (7.4, y - 1.6, 13.21), (-7.4, y + 1.2, 13.21), (0.12, 0.18, 0.12), sides=5)
         # Channels, shrouds with ratlines, backstays
@@ -578,7 +578,7 @@ def frigate():
         ladders[name] = ((pa, pc), (0, y, caps[0] - 2.0), n)
         b.shrouds(((r * 4.2, y, caps[0] - 2.0), (r * 4.2, y + 1.1, caps[0] - 2.0)), (0, y - 0.3, caps[1] - 1.3), 3, 0.040 * thick, ratlines=1.5)
         for s in (1, -1): b.rope((0, y, caps[1] - 0.5), (s * (pc.x - 0.1), c + 1.2, pc.z), 0.05 * thick, 0.0, tarred=True)
-    for a, c in (((0, 2.5, 16.99), (0, -13.0, 6.4)), ((0, 2.4, 30.09), (0, -14.0, 15.66)), ((0, 14.7, 23.65), (0, 2.9, 16.77)), ((0, -14.3, 16.1), (0, -29.2, 12.0)), ((0, -14.5, 27.64), (0, -31.0, 13.0)), ((0, -14.6, 38.86), tuple(boom1)), ((0, 2.3, 42.74), (0, -14.4, 28.2))):
+    for a, c in (((0, 2.5, 16.99), (0, -13.4, 11.2)), ((0, 2.4, 30.09), (0, -14.0, 15.66)), ((0, 14.7, 23.65), (0, 2.9, 16.77)), ((0, -14.3, 16.1), (0, -29.2, 12.0)), ((0, -14.5, 27.64), (0, -31.0, 13.0)), ((0, -14.6, 38.86), tuple(boom1)), ((0, 2.3, 42.74), (0, -14.4, 28.2))):
         b.rope(a, c, 0.055 * thick, 0.004, 2, tarred=True)
     # Spanker on its gaff and boom, jibs on their stays
     throat, peak, clew, tack = (0, 15.35, 12.99), (0.9, 23.2, 18.54), (1.3, 25.6, 8.5), (0.1, 15.5, 8.0)
