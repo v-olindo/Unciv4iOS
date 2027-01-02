@@ -163,6 +163,7 @@ def bake(works, reach=0.020, samples=10, longest=0.085):
     refine(low, longest / works.scale, {i for i, p in enumerate(parts) if getattr(p.bit, 'taut', False)})
     of = owner()
 
+    outwards(parts)
     # One mesh of all tall ones: Blender looks through every one it is given for each pixel
     copies = []
     for t in tall.values():
@@ -181,7 +182,7 @@ def bake(works, reach=0.020, samples=10, longest=0.085):
     scene.world.light_settings.distance = 0.25
     pictures = maps.pictures(SIDE, works.name)
     maps.bake(low, [high], pictures, reach, samples)
-    colour, normal, hollow = (maps.pixels(pictures[k]) for k in maps.PASSES)
+    colour, normal, hollow, rough = (maps.pixels(pictures[k]) for k in maps.PASSES)
 
     # Once more in one piece: what they shade of each other, and the ground of them
     bpy.data.objects.remove(high)
@@ -213,7 +214,35 @@ def bake(works, reach=0.020, samples=10, longest=0.085):
     # Dirt stays where no hand and no rain gets to
     dirt = np.clip(1 - hollow[:, :, :1], 0, 1) ** 2
     colour = colour * (1 - 0.35 * dirt) + np.array((0.36, 0.30, 0.235)) * 0.35 * dirt * colour.mean(2, keepdims=True) * 1.6
-    return arrays(works, low, of, slots, count), far(works, low, of, slots, count, colour, hollow), dict(colour=colour, normal=normal, hollow=hollow)
+    near = arrays(works, low, of, slots, count)
+    middle = near['uv'][near['loops']].mean(1)
+    inwards = normal[np.clip((middle[:, 1] * SIDE).astype(int), 0, SIDE - 1), np.clip((middle[:, 0] * SIDE).astype(int), 0, SIDE - 1), 2] < 0.5
+    for i in np.unique(near['bits'][inwards]):
+        bad, all_ = int((near['bits'][inwards] == i).sum()), int((near['bits'] == i).sum())
+        if bad > 0.25 * all_: print('RELIEF INWARDS:', works.parts[i].bit.low.name, bad, 'of', all_)
+    return near, far(works, low, of, slots, count, colour, hollow), dict(colour=colour, normal=normal, hollow=hollow, rough=rough[:, :, :1])
+
+
+def outwards(parts):
+    """An open shape, such as a tube without ends, does not tell Blender which side is out. Baked the wrong way round it is black in the game: the low one knows."""
+    from mathutils.bvhtree import BVHTree
+    done = set()
+    for p in parts:
+        low = p.bit.low
+        m = low.matrix_world
+        tree = BVHTree.FromPolygons([m @ v.co for v in low.data.vertices], [f.vertices[:] for f in low.data.polygons])
+        for t in p.bit.tall:
+            if t.data.name in done: continue
+            done.add(t.data.name)
+            n, agree = t.matrix_world.to_3x3().inverted().transposed(), []
+            faces = t.data.polygons
+            for f in list(faces)[::max(1, len(faces) // 160)]:
+                hit = tree.find_nearest(t.matrix_world @ f.center)
+                if hit[0] is not None: agree.append((n @ f.normal).normalized().dot(hit[1]))
+            agree.sort()
+            if agree and agree[len(agree) // 2] < -0.3:
+                t.data.flip_normals()
+                print('turned outside out:', t.name)
 
 
 def _plane(size):

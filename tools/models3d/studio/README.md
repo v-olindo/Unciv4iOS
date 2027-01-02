@@ -26,6 +26,29 @@ numpy only measures and packs. Units that are not here yet still come from the o
 - `clash.py`, `layers.py`, `together.py`: does a hand or a weapon go through anything, does one layer of clothes show through another, do the people of a group run into each other
 - `look.py`, `proof.py`, `wrists.py`: pictures; a sheet of high mesh, low mesh, wires and maps; the wrists of all frames measured
 
+## Machines and their crews (`works.py`)
+
+Siege engines, guns and vehicles: a machine with up to some fifteen moving parts and, on skeletons of their own, up to three people who serve it. Everything ends as one model of at most 64 bones and one picture.
+
+    blender/bin/python tools/models3d/studio/works.py onager build        # only modelled, for mproof.py
+    blender/bin/python tools/models3d/studio/works.py onager body         # baked: one to two minutes
+    blender/bin/python tools/models3d/studio/works.py onager man 0        # each of the crew, as unit.py makes soldiers
+    blender/bin/python tools/models3d/studio/works.py onager join         # all actions, side by side, and the files of the game
+    blender/bin/python tools/models3d/studio/works.py onager join open    # also blend/onager.blend, to open in Blender
+    blender/bin/python tools/models3d/studio/mtest.py onager              # grip, clip, release and carry test. Run it after every join
+
+- `hard.py`, `finish.py`, `matter_more.py`: modelling and materials of hard things: timber, slabs, turned parts, ropes, rivets, welds, bevels; paint that chips, rust, mud that stays below
+- `tank.py`: what tanks share: running gear whose links lie around the wheels at their true pitch, cast and welded armour, tools, the commander's cupola, all clips. `t34.py`, `panzer4.py`, `m4.py`, `cromwell.py`, `tank_any.py`
+- `onager.py`; `trebuchet.py`, `trebuchet_crew.py`; `cannon.py`, `cannon_crew.py` (`cannon_france.py`, `cannon_england.py`); `fieldgun.py`, `fieldgun_crew.py` (`fieldgun_germany.py` and four more): one file for a family, a few lines for a nation
+- `crews.py`, `uniforms.py`: who serves them, dressed for nation and time: ballistarii, engineers, gunners of 1800 and 1914, tankers
+- `stage.py`: where machine and people act together. `On(bone, place, shaft, knuckles)` is a hand on a part of the machine: it goes along with it. `carry`, `lay`, `put` move what somebody carries. At the end of each clip it says
+  which hand missed its grip, by how much and when
+- `moves.py`: gaits, waiting, running from place to place, flinching, falling, sitting
+- `mproof.py`, `film.py`, `contact.py`: pictures of the high mesh, the near and far mesh and the wires; moments of a clip; contact sheets of all clips from three sides and of every hand that holds something
+
+A file of a machine has `build(works)`, `BONES`, `CREW`, `clips(stage)`, its `SCALE` (units of the game for a metre) and `MAN` (the same for its crew), `AHEAD`, `TOUCH` (contacts that are meant, with the reason). Lengths are metres of the real thing,
+x to its left, y to its rear, z up.
+
 ## Nothing through anything
 
 People are dressed in the order in which they would dress, and each layer is simulated on top of all that is already there:

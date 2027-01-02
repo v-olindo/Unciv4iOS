@@ -77,8 +77,8 @@ def build(w):
         strut = timber('stores', (s * 2.26, -0.25, 0.26), (s * 0.70, -0.25, 3.34), 0.22, 0.20, seed=8 + s, up=(0, 1, 0), name='strut')
         pegs(strut[0], [(0, q * 0.10, z) for z in (0.16, 3.25) for q in (-1, 1)], (0, 1, 0))
         timber('stores', (s * 1.95, DRUM.y, 0.10), (s * 1.95, DRUM.y, DRUM.z + 0.24), 0.20, 0.24, name='drum post', up=(0, 1, 0))
-        timber('stores', (s * 1.95, DRUM.y - 0.75, 0.10), (s * 1.95, DRUM.y + 0.75, 0.10), 0.20, 0.20, dark, far=None, name='foot')
-        for q in (-1, 1): timber('stores', (s * 1.95, DRUM.y + q * 0.62, 0.20), (s * 1.95, DRUM.y + q * 0.08, 0.95), 0.11, 0.12, far=None, name='knee')
+        timber('stores', (s * 1.95, DRUM.y - 0.45, 0.10), (s * 1.95, DRUM.y + 0.75, 0.10), 0.20, 0.20, dark, far=None, name='foot')
+        for q in (-1, 1): timber('stores', (s * 1.95, DRUM.y + (0.62 if q > 0 else -0.38), 0.20), (s * 1.95, DRUM.y + q * 0.08, 0.95), 0.11, 0.12, far=None, name='knee')
     ball = turned([(0.0, -0.175), (0.085, -0.153), (0.150, -0.088), (0.175, 0.0), (0.150, 0.088), (0.085, 0.153), (0.0, 0.175)], stone, 'rock', 8, 6, 0.004, 0.02, bevel=0, rough=0.016, name='stone')
     heap = [(0, 0, 0.17), (0.36, 0.05, 0.17), (0.14, 0.34, 0.17), (-0.26, 0.28, 0.17), (0.10, 0.17, 0.44)]
     spot = T(PILE) @ T(heap[0])
@@ -173,7 +173,7 @@ def build(w):
             for k in range(2):
                 for q in (-1, 1):
                     spoke = beam(0.085, 0.075, 2 * R_DRUM - 0.16, oak, bevel=0.008, rough=0.004, seed=k * 3 + q, name='spokes', far='low' if z * s > 0 else None)
-                    w.add('treadL' if s > 0 else 'treadR', spoke, m @ R(90 * k + 12, 'Z') @ T((q * 0.135, 0, z + 0.02 * (1 if k else -1))) @ R(90, 'X') @ T((0, 0, -R_DRUM + 0.08)))
+                    w.add('treadL' if s > 0 else 'treadR', spoke, m @ R(90 * k + 45, 'Z') @ T((q * 0.135, 0, z + 0.02 * (1 if k else -1))) @ R(90, 'X') @ T((0, 0, -R_DRUM + 0.08)))
         shaft = beam(0.19, 0.19, 1.28 + 0.78, dark, bevel=0.03, rough=0.004, name='shaft', far='low')
         for z in (0.10, 1.90): shaft[0].tall.append(hoop(0.19, 0.19, z, 0.05, 0.008, iron))
         w.add('treadL' if s > 0 else 'treadR', shaft, along((0, DRUM.y, DRUM.z), (s, DRUM.y, DRUM.z)))

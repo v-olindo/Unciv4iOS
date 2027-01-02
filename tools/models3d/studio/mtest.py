@@ -3,6 +3,7 @@ Looks through every moment of every clip of a finished machine for things that g
 Parts of the machine and what its crew carries against heads, trunks, arms and legs, and the men against each other. It counts the triangles of the near mesh that cut through the other thing and says when it is worst.
 Hands and forearms may touch what they hold, and who falls or sits lies on the ground: both are left out. The grip test is in stage.py, at the end of each clip.
 """
+import json
 import os
 import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -69,6 +70,52 @@ def main(name, wanted, step):
         if not worst: print(clip, 'clear')
     for (a, b), cut in fine.items(): print(f'meant: {a} and {b} touch, {allowed[a, b]} ({cut} triangles)')
     print(name, 'pairs that touch:', bad)
+    if not wanted:
+        grips(name, clips)
+        release(d, name, module, names, first)
+        carried(d, names, first, unit)
+
+
+def grips(name, clips):
+    """What stage.py noted when it worked the clips out: how far each hand was from what it held"""
+    for clip in clips + ['die', 'rest']:
+        file = f'{WORK}/{name}-grips-{clip}.json'
+        if not os.path.exists(file): continue
+        for hand, (moments, far, t, what, *_) in sorted(json.load(open(file)).items()): print(f'grip {clip}: hand {hand} holds at {moments} moments, at worst {far * 100:.0f} cm off{f" (the {what}, at {t})" if far > 0.005 else ""}')
+
+
+def release(d, name, module, names, first):
+    """Does the shot leave where and when the game lets it go? Fight3D.LOOSED_SHARE: five ninths of the clip, tanks fire sooner"""
+    unit, long_ = module.SCALE, float(d['times_attack'][-1])
+    places, triangles = d['near_places'], d['near_triangles']
+    if 'shot' in names:
+        t, i = long_ * 5 / 9 - 0.004, names.index('shot')
+        stone = np.unique(triangles[first == i])
+        at, before, after = (posed(d, 'attack', x)[stone].mean(0) / unit for x in (t, t - 0.033, t + 0.045))
+        v = (at - before) / 0.033
+        print(f'release: at {t:.2f} s the stone is {at[1]:.2f} m up and {at[2]:.2f} m ahead and flies with {v[2]:.1f} m/s ahead, {v[1]:.1f} m/s up; the game takes it over there (UnitModel.loosed); a moment later the one of the model is {"gone" if after[1] < -1 else "STILL THERE"}')
+        return
+    bone = next(names.index(b) for b in ('recoil', 'tube') if b in names)
+    t = getattr(module, 'FIRES', None) or (0.13 if 'runL0' in names else long_ * 5 / 9)
+    barrel = np.unique(triangles[first == bone])
+    ahead = places[barrel][:, 2].max()
+    rim = barrel[places[barrel][:, 2] > ahead - 0.03]
+    rest, now, later = places[rim].mean(0) / unit, posed(d, 'attack', t)[rim].mean(0) / unit, posed(d, 'attack', t + 0.067)[rim].mean(0) / unit
+    print(f'release: at {t:.2f} s the mouth is {np.linalg.norm(now - rest) * 100:.1f} cm from where the game lets the shell go (UnitModel.muzzle); 0.07 s later it has run back {(now - later)[2]:.2f} m')
+
+
+def carried(d, names, first, unit):
+    """Nothing that is carried or drives dips into the ground, standing or on the road"""
+    triangles = d['near_triangles']
+    for clip in ('idle', 'walk'):
+        low = {}
+        for t in d['times_' + clip][::3]:
+            up = posed(d, clip, float(t))[:, 1] / unit
+            for i, bone in enumerate(names):
+                mine = up[np.unique(triangles[first == i])]
+                if len(mine) and mine.max() > 0.02: low[bone] = min(low.get(bone, 9), float(mine.min()))
+        deep = {b: round(-v, 2) for b, v in low.items() if v < -0.03}
+        print(f'carry {clip}:', 'nothing below the ground' if not deep else 'below the ground, metres: ' + ', '.join(f'{b} {v}' for b, v in deep.items()))
 
 
 if __name__ == '__main__':

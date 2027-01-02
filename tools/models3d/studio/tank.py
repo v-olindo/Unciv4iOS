@@ -208,18 +208,19 @@ FIRES = 0.13  # second of the attack clip in which the shell leaves, as Fight3D 
 def tank_clips(stage, gear, recoil=0.34, hatch=None, pop=1.0, elevation=0.0, rim=None):
     """
     The same for all tanks with a commander in the cupola: bones hull, turret, gun, recoil. [recoil]: metres, [pop]: how high the turret goes when it burns out.
-    [rim]: (middle, radius, height) of the cupola's edge, on which the commander's hands lie.
+    [rim]: (middle, radius, height) of the cupola's edge, on which the commander's hands lie; a fourth figure brings them together in front, that many degrees from the middle, where doors stand at his sides.
     The suspension is that of the game: there the hull nods on its wheels when it starts and halts. Here it does so for the shot.
     """
     from moves import HIP
     from stage import Free, On, Pose, smooth
     def soft(a, b, t): return smooth(min(1, max(0, (t - a) / (b - a))))
-    def on_rim(side, degrees=62.0, elbow=-0.25):
+    def on_rim(side, degrees=62.0, elbow=-0.25, out_=0.75):
         """A fist around the edge, that many degrees from straight ahead"""
-        middle, radius, height = rim
+        middle, radius, height, *narrow = rim
+        if narrow: degrees, elbow, out_ = narrow[0], -0.9, 0.22
         s, a = -1 if side == 'R' else 1, math.radians(degrees)
         out = Vector((s * math.sin(a), -math.cos(a), 0))
-        return On('turret', tuple(middle + out * (radius + 0.008) + Vector((0, 0, height + 0.022))), (math.cos(a), s * math.sin(a), 0), tuple(out * 0.55 + Vector((0, 0, 1))), (0.75 * s, elbow, -0.35))
+        return On('turret', tuple(middle + out * (radius + 0.008) + Vector((0, 0, height + 0.022))), (math.cos(a), s * math.sin(a), 0), tuple(out * 0.55 + Vector((0, 0, 1))), (out_ * s, elbow, -0.35))
     def rest(head=(0, 0, 0), turn=0, lean=(2, 0, 0), up=0.0, R=None, L=None):
         return Pose(at=(0, 0, turn), trunk=lean, look=head, sink=0.02 - up, R=R or on_rim('R'), L=L or on_rim('L'))
     glasses = dict(R=Free((-0.085, 1.560, 0.230), (-0.75, -0.45, -0.1), (-12, 4, 40)), L=Free((0.085, 1.560, 0.230), (0.75, -0.45, -0.1), (-12, 4, 40)))

@@ -23,9 +23,12 @@ from units import UNITS
 # Modelled in Blender, see studio/README.md
 STUDIO = {f'{unit}{of}' for unit, peoples in {
     'Settler': ('-NorthEurope', '-Mediterranean', '-EastEurope'), 'Worker': ('-NorthEurope', '-Mediterranean', '-EastEurope'),
-    'Warrior': ('-NorthEurope', '-Mediterranean', '-EastEurope'), 'Archer': ('-NorthEurope', '-Mediterranean', '-EastEurope'), 'Scout': ('-NorthEurope', '-Mediterranean', '-EastEurope'), 'Spearman': ('-Mediterranean',), 'Swordsman': ('-Mediterranean',), 'Horseman': ('-Mediterranean',), 'Catapult': (), 'Trireme': (),
+    'Warrior': ('-NorthEurope', '-Mediterranean', '-EastEurope'), 'Archer': ('-NorthEurope', '-Mediterranean', '-EastEurope'), 'Scout': ('-NorthEurope', '-Mediterranean', '-EastEurope'), 'Spearman': ('-Mediterranean',), 'Swordsman': ('-Mediterranean',), 'Horseman': ('-Mediterranean',), 'Trireme': (),
+    # Machines, see studio/works.py
+    'Catapult': (), 'Trebuchet': (), 'Cannon': ('-France', '-England'), 'Artillery': ('-France', '-America', '-Germany', '-England', '-Russia', '-EastAsia', '-NearEast', '-SouthAsia'),
+    'Tank': ('-America', '-Russia', '-England'), 'Panzer': (),
 }.items() for of in ('', *peoples)}
-for made in STUDIO: UNITS.pop(made, None)
+for made in STUDIO: UNITS.pop(made, None)  # [Artillery of Asia and the Near East] was the gun of Krupp that is the one for everybody now: there are no files of it
 
 FLAG_TRIANGLES = 68  # of one flag from afar, both sides, and its staff, see Figure._flag_rows
 MAX_TRIANGLES = 4500  # for all figures of a unit together, in what they wear

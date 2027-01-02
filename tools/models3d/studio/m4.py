@@ -252,4 +252,4 @@ def crew(k):
     return commander('America')
 
 
-def clips(stage): tank_clips(stage, GEAR, recoil=0.30, rim=(CUPOLA, 0.306, 0.194))
+def clips(stage): tank_clips(stage, GEAR, recoil=0.30, rim=(CUPOLA, 0.306, 0.194, 34))

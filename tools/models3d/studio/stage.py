@@ -13,6 +13,7 @@ A script is a list of (second, Pose). In between everything goes over softly. Po
           or a function of the second that returns one of these, for hands that go along with something
 """
 import importlib
+import json
 import math
 import os
 import sys
@@ -386,7 +387,7 @@ class Stage:
                 for side, degrees in m.short.items():
                     if degrees > 15: short[m.k, side] = max(short.get((m.k, side), (0, 0)), (round(degrees), round(t, 2)))
                 for side, (far, what) in m.misses.items():
-                    holds[m.k, side] = holds.get((m.k, side), 0) + 1
+                    holds.setdefault((m.k, side), []).append(round(t, 3))
                     if far > missed.get((m.k, side), (0,))[0]: missed[m.k, side] = (far, round(t, 2), what)
                 for b, v in m.whole().items(): row[PREFIX[m.k] + b] = v
                 m.key(frame)
@@ -395,7 +396,8 @@ class Stage:
         for (k, side), (far, t, what) in missed.items():
             if far > 0.02: print(f'{name}: GRIP the {side} hand of {k} misses the {what} by {far * 100:.0f} cm at {t}')
         self.clips[name] = samples
-        print(name, len(samples), 'moments,', sum(holds.values()), 'grips')
+        with open(f'{WORK}/{self.name}-grips-{name}.json', 'w') as f: json.dump({f'{k} {side}': (len(n), *missed.get((k, side), (0.0, 0.0, '')), n) for (k, side), n in holds.items()}, f)  # for mtest.py
+        print(name, len(samples), 'moments,', sum(map(len, holds.values())), 'grips')
 
     def stand(self, *poses):
         """Where each is in the model at rest: as the first clip finds them"""
@@ -460,6 +462,7 @@ def acted(stage, unit, name, wanted):
     import subprocess
     stage.only = ()
     unit.clips(stage)
+    wanted = [n for n in wanted if n != 'film']
     names = [] if 'none' in wanted else sorted(wanted or stage.lengths, key=lambda n: -stage.lengths[n])
     waiting, running = list(names), []
     while waiting or running:
@@ -492,12 +495,14 @@ def join(name, *wanted):
     rigging.BONES.update(bones)
     (width, height), cells = unit.PICTURE
     near, far = ([], []), ([], [])
-    picture, relief = np.zeros((height, width, 3)), np.zeros((height // 2, width // 2, 3))
+    picture, relief = np.zeros((height, width, 3)), np.zeros((height // 2, width // 2, 4))
     def paste(d, cell):
         x, y, side = cell
-        for target, source, k in ((picture, d['colour'], 1), (relief, np.concatenate((d['normal'][:, :, :2], d['hollow'][:, :, :1]), 2), 2)):
-            image = Image.fromarray((np.clip(source[::-1], 0, 1) * 255 + 0.5).astype(np.uint8)).resize((side // k, side // k), Image.LANCZOS)
-            target[y // k:(y + side) // k, x // k:(x + side) // k] = np.asarray(image) / 255
+        for target, source, k in ((picture, d['colour'], 1), (relief, np.concatenate((d['normal'][:, :, :2], d['hollow'][:, :, :1], d['rough']), 2), 2)):
+            # Channel by channel: with an alpha of its own Pillow would weigh the others by it
+            for c in range(source.shape[2]):
+                image = Image.fromarray((np.clip(source[::-1, :, c], 0, 1) * 255 + 0.5).astype(np.uint8)).resize((side // k, side // k), Image.LANCZOS)
+                target[y // k:(y + side) // k, x // k:(x + side) // k, c] = np.asarray(image) / 255
     def rows(into, d, kind, places, kinds, weights, colors, uv):
         r, o = export.rows_of(people._Mesh(d, kind), places, kinds, d[kind + '_team'], weights, 0, colors, uv)
         taken, moved = {row[:3] for row in into[0]}, {}
@@ -510,14 +515,14 @@ def join(name, *wanted):
     def on_picture(uv, cell):
         x, y, side = cell
         return np.stack(((x + uv[:, 0] * side) / width, 1 - (y + (1 - uv[:, 1]) * side) / height), 1)
-    d = np.load(f'{WORK}/{name}-body.npz', allow_pickle=True)
+    d = dict(np.load(f'{WORK}/{name}-body.npz', allow_pickle=True))  # all at once: read from the file corner by corner, joining took two minutes
     paste(d, cells[0])
     for kind, into in (('near', near), ('far', far)):
         weights = [{b: x for b, x in zip(own, row) if x > 0} for row in d[kind + '_bones']]
         rows(into, d, kind, d[kind + '_places'] * stage.k + np.array(stage.ahead), d[kind + '_kinds'], weights, people.corner_colors(d) if kind == 'near' else d['far_colors'], on_picture(d['near_uv'], cells[0]) if kind == 'near' else None)
     print('machine', len(near[1]) // 3, len(far[1]) // 3)
     for m in stage.men:
-        d = np.load(f'{WORK}/{name}_crew{m.k}.npz', allow_pickle=True)
+        d = dict(np.load(f'{WORK}/{name}_crew{m.k}.npz', allow_pickle=True))
         paste(d, cells[1 + m.k])
         stands = np.array(m.stands)
         for kind, into in (('near', near), ('far', far)):
@@ -534,12 +539,13 @@ def join(name, *wanted):
             keep = getattr(unit, 'KEEP', None)  # of who is half inside of the machine
             rows(into, e, kind, places, d[kind + '_kinds'], weights, people.corner_colors(d) if kind == 'near' else d['far_colors'], on_picture(d['near_uv'], cells[1 + m.k]) if kind == 'near' else None)
     if hasattr(unit, 'flags'): _flags(unit.flags(stage), near, far, names, rest)
-    head = export.skeleton({b: rest[b] for b in bones}, getattr(unit, 'SLOTS', [(0, 0, 0)]), clips, broadside=True)
-    path = export.write(unit.MODEL, head, far, near, True)
-    export.same(unit.MODEL, getattr(unit, 'ALSO', []))
-    for data, suffix in ((picture, ''), (relief, '-relief')): export.ktx(path[:-4] + suffix + '.ktx', Image.fromarray((np.clip(data, 0, 1) * 255 + 0.5).astype(np.uint8)))
-    print(unit.MODEL, len(bones), 'bones,', 'near', len(near[1]) // 3, 'far', len(far[1]) // 3, 'triangles;', {n: f'{s[-1][0]:.1f} s' for n, s in stage.clips.items()},
-          *(f'{os.path.getsize(path[:-4] + s) // 1024} KB' for s in ('.u3d', '.ktx', '-relief.ktx')))
+    if 'film' not in wanted:  # only for film.py and the tests, in a quarter of the time
+        head = export.skeleton({b: rest[b] for b in bones}, getattr(unit, 'SLOTS', [(0, 0, 0)]), clips, broadside=True)
+        path = export.write(unit.MODEL, head, far, near, True)
+        export.same(unit.MODEL, getattr(unit, 'ALSO', []))
+        for data, suffix in ((picture, ''), (relief, '-relief')): export.ktx(path[:-4] + suffix + '.ktx', Image.fromarray((np.clip(data, 0, 1) * 255 + 0.5).astype(np.uint8)))
+        print(unit.MODEL, len(bones), 'bones,', 'near', len(near[1]) // 3, 'far', len(far[1]) // 3, 'triangles;', {n: f'{s[-1][0]:.1f} s' for n, s in stage.clips.items()},
+              *(f'{os.path.getsize(path[:-4] + s) // 1024} KB' for s in ('.u3d', '.ktx', '-relief.ktx')))
     film = {}
     for kind, (r, o) in (('near', near), ('far', far)):
         a = np.array([row[:16] for row in r], int)

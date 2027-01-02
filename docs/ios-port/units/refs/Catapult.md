@@ -12,7 +12,7 @@ Angles of the arm are above the horizontal at the rear: 0 = lying on the rear of
 
 ## In short: what to build
 
-One machine is photographed from all corners and is the right kind: the oak onager of Hjemsted Oldtidspark (Denmark), built by the Roman group Cohors II Cimbria, about 2 t, used for shooting for years. Build that one.
+One machine is photographed from the left, the right and behind, and is the right kind: the oak onager of Hjemsted Oldtidspark (Denmark), built by the Roman group Cohors II Cimbria, about 2 t, used for shooting for years. Build that one.
 
 | | |
 |---|---|
@@ -27,7 +27,7 @@ One machine is photographed from all corners and is the right kind: the oak onag
 
 **Four things usually drawn wrong**
 
-1. *Wheels.* Ammianus, the only ancient description, names none: the machine lies on turf or sun-dried brick [S1]. Vegetius has onagers travel **on ox carts**, ready assembled [S2][W]. Small solid wheels under the sills are a modern habit (pictures `siglo4_rear_above`). Hjemsted lies on two logs.
+1. *Wheels.* Ammianus, the only ancient description, names none: the machine lies on turf or sun-dried brick [S1]. Vegetius has onagers travel **on ox carts**, ready assembled [S2][W]. Small solid wheels under the sills are a modern habit (picture `siglo4_rear_above`). Hjemsted lies on two logs.
 2. *A spoon at the end of the arm.* Ammianus has iron hooks at the tip and a **sling** of hemp or iron hanging from them [S1]. A cup at the end is the older idea and occurs on replicas (Neurathen).
 3. *The arm stands against the bar at rest.* It does not lie down by itself: the skein presses it against the cushion, and it is drawn down only for the shot. A machine standing idle has its arm **up**.
 4. *The name.* Ammianus explains it by wild asses that kick **stones** back at their hunters [S1]. That the machine itself kicks up at the rear is a modern explanation [S3][S4], though the jolt is real and ancient ("violent concussion", it breaks a stone wall under it) [S1].
@@ -42,7 +42,24 @@ Two short arms moving **level**, each in its own **upright** skein; the two skei
 
 ## 1 Pictures
 
-All in `/root/refs/catapult/`, licence and author beside each as `.json`. @@PICS@@
+All in `/root/refs/catapult/`, licence and author beside each as `.json`.
+
+| File (.jpg) | What, from where, in which state | What it teaches | Title, author, licence |
+|---|---|---|---|
+| `hjemsted_1` | Hjemsted onager, **left side**, a little from behind. At rest, arm up | **The main picture.** Washer, skein end and iron plate on the sill, square end of the windlass, lapped cross bar, struts, sleeve and pin of the arm, cushion, logs as a bed. Basis of section 2a and of most colours | [Hjemsted Oldtidspark - onager 1.jpg](https://commons.wikimedia.org/wiki/File:Hjemsted_Oldtidspark_-_onager_1.jpg), Hjart, CC BY-SA 4.0 |
+| `hjemsted_2` | the same, **from behind**, slightly left. At rest | Widths and symmetry, notched cross piece, rope on the roller, end grain of the sills, arm in the skein | [Hjemsted Oldtidspark - onager 2.jpg](https://commons.wikimedia.org/wiki/File:Hjemsted_Oldtidspark_-_onager_2.jpg), Hjart, CC BY-SA 4.0 |
+| `hjemsted_3` | the same, from **behind left**, nearer. At rest | Bindings of the arm, bar on the rear faces, roller and its bearing plate, **iron hook of the trigger on the ground** at (660,615) | [Hjemsted Oldtidspark - onager 3.jpg](https://commons.wikimedia.org/wiki/File:Hjemsted_Oldtidspark_-_onager_3.jpg), Hjart, CC BY-SA 4.0 |
+| `hjemsted_4` | the same, **right side** from behind. At rest | The other skein end, tip with eye and pin, strut in front, how little of the machine is iron | [Hjemsted Oldtidspark - onager 4.jpg](https://commons.wikimedia.org/wiki/File:Hjemsted_Oldtidspark_-_onager_4.jpg), Hjart, CC BY-SA 4.0 |
+| `neurathen_side_2011` | Exhibit at Neurathen, **square to the right side**. Arm **drawn down**, stone on it | Proportions of a cocked machine (section 2c), ratchet wheel and bolted plates, strut. Shows no real skein, a cup in place of a sling, steel rods that do not belong there | [Onager catapult - Felsenburg Neurathen - Bastei (Sachsen) - Germany - 26 June 2011.jpg](https://commons.wikimedia.org/wiki/File:Onager_catapult_-_Felsenburg_Neurathen_-_Bastei_%28Sachsen%29_-_Germany_-_26_June_2011.jpg), FunkBrothers, CC BY-SA 2.0 |
+| `neurathen_felsenburg` | the same, right side, a little from the rear. Drawn down | The second upright and strut, both runners, stone balls beside it for the scale | [Onager Felsenburg.JPG](https://commons.wikimedia.org/wiki/File:Onager_Felsenburg.JPG), Ad Meskens, CC BY-SA 4.0 |
+| `siglo4_rear_above` | Spanish exhibit "Onager, siglo IV", place not stated. **From behind and above**. At rest | Nearest thing to a view from above: skein as a broad twisted hank through the whole width, bar over the roller, plates as roller bearings, sling hanging over the thick cushion. Painted black; small solid wheels, a modern addition; its skein seems to be grey synthetic or wire rope, do not copy the colour | [Onager, siglo IV.jpg](https://commons.wikimedia.org/wiki/File:Onager,_siglo_IV.jpg), Malopez 21, CC BY-SA 4.0 |
+| `paynegallwey_sling` | Drawing of 1907, from **behind right and above**. Arm half drawn down | **The best picture of the working parts:** slip hook with its cord, ring, double windlass rope, sling with both cords, bindings of the arm, geared winch of the skein, loose spanners, tenons showing outside | [Onager with sling.png](https://commons.wikimedia.org/wiki/File:Onager_with_sling.png), Ralph Payne-Gallwey (1848–1916), Public domain |
+
+Eight, not the twelve asked for. **Missing:** any view from the front, the moment of the throw, a crew at work, a skein end close up. Nothing was thrown away: all eight are of use.
+
+`/root/refs/catapult/fit/hjemsted_1.png` to `_4.png` show the fitted timbers of section 2a as red lines over the four photographs: a check, and a guide for the camera in Blender (camera positions in units of W, X to the right, Y forwards, Z up, from the rear left lower corner: 1 at (-2.79, -1.07, 0.95), 2 at (-0.36, -2.90, 0.97), 3 at (-0.85, -2.28, 1.10), 4 at (2.85, -1.61, 0.86); turned to the right of straight ahead by 51, 23, 17 and -47 degrees, down by 7, 7, 5 and 5; 28 mm equivalent).
+
+Seen in Commons' lists but not fetched, as Commons answered "wait 600 seconds" again and again (titles to try later, contents unseen): `Tsarevets onager and crossbow 01.jpg` and `02`, `Onager.jpg`, `Katapult.jpg`, `Onager de Reffye.jpg`, `Roman ballista; catapult.jpg`, `Schwelm - Heimatfest 119 ies.jpg`, `Hjemsted Oldtidspark - krigsmaskiner 1.jpg` to `3`; for the two-armed engine `Ancient Mechanical Artillery. Pic 01.jpg` (Saalburg) and `Hecht 090710 Ballista.jpg`. `Onager Nachbau.JPG` has a licence the fetcher does not take.
 
 ## 2 Dimensions
 
@@ -177,7 +194,7 @@ Sling: two cords and a pouch of leather or netting. One cord is fast to the arm,
 
 Nothing shows a crew at an onager. On Trajan's Column (AD 113) the men at the cart ballistas wear what other soldiers wear: short-sleeved belted tunic to above the knee, sandals (caligae), belt with the dagger [S10].
 
-For the onager's own time, the 4th century [W: Late Roman army, by S11]: **long-sleeved tunic** to the knee, belted, often with two woven stripes over the shoulders (clavi) and roundels at shoulders and hem (orbiculi); **trousers**; closed ankle boots; round flat **Pannonian cap** without a brim; cloak (chlamys), which one takes off for work. Helmet, mail and shields lie in a heap beside the machine (g). Tunics red or undyed off-white wool, by surviving pieces and wall paintings [W: Ancient Roman military clothing, by S12], undyed rather for work [S12]; stripes dark purple-brown or dark blue (g). Sleeves rolled up for winding (g).
+For the onager's own time, the 4th century [S11]: **long-sleeved tunic** to the knee, belted, often with two woven stripes over the shoulders (clavi) and roundels at shoulders and hem (orbiculi); **trousers**; closed ankle boots; round flat **Pannonian cap** without a brim; cloak (chlamys), which one takes off for work. Helmet, mail and shields lie in a heap beside the machine (g). Tunics red or undyed off-white wool, by surviving pieces and wall paintings [S12], undyed rather for work [S12]; stripes dark purple-brown or dark blue (g). Sleeves rolled up for winding (g).
 
 If the unit shall be recognised at once as Roman of the classical period: red-brown short-sleeved tunic, belt with metal plates, caligae, bare head or a simple bronze helmet. Right for the artillery of the 1st century, a compromise beside an onager.
 
@@ -215,4 +232,9 @@ The same sun lies on all of these, so they may be compared: weathered sill 0.10,
 
 ## Not reached, and worth asking for
 
-@@HOSTS@@
+Refused on this machine:
+
+- `www.gutenberg.org` - Payne-Gallwey 1907, ebook 74719: all figures and plates of the onager and its winches, and the text on working it. Would settle the height of the uprights.
+- `archive.org` - scan of "The Crossbow" (1903) with the dimensioned plan and side view of the catapult; Rolfe's Ammianus.
+
+Everything marked [S] on other hosts was seen only through the search engine; those hosts were not tried. `commons.wikimedia.org` is open but limits this address.

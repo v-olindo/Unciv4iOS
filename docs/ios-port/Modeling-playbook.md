@@ -295,3 +295,18 @@ More in [PBR-materials.md](PBR-materials.md).
 - **Look at a sheet before the game:** `tools/ways3d/build.py --preview sheet.png quay@1 mole@1` renders pieces in Cycles in a few seconds.
 - **After every merge, test that the packs can be read.** One was merged in the old format, and no bridge was drawn; nothing failed until `CoastsTest` asked for every piece in every age.
 - **Same map, same nations on both sides of a pair,** or the picture proves nothing.
+
+### Machines and crews: modelled, baked, served
+
+Files: `tools/models3d/studio/works.py`, `stage.py`, `mtest.py`. Record: [units/Machines.md](units/Machines.md).
+
+- **A crew must hold what moves.** The first version looked right and was mime: the hook of the onager rose by itself, a lanyard was pulled that nobody had modelled, commanders rested on a rim they did not touch. Write every hand as `On(part, place)`, never as a place in the air, whenever something moves. Then the test can measure it.
+- **Write the test before you admire the film.** Grip test at the end of each clip, clip test on the finished mesh. In one evening they found hands 42 cm off their grips, commanders without hands, cuffs torn between wrist and hip, men who waded through a treadwheel, a bucket in somebody's shin. None of it was seen in thirty contact sheets before.
+- **Let a hand turn around the shaft it holds.** Given only "here, along this pole", try 24 turns and both ways round and take the one the wrist likes best, and the one nearest to the moment before. That mended more than moving feet did.
+- **A hand misses for two reasons: too far, or too near.** Within 20 cm of its own shoulder an arm cannot reach either. Move the man away, not closer.
+- **Cut away what nobody sees by body part, not by height.** "All below the belt" took the hands with it: at rest they hang lower than the belt.
+- **Open shapes bake black.** A tube without ends does not tell Blender which side is out. Compare the normals of the high mesh with those of the low one before the bake, and count texels of the relief that point inwards after it ([a gun barrel, before](screenshots/units/machines/black-barrel.jpg)).
+- **Reload is where a machine comes alive**, and nobody sees it in a clip of 0.9 s. Three clips more (reload after the shot, settle after the march, rest when the turn has nothing for them) cost 20 to 60 KB.
+- **Stand machines on real measures and photographs, both.** Measures alone gave a turret that was 7 per cent too narrow, because a published width was that of the ring. Put a render beside the photograph in the same view for every unit, and change what differs.
+- **The game lets go of a shot where the model does.** It asks the model: the mouth of the barrel, or where the bone `shot` is at five ninths of the clip. No numbers in Kotlin.
+- **Two files named alike in two branches cost an hour.** Say in the brief which names a session uses in shared folders.

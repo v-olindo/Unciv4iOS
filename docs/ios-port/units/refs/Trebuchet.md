@@ -37,7 +37,22 @@ The machine of Warwick Castle (2005, replaced by a like one in 2023) and its twi
 
 ## 1 Pictures
 
-All in `/root/refs/trebuchet/`, licence and author beside each as `.json`. @@PICS@@
+All in `/root/refs/trebuchet/`, licence and author beside each as `.json`.
+
+| File (.jpg) | What, from where, in which state | What it teaches | Title, author, licence |
+|---|---|---|---|
+| `mac_trebs` | Both machines of Nykøbing. The great one (right) **square to its left side**, at rest, arm upright; the small one (left) obliquely | **As good as a side elevation: lay it under the model.** Taper and bands of the arm, treadwheel, box at the bottom, two layers of sills, post of the trigger at the right (rear) end | [Trebuchets at Middelaldercentret.jpg](https://commons.wikimedia.org/wiki/File:Trebuchets_at_Middelaldercentret.jpg), Toxophilus, CC BY-SA 3.0 |
+| `warwick_burian` | Warwick, **right side**, square, from above and far off. After a shot or while hauling: arm at 47 degrees, sling flying out to the right | Scale of section 2a, whole **length of the sling** with pouch and loose end, hauling rope over the axle, box hanging plumb | [Warwick Castle trebuchet.jpg](https://commons.wikimedia.org/wiki/File:Warwick_Castle_trebuchet.jpg), Peter K Burian, CC BY-SA 4.0 |
+| `warwick_crew_2009` | Warwick, right side, a little from the front. **Cocked**, arm at 40 degrees below level, box up | The state before the shot, trigger's post, box with bevelled edges, hangers on both sides of the arm, a new orange arm in a grey frame, **four of the crew** in red and green | [Trebuchet at Warwick Castle, 2009.jpg](https://commons.wikimedia.org/wiki/File:Trebuchet_at_Warwick_Castle,_2009.jpg), Robbie C, CC BY-SA 2.0 |
+| `warwick_portrait` | Warwick, **from one end and the side**, low (probably the front: no trigger's post is seen). At rest | Everything across the machine: raking struts, treadwheels outside the A-frames, heads of the legs crossing like a fork, wedged braces, sling wound round the arm | [WarwickCastleTrebuchet.jpg](https://commons.wikimedia.org/wiki/File:WarwickCastleTrebuchet.jpg), Pahcal123, CC BY-SA 4.0 |
+| `warwick_treadwheel` | the same, **close up** | Boards, rims and clasping spokes of the treadwheel, its shaft and strapped bearing, wedged tenons, box, ground beams, stones | [WarwickCastleTrebuchetCloseup.jpg](https://commons.wikimedia.org/wiki/File:WarwickCastleTrebuchetCloseup.jpg), Pahcal123, CC BY-SA 4.0 |
+| `castelnaud_a` | Castelnaud, from the **rear right**, low. Right: the trebuchet, arm at 26 degrees above level; middle: a smaller, newer machine; behind: a light stone thrower | Arm of one round trunk, three eyes at the tip, **leather pouch**, trough, windlass on two braced posts behind the frame instead of treadwheels, axle blocks, box with a curved floor and iron straps, ladder | [Trebuchet Castelnaud.jpg](https://commons.wikimedia.org/wiki/File:Trebuchet_Castelnaud.jpg), not given on the page, CC BY-SA 3.0 |
+
+Six, not the twelve asked for. **Missing:** a view from above, a sure front view, the stone in the air, men in the wheels or at the sling, the trigger close up. Nothing was thrown away: all six are of use.
+
+`/root/refs/trebuchet/fit/ov_*.png` show the coarse fit of section 2a (red timbers, blue wheels, green box, yellow arm) over the four Warwick photographs. In the two side views it lies well, in the two corner views up to about 20 px off at the far side.
+
+Seen in Commons' lists but not fetched, as Commons answered "wait 600 seconds" again and again (titles to try later, contents unseen). Throwing: `Trebuchet-tir--de--trébuchet.png`, `Warwick Castle trebuchet - from the bank.webm`, `Blide skyder med ildkugler, Middelaldercentret.jpg`, `Trebuchet Launching (193067741).jpeg`. Crew: `4611 Baux cr dit photo Culturespaces www tophoto fr com Armedieval 358.jpg`, `Perriere from french book of 1250.jpg` (Morgan Picture Bible), `Demonstrating the Trebuchet - geograph.org.uk - 562414.jpg`. Details: `Trebuchet in Detail - geograph.org.uk - 562420.jpg`, `Château de Castelnaud - Wurfgeschütz 1.jpg` to `7`. Drawings: `Trebuchet1.png`, `Trebuchet2.png` (Viollet-le-Duc's machine from the corner and from the side).
 
 ## 2 Dimensions
 
@@ -210,7 +225,7 @@ With `pictures.py measure`, rectangles as fractions of the picture from the top 
 | Oak, new, second machine | castelnaud_a, 0.44 0.505 0.46 0.55 | 0.110 0.046 0.023 | **0.239 0.163 0.111** | 0.285 0.216 0.155 | 1.47 1 0.68 |
 | Leather of the sling's pouch, red-brown, cloudy | castelnaud_a, 0.097 0.455 0.11 0.475 | 0.127 0.028 0.022 | **0.138 0.039 0.032** | 0.204 0.113 0.102 | 3.56 1 0.83 |
 
-Same kind of oak, same place: after four years the frame has lost nearly all its colour (ratio 1.07), a new arm stands out as orange beside it. That difference alone makes the machine believable. Rope, rust and brown oak: see `Catapult.md`, section 6.
+Same kind of place: after a few years in the open the frame has lost nearly all its colour (ratio 1.07), a new arm stands out as orange beside it. That difference alone makes the machine believable. Rope, rust and brown oak: see `Catapult.md`, section 6.
 
 ## Sources
 
@@ -235,4 +250,11 @@ Same kind of oak, same place: after four years the frame has lost nearly all its
 
 ## Not reached, and worth asking for
 
-@@HOSTS@@
+Refused on this machine:
+
+- `archive.archaeology.org` - interview with P. Vemming of the Middelaldercentret on building these machines (online/interviews/vemming).
+- `archive.org` - Chevedden, Dumbarton Oaks Papers 54 (DOP54_05_Chevedden): full measurements and plates of Bellifortis, Villard's text.
+- `www.gutenberg.org` - Payne-Gallwey 1907, ebook 74719: his drawings of the trebuchet.
+- `www.flickr.com`, `live.staticflickr.com` - more photographs of the Warwick machine, among them photos/57rhs/15377275651.
+
+Everything marked [S] on other hosts was seen only through the search engine; those hosts were not tried. The one most worth opening is `jaanmarss.planet.ee` with the text of [S10]. `commons.wikimedia.org` is open but limits this address.

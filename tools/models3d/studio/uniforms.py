@@ -91,14 +91,6 @@ class Crewman(Somebody):
         self.simple([thing], triangles, made_of, self.legged(), team=team, shape=[sheet])
         return thing
 
-    def _shirt_weights(self):
-        """The hem goes with the hips, but not a cuff that hangs as low as that"""
-        usual = super()._shirt_weights()
-        def on(p, w):
-            arm = {b: x for b, x in w.items() if b.startswith(('arm', 'fore', 'hand'))}
-            return arm if sum(arm.values()) > 0.5 else usual(p, w)
-        return on
-
     def legged(self):
         """As the body beneath, without the trunk's share, or a waistband would tear when he bends"""
         def on(p, w):

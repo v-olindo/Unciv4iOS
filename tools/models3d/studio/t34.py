@@ -224,7 +224,7 @@ def crew(k):
     return commander('Russia')
 
 
-def clips(stage): tank_clips(stage, GEAR, rim=(CUPOLA, 0.362, 0.268))
+def clips(stage): tank_clips(stage, GEAR, rim=(CUPOLA, 0.345, 0.268, 36))
 
 
 def chest_twin(green, iron):
