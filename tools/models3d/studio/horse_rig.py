@@ -105,6 +105,7 @@ class Poser:
         self.size = rig.get('size', 1.0)  # lengths are those of the sculpt, whatever the size of this horse
         self.rig, self.p, self.rest = rig, rig.pose.bones, {b.name: b.matrix_local.copy() for b in rig.data.bones}
         self.spot = {b.name: b.head_local.copy() for b in rig.data.bones}
+        self.turned = [*self.TURNED, *(b for b in ('trunk', 'trunkTip', 'earL', 'earR') if b in rig.data.bones)]  # an elephant has more to move
 
     def reset(self):
         for b in self.p: b.matrix_basis = Matrix.Identity(4)
@@ -140,7 +141,7 @@ class Poser:
         self._put('pole.' + n, self.spot['pole.' + n] + Vector((0, (above - knee).y * 0.5, 0)))
 
     def key(self, frame):
-        for c in self.CONTROLS + self.TURNED:
+        for c in (*self.CONTROLS, *self.turned):
             if c in self.CONTROLS or c == 'body': self.p[c].keyframe_insert('location', frame=frame)
             self.p[c].keyframe_insert('rotation_quaternion', frame=frame)
 

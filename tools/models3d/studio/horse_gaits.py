@@ -90,8 +90,12 @@ def limb(gait, leg, side, t):
     return dict(ahead=ahead, up=up, hoof=fold, pastern=pastern, cannon=cannon)
 
 
+SWAY = None  # function (gait, t) → what trunk() gives, of an animal that carries itself another way
+
+
 def trunk(gait, t):
     """Height, pitch and the rest, by the phase of the hind leg that begins"""
+    if SWAY: return SWAY(gait, t)
     g = GAITS[gait]
     a = 2 * math.pi * t
     if gait == 'walk':

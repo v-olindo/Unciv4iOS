@@ -61,6 +61,35 @@ def turban(r, look, wraps=8, pleats=4, thick=0.0085, rise=1.0, team=1.0, end=0.0
     return shell
 
 
+def brimmed(r, look, trim, wide=0.185, high=0.125, triangles=300, made_of='leather'):
+    """A lacquered hat with a brim, as Siamese lords wore over the head cloth: high crown, a gilt band and a gilt knob; the brim droops a little before and behind"""
+    c, half, deep, top = _skull(r)
+    hat = craft.lathe([(0.0, high), (0.022, high - 0.004), (0.060, high - 0.030), (0.088, high - 0.075), (0.100, 0.022), (0.104, 0.010), (0.135, 0.002), (wide, -0.014), (wide + 0.004, -0.018), (wide, -0.021), (0.135, -0.006), (0.100, 0.002), (0.0, 0.004)], 'hat', look, 56)
+    for v in hat.data.vertices:
+        far = smoothly_(0.100, wide, math.hypot(v.co.x, v.co.y))
+        v.co.z -= 0.020 * far * (v.co.y / wide) ** 2 - 0.012 * far * (v.co.x / wide) ** 2
+        v.co.y *= deep / half * 0.97 + 0.03
+    bits = [hat]
+    for z, q, h in ((0.020, 0.1025, 0.014), (-0.0185, wide + 0.003, 0.006)):
+        band = craft.lathe([(q, z + h / 2), (q + 0.0030, z + h / 2 - 0.002), (q + 0.0030, z - h / 2 + 0.002), (q, z - h / 2)], 'hat band', trim, 56)
+        for v in band.data.vertices:
+            far = smoothly_(0.100, wide, math.hypot(v.co.x, v.co.y))
+            v.co.z -= 0.020 * far * (v.co.y / wide) ** 2 - 0.012 * far * (v.co.x / wide) ** 2
+            v.co.y *= deep / half * 0.97 + 0.03
+        bits.append(band)
+    bits.append(craft.lathe([(0.0, high + 0.045), (0.006, high + 0.034), (0.012, high + 0.022), (0.007, high + 0.012), (0.018, high - 0.002), (0.0, high - 0.004)], 'hat knob', trim, 20))
+    for t in bits: craft.move(t, turn=(-5, 0, 0), at=c + Vector((0, 0, max(0.0, top - c.z - high + 0.018) + 0.012)))
+    r.put('hat', *bits)
+    r.hats.append(hat)
+    r.simple(bits, triangles, made_of, 'head', alone=True, reach=0.008)
+    return hat
+
+
+def smoothly_(a, b, x):
+    t = max(0.0, min(1.0, (x - a) / (b - a)))
+    return t * t * (3 - 2 * t)
+
+
 def veil(r, look, team=1.0, triangles=130, made_of='linen', below=0.10):
     """One end of the turban across nose, mouth and chin, and around behind"""
     c, wide, deep, _ = _skull(r)

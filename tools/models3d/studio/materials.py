@@ -42,7 +42,9 @@ def _place(tree, scale=(1, 1, 1)):
 
 
 def _bump(tree, shader, height, far, strength=1.0):
-    b = _node(tree, 'ShaderNodeBump', Distance=far, Strength=strength)
+    b = _node(tree, 'ShaderNodeBump', Distance=far)
+    if isinstance(strength, (int, float)): b.inputs['Strength'].default_value = strength
+    else: tree.links.new(strength, b.inputs['Strength'])
     tree.links.new(height, b.inputs['Height'])
     before = shader.inputs['Normal'].links
     if before: tree.links.new(before[0].from_socket, b.inputs['Normal'])

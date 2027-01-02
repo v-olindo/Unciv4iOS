@@ -27,6 +27,7 @@ SEATS = {
     'short': dict(thigh=72, knee=88, toes=-6, lean=8, out=14),           # short stirrups of the steppe and of Spanish jinetes
     'long': dict(thigh=34, knee=26, toes=-10, lean=-2, out=6),           # straight legs in long stirrups, as knights rode
     'camel': dict(thigh=58, knee=64, toes=10, lean=2, out=12),           # on the cushions of a frame over the hump, the legs ahead on both sides of its front knob
+    'kneel': dict(thigh=56, knee=147, toes=62, lean=2, out=-4, apart=20),  # back on the heels, on a pad too broad to sit astride
     'cavalry': dict(thigh=44, knee=52, toes=-8, lean=0, out=8),          # balanced, of later cavalry
 }
 
@@ -108,7 +109,7 @@ class Rider(Somebody):
         for side, s in (('L', 1), ('R', -1)):
             turn(rig, f'upperleg01.{side}', x, -seat['thigh'] - seat['lean'])
             turn(rig, f'lowerleg01.{side}', x, seat['knee'])
-            turn(rig, f'foot.{side}', x, seat['toes'] + (seat['thigh'] - seat['knee']) * 0.55)
+            turn(rig, f'foot.{side}', x, seat['toes'] + (0 if 'apart' in seat else (seat['thigh'] - seat['knee']) * 0.55))
         weights = {g.index: g.name for g in self.body.vertex_groups}
         legs = {s: [v.index for v in self.body.data.vertices if sum(g.weight for g in v.groups if weights[g.group].startswith(('upperleg', 'lowerleg', 'foot', 'toe')) and weights[g.group].endswith('.' + s)) > 0.7] for s in 'LR'}
         high = {v.index for v in self.body.data.vertices if sum(g.weight for g in v.groups if weights[g.group].startswith('upperleg')) > 0.7}
@@ -137,10 +138,11 @@ class Rider(Somebody):
             shift, deep = onto_back(p), 0.0
             for i in chosen[::3]:
                 q = p[i] + shift
-                near, normal, _, far = self.mount.find_nearest(q, 0.15)
+                near, normal, _, far = self.mount.find_nearest(q, seat.get('deep', 0.15))
                 if near is not None and (q - near).dot(normal) < 0: deep = max(deep, far)
             return deep
         out = 10.0
+        if 'apart' in seat: return self._kneel(seat, at, places)
         while out < 48 and deepest(thigh) > 0.022:  # as far as flesh gives way
             for side, s in (('L', 1), ('R', -1)): turn(rig, f'upperleg01.{side}', y, -s * 2)
             out += 2
@@ -150,12 +152,28 @@ class Rider(Somebody):
             for side, s in (('L', 1), ('R', -1)): turn(rig, f'lowerleg01.{side}', y, -s * 2)
             hang -= 2
         for side, s in (('L', 1), ('R', -1)): turn(rig, f'foot.{side}', z, s * seat['out'])
+        self._arms()
+        self.moved, self.opened = onto_back(places()), (out, hang)
+
+    def _arms(self):
         # Arms as they are most of the time: the left hand before the belly with the reins, the right one out at the side around a shaft
         for side, s, ahead, bend, across in (('L', 1, 24, 62, 30), ('R', -1, 8, 74, -8)):
-            turn(rig, f'upperarm01.{side}', x, -ahead)
-            turn(rig, f'lowerarm01.{side}', x, -bend)
-            turn(rig, f'lowerarm01.{side}', z, -s * across)
-        self.moved, self.opened = onto_back(places()), (out, hang)
+            human.turn(self.rig, f'upperarm01.{side}', (1, 0, 0), -ahead)
+            human.turn(self.rig, f'lowerarm01.{side}', (1, 0, 0), -bend)
+            human.turn(self.rig, f'lowerarm01.{side}', (0, 0, 1), -s * across)
+
+    def _kneel(self, seat, at, places):
+        """Down until shins and insteps lie on what is beneath, a little into it"""
+        rig = self.rig
+        for side, s in (('L', 1), ('R', -1)): human.turn(rig, f'upperleg01.{side}', (0, 0, 1), s * seat['apart'])
+        self._arms()
+        hip = (rig.pose.bones['upperleg01.L'].head + rig.pose.bones['upperleg01.R'].head) / 2
+        shift, far = Vector((0, at - hip.y, 0)), []
+        for p in places()[::2]:
+            hit = self.mount.ray_cast(Vector((p.x, p.y + shift.y, 9)), Vector((0, 0, -1)))[0]
+            if hit: far.append(p.z - hit.z)
+        far.sort()
+        self.moved, self.opened = shift - Vector((0, 0, far[len(far) // 60])), (seat['apart'], 0)
 
     # --- Cloth of somebody who sits
 

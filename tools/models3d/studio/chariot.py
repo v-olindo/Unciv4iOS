@@ -732,6 +732,8 @@ class Poser(rigging.Poser):
         self.pulls = {'string': ('string', 'drawn', 0.0), 'shot': ('arrow', 'hidden', 1.0)}
         self.thumb = {p: Vector(v).normalized() for p, v in json.loads(rig['thumbs']).items()}  # bow and shield, at rest
 
+    CARRIES = {p: 'car' for p in CREW}       # the bone each of the crew is on
+    STANDS = {p: c[1] for p, c in CREW.items()}  # what places of their hands count from
     CONTROLS = ('b_neck', 'b_poll', 'car', 'axle', *(p + b for p in CREW for b in ('torso', 'head', 'hand.ik.L', 'hand.ik.R', 'elbow.L', 'elbow.R')))
 
     def whole(self, bone): return self._whole(bone)
@@ -757,7 +759,7 @@ class Poser(rigging.Poser):
 
     def reach(self, who, side, at, pole, upright=None):
         """[upright]: the elbow goes around the line from shoulder to hand, no further than it must, until what is held points that way"""
-        s = CREW[who][1]
+        s = self.STANDS[who]
         spot = Vector((s.x + at[0], s.y - at[2], s.z + at[1]))
         def put(name, where):
             rest = self.rig.data.bones[name].matrix_local
@@ -772,10 +774,10 @@ class Poser(rigging.Poser):
         for degrees in range(-90, 91, 6):
             put(f'{who}elbow.{side}', spot + Matrix.Rotation(math.radians(degrees), 3, line) @ far)
             bpy.context.view_layer.update()
-            now = self._whole('car').inverted() @ self._whole(f'{who}fore{side}') @ self.thumb[who]
+            now = self._whole(self.CARRIES[who]).inverted() @ self._whole(f'{who}fore{side}') @ self.thumb[who]
             cost = math.degrees(now.angle(want)) + 0.05 * abs(degrees)
             if best is None or cost < best[0]: best = (cost, degrees)
-        if best[0] > 16: print(f'what the {CREW[who][0]} holds leans {best[0]:.0f} degrees')
+        if best[0] > 16: print(f'what the {CREW[who][0] if who in CREW else who} holds leans {best[0]:.0f} degrees')
         put(f'{who}elbow.{side}', spot + Matrix.Rotation(math.radians(best[1]), 3, line) @ far)
 
     def key(self, frame, late={}):

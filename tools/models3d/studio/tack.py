@@ -212,7 +212,7 @@ def _across(h, y, count=121, off=0.006):
     for i in range(count):
         a = math.radians(-118 + 236 * i / (count - 1))  # 0: straight up
         out = Vector((math.sin(a), 0, math.cos(a)))
-        hit, normal, _, _ = h.tree.ray_cast(middle + out * 0.8, -out)
+        hit, normal, _, _ = h.tree.ray_cast(middle + out * getattr(h, 'WIDE', 0.8), -out)
         if hit is None: continue
         if normal.dot(out) < 0: normal = -normal
         rows.append((hit + normal * off, normal))
@@ -262,7 +262,7 @@ def spread(h, front, rear, drop, look, name='saddle cloth', off=0.006, thick=0.0
 def girth(h, y, leather, wide=0.045, off=0.008, over=None, sewn=None):
     """Around the barrel behind the elbows; over cloth and pad if [over] is given: [things]"""
     tree = over or h.tree
-    points, normals = craft.around(tree, (0, y, h.at('body').z - 0.18 * h.size), (0, 1, 0), count=90, off=off, reach=0.9)
+    points, normals = craft.around(tree, (0, y, h.at('body').z - 0.18 * h.size), (0, 1, 0), count=90, off=off, reach=max(0.9, getattr(h, 'WIDE', 0.9)))
     return saddlery.strap(points, normals, wide * h.size, 0.005, 'girth', leather, closed=True, stitches=sewn, seed=8)
 
 

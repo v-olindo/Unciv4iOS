@@ -88,7 +88,7 @@ def _ear(s, rows=70, columns=150):
     off = off + 0.0075 * u * np.sin(v[None] * 75 + 4 * clouds) * ramp(0.25, 0.75, u) * ramp(1.02, 0.9, u)      # veins and ribs of gristle fan out from the root
     fold = ramp(0.215, 0.37, h - 0.24 * np.abs(a - 0.24)) * u
     off, h = off + 0.085 * np.sin(math.pi * 0.85 * fold), h - 0.115 * fold ** 2
-    lean = math.radians(27)                     # from the flank outwards
+    lean = math.radians(38)                     # from the flank outwards
     e, f = np.array((math.sin(lean), math.cos(lean), 0)), np.array((math.cos(lean), -math.sin(lean), 0))
     p = np.array((0.425, -1.72, 2.36)) + a[..., None] * e + off[..., None] * f + h[..., None] * np.array((0, 0.10, 1.0))
     d1, d2 = np.gradient(p, axis=0), np.gradient(p, axis=1)
@@ -122,6 +122,15 @@ def install():
     horse_gaits.GAITS.update(GAITS)
     horse_gaits.PACES = True
     horse_gaits.CENTRE.update(fore=0.0, hind=0.0)
+    horse_gaits.NECK = {'walk': (0, 0), 'trot': (-2, 1), 'canter': (-4, 2), 'gallop': (-7, 3)}
+    horse_gaits.SWAY = _sway
+
+
+def _sway(gait, t):
+    """Something so heavy never leaves the ground: trunk and head stay almost level, it rolls a little from side to side"""
+    a, k = 2 * math.pi * t, {'walk': 0.6, 'trot': 0.85, 'canter': 1.0, 'gallop': 1.15}[gait]
+    return dict(pitch=0.9 * k * math.sin(2 * a + 0.6), up=-0.013 * k * math.cos(2 * (a - math.pi * horse_gaits.GAITS[gait]['down']['fore'])), croup=0.9 * k * math.sin(2 * a + 1), nod=3.4 * k * math.sin(2 * a + 0.9), head=-1.2 * k * math.sin(2 * a + 0.6),
+                roll=2.1 * k * math.sin(a - 0.7), yaw=1.1 * k * math.sin(a), lift={'walk': 0, 'trot': 3, 'canter': 14, 'gallop': 26}[gait], flow=6 * k * math.sin(a))
 
 
 class Elephant(beast.Beast):
@@ -157,6 +166,10 @@ class Elephant(beast.Beast):
             x, y, z = p.T
             top = ramp(1.75, 2.45, z) * ramp(-1.45, -1.15, y)
             p[:, 2] += top * (0.175 * np.exp(-((y - 0.18) / 0.62) ** 2) - 0.085 * np.exp(-((y + 0.72) / 0.30) ** 2) - 0.060 * ramp(0.95, 1.45, y))
+        else:
+            w = np.clip(1.5 * near(p, (0, 1.50, 2.55), (0, 1.62, 2.28), 0.17), 0, 1)[:, None]  # what is left of its tail
+            p = p * (1 - w) + fur._even(p, edges, 700) * w
+            put(thing.data, p)
         # Tusks: thin and straight down ahead, or strong ones of a bull
         x, y, z = p.T
         line = np.array(TUSK, np.float32)
@@ -176,7 +189,12 @@ class Elephant(beast.Beast):
         def rings(at, far, many, high): return high * np.sin(z * many + 2.5 * fur._clouds(p, 0.25, 3, 2)) * about(p, at, far)
         folds = rings((0.36, -0.86, 0.66), (0.35, 0.35, 0.16), 112, 0.0042) + rings((0.36, 1.25, 0.60), (0.35, 0.35, 0.17), 104, 0.0042) + rings((0.5, -0.80, 1.20), (0.35, 0.30, 0.22), 70, 0.0065) + rings((0.45, 1.02, 1.10), (0.35, 0.35, 0.25), 65, 0.0060)
         folds += 0.010 * np.sin(x * 0 + y * 46 + 3 * fur._clouds(p, 0.3, 5, 2)) * about(p, (0.45, -1.22, 1.95), (0.30, 0.22, 0.45))
-        net = np.maximum(_net(p, 17), 0.6 * _net(p, 34, 3))
+        nose = ramp(-2.24, -2.34, y) * ramp(1.95, 1.55, z) * bare
+        folds += nose * 0.0042 * np.sin(z * 150 + 9 * (y + 2.3) + 2.2 * fur._clouds(p, 0.20, 15, 2)) * (0.6 + 0.4 * fur._clouds(p, 0.10, 17, 2))
+        eye = np.concatenate((np.abs(p[:, :1]), p[:, 1:]), 1) - np.array(EYE)
+        far = np.linalg.norm(eye * (0.6, 0.85, 1.25), axis=1)
+        folds += 0.0050 * np.sin(far * 190 + 1.2 * fur._clouds(p, 0.06, 19, 2)) * ramp(0.034, 0.050, far) * ramp(0.150, 0.070, far)
+        net = np.maximum(_net(p, 17), 0.6 * _net(p, 34, 3)) * (1 - 0.5 * ramp(-1.75, -1.95, y))
         loose = 0.45 + 0.55 * np.clip(about(p, (0.7, 0.55, 1.55), (0.5, 1.0, 0.7)) + about(p, (0.55, 1.3, 1.5), (0.4, 0.4, 0.6)) + about(p, (0.6, -0.8, 1.7), (0.4, 0.4, 0.6)), 0, 1)
         p += n * (bare * (folds - 0.0055 * net * loose + 0.006 * fur._clouds(p, 0.16, 11, 3)))[:, None]
         # Nails: five ahead, four behind
@@ -241,13 +259,13 @@ class Elephant(beast.Beast):
         put(thing.data, p)
         return thing
 
-    def _eared(self, p):
-        """Of each point: is it on an ear, and how near the rim"""
+    def _eared(self, p, root=0.15):
+        """Of each point: is it on an ear, from [root] on, and how near the rim"""
         from mathutils import kdtree
         if self.look.get('kind', 'asian') != 'asian':
             a = np.stack((np.abs(p[:, 0]) - 0.42, p[:, 1] + 1.80), 1)
             along, through = a @ np.array((0.66, 0.75)), a @ np.array((0.75, -0.66))
-            return ramp(0.10, 0.25, along) * (np.abs(through) < 0.24) * (p[:, 1] < -0.78), ramp(0.3, 0.85, along)
+            return ramp(root * 0.67, root * 0.67 + 0.15, along) * (np.abs(through) < 0.24) * (p[:, 1] < -0.78), ramp(0.3, 0.85, along)
         _, at, u, _ = _ear(1)
         at, u = at.reshape(-1, 3), u.ravel()
         tree = kdtree.KDTree(len(at))
@@ -255,7 +273,7 @@ class Elephant(beast.Beast):
         tree.balance()
         found = [tree.find((abs(a), b, c))[1:] for a, b, c in p.tolist()]
         i, far = np.array([q[0] for q in found]), np.array([q[1] for q in found], np.float32)
-        return ramp(0.075, 0.045, far) * ramp(0.15, 0.35, u[i]), u[i].astype(np.float32)
+        return ramp(0.075, 0.045, far) * ramp(root, root + 0.20, u[i]), u[i].astype(np.float32)
 
     def paint(self, mesh):
         kind = self.look.get('kind', 'asian')
@@ -266,7 +284,7 @@ class Elephant(beast.Beast):
         k = lambda a: np.clip(a, 0, 1)[:, None].astype(np.float32)
         def mix(a, b, t): return a * (1 - t) + b * t
         skin = np.repeat(c['body'], len(p), 0) * (1 + 0.22 * large + 0.16 * medium + 0.12 * fine)[:, None]
-        net = np.maximum(0.8 * _net(p, 17), 0.75 * _net(p, 55, 5))
+        net = np.maximum(0.8 * _net(p, 17) * (1 - 0.6 * ramp(-1.75, -1.95, y)), 0.75 * _net(p, 55, 5))
         skin = mix(skin, c['crease'], k(0.42 * net))
         # It throws mud and dust on itself: back, head and flanks; legs are wet earth up to the knee
         dust = ramp(0.0, 0.9, n[:, 2] + 0.5 * large) * ramp(1.9, 2.5, z) * 0.55 + 0.40 * ramp(0.15, 0.6, fur._clouds(p, 0.35, seed + 21, 4)) + 0.6 * ramp(0.75, 0.10, z + 0.12 * medium)
@@ -295,7 +313,8 @@ class Elephant(beast.Beast):
         tears = about(p, (0.43, -2.13, 2.36), (0.08, 0.030, 0.09)) * (kind == 'asian') + ramp(0.07, 0.035, eye)
         skin = mix(skin, skin * 0.30, k(0.8 * tears))
         gloss = np.clip(0.10 + 0.75 * ivory + 0.35 * horn + 0.5 * tears, 0, 1)
-        beast.write(mesh, hue=np.clip(skin, 0.002, 0.9), skin=np.clip(skin, 0.002, 0.9), bare=np.ones(len(p), np.float32), gloss=gloss, far=np.zeros(len(p), np.float32), lies=np.repeat(np.array((0, 0, -1.0), np.float32)[None], len(p), 0))
+        smooth = 1 - np.clip(ivory + horn, 0, 1)
+        beast.write(mesh, creased=smooth * (1 - 0.75 * np.maximum(ear, ramp(-1.75, -1.95, y))), fine=smooth, hue=np.clip(skin, 0.002, 0.9), skin=np.clip(skin, 0.002, 0.9), bare=np.ones(len(p), np.float32), gloss=gloss, far=np.zeros(len(p), np.float32), lies=np.repeat(np.array((0, 0, -1.0), np.float32)[None], len(p), 0))
 
     def skin(self):
         m, tree, shader = M._new('hide of an elephant', 0.85)
@@ -306,11 +325,29 @@ class Elephant(beast.Beast):
             return a.outputs['Fac' if fac else 'Color'], a
         tree.links.new(read('skin')[0], shader.inputs['Base Color'])
         place = read('at rest')[1].outputs['Vector']
-        for scale, high, share in ((62.0, 0.0042, 0.8), (150.0, 0.0018, 0.7)):
+        skin, fine = read('creased', True)[0], read('fine', True)[0]
+        def times(a, b):
+            out = M._node(tree, 'ShaderNodeMath', operation='MULTIPLY')
+            for i, x in enumerate((a, b)):
+                if isinstance(x, (int, float)): out.inputs[i].default_value = x
+                else: tree.links.new(x, out.inputs[i])
+            return out.outputs[0]
+        # Nets of creases, bent and drawn out: coarse on the body, fine on head, trunk and ears, none on ivory and nails
+        bend = M._node(tree, 'ShaderNodeTexNoise', Scale=9.0, Detail=4.0)
+        tree.links.new(place, bend.inputs['Vector'])
+        add = M._node(tree, 'ShaderNodeVectorMath', operation='MULTIPLY_ADD')
+        add.inputs[1].default_value = (0.055, 0.055, 0.055)
+        tree.links.new(bend.outputs['Color'], add.inputs[0])
+        tree.links.new(place, add.inputs[2])
+        patchy = M._grey(tree, M._noise(tree, place, 7, 3), 0.30, 0.70, 0.35, 1.0)
+        for scale, squash, high, share, where in ((40.0, (0.7, 1.2, 1.0), 0.0050, 0.60, skin), (85.0, (1.0, 1.0, 1.35), 0.0026, 0.60, None), (190.0, (1.0, 1.0, 1.0), 0.0014, 0.70, None)):
+            wide = M._node(tree, 'ShaderNodeVectorMath', operation='MULTIPLY')
+            wide.inputs[1].default_value = squash
+            tree.links.new(add.outputs[0], wide.inputs[0])
             net = M._node(tree, 'ShaderNodeTexVoronoi', Scale=scale, feature='DISTANCE_TO_EDGE')
-            tree.links.new(place, net.inputs['Vector'])
-            M._bump(tree, shader, M._ramp(tree, net.outputs[0], (0.0, (0, 0, 0)), (0.10, (1, 1, 1))), high, share)
-        M._bump(tree, shader, M._noise(tree, place, 300, 3), 0.0008, 0.6)
+            tree.links.new(wide.outputs[0], net.inputs['Vector'])
+            M._bump(tree, shader, M._ramp(tree, net.outputs[0], (0.0, (0, 0, 0)), (0.16, (1, 1, 1))), high, times(times(patchy, share), where or fine))
+        M._bump(tree, shader, M._noise(tree, place, 300, 3), 0.0008, times(0.6, fine))
         tree.links.new(M._ramp(tree, read('gloss', True)[0], (0.0, (0.90,) * 3), (1.0, (0.30,) * 3)), shader.inputs['Roughness'])
         shader.inputs['Specular IOR Level'].default_value = 0.35
         return m
@@ -332,15 +369,19 @@ class Elephant(beast.Beast):
             out.append(craft.move(ball, at=at))
             lid, *_ = beast.lids(at, 0.030, s, M.plain('lid of an elephant', (0.105, 0.088, 0.075), 0.95, bumps=260, deep=0.0016), top=0.22, low=-0.45)
             out.append(lid)
-        return {'eyes': out}
+        return {'eyes': out, 'cord': [craft.rope(self._tail()[:7], [0.060, 0.050, 0.042, 0.031, 0.024, 0.020, 0.012], 'tail', self.body.data.materials[0], sides=5)]}
+
+    def _tail(self):
+        root, bend, tip = (self.SPINE_AT(b) for b in ('tail', 'tail2', None))
+        return [root + Vector((0, -0.16, 0.03)), root + Vector((0, 0.03, -0.05)), root.lerp(bend, 0.5) + Vector((0, 0.02, 0)), bend, bend.lerp(tip, 0.55), tip + Vector((0, 0, 0.02)), tip + Vector((0, 0.01, -0.08)), tip + Vector((0.01, 0.01, -0.30))]
+
+    def SPINE_AT(self, b): return Vector(self.SPINE[b][1]) if b else Vector(self.SPINE['tail2'][2])
 
     def grown(self):
         """The tail: a cord of skin with a brush of wire at its end"""
-        out, seed = horse_hair.Groom(), self.look.get('seed', 1)
-        root, bend, tip = self.at('tail'), self.at('tail2'), self.at('tail2', True)
-        path = [root + Vector((0, -0.16, 0.03)), root + Vector((0, 0.03, -0.05)), root.lerp(bend, 0.5) + Vector((0, 0.02, 0)), bend, bend.lerp(tip, 0.55), tip + Vector((0, 0, 0.08)), tip + Vector((0, 0.01, -0.06)), tip + Vector((0.01, 0.01, -0.20))]
-        out['tail'] = horse_hair.brush(path, [0.052, 0.047, 0.036, 0.028, 0.022, 0.030, 0.042, 0.018], tuple(0.8 * v for v in SKINS[self.look.get('kind', 'asian')]['body']), 5000, seed + 4, strand=0.005, kind='tail', fray=0.10, thick=1.9e-4)
-        self.cord = path
+        out, seed, path = horse_hair.Groom(), self.look.get('seed', 1), self._tail()
+        line = [path[4], path[5] + Vector((0, 0, 0.08)), path[5] - Vector((0, 0, 0.02)), path[6], path[7]]
+        out['tail'] = horse_hair.brush(line, [0.021, 0.030, 0.042, 0.046, 0.022], (0.022, 0.017, 0.014), 4000, seed + 4, strand=0.005, kind='tail', fray=0.25, thick=2.2e-4)
         return out
 
 

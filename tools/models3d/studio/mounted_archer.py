@@ -175,6 +175,7 @@ class How:
     aim = (0.150, 0.500, 0.600)         # the bow at full draw
     jaw = (0.045, 0.545, 0.005)         # the hand that draws
     thigh = (-0.215, 0.105, 0.215)      # the hand that has nothing to do
+    rest = None                         # what its wrist does there: (bent, aside, turned), or None: the back of the fingers looks up
     quiver = (-0.235, 0.085, -0.060)
     cant = 0.30                         # how far the bow leans to the right at full draw
 
@@ -185,9 +186,12 @@ def _low(p, how, up=0.0, ahead=0.0):
     p.arm('L', (x, y + up, z + ahead), shaft=(0.35, 0.62, 0.70), pole=(0.35, -0.50, -0.35))
 
 
+def _laid(how): return dict(wrist=how.rest) if how.rest else dict(knuckles=(-0.55, 0.80, 0.25))
+
+
 def _rests(p, how, up=0.0):
     x, y, z = how.thigh
-    p.arm('R', (x, y + up, z), knuckles=(-0.55, 0.80, 0.25), pole=(-0.45, -0.20, -0.45))
+    p.arm('R', (x, y + up, z), pole=(-0.45, -0.20, -0.45), **_laid(how))
 
 
 def _nocked(p, how, up=0.0, ahead=0.0):
@@ -277,4 +281,4 @@ def flinch(how):
 
 def fall(how, usual):
     """[usual]: the fall of somebody who rides the same animal, without hands: function of the arms"""
-    return usual(lambda p, limp, nod: (_low(p, how, 0.05 * limp, 0.05), p.arm('R', (how.thigh[0] - 0.20 * limp, how.thigh[1] + 0.05 * limp, how.thigh[2] + 0.10 * limp), knuckles=(-0.55, 0.80, 0.25), pole=(-0.45, -0.20, -0.45)), p.pull('string', 0.0), p.pull('shot', 1.0)))
+    return usual(lambda p, limp, nod: (_low(p, how, 0.05 * limp, 0.05), p.arm('R', (how.thigh[0] - 0.20 * limp, how.thigh[1] + 0.05 * limp, how.thigh[2] + 0.10 * limp), pole=(-0.45, -0.20, -0.45), **_laid(how)), p.pull('string', 0.0), p.pull('shot', 1.0)))

@@ -12,7 +12,7 @@ Branch `claude/units-mounted`. Everything here is modelled in Blender by the scr
 | Skeleton | `horse_rig.py` | 30 bones: trunk, loins, two for the neck, head, ears, two for the tail; blade, upper arm, forearm, cannon, pastern, hoof; thigh, gaskin, cannon, pastern, hoof. IK for four hooves, with poles for knees and hocks |
 | Gaits | `horse_gaits.py`, `gaits.json` | Curves of the limbs measured from three animations by creatureanimator (CC BY 4.0), timing from published measurements (below); a hoof that is down goes back exactly as fast as the ground |
 | Peoples' horses | `horse.py`, `BUILDS` | mediterranean 1.40 m, steppe 1.34, nisean 1.50, arabian 1.47, iberian 1.53, destrier 1.52, remount 1.55: lengths of legs and cannons, bone, trunk, croup, neck and head |
-| Coats | `horse_coat.py` | bay, dark bay, chestnut, black, grey, white, dun, palomino as data: colours of body, back, belly, points and hair; dun with its stripe and bars, dapples, white legs to a given height, star to blaze |
+| Coats | `horse_coat.py` | bay, dark bay, chestnut, black, grey, white, dun, palomino, old grey (smoke on knees and hocks, stains, brown mane) as data: colours of body, back, belly, points and hair; dun with its stripe and bars, dapples, white legs to a given height, star to blaze |
 | Coat as hair | `horse_fur.py` | 45 directions in which hair lies and three whorls, turned evenly over the body; 1.3 million hairs in Cycles with Blender's hair shader. Skin shows at muzzle, eyes, ears, groin; veins on cheek, belly and legs; chestnuts; folds at elbow and stifle; dust and mud; sweat and flattened hair around the tack |
 | Long hair | `horse_hair.py` | Mane, forelock, tail, whiskers and lashes: guides fall and lie on the body, 80,000 strands gather into bunches and locks, fray and stray. Long, short or cut mane; loose, plaited or knotted tail; loose, parted or bound forelock |
 | Tack | `tack.py`, `saddlery.py` | Cast onto the animal's own surface, so it fits every build. Straps have thickness, dressed edges, a creased line and stitches; buckles with tongue, keeper and holes, toggles; rivets, discs, cloth with weave, hem and fringe |
@@ -108,7 +108,7 @@ So no rider of the ancient and classical eras in this project has stirrups.
 
 | | |
 |---|---|
-| The horse beside a photograph | [bay Arabian](../screenshots/unit-models/mounted/horse-beside-photo.jpg), [white Iberian](../screenshots/unit-models/mounted/horse-grey-beside-photo.jpg) |
+| The horse beside a photograph | [bay Arabian](../screenshots/unit-models/mounted/horse-beside-photo.jpg), [old grey of Iberian build](../screenshots/unit-models/mounted/horse-grey-beside-photo.jpg) |
 | In the owner's crop, before and after | [waxy horse](../screenshots/unit-models/mounted/waxy-before-after.jpg) |
 | Coats and builds | [eight coats](../screenshots/unit-models/mounted/coats.jpg), [seven builds in clay](../screenshots/unit-models/mounted/builds.jpg) |
 | Gaits beside Muybridge, frame by frame | [walk](../screenshots/unit-models/mounted/gait-walk.gif), [trot](../screenshots/unit-models/mounted/gait-trot.gif), [canter](../screenshots/unit-models/mounted/gait-canter.gif), [gallop](../screenshots/unit-models/mounted/gait-gallop.gif) |
@@ -148,8 +148,9 @@ For 180 units the meshes from afar are 3 times those of the first line, 775,000 
 | Check | Result |
 |---|---|
 | Clashes and slipping hands in 854 poses of all clips, each people (`mounted_tests.py`, limit 9 mm in the hand) | Mediterranean 3: the tail 3.6 cm in the thigh in the walk, shins 3.9 and 4.8 cm in the horse as it falls. East Asia 3: shins 2.6 cm in the gallop, 3.5 and 4.0 as it falls. Near East 1: the second javelin 1.8 cm in the coat in the thrust |
-| Chariots: hooves and wheels on the ground in 16 moments of each clip | Within 1.4 cm, but 3.7 cm for a moment when it is struck. **Clashes of crew, car and harness were only looked for by eye,** in the sheets of all actions |
+| Chariots: hooves and wheels on the ground in 16 moments of each clip | Within 1.4 cm, but 3.7 cm for a moment when it is struck. Between canter and gallop hooves sank up to 5 cm; mended in `Gaits.kt`, with tests. **Clashes of crew, car and harness were only looked for by eye,** in the sheets of all actions |
 | Spear, shield and reins in the hand | 6 to 8 mm in the skin, which is how soft a palm is; [close-ups of each hand](../screenshots/unit-models/mounted/hands.jpg) |
+| `scripts/preflight.sh`, 2 January 2027 | 1,873 tests, none failed but the one that depends on the machine (`LocalModTransferServerTest`); RoboVM check, memory over four rounds and all 115 shaders passed; benchmark within its limits. Warnings: texture bindings in `stress` (33 in Balanced, 35 to 37 in Full; the limits are 37 and 41), as every unit built in Blender brings two pictures of its own; `late-zoom` in Full was not built up within 60 seconds on a machine that rendered at the same time |
 | Hooves | One that is down goes back as fast as the ground, by construction; seen beside Muybridge frame by frame |
 | Two judges who had not seen the work, on the hero picture beside a photograph | Both knew the model at first glance: by tail and mane, then by the coat. Both faults were mended after that; **no third judge has looked since** |
 
