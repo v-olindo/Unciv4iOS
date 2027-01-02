@@ -23,8 +23,10 @@ import textures   # noqa: E402: found by tracks3d/build.py
 import bridges    # noqa: E402
 import hills      # noqa: E402
 import coast      # noqa: E402
+import breakwaters   # noqa: E402
 
-MODULES = [bridges, hills, coast]
+MODULES = [bridges, hills, coast, breakwaters]
+SEA = {**coast.PIECES, **breakwaters.PIECES}
 # One strip of the atlas covers so much, across and along. It is repeated by mirroring.
 TALL, ALONG = 0.15, 0.80
 
@@ -59,8 +61,16 @@ UNDERSIDE, DEEPEST = -0.30, -0.115
 
 def is_unseen(face, mesh, name):
     """Of heaps of stone almost half"""
-    if name not in coast.PIECES and not name.startswith("quarry"): return False
+    if name not in SEA and not name.startswith("quarry"): return False
     return face.normal.z < UNDERSIDE or max(mesh.vertices[v].co.z for v in face.vertices) < DEEPEST
+
+
+def tide(color, kind, z, name):
+    """Stones are dark where the sea wets them, and green with weed below that"""
+    if name not in SEA or kind != "rock": return color
+    wet = min(1.0, max(0.0, (-coast.WATER + 0.020 - z) / 0.012))
+    weed = min(1.0, max(0.0, (-coast.WATER + 0.004 - z) / 0.008))
+    return tuple(c * (1 - wet * (1 - w)) * (1 - weed * (1 - g)) for c, w, g in zip(color, (0.55, 0.53, 0.48), (0.62, 0.80, 0.42)))
 
 
 def arrays(whole, light, name):
@@ -91,7 +101,7 @@ def arrays(whole, light, name):
             key = (mesh.loops[loop].vertex_index, face.material_index, round(m.x, 2), round(m.y, 2), round(m.z, 2), round(u, 5), round(v, 5))
             if key not in known:
                 known[key] = len(pos)
-                pos.append((p.x, p.z, -p.y)); nor.append((m.x, m.z, -m.y)); uv.append((u, v)); col.append(color); strip.append(kind); ao.append([])
+                pos.append((p.x, p.z, -p.y)); nor.append((m.x, m.z, -m.y)); uv.append((u, v)); col.append(tide(color, kind, p.z, name)); strip.append(kind); ao.append([])
             ao[known[key]].append(light[loop])
             corners.append(known[key])
         tri.append(corners)
@@ -103,7 +113,7 @@ def occlusion(whole, name):
     """Baked by Cycles, over the water, and under its deck for what stands below one"""
     helpers = []
     # The ground before a portal, or the bed of the river
-    bpy.ops.mesh.primitive_plane_add(size=2, location=(0, 0, -0.0004 if name in hills.PIECES else -coast.WATER if name in coast.PIECES else -bridges.DEEP))
+    bpy.ops.mesh.primitive_plane_add(size=2, location=(0, 0, -0.0004 if name in hills.PIECES else -coast.WATER if name in SEA else -bridges.DEEP))
     helpers.append(bpy.context.object)
     if name.split("@")[0].endswith(("bent", "pier", "abutment")):
         bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, 0.004))
@@ -149,7 +159,7 @@ def preview(names, path):
     for name in names:
         whole = model(name, False)
         scene = bpy.context.scene
-        level = -coast.WATER if name in coast.PIECES and not name.startswith(("goods", "quaycrane")) else 0 if name in coast.PIECES or name in hills.PIECES else -bridges.WATER
+        level = -coast.WATER if name in SEA and not name.startswith(("goods", "quaycrane")) else 0 if name in coast.PIECES or name in hills.PIECES else -bridges.WATER
         bpy.ops.mesh.primitive_plane_add(size=4, location=(0, 0, level))
         bpy.context.object.data.materials.append(tracks.pieces.paint("x", (0.20, 0.42, 0.50) if level else (0.72, 0.68, 0.58), 0.4))
         bpy.ops.object.light_add(type="SUN", rotation=(0.75, -0.35, 0.2))

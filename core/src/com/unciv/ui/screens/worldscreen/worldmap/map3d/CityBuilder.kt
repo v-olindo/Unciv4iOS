@@ -38,7 +38,8 @@ import kotlin.math.sin
 internal class CityBuilder(private val site: Site, private val props: PropBuilder, private val buildings: BuildingBatch, private val ground: GroundBatch,
     private val life: CityLife? = null, private val condition: CityCondition = CityCondition.FINE,
     /** A building that is shown in any case */
-    private val wish: String? = null
+    private val wish: String? = null,
+    private val decals: DecalBuilder? = null
 ) {
     private val random get() = site.random
 
@@ -1167,6 +1168,7 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
             buildings.add(model, site.x + x, y, site.z + z, atan2(outX, outZ) + if (isTurned) PI.toFloat() else 0f, tints, stretch * scale, scale, scale, isCasting = false)
         }
         for (quay in front?.quays ?: emptyList()) {
+            if (!quay.isRiver && (side == null || isPort)) decals?.surf(site.tile, List(quay.size) { floatArrayOf(quay.x(it) + quay.outX(it) * 0.035f, quay.z(it) + quay.outZ(it) * 0.035f, quay.outX(it), quay.outZ(it)) }, 1f)
             pave(quay, culture, era, ring != null)
             for (i in 1 until quay.size) {
                 val x = (quay.x(i - 1) + quay.x(i)) / 2
@@ -1175,7 +1177,7 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
                 val dz = quay.z(i) - quay.z(i - 1)
                 val length = lengthOf(dx, dz)
                 val isMoored = quay.isHarbour[i] && quay.isHarbour[i - 1]
-                val name = if (era == 0) "quay" else if (quay.isRiver) "bank" else if (!isMoored) (if (i % 2 == 0) "seawall" else "seawall-b") else if (era < 5 && i % 6 == 3) "quay-steps" else "quay"
+                val name = if (era == 0) "quay" else if (quay.isRiver) "bank" else if (!isMoored) "seawall" else if (era < 5 && i % 6 == 3) "quay-steps" else "quay"
                 // A hair longer than the gap it fills, as it goes around a bend
                 lay(name, x, z, quay.level, dz / length, -dx / length, length / Waterfront.PITCH * 1.05f)
             }
@@ -1253,13 +1255,35 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
             // Its wall stands on the side of the open sea
             buildings.add(model, site.x + (a[0] + b[0]) / 2, quay.level, site.z + (a[1] + b[1]) / 2, atan2(-(b[1] - a[1]), b[0] - a[0]), tints, length / Waterfront.PITCH * 1.10f, 1f, if (isMirrored) -1f else 1f, isCasting = false)
         }
+        // Waves break on it from the open sea, and run around its head
+        val before = best[best.size - 2]
+        val headX = best.last()[0] + (best.last()[0] - before[0]) * 0.5f
+        val headZ = best.last()[1] + (best.last()[1] - before[1]) * 0.5f
+        val sea = if (isMirrored) -1f else 1f
+        val outer = best.indices.map { i ->
+            val a = best[max(0, i - 1)]
+            val b = best[minOf(best.size - 1, i + 1)]
+            val length = lengthOf(b[0] - a[0], b[1] - a[1])
+            val outX = (b[1] - a[1]) / length * sea
+            val outZ = -(b[0] - a[0]) / length * sea
+            floatArrayOf(best[i][0] + outX * 0.080f, best[i][1] + outZ * 0.080f, outX, outZ)
+        }.dropLast(1)
+        decals?.surf(site.tile, outer, 1f)
+        val start = atan2(outer.last()[3], outer.last()[2])
+        decals?.surf(site.tile, (0..12).map { i -> (start + (i / 12f * 4.2f - 0.3f) * turnOf(best, sea)).let { floatArrayOf(headX + cos(it) * 0.095f, headZ + sin(it) * 0.095f, cos(it), sin(it)) } }, 0.95f)
         val last = best.last()
         val head = (if (era == 0) null else Works.MODELS.find("mole-head", culture, era)?.let { Prefabs[it] }) ?: return floatArrayOf(last[0], last[1])
-        val before = best[best.size - 2]
-        val x = last[0] + (last[0] - before[0]) * 0.5f
-        val z = last[1] + (last[1] - before[1]) * 0.5f
-        buildings.add(head, site.x + x, quay.level, site.z + z, 0f, tints, 1f, isCasting = false)
-        return floatArrayOf(x, z)
+        buildings.add(head, site.x + headX, quay.level, site.z + headZ, 0f, tints, 1f, isCasting = false)
+        return floatArrayOf(headX, headZ)
+    }
+
+    /** Which way around the head of a mole one comes from the open sea to the harbour */
+    private fun turnOf(mole: List<FloatArray>, sea: Float): Float {
+        val (a, b) = mole.takeLast(2)
+        val dx = b[0] - a[0]
+        val dz = b[1] - a[1]
+        // From outwards to ahead: the sign of their cross product
+        return if (dz * sea * dz - -dx * sea * dx > 0f) 1f else -1f
     }
 
     /** The ground between the town and its quay: filled up and paved, or trodden in the first age */

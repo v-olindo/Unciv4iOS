@@ -895,6 +895,11 @@ internal class PropBuilder(val shadows: ShadowCasters = ShadowCasters(), private
 
 /** Ribbons that follow the relief: borders, roads, ploughed fields */
 internal class DecalBuilder(private val field: TerrainField, private val grid: HexGrid3D) {
+    companion object {
+        /** A colour that means surf and not itself. No nation has it. */
+        val SURF_KEY = floatArrayOf(3 / 255f, 251 / 255f, 9 / 255f)
+    }
+
     private val writer = MeshWriter(4).also { it.hasFarView = true }
     private val sample = TerrainField.Sample()
     val indexCount get() = writer.indexCount
@@ -1036,6 +1041,32 @@ internal class DecalBuilder(private val field: TerrainField, private val grid: H
             val a = first + i * 2
             writer.triangle(a, a + 1, a + 2)
             writer.triangle(a + 1, a + 3, a + 2)
+        }
+    }
+
+    /**
+     *  Where waves break against something that stands in the water: a ribbon that [DECAL_FRAGMENT][Map3DShaders] fills with moving foam, thinner the further out. None on land.
+     *  @param line x, z, and outwards as x and z
+     *  @param strength 0 to 1, less in a harbour */
+    fun surf(tile: Int, line: List<FloatArray>, strength: Float, reach: Float = 0.095f) {
+        if (line.size < 2 || !writer.hasRoomFor(line.size * 3)) return
+        val first = writer.vertexCount
+        for (it in line) for (column in 0..2) {
+            val out = if (column == 0) -0.03f else if (column == 1) 0.022f else reach
+            val x = grid.x[tile] + it[0] + it[2] * out
+            val z = grid.z[tile] + it[1] + it[3] * out
+            val there = grid.tileAt(x, z)
+            // Of the bottom, not of the water
+            val height = if (there < 0) 0f else { field.sample(there, grid.wrapNear(x, grid.x[there]), z, sample, heightOnly = true); sample.height }
+            writer.put(x)
+            writer.put(0.004f)
+            writer.put(z)
+            writer.put(MeshWriter.packBytes(SURF_KEY[0], SURF_KEY[1], SURF_KEY[2], (if (column == 2) 0f else if (column == 1) strength * 0.9f else strength) * smoothStep(0.012f, -0.012f, height)))
+        }
+        for (i in 0 until line.size - 1) for (column in 0..1) {
+            val a = first + i * 3 + column
+            writer.triangle(a, a + 1, a + 3)
+            writer.triangle(a + 1, a + 4, a + 3)
         }
     }
 

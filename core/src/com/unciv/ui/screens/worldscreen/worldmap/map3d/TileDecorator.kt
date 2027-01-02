@@ -460,7 +460,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
 
         if (view.isCityCenter()) {
             val life = CityLife(tile)
-            val city = CityBuilder(site, props, buildings, ground, life, conditionOf(tile), wishOf(tile))
+            val city = CityBuilder(site, props, buildings, ground, life, conditionOf(tile), wishOf(tile), decals)
             // Among burnt land its gardens do not stay green
             val isScorched = field.isBesideFallout(tile)
             if (isScorched) {
@@ -545,8 +545,12 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
 
     /** By tile, the quays of its city */
     private val waterfronts = HashMap<Int, Waterfront>()
-    /** Whether a place, from the middle of a town, is within its walls or in them. Not known, and so not, before the town has been built. */
-    fun isInWalls(tile: Int, localX: Float, localZ: Float) = towns[tile]?.second?.ring?.let { it.outside(localX, localZ) < 0.065f } ?: false
+    /** Whether a place, from the middle of a town, is within its walls or in them, or among its houses if it has none. Not known, and so not, before the town has been built. */
+    fun isInTown(tile: Int, localX: Float, localZ: Float): Boolean {
+        val town = towns[tile]?.second ?: return false
+        town.ring?.let { return it.outside(localX, localZ) < 0.065f }
+        return town.plan.lots.any { it.box.touches(localX, localZ, 0.045f) }
+    }
 
     /** Height of the quay at a place, or no number if there is none. They reach over the edge of the city's own tile. */
     fun quayAt(tile: Int, x: Float, z: Float): Float {

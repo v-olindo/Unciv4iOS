@@ -691,7 +691,7 @@ void main() {
         sea += vec3(1.0, 0.94, 0.82) * pow(max(dot(crest, half_), 0.0), 60.0) * 1.5 * sunlit * wind * smoothstep(0.40, 1.05, v_color.a * 0.62 + broad.r * 0.55);
         // Lines of foam roll in and break up into lace; a little on the open sea where the wind is strong
         float roll = sin(depth * 60.0 + u_time * 0.9 + broad.a * 9.0);
-        float shore = smoothstep(0.13, 0.0, depth) * smoothstep(-0.2, 1.0, roll) + smoothstep(0.030, 0.0, depth);
+        float shore = smoothstep(0.11, 0.0, depth) * smoothstep(-0.1, 1.0, roll) * (0.55 + 0.45 * smoothstep(0.06, 0.02, depth)) + smoothstep(0.030, 0.0, depth);
         float foam = smoothstep(0.55, 1.05, shore * 0.95 + waveA.b * 0.62 * min(1.0, shore * 3.0)) * (1.0 - flows);
         // Here and there a river breaks over stones along its edge
         if (flows > 0.0) foam += flows * smoothstep(0.62, 0.95, waveA.b * 0.7 + smoothstep(0.10, 0.02, depth) * 0.45) * 0.35;
@@ -978,10 +978,12 @@ uniform float u_offsetX;
 varying vec4 v_color;
 varying vec2 v_fog;
 varying vec3 v_world;
+varying float v_isSurf;      // see DecalBuilder.surf
 void main() {
     v_fog = texture2D(u_fog, fogCoord(a_position)).rg;
     v_world = a_position;
     v_color = vec4(a_color.rgb, a_color.a * u_rise);
+    v_isSurf = step(distance(a_color.rgb, vec3(3.0, 251.0, 9.0) / 255.0), 0.006);
     vec4 at = vec4(a_position.x + u_offsetX, a_position.y * risen(v_fog.r), a_position.z, 1.0);
     gl_Position = u_projView * at;
     // Nudge towards the eye so the ground's coarser triangles do not poke through
@@ -991,13 +993,32 @@ void main() {
 """
         private const val DECAL_FRAGMENT = """
 uniform float u_shading;     // 0 for arrows, which are not part of the world
+uniform sampler2D u_water;
+uniform vec2 u_detailScale;
+uniform float u_time;
 varying vec4 v_color;
 varying vec2 v_fog;
 varying vec3 v_world;
+varying float v_isSurf;
 void main() {
     vec3 up = vec3(0.0, 1.0, 0.0);
     float sunlit = mix(1.0, groundSunlitAt(v_world, up), u_shading);
+#ifndef ECONOMY
+    vec2 at = v_world.xz * u_detailScale;
+    vec4 lather = texture2D(u_water, at * 1.6 + vec2(u_time * 0.010, u_time * 0.006));
+#endif
     if (v_fog.r < 0.60) discard;
+    if (v_isSurf > 0.5) {
+        // The sea heaves against the stones: foam rushes out and is drawn back, torn into lace at its edge
+#ifdef ECONOMY
+        float foam = smoothstep(0.35, 0.9, v_color.a) * 0.6;
+#else
+        float heave = 0.5 + 0.5 * sin(u_time * 1.1 + v_world.x * 3.1 + v_world.z * 2.3 + lather.a * 1.5);
+        float foam = smoothstep(0.62, 1.10, v_color.a * (0.72 + 0.34 * heave) + lather.b * 0.52) * 0.86;
+#endif
+        gl_FragColor = vec4(finished(vec3(0.86, 0.90, 0.92) * (0.7 + 1.3 * sunlit), v_fog), foam * smoothstep(0.0, 0.25, v_color.a));
+        return;
+    }
     gl_FragColor = vec4(finished(lit(v_color.rgb, up, sunlit, 1.0, 0.0, u_toEye), v_fog), v_color.a);
 }
 """

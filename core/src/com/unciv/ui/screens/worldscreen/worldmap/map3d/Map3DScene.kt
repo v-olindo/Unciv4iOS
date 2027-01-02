@@ -524,7 +524,7 @@ internal class Map3DScene private constructor(
     }
 
     /** Both for a place from the middle of a city's tile */
-    fun isInWalls(tile: Int, localX: Float, localZ: Float) = decorator.isInWalls(tile, localX, localZ)
+    fun isInTown(tile: Int, localX: Float, localZ: Float) = decorator.isInTown(tile, localX, localZ)
     fun isQuay(tile: Int, localX: Float, localZ: Float) = !decorator.quayAt(tile, grid.x[tile] + localX, grid.z[tile] + localZ).isNaN()
 
     /** Height of the surface of a road, a railway or a quay at a place, or no number if there is none: where the bed has been heaped up, feet have to be on top of it */
@@ -1030,8 +1030,12 @@ internal class Map3DScene private constructor(
             else forEachVisible(pavements) { chunk -> chunk.scenery?.pavements?.let { render(it.mesh, pavements, it.first(chunk.isSmall), it.count(chunk.isSmall)) } }
         }
         stats.part = Part.Borders
+        groundTextures.getOrNull(1)?.bind(5)
+        gl.glActiveTexture(GL20.GL_TEXTURE0)
         val decals = begin(shaders.decal, camera, time)
         decals.set("u_shading", 1f)
+        decals.set("u_water", 5)
+        decals.set("u_detailScale", detailScaleX, GeneratedTextures.DETAIL_SCALE)
         val areBordersShown = hasBorders && !hidesBorders && !paint.isBlank
         if (isFarAway && areBordersShown && hasDecals) renderFar(FarMeshes.Layer.Decals, decals)
         else if (hasDecals) forEachVisible(decals) { chunk ->

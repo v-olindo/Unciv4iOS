@@ -569,7 +569,7 @@ internal class Map3DView(
         for (i in GARRISON_ROOM.indices step 2) {
             val atX = x + GARRISON_ROOM[i]
             val atZ = z + GARRISON_ROOM[i + 1]
-            if (scene.isInWalls(tile, atX, atZ)) return false
+            if (scene.isInTown(tile, atX, atZ)) return false
             if (!isFit(tile, false, atX, atZ) && !scene.isQuay(tile, atX, atZ)) return false
         }
         return true
@@ -4994,7 +4994,7 @@ internal class Map3DView(
         /** From the middle of a city, x and z. The gate is at the front; the first that is on dry land is taken. */
         private val GARRISON_POSTS = listOf(Vector2(0f, 0.82f), Vector2(0.45f, 0.74f), Vector2(-0.45f, 0.74f), Vector2(0.78f, 0.40f), Vector2(-0.78f, 0.40f), Vector2(0.85f, -0.05f), Vector2(-0.85f, -0.05f), Vector2(0.55f, -0.70f), Vector2(-0.55f, -0.70f), Vector2(0f, -0.85f))
         /** How much nearer to the town or further from it than usual, where the usual place is narrow */
-        private val GARRISON_REACHES = floatArrayOf(1f, 1.08f, 0.94f, 1.16f)
+        private val GARRISON_REACHES = floatArrayOf(1f, 1.08f, 0.94f, 1.16f, 1.24f)
         /** Where people of a garrison have their feet, x and z */
         private val GARRISON_ROOM = floatArrayOf(0f, 0f, -0.22f, 0f, 0.22f, 0f, 0f, 0.14f, 0f, -0.10f, -0.15f, 0.09f, 0.15f, 0.09f)
         private val PLANNED_ARROW = Color(0.55f, 0.80f, 1f, 0.9f)
