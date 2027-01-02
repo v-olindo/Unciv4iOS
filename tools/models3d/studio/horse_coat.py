@@ -16,7 +16,7 @@ import materials as M
 
 # body: of the flank; top: of back, neck and croup; belly; points: legs, muzzle, rims of the ears (None: as the body); hair: mane and tail
 COATS = {
-    'bay': dict(body=(0.185, 0.062, 0.021), top=(0.105, 0.034, 0.013), belly=(0.270, 0.112, 0.043), points=(0.014, 0.011, 0.010), hair=(0.013, 0.010, 0.009)),
+    'bay': dict(body=(0.185, 0.062, 0.021), top=(0.105, 0.034, 0.013), belly=(0.165, 0.058, 0.022), points=(0.014, 0.011, 0.010), hair=(0.013, 0.010, 0.009)),
     'dark bay': dict(body=(0.080, 0.030, 0.014), top=(0.040, 0.018, 0.010), belly=(0.150, 0.062, 0.026), points=(0.012, 0.010, 0.009), hair=(0.011, 0.009, 0.008)),
     'chestnut': dict(body=(0.270, 0.088, 0.026), top=(0.190, 0.058, 0.018), belly=(0.350, 0.145, 0.052), points=None, hair=(0.250, 0.090, 0.030)),
     'black': dict(body=(0.0165, 0.0140, 0.0130), top=(0.013, 0.011, 0.010), belly=(0.030, 0.021, 0.016), points=(0.011, 0.010, 0.009), hair=(0.010, 0.009, 0.008)),
@@ -53,12 +53,13 @@ def paint(body, coat, white=(0, 0, 0, 0), blaze=0.0, seed=1):
     fore, left = y < -0.1, x > 0
     rough = _wobble(p, 0.085, seed)
     leg = z < 0.80
-    high = np.where(fore, 0.60, 0.585) + 0.05 * rough
-    points = leg * _ramp(0.10, -0.10, z - high) * np.where(fore, 1.0, _ramp(0.16, -0.02, z - 0.47 - 0.9 * np.maximum(0, y - 0.38)) * 0.9 + 0.1 * (z < 0.5))
+    high = np.where(fore, 0.60, 0.585) + 0.040 * _wobble(p, 0.30, seed + 2) + 0.022 * rough + 0.05 * _ramp(0.3, -0.6, n[:, 1])  # higher in front, and never a level line
+    points = leg * _ramp(0.13, -0.07, z - high) * np.where(fore, 1.0, _ramp(0.16, -0.02, z - 0.47 - 0.9 * np.maximum(0, y - 0.38)) * 0.9 + 0.1 * (z < 0.5))
     nose = np.linalg.norm(p - (0, -1.585, 1.405), axis=1)
     points = np.maximum(points, 0.96 * _ramp(0.19, 0.085, nose + 0.012 * rough))
+    points = np.maximum(points, 0.50 * _ramp(0.36, 0.13, nose + 0.05 * _wobble(p, 0.12, seed + 4)))
     eye = np.linalg.norm(np.abs(p) * (1, -1, 1) - np.array(EYE), axis=1)
-    points = np.maximum(points, 0.75 * _ramp(0.043, 0.027, eye + 0.006 * rough))
+    points = np.maximum(points, 0.70 * _ramp(0.085, 0.027, eye + 0.010 * rough))
     ear = (z > 1.845) & (y > -1.33) & (y < -1.15)
     points = np.maximum(points, ear * _ramp(1.93, 1.965, z) * 0.9)
     # Horn begins at the coronet, which slopes back
@@ -95,9 +96,9 @@ def eyes():
     out = []
     for s in (1, -1):
         b = bmesh.new()
-        bmesh.ops.create_uvsphere(b, u_segments=40, v_segments=28, radius=0.0207)
+        bmesh.ops.create_uvsphere(b, u_segments=40, v_segments=28, radius=0.0238)
         ball = craft.from_bmesh(b, 'eye of a horse')
-        for name, color, rough in (('iris of a horse', (0.060, 0.022, 0.008), 0.05), ('pupil of a horse', (0.003, 0.003, 0.005), 0.03), ('white of a horse', (0.055, 0.035, 0.026), 0.12)):
+        for name, color, rough in (('iris of a horse', (0.026, 0.010, 0.005), 0.05), ('pupil of a horse', (0.003, 0.003, 0.005), 0.03), ('white of a horse', (0.018, 0.011, 0.008), 0.12)):
             m, tree, shader = M._new(name, rough)
             if tree:
                 shader.inputs['Base Color'].default_value = (*color, 1)
@@ -106,7 +107,7 @@ def eyes():
         # It looks along z while it is made: [x] is along the lids then
         for f in ball.data.polygons:
             c = f.center
-            f.material_index = 1 if c.z > 0 and (c.x / 0.0085) ** 2 + (c.y / 0.0042) ** 2 < 1 else 0 if c.z > 0.0085 else 2
+            f.material_index = 1 if c.z > 0 and (c.x / 0.0100) ** 2 + (c.y / 0.0050) ** 2 < 1 else 0 if c.z > 0.0085 else 2
         look = Vector((s * 1.0, -0.36, 0.08)).normalized()
         ball.data.transform(look.to_track_quat('Z', 'Y').to_matrix().to_4x4())
         out.append(craft.move(ball, at=(EYE.x * s, EYE.y, EYE.z)))

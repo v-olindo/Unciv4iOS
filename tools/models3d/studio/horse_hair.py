@@ -23,7 +23,7 @@ class Lot:
         self.kind, self.points, self.radius, self.tint, self.guides, self.outward = kind, points, radius, tint, guides, outward
 
     def curves(self, every=1, wide=1.0):
-        look = fur.hair_look('long hair', 0.24, 0.30, 0.0, 0.08)
+        look = fur.hair_look('long hair', 0.30, 0.38, 0.0, 0.08, 1.20)
         return fur.strands(self.kind + ' strands', self.points[::every], self.radius[::every] * wide, np.clip(self.tint[::every], 0.002, 0.9), look)
 
     def bands(self, count, wide, seed=1, upto=1.0):
@@ -63,10 +63,10 @@ def _fallen(tree, root, way, long, steps, weight, clear, drift=(0, 0, 0)):
     return ps, out
 
 
-def _locks(roots, guides, outs, count, rnd, normals, bunch, strand, keep, wave, fly, short=0.10, fray=0.35):
+def _locks(roots, guides, outs, count, rnd, normals, bunch, strand, keep, wave, fly, short=0.10, fray=0.35, bound=1.0):
     """
     Strands from their [roots] along the [guides]. [bunch]: how far small bunches lie from the middle of their lock, [strand]: strands from the middle of their bunch, metres; [keep]: how near the body they may come;
-    [wave]: metres; [fly]: share that goes its own way; [short]: share of broken and young hair; [fray]: how unevenly long
+    [wave]: metres; [fly]: share that goes its own way; [short]: share of broken and young hair; [fray]: how unevenly long; [bound]: how far a strand gives in to its lock, 1: wholly
     """
     g, o = np.array(guides, np.float32), np.array(outs, np.float32)
     m, steps, _ = g.shape
@@ -94,7 +94,7 @@ def _locks(roots, guides, outs, count, rnd, normals, bunch, strand, keep, wave, 
     mid = rnd.normal(0, 1, (9 * m, 2))[bunches] * bunch
     single = rnd.normal(0, 1, (count, 2)) * strand
     s = t[None, :] * long[:, None]
-    gather = _ramp(0.05, 0.60, s)[:, :, None]
+    gather = _ramp(0.05, 0.60, s)[:, :, None] * (1 - (1 - bound) * rnd.beta(1.2, 1.2, count) * 2).clip(0, 1)[:, None, None]
     close = (1.0 - 0.55 * s)
     lone = rnd.random(count) < fly
     spread = np.where(lone[:, None], 0.6 + 3.2 * s, 1.0 - 0.70 * s)
@@ -110,7 +110,7 @@ def _locks(roots, guides, outs, count, rnd, normals, bunch, strand, keep, wave, 
     return p.astype(np.float32), out.astype(np.float32), s, lock, lone
 
 
-def _tinted(base, s, lock, rnd, tip=(1.9, 1.5, 1.2), pale=0.02):
+def _tinted(base, s, lock, rnd, tip=(1.55, 1.32, 1.12), pale=0.006):
     """No two strands are of one colour; the sun fades the ends, and single hairs are grey"""
     count = len(s)
     c = np.array(base, np.float32)[None, :] * rnd.normal(1, 0.22, count)[:, None].clip(0.4, 1.9)
@@ -202,16 +202,16 @@ def grown(body, hair, size=1.0, mane='long', tail='long', forelock='loose', side
         spots = p[:, 1]
         order = np.argsort(spots)
         guides, outs = [], []
-        number = 84
+        number = 190
         for j in range(number):
             i = order[int((j + rnd.uniform(0.1, 0.9)) / number * count[0])]
             k = min(1, max(0, (at[i, 1] + 0.575) / -0.640))
-            long = far * (1 + 0.14 * wave(at[i, 1], 21)) * rnd.uniform(0.80, 1.12) * min(1, 0.40 + 2.4 * k, 0.72 + 2.5 * (1 - k))
+            long = far * (1 + 0.14 * wave(at[i, 1], 21)) * rnd.uniform(0.66, 1.14) * min(1, 0.22 + 2.6 * k, 0.72 + 2.5 * (1 - k))
             s = side if rnd.random() > 0.05 + 0.25 * (k < 0.10) else -side
-            g, o = _fallen(tree, p[i], (s * rnd.uniform(0.55, 0.95), rnd.normal(0.05, 0.16), 0.42), long, 18, 0.36, rnd.uniform(0.004, 0.020) * size, (0, rnd.normal(0.02, 0.06), 0))
+            g, o = _fallen(tree, p[i], (s * rnd.uniform(0.55, 0.95), rnd.normal(0.05, 0.10), 0.34), long, 18, 0.36, rnd.uniform(0.003, 0.017) * size, (0, rnd.normal(0.02, 0.055), 0))
             guides.append(g)
             outs.append(o)
-        pts, outward, s, lock, lone = _locks(p, guides, outs, count[0], rnd, n, 0.0098 * size, 0.0034 * size, 0.012 * size, 0.0050 * size, 0.05 + 0.07 * rough, fray=0.45)
+        pts, outward, s, lock, lone = _locks(p, guides, outs, count[0], rnd, n, 0.0066 * size, 0.0026 * size, 0.012 * size, 0.0055 * size, 0.12 + 0.07 * rough, fray=0.66, bound=0.55)
         # On the crest hair stands up a little before it falls
         out['mane'] = Lot('mane', pts, np.linspace(1, 0.35, pts.shape[1])[None] * 1.05e-4 * rnd.uniform(0.7, 1.25, (count[0], 1)), _tinted(hair, s, lock, rnd), (np.array(guides), np.array(outs)), outward)
     if mane and forelock == 'loose' and mane != 'hogged':
@@ -257,19 +257,19 @@ def grown(body, hair, size=1.0, mane='long', tail='long', forelock='loose', side
         out['tail'] = together('tail', lots)
     if tail in ('long', 'short'):
         # All round the dock but for its bare underside
-        where = (y > 0.505) & (z > 1.00) & (np.abs(x) < 0.050) & (skin.face[:, 1] > -0.35)
+        where = _ramp(0.435, 0.520, y) * (z > 1.00) * (np.abs(x) < 0.050) * (skin.face[:, 1] > -0.35)
         p, n, at = skin.roots(where, count[2], rnd)
         guides, outs = [], []
-        for i in _spread(p, 74, rnd):
+        for i in _spread(p, 150, rnd):
             high = min(1, max(0, (at[i, 2] - 1.00) / 0.33))
-            long = (0.52 if tail == 'short' else 0.86) * size * (0.66 + 0.34 * high) * rnd.uniform(0.86, 1.06)
+            long = (0.52 if tail == 'short' else 0.86) * size * (0.66 + 0.34 * high) * rnd.uniform(0.72, 1.08)
             way = Vector(n[i]) * 0.55 + Vector((at[i, 0] * 3, 0.10, -1.0))
             g, o = _fallen(tree, p[i], way, long, 22, 0.20, rnd.uniform(0.003, 0.016) * size, (rnd.normal(0, 0.030) - at[i, 0] * 0.9, 0.006, 0))
             guides.append(g)
             centre = np.array((0, 0.56 * size, 0))
             outs.append([Vector((q[0], q[1] - 0.545 * size, 0.0)).normalized() for q in g])
-        pts, outward, s, lock, lone = _locks(p, guides, outs, count[2], rnd, n, 0.0115 * size, 0.0030 * size, 0.03, 0.0085 * size, 0.03 + 0.05 * rough, short=0.14, fray=0.55)
-        out['tail'] = Lot('tail', pts, np.linspace(1, 0.35, pts.shape[1])[None] * 1.35e-4 * rnd.uniform(0.7, 1.25, (count[2], 1)), _tinted(hair, s, lock, rnd), (np.array(guides), np.array(outs)), outward)
+        pts, outward, s, lock, lone = _locks(p, guides, outs, count[2], rnd, n, 0.0090 * size, 0.0032 * size, 0.03, 0.0100 * size, 0.07 + 0.05 * rough, short=0.22, fray=0.52, bound=0.60)
+        out['tail'] = Lot('tail', pts, np.linspace(1, 0.55, pts.shape[1])[None] * 1.6e-4 * rnd.uniform(0.7, 1.25, (count[2], 1)), _tinted(hair, s, lock, rnd), (np.array(guides), np.array(outs)), outward)
     return out
 
 

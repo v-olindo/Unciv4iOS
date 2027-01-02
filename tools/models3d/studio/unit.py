@@ -250,6 +250,7 @@ def person(name, k):
         for m, bone in p.copies:
             new = bmesh.ops.duplicate(b, geom=mine)['geom']
             bmesh.ops.transform(b, matrix=m, verts=[v for v in new if isinstance(v, bmesh.types.BMVert)])
+            if m.determinant() < 0: bmesh.ops.reverse_faces(b, faces=[f for f in new if isinstance(f, bmesh.types.BMFace)])  # a mirrored twin would be inside out
             if bone != p.on:
                 twin = copy.copy(p)
                 twin.on = bone

@@ -42,7 +42,7 @@ class Horse:
     [mane], [tail], [forelock], [side]: see horse_hair.grown; [rough]: 0 a groomed parade horse, 1 one that lives outside; [winter]: 1 in its long winter coat
     """
     def __init__(self, coat='bay', build='mediterranean', white=(0, 0, 0, 0), blaze=0.0, mane='long', tail='long', forelock='loose', seed=1, side=-1, rough=0.35, winter=0.0):
-        sources = ''.join(open(os.path.join(HERE, f + '.py')).read() for f in ('horse_coat', 'horse_rig', 'horse_sculpt')) + inspect.getsource(horse_fur.paint) + inspect.getsource(horse_fur.under_look) + inspect.getsource(Horse._built) + inspect.getsource(Horse._freed)
+        sources = ''.join(open(os.path.join(HERE, f + '.py')).read() for f in ('horse_coat', 'horse_rig', 'horse_sculpt')) + inspect.getsource(horse_fur.paint) + inspect.getsource(horse_fur.under_look) + inspect.getsource(Horse._built) + inspect.getsource(Horse._freed) + inspect.getsource(Horse._opened)
         name = hashlib.sha1(repr((coat, BUILDS[build], white, blaze, seed, rough, winter, sources)).encode()).hexdigest()[:12]
         path = os.path.join(os.environ.get('STUDIO_WORK') or os.path.join(HERE, 'work'), f'horse-{coat}-{build}-{name}.blend')
         self.hair, self._groom = dict(hair=horse_coat.COATS[coat]['hair'], mane=mane, tail=tail, forelock=forelock, side=side, seed=seed, rough=rough), None
@@ -51,6 +51,7 @@ class Horse:
         self.rig = horse_rig.squared(self.body, cage)
         bpy.data.objects.remove(cage)
         self._freed()
+        self._opened()
         horse_coat.paint(self.body, horse_coat.COATS[coat], white, blaze, seed)
         horse_fur.paint(self.body, coat, white, blaze, seed, rough, winter)
         self.body.data.materials.clear()
@@ -76,6 +77,20 @@ class Horse:
         bmesh.ops.triangulate(b, faces=[f for f in b.faces if len(f.verts) > 4])
         b.to_mesh(self.body.data)
         b.free()
+
+    def _opened(self):
+        """The sculptor's eyes are small and round. Those of a horse are the largest of all animals on land, and longer than they are high"""
+        import numpy as np
+        mesh, eye = self.body.data, np.array(horse_coat.EYE)
+        p = horse_fur._points(mesh).copy()
+        side = np.where(p[:, :1] >= 0, 1.0, -1.0)
+        r = p * np.concatenate((side, np.ones((len(p), 2))), 1) - eye
+        look = np.array((1.0, -0.36, 0.08)) / 1.066
+        flat = r - (r @ look)[:, None] * look
+        k = np.exp(-(np.linalg.norm(r, axis=1) / 0.044) ** 4)[:, None]
+        r = r + flat * k * np.array((0.30, 0.34, -0.02))
+        mesh.vertices.foreach_set('co', ((r + eye) * np.concatenate((side, np.ones((len(p), 2))), 1)).astype(np.float32).ravel())
+        mesh.update()
 
     def groom(self):
         """Mane, forelock and tail as strands; the same each time"""

@@ -210,6 +210,8 @@ class Gaits(part: NodePart, clips: Array<Animation>,
     private val cloak = bone("cloak")
     private val neck2 = bone("neck2")
     private val poll = bone("poll")
+    /** Of the second horse of a team, which shares trunk and legs with the first */
+    private val otherNeck = bone("b_neck")
     private val from = Vector3()
     private val to = Vector3()
     private val on = Vector3()
@@ -233,6 +235,7 @@ class Gaits(part: NodePart, clips: Array<Animation>,
     val leg = if (isMount) skeleton.y(bone("foreArmR")) else if (animal.isNotEmpty()) animal[0].reach else if (people.isNotEmpty()) people[0].reach else 1f
     /** From the foremost to the rearmost thing on the ground */
     val wheelbase = when {
+        isMount && axle >= 0 -> skeleton.z(bone("foreHoofR")) - skeleton.z(axle)
         animal.isNotEmpty() -> animal[0].bendZ - animal[2].bendZ + if (axle >= 0) 0.35f else 0f
         engine[0] >= 0 -> skeleton.z(engine[0]) - skeleton.z(hips)
         wheels.size > 1 -> wheels.maxOf(skeleton::z) - wheels.minOf(skeleton::z)
@@ -730,16 +733,24 @@ class Gaits(part: NodePart, clips: Array<Animation>,
             bendTo(limb, to.y + sunk, to.z + dz)
         }
         val turning = step.turning * 0.02f
-        skeleton.turn(body, 0f, 0f, -turning)
+        // Two before a car lean on the yoke, not into a turn: one would go up and the other down
+        if (car < 0) skeleton.turn(body, 0f, 0f, -turning)
         val toss = toss(step)
         skeleton.turn(neck, 0.6f * toss + 5f * step.strain + 9f * max(0f, step.grade) * going, step.turning * 0.04f, 0f)
         skeleton.turn(neck2, 0.4f * toss, step.turning * 0.03f, 0f)
         skeleton.turn(poll, -0.35f * toss)
-        skeleton.turn(tail, 0f, 0f, 12f * toss / 16f)
         // He keeps upright on a slope and is thrown back and forth by what the horse does
         val jolt = (if (step.acceleration < 0f) 1.2f else 0.5f) * step.acceleration.coerceIn(-10f, 10f)
-        skeleton.turn(torso, MathUtils.atanDeg(step.grade) * 0.6f - jolt - 0.15f * toss, 0f, turning * 0.5f)
-        skeleton.turn(cloak, 1.5f * jolt)
+        val upright = MathUtils.atanDeg(step.grade) * 0.6f - jolt - 0.15f * toss
+        skeleton.turn(torso, upright, 0f, turning * 0.5f)
+        if (car >= 0) {
+            skeleton.turn(otherNeck, toss + 5f * step.strain + 9f * max(0f, step.grade) * going, step.turning * 0.06f, 0f)
+            skeleton.turn(mate[0], 1.2f * upright, 0f, turning * 0.5f)
+            roll(axle, step.travelled)
+        } else {
+            skeleton.turn(tail, 0f, 0f, 12f * toss / 16f)
+            skeleton.turn(cloak, 1.5f * jolt)
+        }
     }
 
     /** Two joints that bring the lower end of the forearm or the gaskin to a place, whatever they do now: [from], [on] and [to] are where they are. The cannon below keeps its turn. */
