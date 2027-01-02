@@ -10,14 +10,14 @@ Made by `tools/buildings3d` (see its README). Pictures: `screenshots/buildings/`
 
 | | Models | Triangles near by, before | State |
 |---|---|---|---|
-| Houses, 6 plans in each of 14 cultures | 181 | 42 to 448 | **first era done**, five cultures of it in Blender; later eras not |
-| Walls, towers, gates | 51 | 76 to 954 | **first era done**, five cultures of it in Blender |
-| Palaces | 23 | 250 to 3,002 | **first era done**, five cultures of it in Blender |
+| Houses, 6 plans in each of 14 cultures | 181 | 42 to 448 | **first era done**, eight cultures of it in Blender; **Classical done**, in Blender; later eras not |
+| Walls, towers, gates | 51 | 76 to 954 | **first and Classical era done**, in Blender but for six cultures of the first |
+| Palaces | 23 | 250 to 3,002 | **first and Classical era done**, in Blender but for six cultures of the first |
 | Farms, pastures, camps, mines, quarries | part of 384 | 10 to 2,396 | **first era done**, generated, also forts and building sites; the fields themselves not |
 | Plantations, lumber mills, trading posts, fishing boats | part of 384 | 10 to 2,143 | of the first era only boats, weirs, carts, logs; rows of plants and the stalls of the trading post are old |
 | Squares, wells, shrines, stalls, towers in the town | 56 | 24 to 2,289 | **first era done**, in Blender |
 | Scaffold and supplies | 20 (all that moves or comes and goes in a city) | 20 to 286 | **done for eras 0 to 4** |
-| Temples, markets, libraries, granaries, monuments | 73 | 24 to 1,057 | granary and monument of the first era, a temple in Rome, in Blender; **the rest not** |
+| Temples, markets, libraries, granaries, monuments | 73 | 24 to 1,057 | Classical: all of them for every culture, in Blender; **later eras not** |
 | World and national wonders | 40 | 649 to 5,690 | another session |
 
 The first era is what every game begins with, and most of what the owner has seen close up.
@@ -122,13 +122,15 @@ Paved squares, carpets in the nation's colours, a white podium, marble arches, d
 
 | | Before | After |
 |---|---|---|
-| Triangles of all models, near by / far away | 424,860 / 172,599 | 867,226 / 203,628 |
-| `Buildings.bin` and `Works.bin`, in the app | 3.8 MB | 7.6 MB |
+| Triangles of all models, near by / far away | 424,860 / 172,599 | 1,868,030 / 342,716 |
+| `Buildings.bin` and `Works.bin`, in the app | 3.8 MB | **31.1 MB**: 24.6 and 6.4 |
 | Textures | 1.65 MB in the app | **the same file**: not one byte of texture more |
 | Draw calls | | none more: everything is in the same meshes as before |
 | Scene `early`, triangles, Economy / Balanced / Full | 151,000 / 297,000 / 422,000 (detail pass 2) | 166,000 / 314,000 / 447,000 |
 
 Most of these models are drawn in the first era only. Two things reach further: the scaffold, and the houses of the Steppe, of Africa south of the Sahara, of Oceania and of the Haudenosaunee, who keep their tents and huts in later eras. Their later towns are heavier by that, and no scene of the benchmark was checked for having one. No pass over the screen was added. An improvement stays below the limit of 8,000 triangles that the tests demand (most: camp 7,530, pasture 7,045, farm 7,036); the first drafts of camp, fort, pasture and trading post did not and were made lighter.
+
+**The Classical era and the land's new models** (2 January) doubled the triangles again, and the two files have grown from 7.6 to 31.1 MB. More than triangles it is what each corner of them carries: a second place, colour and slot for the atlas of materials. The files are read model by model, so this is space in the app, not in memory. A town of size 9 has 100,000 to 290,000 triangles near by, and the limits of the renderer hold: no more than 48 MB of meshes with seven such towns side by side (48.9 at most, measured with `memory` of the camera tool), 250,000 triangles of detail in Balanced, or one town if that alone has more.
 
 **Memory.** With the larger files the Java heap went over its warning line of 188 MB (189 in Balanced, 194 in Full, end of turn 282). All models used to be held in memory, packed. Now each stays in its file until it is needed (`Prefabs.kt`): 186 and 187 MB, and 63 instead of 68 in an early game. From a jar, where there is no file to go back to, they are held as before.
 
@@ -138,26 +140,26 @@ Triangles of each model, near by / far away:
 
 | | cottage | house | courtyard | villa | row | tenement | wall | tower | gate | palace |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Mediterranean | 1,519 / 52 | 2,079 / 104 | 1,412 / 118 | 659 / 50 | 672 / 52 | 816 / 48 | 587 / 20 | 884 / 42 | 2,216 / 138 | 4,406 / 753 |
-| NorthEurope | 1,110 / 53 | 1,122 / 53 | 2,177 / 163 | 1,105 / 65 | 2,194 / 192 | 1,101 / 53 | 1,278 / 36 | 1,107 / 100 | 2,862 / 336 | 4,839 / 166 |
-| EastEurope | 1,325 / 26 | 1,913 / 84 | 3,358 / 170 | 1,767 / 120 | 2,885 / 78 | 1,491 / 40 | 1,847 / 54 | 2,074 / 84 | 4,257 / 190 | 6,717 / 260 |
-| Egypt | 1,009 / 44 | 1,686 / 70 | 2,656 / 188 | 2,012 / 250 | 2,654 / 104 | 1,783 / 70 | 385 / 16 | 938 / 24 | 2,108 / 128 | 7,554 / 714 |
+| Mediterranean | 1,562 / 112 | 1,017 / 120 | 2,498 / 401 | 1,939 / 253 | 1,628 / 198 | 1,089 / 154 | 763 / 52 | 1,620 / 112 | 3,923 / 352 | 6,522 / 919 |
+| NorthEurope | 1,611 / 110 | 2,411 / 229 | 4,709 / 361 | 1,742 / 53 | 2,980 / 222 | 1,764 / 124 | 635 / 72 | 992 / 203 | 2,785 / 532 | 7,968 / 624 |
+| EastEurope | 1,234 / 48 | 1,462 / 100 | 4,301 / 303 | 2,375 / 132 | 2,239 / 140 | 1,751 / 120 | 1,372 / 110 | 972 / 124 | 2,582 / 426 | 7,896 / 1027 |
+| Egypt | 948 / 74 | 1,626 / 164 | 2,320 / 376 | 2,126 / 250 | 2,599 / 200 | 1,698 / 133 | 585 / 27 | 1,156 / 88 | 812 / 320 | 8,077 / 1343 |
 | NearEast | 975 / 56 | 2,115 / 100 | 2,252 / 136 | 2,354 / 118 | 2,112 / 78 | 1,670 / 52 | 543 / 16 | 1,494 / 24 | 3,318 / 106 | 5,538 / 174 |
-| EastAsia | 1,047 / 60 | 1,151 / 84 | 2,869 / 268 | 1,190 / 84 | 1,243 / 84 | 1,136 / 84 | 1,441 / 16 | 682 / 130 | 986 / 160 | 4,718 / 610 |
+| EastAsia | 1,239 / 160 | 1,687 / 128 | 6,103 / 525 | 2,035 / 180 | 2,378 / 154 | 2,020 / 170 | 840 / 38 | 800 / 186 | 1,548 / 370 | 6,308 / 984 |
 | SouthAsia | 945 / 85 | 1,676 / 163 | 2,223 / 228 | 974 / 78 | 1,576 / 156 | 991 / 78 | 1,522 / 32 | 1,304 / 148 | 3,201 / 424 | 5,521 / 799 |
-| Steppe | 1,092 / 64 | 1,718 / 128 | 2,500 / 192 | 1,374 / 64 | 1,604 / 128 | 1,444 / 64 | 1,293 / 32 | 1,107 / 100 | 2,862 / 336 | 6,676 / 462 |
+| Steppe | 897 / 84 | 977 / 78 | 4,029 / 306 | 1,850 / 104 | 2,695 / 172 | 1,752 / 138 | 976 / 76 | 474 / 188 | 1,657 / 584 | 8,955 / 970 |
 | SubSaharan | 1,365 / 113 | 2,270 / 136 | 3,636 / 306 | 1,512 / 229 | 2,136 / 169 | 1,382 / 52 | 472 / 16 | 382 / 24 | 1,136 / 72 | 7,107 / 763 |
 | America | 1,455 / 52 | 2,496 / 108 | 2,902 / 132 | 1,923 / 146 | 2,282 / 130 | 1,699 / 92 | 1,278 / 36 | 1,107 / 100 | 2,862 / 336 | 5,804 / 254 |
-| NorthAmerica | 802 / 16 | 1,186 / 16 | 1,925 / 107 | 1,202 / 16 | 1,696 / 32 | 1,157 / 16 | 2,891 / 40 | 1,107 / 100 | 2,862 / 336 | 4,791 / 84 |
+| NorthAmerica | 1,056 / 98 | 1,430 / 68 | 3,278 / 280 | 1,451 / 170 | 2,279 / 178 | 2,290 / 82 | 648 / 72 | 644 / 224 | 1,543 / 540 | 6,281 / 460 |
 | Mesoamerica | 1,034 / 130 | 2,040 / 260 | 3,113 / 400 | 1,065 / 130 | 1,885 / 115 | 1,485 / 52 | 1,345 / 36 | 502 / 96 | 1,134 / 226 | 4,449 / 492 |
 | Andes | 773 / 24 | 1,149 / 61 | 2,504 / 82 | 1,033 / 52 | 1,263 / 48 | 696 / 26 | 342 / 10 | 1,034 / 34 | 1,595 / 72 | 4,443 / 148 |
-| Oceania | 1,291 / 164 | 2,447 / 326 | 2,636 / 326 | 1,310 / 162 | 2,367 / 326 | 1,532 / 164 | 1,491 / 32 | 1,107 / 100 | 2,862 / 336 | 7,107 / 738 |
+| Oceania | 717 / 68 | 1,250 / 202 | 4,346 / 675 | 1,694 / 218 | 2,037 / 138 | 1,739 / 200 | 836 / 72 | 899 / 204 | 2,867 / 704 | 8,008 / 1500 |
 
 <details><summary>Improvements of the land, squares, building sites</summary>
 
 America/barn@0 2,110 / 81; America/byre@0 1,839 / 101; America/fold@0 1,317 / 97; America/lodge@0 4,268 / 141; Andes/barn@0 2,439 / 103; Andes/byre@0 1,595 / 107; Andes/fold@0 1,122 / 109; EastAsia/barn@0 1,805 / 192; EastAsia/byre@0 1,545 / 107; EastAsia/fold@0 1,349 / 95; EastEurope/barn@0 2,518 / 165; EastEurope/byre@0 1,822 / 101; EastEurope/fold@0 1,348 / 97; Egypt/barn@0 2,109 / 95; Egypt/byre@0 1,524 / 107; Egypt/fold@0 1,069 / 109; Mediterranean/barn@0 2,303 / 158; Mediterranean/byre@0 1,562 / 107; Mediterranean/fold@0 1,122 / 109; Mesoamerica/barn@0 1,933 / 213; Mesoamerica/byre@0 1,449 / 101; Mesoamerica/fold@0 1,724 / 133; Mesoamerica/lodge@0 2,752 / 129; NearEast/barn@0 2,094 / 94; NearEast/byre@0 1,556 / 107; NearEast/fold@0 1,069 / 109; NorthAmerica/barn@0 1,234 / 73; NorthAmerica/byre@0 1,399 / 101; NorthAmerica/fold@0 1,348 / 97; NorthAmerica/lodge@0 3,287 / 105; NorthEurope/barn@0 2,062 / 242; NorthEurope/byre@0 1,409 / 101; NorthEurope/fold@0 1,331 / 95; Oceania/barn@0 2,022 / 233; Oceania/byre@0 1,438 / 101; Oceania/fold@0 1,721 / 133; Oceania/lodge@0 2,789 / 129; SouthAsia/barn@0 2,237 / 282; SouthAsia/byre@0 1,581 / 107; SouthAsia/fold@0 1,336 / 95; SouthAsia/lodge@0 2,795 / 129; Steppe/barn@0 1,328 / 97; Steppe/fold@0 1,403 / 97; Steppe/lodge@0 3,499 / 185; SubSaharan/barn@0 2,122 / 265; SubSaharan/byre@0 1,563 / 107; SubSaharan/fold@0 1,879 / 133; SubSaharan/lodge@0 2,761 / 129; barn@0 2,062 / 242; byre@0 1,425 / 101; catch@0 822 / 76; diggings@0 1,860 / 200; fisher@0 600 / 96; fold@0 1,332 / 95; fort@0 4,758 / 365; haystack@0 196 / 50; lodge@0 4,344 / 141; logs@0 467 / 112; material@0 814 / 243; mine@0 3,486 / 248; quarry@0 4,302 / 348; racks@0 405 / 2; shaft@0 773 / 36; stooks@0 657 / 100; threshing@0 1,017 / 20; trough@0 99 / 18; wagon@0 298 / 10; well@0 683 / 220.
 
-America/monument@0 1,149 / 489; Andes/monument@0 779 / 65; EastAsia/monument@0 779 / 65; Egypt/monument@0 960 / 73; Mesoamerica/monument@0 779 / 65; NearEast/monument@0 779 / 65; NorthAmerica/monument@0 1,851 / 80; Oceania/monument@0 1,851 / 80; SouthAsia/monument@0 779 / 65; SubSaharan/monument@0 1,851 / 80; common/granary@0 3,240 / 244; common/monument@0 1,327 / 199; touch/bazaar@0 1,663 / 113; touch/fountain@0 1,198 / 225; touch/garden@0 1,812 / 261; touch/graveyard@0 957 / 177; touch/park@0 1,788 / 261; touch/shrine@0 957 / 177; touch/stage@0 1,327 / 199; touch/stalls@0 1,663 / 113; touch/watchtower@0 1,113 / 100; touch/well@0 1,198 / 225; life/scaffold 494 / 24; life/pile 739 / 167; life/pegs 291 / 84.
+America/monument@0 1,149 / 489; Andes/monument@0 779 / 65; EastAsia/monument@0 779 / 65; Egypt/monument@0 960 / 73; Mesoamerica/monument@0 779 / 65; NearEast/monument@0 779 / 65; NorthAmerica/monument@0 1,851 / 80; Oceania/monument@0 1,851 / 80; SouthAsia/monument@0 779 / 65; SubSaharan/monument@0 1,851 / 80; common/granary@0 3,240 / 244; common/monument@0 1,460 / 221; touch/bazaar@0 2,489 / 230; touch/fountain@0 1,661 / 205; touch/garden@0 2,037 / 407; touch/graveyard@0 794 / 205; touch/park@0 2,037 / 407; touch/shrine@0 794 / 205; touch/stage@0 1,460 / 221; touch/stalls@0 2,489 / 230; touch/watchtower@0 986 / 203; touch/well@0 1,661 / 205; life/scaffold 494 / 24; life/pile 739 / 167; life/pegs 291 / 84.
 
 </details>
 
@@ -169,14 +171,15 @@ Models by the era they are for ("`what@4`" is used from era 4 on, `@0` in the fi
 
 | | All | Made in Blender | Still generated |
 |---|---|---|---|
-| First era alone (`@0`) | 231 | **78** | 153 |
-| From the first era on, and without an era | 568 | 0 | 568 |
+| First era alone (`@0`) | 231 | **92** | 139 |
+| Classical era alone (`@=1`) | 253 | **253** | 0 |
+| From the first era on, and without an era | 599 | **104** | 495 |
 | From era 1 | 36 | 0 | 36 |
-| From era 2 / 3 / 4 | 42 / 27 / 118 | 0 | 42 / 27 / 118 |
-| From era 5 / 6 / 7 / 8 | 25 / 56 / 3 / 2 | 0 | 25 / 56 / 3 / 2 |
-| **Together** | **1,108** | **78** | **1,030** |
+| From era 2 / 3 / 4 | 71 / 29 / 119 | **1 / 2 / 2** | 70 / 27 / 117 |
+| From era 5 / 6 / 7 / 8 | 25 / 58 / 5 / 2 | **0 / 1 / 0 / 0** | 25 / 57 / 5 / 2 |
+| **Together** | **1,428** | **455** | **973** |
 
-Done: 11 models each (six houses, wall, tower, gate, platform, palace) for Rome, northern Europe, Egypt, China and eastern Europe; a temple for Rome; and what stands between the houses in every culture's first era: eleven yards, well, stalls, garden, stage, shrine and watchtower, 22 names. Generated in that era: nine cultures, monuments, the granary, and all of the land.
+Done: the Classical era whole. Of the first era, houses, wall, tower, gate, platform and palace of eight cultures (Rome, northern Europe, Egypt, China, eastern Europe, the steppe, the Haudenosaunee, Oceania), and what stands between the houses. Of every age: parks, ponds, fountains, monuments, shrines and watchtowers, rows of crops, orchard, ships, landing stage, lighthouses, stores. Generated: the first era of Persia, India, Aksum, America, Mesoamerica and the Andes, which look plain next to the others; on the land all of the first era, and mines, quarries, camps and lumber mills of every era (barns, byres, farmhouses, forts and trading posts of the Classical era are of Blender); the civic buildings that no culture has of its own; all houses from the medieval era on.
 
 ### Rome, the proof
 
@@ -196,7 +199,7 @@ Done: 11 models each (six houses, wall, tower, gate, platform, palace) for Rome,
 
 **What is baked.** From the high-poly to the game model, "selected to active": the sky each corner sees, and Pointiness, which makes edges paler and hollows darker. Where light changes within a large face, as on a roof under a ridge, an edge is cut in two, for at most a fifth more triangles.
 
-**What is not, and why.** No normal or colour maps of their own. Blender bakes them without trouble; the game has no place for them. Buildings share their textures, and a map for each of 1,108 models is out of reach for memory. The relief of tiles, stone and thatch comes from the patches of `claude/pbr-foundation`, themselves modelled and baked in Blender.
+**What is not, and why.** No normal or colour maps of their own. Blender bakes them without trouble; the game has no place for them. Buildings share their textures, and a map for each of 1,428 models is out of reach for memory. The relief of tiles, stone and thatch comes from the patches of `claude/pbr-foundation`, themselves modelled and baked in Blender.
 
 **With those materials.** Tried in a checkout with `claude/pbr-foundation` and `claude/unit-models` merged in: strips and slots are understood as they are, nothing had to be changed in `materials.py`. This is what the towns lacked most: roofs get real pan tiles, walls real stones.
 
@@ -209,6 +212,11 @@ Done: 11 models each (six houses, wall, tower, gate, platform, palace) for Rome,
 **Single stalks are for pictures only.** Baked from, they made roofs nearly black: between stalks it is dark. **The far models** are built by the same functions with fewer parts, not by decimation: at 100 to 700 triangles a decimated roof lost its corners first.
 
 ## The second era: Classical, in Blender
+
+![Rome, England, Russia, Egypt, Persia, China, India, Mongolia](screenshots/buildings/blender/classical-towns-1.jpg)
+![Ethiopia, Aztecs, Inca, Haudenosaunee, Polynesia, America](screenshots/buildings/blender/classical-towns-2.jpg)
+
+*In the game at zoom 7, twice as close as a player comes today; `claude/unit-models` will allow it.*
 
 The generated one was taken out. Its place was taken culture by culture by models made in Blender, and all fourteen have it now: `Culture/palace@=1` switches it on (`CulturalModels.hasClassical`), and with it houses closer together, yards, ground by culture (`CLASSICAL_GROUND`), stones in the streets only around the Mediterranean. Names with `@=1` are for that era alone. `tools/buildings3d/classical.py` stays as a plan with measures, `SHIPPED = False`.
 
@@ -233,9 +241,30 @@ The tents, longhouses and oval houses are used in later eras as well, as the gen
 
 `plazas.py` has what stands between the houses in every age: park, garden, pond, fountain, graveyard, shrine, palms, theatre, watchtower, column, arch, colonnade, obelisks, and the landmarks and monuments of each people.
 
-`plots.py` has rows of grain, cabbages and beans, turned earth and fruit trees. `CityBuilder.field` lays them over tilled earth before the walls, each row at the height of the ground under it; before, these were blurred strips of a texture. Where the ground is uneven the strip stays, which bends with it.
+`places.py` has a shrine of its own for 13 cultures and a watchtower for 12, stelae for Mesoamerica, and library and granary for the steppe, the Haudenosaunee and Oceania. `touch/<Culture>/<name>` goes before `touch/<name>`. Until then a Roman shrine and a tower with red tiles stood everywhere.
+
+`plots.py` has rows of grain, cabbages and beans, turned earth and fruit trees. `CityBuilder.field` lays them over tilled earth before the walls, each row at the height of the ground under it; before, these were blurred strips of a texture. From afar a row is 8 triangles, in the colour of what grows there. Where the ground is uneven the strip stays, which bends with it.
 
 `harbour.py` has the merchant ships of five ages (a round ship for grain, a cog, a fluyt, a paddle steamer, a freighter), the landing stage, two lighthouses and two stores. Stores stand behind the quay since then, where houses, walls and roads leave room. Quays, moles and cranes are of `tools/ways3d`, stations of `tools/tracks3d`.
+
+Triangles of the Classical era, near by / far away:
+
+| | cottage | house | courtyard | villa | row | tenement | wall | tower | gate | palace | temple |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Mediterranean | 1,420 / 166 | 1,708 / 211 | 4,300 / 523 | 2,743 / 400 | 3,834 / 374 | 4,341 / 259 | 938 / 76 | 1,507 / 106 | 4,319 / 456 | 10,877 / 1604 | 4,472 / 751 |
+| NorthEurope | 1,559 / 110 | 1,625 / 130 | 4,759 / 358 | 2,880 / 250 | 4,425 / 366 | 2,198 / 120 | 1,957 / 62 | 2,354 / 190 | 5,515 / 512 | 13,954 / 1022 | 3,134 / 576 |
+| EastEurope | 1,501 / 66 | 2,111 / 75 | 5,066 / 310 | 3,331 / 296 | 4,980 / 263 | 2,428 / 128 | 1,288 / 120 | 1,174 / 154 | 3,155 / 494 | 13,293 / 1347 | 4,201 / 651 |
+| Egypt | 1,271 / 154 | 1,819 / 198 | 4,256 / 639 | 2,973 / 503 | 3,405 / 391 | 3,205 / 324 | 532 / 55 | 744 / 164 | 1,018 / 256 | 8,015 / 1395 | 2,907 / 774 |
+| NearEast | 1,300 / 156 | 1,759 / 248 | 3,140 / 554 | 1,513 / 201 | 2,427 / 381 | 2,943 / 300 | 594 / 44 | 930 / 184 | 3,152 / 464 | 14,700 / 2175 | 2,570 / 889 |
+| EastAsia | 1,650 / 84 | 3,048 / 176 | 7,102 / 490 | 3,803 / 258 | 4,906 / 324 | 4,502 / 269 | 1,504 / 56 | 3,710 / 172 | 4,046 / 326 | 11,078 / 1715 | 3,691 / 683 |
+| SouthAsia | 1,326 / 124 | 1,719 / 164 | 5,410 / 573 | 2,807 / 242 | 3,098 / 351 | 3,839 / 304 | 661 / 95 | 810 / 232 | 5,486 / 495 | 17,126 / 1848 | 5,829 / 1009 |
+| Steppe | 897 / 84 | 977 / 78 | 4,029 / 306 | 1,850 / 104 | 2,695 / 172 | 1,752 / 138 | 976 / 76 | 474 / 188 | 1,657 / 584 | 11,545 / 1190 | 2,963 / 319 |
+| SubSaharan | 1,175 / 154 | 1,393 / 148 | 3,897 / 471 | 2,779 / 383 | 4,168 / 485 | 3,548 / 415 | 1,470 / 132 | 1,787 / 208 | 4,247 / 548 | 16,454 / 2120 | 3,547 / 310 |
+| America | 1,107 / 101 | 1,646 / 125 | 4,019 / 492 | 3,161 / 200 | 4,191 / 359 | 4,037 / 281 | 690 / 84 | 1,116 / 60 | 2,718 / 320 | 15,795 / 1524 | 3,076 / 405 |
+| NorthAmerica | 1,056 / 98 | 1,430 / 68 | 3,278 / 280 | 1,451 / 170 | 2,279 / 178 | 2,290 / 82 | 676 / 68 | 644 / 224 | 1,543 / 540 | 7,086 / 656 | 2,574 / 329 |
+| Mesoamerica | 1,256 / 104 | 1,700 / 242 | 3,887 / 720 | 2,288 / 320 | 4,223 / 610 | 2,820 / 453 | 723 / 90 | 1,553 / 208 | 3,882 / 512 | 12,610 / 1694 | 4,923 / 633 |
+| Andes | 994 / 98 | 1,108 / 135 | 3,444 / 370 | 1,855 / 168 | 3,015 / 242 | 2,239 / 116 | 602 / 93 | 1,368 / 196 | 3,461 / 514 | 11,684 / 1022 | 3,552 / 330 |
+| Oceania | 717 / 68 | 1,250 / 202 | 4,346 / 675 | 1,694 / 218 | 2,037 / 138 | 1,739 / 200 | 836 / 72 | 899 / 204 | 2,867 / 704 | 8,008 / 1500 | 3,160 / 747 |
 
 ### What they are modelled after
 
@@ -263,6 +292,8 @@ Form, size and colour only, as above. *In italics what no source was found for.*
 - `Works.kt`: `firstMine`, camps, forts and hamlets of the first era; straw on whatever is named `@0`. `WorkModels.kt`: `what@0` for the first era alone. `Fields.kt`: yards of the first era larger by a quarter.
 
 - Town edges (`claude/continuity`), two small things: pieces of wall overlap at corners without a tower (`walls`), and the place before a gate without a road is of earth in the first era (`Roads.forecourt`).
+- `Map3DScene.chooseDetailed`: how near a part of the map is goes by its cities, not by its edge. A town at the border of two parts was drawn in its simple form while the player looked straight at it, because the part next to it, with a town seven tiles away, had been given all the triangles there are for details. Seen with Persia.
+- `tools/buildings3d/materials.py` and the atlas of materials: patches `straw-laid` and `wood-laid`, for straw and for single beams and boards. Before, planks were drawn across every log.
 - Second era: `CulturalModels.hasClassical` decides, for each culture, in `CityBuilder`, `Works`, `Fields` and `WorkModels`. All have one now.
 
 ## Checked
