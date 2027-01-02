@@ -69,7 +69,7 @@ def run(k):
         c = math.cos(a)
         return port(t, p).but(left=Free((0.325 - 0.03 * max(0, c), 0.960 + 0.070 * abs(c), 0.090 + 0.210 * c), (-0.05, 0.30 + 0.35 * c, 1), pole=(0.40, 0.05, -0.55)))
     if k == 1: return going_fast(shouldered(look=(0, 2, 0)), moved=arm, lean=10)
-    carried = ready(look=(0, 0, 0)).but(hips=(0, -4, 0), trunk=(4, -4, 0), look=(0, 8, 0), at=(-0.090, 1.030, 0.300), way=(0.56, -0.16, 0.81), top=(-0.05, 1, 0.20), parts={'string': ((0, 0, 0), (0, 0, 0)), 'bolt': GONE} if k else {})
+    carried = ready(look=(0, 0, 0)).but(hips=(0, -4, 0), trunk=(4, -4, 0), look=(0, 8, 0), at=(-0.120, 0.940, 0.330), way=(0.56, -0.08, 0.82), top=(-0.05, 1, 0.20), parts={'string': ((0, 0, 0), (0, 0, 0)), 'bolt': GONE} if k else {})
     return going_fast(carried, moved=port, lean=(14, 0, 17)[k])
 
 
