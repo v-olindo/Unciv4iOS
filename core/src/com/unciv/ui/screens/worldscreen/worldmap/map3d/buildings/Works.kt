@@ -629,24 +629,25 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
      *  @return how it is turned
      */
     private fun hillside(paths: List<List<FloatArray>>, rock: Tints): Float? {
-        val model = Prefabs[MODELS.find("quarry-face", culture, era) ?: return null] ?: return null
         if (progress < 1f) return null
         val kept = roads + paths.flatten()
-        for (turn in floatArrayOf(0.06f, -0.45f, 0.45f, -0.9f, 0.9f)) {
-            var isClear = true
-            for (n in -4..4) {
+        // All of it, or else what is behind and on one side: the left one, or that mirrored
+        for (sides in 0..2) for (turn in floatArrayOf(0.06f, -0.45f, 0.45f, -0.9f, 0.9f)) {
+            val model = Prefabs[MODELS.find(if (sides == 0) "quarry-face" else "quarry-side", culture, era) ?: return null] ?: return null
+            val isClear = ((if (sides == 2) -1 else -4)..(if (sides == 1) 1 else 4)).all { n ->
                 val angle = n * 0.46f
                 // As the piece is made: an arc that is open in front
                 val alongX = 0.30f * sin(angle) * FACE
                 val alongZ = -0.245f * cos(angle) * FACE
                 val x = alongX * cos(turn) + alongZ * sin(turn)
                 val z = -0.10f - alongX * sin(turn) + alongZ * cos(turn)
-                if (!isFree(x, z) || kept.any { hypot(it[0] - x, it[1] - z) < 0.15f }) { isClear = false; break }
+                isFree(x, z) && kept.none { hypot(it[0] - x, it[1] - z) < 0.15f }
             }
             if (!isClear) continue
             var low = Float.MAX_VALUE
             for (n in 0..5) low = min(low, ground(0.40f * cos(n * 1.05f), -0.16f + 0.36f * sin(n * 1.05f)))
-            buildings.add(model, site.x, low - 0.004f, site.z - 0.10f, turn, rock, FACE)
+            val isMirrored = sides == 2
+            buildings.add(model, site.x, low - 0.004f, site.z - 0.10f, turn + if (isMirrored) PI.toFloat() else 0f, rock, FACE, FACE, if (isMirrored) -FACE else FACE)
             return turn
         }
         return null

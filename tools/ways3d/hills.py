@@ -111,13 +111,25 @@ def concrete_portal():
 
 
 @piece("quarry-face")
-def quarry_face():
+def quarry_face(): living_rock(-1.0, 1.0)
+
+
+@piece("quarry-side")
+def quarry_side():
+    """Where a track comes in over the other flank"""
+    living_rock(-1.0, 0.12)
+
+
+def living_rock(first, last):
     """The hill that a quarry was cut from: living rock round three sides of the pit (open towards -y), sheer and stepped in benches inside, running out into grass outside"""
     chance = random.Random(27)
     count = 7 if state["far"] else 11
     lumps = []
     for n in range(count):
         t = n / (count - 1) * 2 - 1
+        if t < first - 0.01 or t > last:
+            for _ in range(5): chance.random()
+            continue
         angle = t * 1.95
         high = 0.145 * (1 - abs(t) ** 2.2) + 0.022
         x, y = 0.292 * math.sin(angle), 0.245 * math.cos(angle) - 0.005
@@ -141,7 +153,7 @@ def quarry_face():
     if state["far"]: return
     # What fell and was left lying at the foot
     from bridges import rocks
-    rocks([(0.205 * math.sin(a), 0.150 * math.cos(a), 0.004, 0.016 + 0.014 * chance.random()) for a in (-1.5, -1.25, -0.8, -0.25, 0.3, 0.75, 1.2, 1.45)], 5)
+    rocks([(0.205 * math.sin(a), 0.150 * math.cos(a), 0.004, 0.016 + 0.014 * chance.random()) for a in (-1.5, -1.25, -0.8, -0.25, 0.3, 0.75, 1.2, 1.45) if a < last * 1.95], 5)
 
 
 def column_of(outline, low, high):

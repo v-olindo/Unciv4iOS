@@ -108,7 +108,7 @@ class CoastsTest {
         val names = CoastsProbe.names()
         val cultures = names.filter { it.startsWith("works/") && it.count { c -> c == '/' } == 2 }.map { it.split('/')[1] }.toSet() + "Nobody"
         for (culture in cultures) for (era in 0..8) {
-            for (what in listOf("quay", "quay-end", "mole", "landing", "portal", "quarry-face")) assertTrue("$what, $culture, $era", CoastsProbe.model(what, culture, era) != null)
+            for (what in listOf("quay", "quay-end", "mole", "landing", "portal", "quarry-face", "quarry-side")) assertTrue("$what, $culture, $era", CoastsProbe.model(what, culture, era) != null)
             if (era > 0) for (what in listOf("seawall", "bank", "mole-head", "goods")) assertTrue("$what, $culture, $era", CoastsProbe.model(what, culture, era) != null)
             if (era > 1) assertTrue("quaycrane, $culture, $era", CoastsProbe.model("quaycrane", culture, era) != null)
         }
