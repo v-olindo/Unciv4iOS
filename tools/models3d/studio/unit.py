@@ -135,6 +135,32 @@ def covered(pieces):
         b.free()
 
 
+def _few(thing, most):
+    """Many loose bits cannot be thinned any further than to the bits themselves: from afar the smallest of them are left out"""
+    if maps.count(thing) <= most: return thing
+    b = bmesh.new()
+    b.from_mesh(thing.data)
+    rest, bits = set(b.faces), []
+    while rest:
+        bit, open_ = [], [rest.pop()]
+        while open_:
+            f = open_.pop()
+            bit.append(f)
+            near = {g for v in f.verts for g in v.link_faces} & rest
+            rest -= near
+            open_ += near
+        bits.append(bit)
+    bits.sort(key=lambda bit: -sum(f.calc_area() for f in bit))
+    left, gone = most, []
+    for i, bit in enumerate(bits):
+        left -= sum(len(f.verts) - 2 for f in bit)
+        if i and left < 0: gone += bit
+    bmesh.ops.delete(b, geom=gone, context='FACES')
+    b.to_mesh(thing.data)
+    b.free()
+    return thing
+
+
 def thin_each(thing, triangles, weight):
     """Every piece gets its share: more for larger ones, though not as much more as they are larger. Thinned as one, small and thin things would eat up the rest."""
     def size(faces): return sum(f.area for f in faces)
@@ -160,7 +186,7 @@ def thin_each(thing, triangles, weight):
         b.from_mesh(thing.data)
         mine = b.faces.layers.int['piece']
         bmesh.ops.delete(b, geom=[f for f in b.faces if f[mine] != i], context='FACES')
-        parts.append(maps.thin(craft.from_bmesh(b, 'part'), share[i]))
+        parts.append(_few(maps.thin(craft.from_bmesh(b, 'part'), share[i]), share[i] * 2))
     over = {i: (maps.count(p), share[i]) for i, p in zip(faces, parts) if maps.count(p) > share[i] * 1.15}
     if over: print('from afar more than their share:', over)
     whole = craft.join(parts, 'thinned')
