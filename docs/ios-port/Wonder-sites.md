@@ -107,9 +107,9 @@ Could be added, the most sensible first. Civilization V has no requirement of la
 | Himeji Castle | `Must be next to [Hill]` | castle hill | 67% | 99% | yes |
 | The Pyramids | `Must have an owned [Desert] within [3] tiles` | edge of the desert | 74% | 99% | no: an early wonder, and few first cities own 3 tiles around them |
 | Hanging Gardens | `Must have an owned [River] within [2] tiles` | bank of the Euphrates | 32% | 63% | only if generated maps had more rivers |
-| Angkor Wat | `Must have an owned [River] within [2] tiles` | moat and basins fed by rivers | 32% | 63% | no: half the empires of a game would be left out |
-| Taj Mahal | `Must have an owned [River] within [2] tiles` | bank of the Yamuna | 32% | 63% | no: half the empires of a game would be left out |
-| Porcelain Tower | `Must have an owned [River] within [2] tiles` | bank of the Qinhuai | 32% | 63% | no: half the empires of a game would be left out |
+| Angkor Wat | `Must have an owned [River] within [2] tiles` | moat and basins fed by rivers | 32% | 63% | no: more than a third of the empires would be left out |
+| Taj Mahal | `Must have an owned [River] within [2] tiles` | bank of the Yamuna | 32% | 63% | no: more than a third of the empires would be left out |
+| Porcelain Tower | `Must have an owned [River] within [2] tiles` | bank of the Qinhuai | 32% | 63% | no: more than a third of the empires would be left out |
 | Mausoleum of Halicarnassus | `Must be next to [Coast]` | above a harbour | 35% | 70% | no: three early wonders by the sea are enough |
 | Chichen Itza | `Must have an owned [Jungle] within [2] tiles` | cleared forest of Yucatán | 51% | 93% | no: workers cut the jungle down, and then it could no longer be built |
 
