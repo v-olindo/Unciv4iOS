@@ -422,9 +422,20 @@ internal object GeneratedTextures {
         val shell = TextureRegion(texture, RING + GAP, PUFF + DOT + 2 * GAP, DOT, SHELL_HEIGHT)
         /** Tongues of fire in their own colours, to be shown in turns */
         val flames = arrayOf(TextureRegion(texture, FLAMES_AT, 0, FLAME_WIDTH, FLAME_HEIGHT), TextureRegion(texture, FLAMES_AT, FLAME_HEIGHT + GAP, FLAME_WIDTH, FLAME_HEIGHT))
+        /** Of ships, see [SeaFoam]. The line where the sea laps at a hull whose bow is to the right; the wave her bow throws to both sides; a patch of churned water */
+        val hullLine = TextureRegion(texture, 0, HULL_LINE_AT, BOW_WIDTH, HULL_LINE_HEIGHT)
+        val bowWave = TextureRegion(texture, 0, SEA_AT, BOW_WIDTH, BOW_HEIGHT)
+        val froth = region(RING + GAP, SEA_AT, FROTH)
         override fun dispose() = texture.dispose()
 
         companion object {
+            /** Below is what belongs to the sea */
+            const val SEA_AT = 272
+            const val BOW_WIDTH = 256
+            const val BOW_HEIGHT = 128
+            const val FROTH = 128
+            const val HULL_LINE_AT = 416
+            const val HULL_LINE_HEIGHT = 64
             const val RING = 256
             const val PUFF = 128
             const val DOT = 64
@@ -438,7 +449,7 @@ internal object GeneratedTextures {
     }
 
     fun createEffects(): Effects {
-        val pixmap = Pixmap(512, 256, Pixmap.Format.RGBA8888)
+        val pixmap = Pixmap(512, 512, Pixmap.Format.RGBA8888)
         pixmap.blending = Pixmap.Blending.None
         val right = Effects.RING + Effects.GAP
         val below = Effects.PUFF + Effects.GAP
@@ -448,6 +459,9 @@ internal object GeneratedTextures {
         drawTread(pixmap, right + Effects.DOT + Effects.GAP, below)
         drawShell(pixmap, right, below + Effects.DOT + Effects.GAP)
         for (i in 0..1) drawFlame(pixmap, Effects.FLAMES_AT, i * (Effects.FLAME_HEIGHT + Effects.GAP), i)
+        drawSea(pixmap, 0, Effects.SEA_AT, Effects.BOW_WIDTH, Effects.BOW_HEIGHT, ::bowWaveAt)
+        drawSea(pixmap, 0, Effects.HULL_LINE_AT, Effects.BOW_WIDTH, Effects.HULL_LINE_HEIGHT, ::hullLineAt)
+        drawSea(pixmap, Effects.RING + Effects.GAP, Effects.SEA_AT, Effects.FROTH, Effects.FROTH, ::frothAt)
         val texture = Texture(pixmap, true)
         texture.setFilter(TextureFilter.MipMapLinearLinear, TextureFilter.Linear)
         pixmap.dispose()
@@ -517,6 +531,52 @@ internal object GeneratedTextures {
         val along = abs(atan2(y, x).mod(PI.toFloat() / 2) - PI.toFloat() / 4) // 0 in the middle of each quarter
         val open = smoothStep(PI.toFloat() / 4 - 0.05f, PI.toFloat() / 4 - 0.12f, along)
         max(line * open, glow * 0.75f)
+    }
+
+    /** White water from a formula: how much of it there is at a place, from -1 to 1 either way */
+    private inline fun drawSea(pixmap: Pixmap, left: Int, top: Int, width: Int, height: Int, alphaAt: (x: Float, y: Float) -> Float) {
+        for (row in 0 until height) for (column in 0 until width) {
+            val alpha = alphaAt((column + 0.5f) / width * 2 - 1, (row + 0.5f) / height * 2 - 1).coerceIn(0f, 1f)
+            pixmap.drawPixel(left + column, top + row, Color.rgba8888(1f, 1f, 1f, alpha))
+        }
+    }
+
+    /** Foam comes apart into threads around holes. 0 where there is none, 1 where it is thick. */
+    private fun laceAt(x: Float, y: Float, seed: Int): Float {
+        val bentX = x + 0.55f * (Noise3D.fractal(x * 1.3f + 9f, y * 1.3f, seed + 5, 2) - 0.5f)
+        val bentY = y + 0.55f * (Noise3D.fractal(x * 1.3f, y * 1.3f + 7f, seed + 6, 2) - 0.5f)
+        val thread = 1f - abs(Noise3D.fractal(bentX * 2.1f + 30f, bentY * 2.1f + 30f, seed, 3) * 2f - 1f)
+        val lump = smoothStep(0.50f, 0.74f, Noise3D.fractal(x * 3.1f + 50f, y * 3.1f + 50f, seed + 9, 3))
+        return max(smoothStep(0.80f, 0.99f, thread), 0.72f * lump)
+    }
+
+    /** A hull with a fine bow (to the right) and a fuller stern, 0.88 of the length and 0.52 of the height, with water breaking along it */
+    private fun hullLineAt(x: Float, y: Float): Float {
+        val along = (x / 0.88f).coerceIn(-1.2f, 1.2f)
+        val half = if (abs(along) >= 1f) 0f else 0.52f * (1f - abs(along).pow(if (along > 0f) 2.1f else 4.5f)).pow(0.72f)
+        val beyond = if (abs(along) >= 1f) hypot((abs(along) - 1f) * 3.2f, y) else abs(y) - half
+        val reach = 0.17f + 0.13f * Noise3D.fractal(x * 5f + 20f, y * 2f + 20f, 3, 2)
+        if (beyond < 0f) return 0.9f * smoothStep(-0.30f, -0.02f, beyond) // under her, where nobody sees it unless she rolls
+        val torn = 0.30f + 0.85f * laceAt(x * 5f, y * 1.3f, 11)
+        return smoothStep(reach, 0f, beyond) * torn.coerceAtMost(1f) * 1.05f
+    }
+
+    /** Two crests that spread from the bow on the right: sharp in front, drawn out into lace behind */
+    private fun bowWaveAt(x: Float, y: Float): Float {
+        val back = (0.94f - x) / 1.94f
+        if (back <= 0f) return 0f
+        val crest = 0.05f + 0.82f * back.pow(0.82f)
+        val beyond = abs(y) - crest
+        val front = smoothStep(0.035f + 0.05f * back, 0f, beyond)
+        val tail = smoothStep(-(0.10f + 0.34f * back), 0f, beyond)
+        val lace = laceAt(x * 3.2f, y * 1.6f, 21)
+        val thick = smoothStep(-(0.05f + 0.05f * back), 0f, beyond) * (1f - 0.55f * back)
+        return front * max(thick, tail * tail * (0.25f + 0.75f * lace)) * (1f - back).pow(0.75f) * smoothStep(0f, 0.03f, back) * 1.15f
+    }
+
+    private fun frothAt(x: Float, y: Float): Float {
+        val edge = smoothStep(1f, 0.25f, hypot(x, y) + 0.34f * (Noise3D.fractal(x * 2.4f + 40f, y * 2.4f + 40f, 31, 3) - 0.5f))
+        return edge * (0.16f + 0.84f * laceAt(x * 2.0f, y * 2.0f, 41))
     }
 
     /** Two tracks of a tank: cross bars pressed into the ground, over their full width and length */

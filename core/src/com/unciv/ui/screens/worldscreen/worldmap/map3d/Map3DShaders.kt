@@ -1273,7 +1273,9 @@ void main() {
     vec3 normal = normalize((u_world * vec4(turned, 0.0)).xyz);
     vec3 nation = a_color.a > 0.25 ? u_nation1 : u_nation2;
     vec3 own = mix(a_color.rgb, vec3(1.0), u_pictured);
-    v_color = a_color.a > 0.75 ? own : own * dyed(nation);
+    // Ships are painted, not dyed: their colours are those of their flag
+    bool isPainted = material > 4.5 || floor(a_normal.w * 127.0 + 0.5) == ${UnitMaterials.CANVAS_CODE};
+    v_color = a_color.a > 0.75 ? own : own * (isPainted ? nation * 0.94 + 0.02 : dyed(nation));
     v_color *= material < 0.5 ? vec3(u_cloth.x) : material < 1.5 ? u_skin : material > 3.5 && material < 4.5 ? u_hair : vec3(1.0);
     v_normal = normal;
 #ifdef MATERIAL
@@ -1395,8 +1397,25 @@ void main() {
         normal = embossed(normal, (carved.xy * 2.0 - 1.0) * u_pictured);
     }
 #endif
+#ifdef MATERIAL
+    // Sailcloth lets the sun through: from behind it is as bright as what falls onto its other side
+    float isCanvas = step(abs(v_matter.x - ${UnitMaterials.CANVAS}), 0.01);
+    // Light that comes through its folds evens them out
+    normal = normalize(mix(normal, normalize(v_normal), 0.55 * isCanvas));
+    // Edge-on to the sun it still glows, as light wanders about between its threads
+    float through = isCanvas * max(-dot(normal, SUN), 0.24);
+#else
+    float isCanvas = 0.0;
+    float through = 0.0;
+#endif
 #ifdef SHADOW_MAP
-    float sunlit = sunlitAt(v_world, normal);
+    // Shadows are cast by the simple mesh, from which a full sail strays further than a body does
+    // (as it was cut: by the weave in its picture, sides would change from thread to thread)
+    float aslant = dot(normalize(v_normal), SUN);
+    vec3 litSide = isCanvas > 0.5 ? normalize(v_normal) * (aslant < 0.0 ? -3.5 : 3.5) : normal;
+    float sunlit = sunlitAt(v_world, litSide);
+    // Where the light runs along a sail, the simple mesh is now in front of it and now behind
+    sunlit = mix(sunlit, max(sunlit, 1.0 - smoothstep(0.12, 0.45, abs(aslant))), isCanvas);
 #else
     float sunlit = u_sunlit;
 #endif
@@ -1415,6 +1434,7 @@ void main() {
 ${UnitMaterials.LIGHT}#else
     vec3 light = lit(base, normal, sunlit, hollow, dot(is, vec4(0.0, 0.26, 0.30, 0.05)) + isSkin * 0.16 + isPaint * 0.22, u_toEye);
 #endif
+    light += base * base * vec3(1.55, 1.15, 0.68) * (through * sunlit);
     // Light goes a little way into skin: soft and reddish where it turns away from the sun
     float toSun = dot(normal, SUN);
     light += isSkin * base * base * vec3(0.95, 0.40, 0.24) * (clamp((toSun + 0.5) / 1.5, 0.0, 1.0) - max(toSun, 0.0)) * (0.35 + 0.65 * sunlit);
@@ -1521,7 +1541,9 @@ uniform mat4 u_bones[$MAX_BONES];
 ${OUTFIT}${WIND}varying float v_depth;
 void main() {
     int bone = int(a_boneWeight0.x * 255.0 + 0.5);
-    vec4 placed = u_world * u_bones[bone] * vec4(a_position, 1.0);
+    int second = int(a_boneWeight0.y * 255.0 + 0.5);
+    // Between both bones as it is drawn, or sails and sleeves would lie in the shade of where they are not
+    vec4 placed = u_world * mix(u_bones[second] * vec4(a_position, 1.0), u_bones[bone] * vec4(a_position, 1.0), a_boneWeight0.z);
     if (materialOf(a_boneWeight0.w) > 5.5) {
         vec3 back = -(u_world * vec4(u_bones[bone][2].xyz, 0.0)).xyz;
         placed.xyz += flagMove(back, a_color.rg * 1.0119, abs(a_color.b * 2.0238 - 1.0));

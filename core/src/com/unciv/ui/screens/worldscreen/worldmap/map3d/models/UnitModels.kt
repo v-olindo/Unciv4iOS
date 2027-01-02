@@ -22,6 +22,8 @@ import com.badlogic.gdx.math.Vector3
 import com.badlogic.gdx.math.collision.BoundingBox
 import com.badlogic.gdx.utils.Disposable
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.MapPreloader
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.SeaFoam
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.Waterline
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.Map3DShaders
 import com.unciv.utils.Concurrency
 import com.unciv.utils.Log
@@ -240,6 +242,13 @@ class UnitModel internal constructor(private val file: FileHandle, private val c
     /** Runs on tracks: it has a row of wheels */
     val isTracked = body!!.part.invBoneBindTransforms.keys().count { it.id.startsWith("axle") } >= 4
 
+    /** Of ships: where the sea is on their hull. They lie in it, so models have the surface at a height of 0. */
+    val waterline: Waterline? = if (isTracked) null else waterlineOf(body!!)
+    /** Of the larger modelled ones: where their guns are in the model, by threes from the bow to the stern on either side. Empty for others. */
+    val battery: List<Vector3> = body!!.part.invBoneBindTransforms.keys().toList().filter { it.id.startsWith("gunL") || it.id.startsWith("gunR") }.map { it.globalTransform.getTranslation(Vector3()) }
+    /** How far out the blades of her oars dip, or 0 */
+    val oarReach: Float = body!!.part.invBoneBindTransforms.keys().toList().firstOrNull { it.id == "bladeL" }?.let { if (hasClip(ShipGait.SLACK, body!!)) abs(it.translation.x) else 0f } ?: 0f
+
     private val clips = body!!.instance.animations.mapTo(HashSet()) { it.id }
     private val bounds = measure(body!!)
     val height get() = bounds.max.y
@@ -247,6 +256,21 @@ class UnitModel internal constructor(private val file: FileHandle, private val c
     init {
         val bones = body!!.part.bones.size
         require(bones <= Map3DShaders.MAX_BONES) { "Model has $bones bones, the shader takes ${Map3DShaders.MAX_BONES}" }
+    }
+
+    private fun hasClip(name: String, body: Body) = body.instance.animations.any { it.id == name }
+
+    private fun waterlineOf(body: Body): Waterline? {
+        val bones = body.part.invBoneBindTransforms
+        val hull = (0 until bones.size).firstOrNull { bones.getKeyAt(it).id == "hull" } ?: return null
+        val mesh = body.part.meshPart.mesh
+        val stride = mesh.vertexSize / 4
+        val vertices = FloatArray(mesh.numVertices * stride)
+        mesh.getVertices(vertices)
+        val indices = ShortArray(mesh.numIndices)
+        mesh.getIndices(indices)
+        // Of timber, steel or paint: neither the net over the side nor the feet of who sits low in a boat
+        return SeaFoam.waterlineOf(vertices, stride, indices) { PackedModel.boneOf(vertices, it) == hull && PackedModel.materialOf(vertices, it).let { kind -> kind == 2 || kind == 3 || kind == 5 } }
     }
 
     private fun hasFlag(body: Body): Boolean {

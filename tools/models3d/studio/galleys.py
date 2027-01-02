@@ -14,9 +14,10 @@ import craft
 import maps
 import materials as M
 import shipwright as S
+from fittings import between, clamp, above, leaning, spun, patch
 from shipyard import Act, Piece, Ship, Swatch
 
-PINE, OAK, FIR, PITCH = (0.33, 0.19, 0.09), (0.20, 0.115, 0.06), (0.60, 0.45, 0.27), (0.040, 0.033, 0.030)
+PINE, OAK, FIR, PITCH = (0.46, 0.235, 0.085), (0.24, 0.115, 0.05), (0.62, 0.45, 0.26), (0.040, 0.033, 0.030)
 BRONZE = (0.58, 0.40, 0.17)
 
 
@@ -96,23 +97,27 @@ def leaning(bone, low, high, rest='hull'):
     return on
 
 
-def eye(at, normal, size=0.34):
-    """Painted marble, set on the bow"""
-    b = bmesh.new()
+def eye(at, normal, size=0.42):
+    """A painted almond that runs out into a point upwards and astern, as on vases and on Olympias: black rim, white, iris and pupil"""
     n = Vector(normal).normalized()
-    x = Vector((0, 1, 0))
+    x = Vector((0, 1, 0))  # astern
     x = (x - n * x.dot(n)).normalized()
     y = n.cross(x)
     if y.z < 0: y = -y
+    def almond(k):
+        out = []
+        for i in range(32):
+            a = 2 * math.pi * i / 32
+            c, s_ = math.cos(a), math.sin(a)
+            long = 1.55 if c > 0 else 1.0
+            lift = 0.42 * max(0, c) ** 2
+            out.append((c * long * k, (s_ * 0.62 * (1 - 0.72 * max(0, c) ** 1.5) + lift) * k))
+        return out
+    def ring(k): return [(k * math.cos(2 * math.pi * i / 28) - 0.10, k * math.sin(2 * math.pi * i / 28) + 0.02) for i in range(28)]
     out = []
-    for radius, lift, color, name in ((1.0, 0.03, (0.80, 0.77, 0.68), 'marble'), (0.52, 0.045, (0.06, 0.16, 0.34), 'iris of eyes'), (0.26, 0.055, (0.01, 0.01, 0.01), 'pupil of eyes'), ):
-        ring = []
-        for i in range(28):
-            a = 2 * math.pi * i / 28
-            almond = 1.0 if radius < 0.9 else 1.0
-            ring.append(Vector(at) + n * lift + (x * math.cos(a) * 1.30 * almond + y * math.sin(a) * (0.80 if radius > 0.9 else 1.0)) * size * radius * (1.0 if radius > 0.9 else 0.9))
+    for shape, lift, color, name in ((almond(1.14), 0.03, (0.015, 0.014, 0.013), 'rim of eyes'), (almond(1.0), 0.045, (0.84, 0.81, 0.73), 'white of ships\' eyes'), (ring(0.50), 0.055, (0.05, 0.16, 0.34), 'iris of ships\' eyes'), (ring(0.27), 0.065, (0.01, 0.01, 0.01), 'pupil of ships\' eyes')):
         b = bmesh.new()
-        b.faces.new([b.verts.new(p) for p in ring])
+        b.faces.new([b.verts.new(Vector(at) + n * lift + (x * p + y * q) * size) for p, q in shape])
         b.normal_update()
         for f in b.faces:
             if f.normal.dot(n) < 0: f.normal_flip()
@@ -124,7 +129,7 @@ def eye(at, normal, size=0.34):
 
 def ram(y, z, back=1.15, long=2.5, wide=0.66):
     """Cast bronze after the one found at Athlit: a sleeve over the ends of wale and keel, three fins across, one upright, a raised edge where it is nailed on. Tip at [y]."""
-    metal = M.metal('bronze of rams', BRONZE, 0.36, dents=0.01, worn=0.35, patina=(0.20, 0.34, 0.26))
+    metal = M.metal('bronze of rams', (0.66, 0.47, 0.17), 0.30, dents=0.006, worn=0.35)
     def sleeve(sides, rows, k=1.0):
         b = bmesh.new()
         layer = b.loops.layers.uv.new('atlas')
@@ -202,7 +207,7 @@ def trireme():
     wood = S.timber('planks of pine', PINE, sea=PITCH, wet=(0.25, 0.75), change=0.30, weathered=0.10)
     heavy = S.timber('wales of oak', OAK, 'Y', change=0.15, weathered=0.2)
     decking = S.timber('deck of fir', FIR, change=0.24, weathered=0.5)
-    pale = S.timber('fir', (0.50, 0.35, 0.19), 'Y', change=0.22, weathered=0.25)
+    pale = S.timber('fir', (0.52, 0.31, 0.14), 'Y', change=0.22, weathered=0.25)
     rope = S.hemp('hemp', (0.30, 0.22, 0.13))
     timber_ = Swatch('oak', heavy, 'wood')
     light = Swatch('fir', pale, 'wood')
@@ -214,7 +219,7 @@ def trireme():
 
     # --- Hull
     add('hull', S.grid(lines, 'hull low', 40, 9, seams=(0.5,)), [S.planks(lines, 'hull', wood, strakes=13, long=7.5, thick=0.045)], mirror=True, far=[S.grid(lines, 'hull far', 15, 4)])
-    for name, up, wide, deep, y0, y1 in (('main wale', 0.34, 0.11, 0.20, 16.2, -15.6), ('upper wale', 0.98, 0.09, 0.15, 16.9, -14.8)):
+    for name, up, wide, deep, y0, y1 in (('main wale', 0.34, 0.11, 0.20, 16.2, -15.6), ('upper wale', 0.98, 0.09, 0.15, 16.9, -12.9)):
         def points(n, off, up=up, y0=y0, y1=y1):
             out, ns = [], []
             for i in range(n + 1):
@@ -236,10 +241,11 @@ def trireme():
 
     # Keel, sternpost that sweeps up into the aphlaston, stempost with its horn
     stern = [(0, 12.6, -0.92), (0, 14.2, -0.66), (0, 15.5, -0.10), (0, 16.6, 0.75), (0, 17.4, 1.75), (0, 17.9, 2.75), (0, 18.05, 3.60), (0, 17.85, 4.40), (0, 17.25, 5.00), (0, 16.45, 5.25)]
-    stem = [(0, -16.2, 0.10), (0, -15.95, 0.60), (0, -15.55, 1.25), (0, -15.40, 1.95), (0, -15.50, 2.65), (0, -15.95, 3.45), (0, -16.55, 3.95), (0, -17.0, 4.0)]
+    # After Olympias: the stem rises like a blade, straight up and a little back at its end
+    stem = [(0, -16.35, 0.30), (0, -16.0, 0.85), (0, -15.62, 1.55), (0, -15.42, 2.35), (0, -15.42, 3.20), (0, -15.58, 4.05), (0, -15.66, 4.80), (0, -15.52, 5.45)]
     def curve(points, n): return craft_curve(points, n)
     add('sternpost', S.beam(curve(stern, 12), 'sternpost low', None, 0.22, 0.30, (0, 1, 0.01), taper=0.35, tall=False), [S.beam(curve(stern, 40), 'sternpost', heavy, 0.20, 0.28, (0, 1, 0.01), taper=0.35)], swatch=timber_, far=1.0)
-    add('stempost', S.beam(curve(stem, 7), 'stempost low', None, 0.22, 0.28, (0, 1, 0.01), taper=0.55, tall=False), [S.beam(curve(stem, 30), 'stempost', heavy, 0.20, 0.26, (0, 1, 0.01), taper=0.55)], swatch=timber_, far=1.0)
+    add('stempost', S.beam(curve(stem, 7), 'stempost low', None, 0.20, 0.46, (0, 1, 0.01), taper=0.75, tall=False), [S.beam(curve(stem, 30), 'stempost', heavy, 0.20, 0.44, (0, 1, 0.01), taper=0.75)], swatch=timber_, far=1.0)
     keel = [(0, 13.0, -0.95), (0, 7.5, -1.16), (0, 0, -1.26), (0, -6, -1.24), (0, -11, -1.14), (0, -15.6, -0.72)]
     add('keel', S.beam(keel, 'keel low', None, 0.18, 0.22, tall=False), [S.beam(curve(keel, 30), 'keel', heavy, 0.18, 0.22)], swatch=timber_)
     fans_low, fans_far = [], []
@@ -248,11 +254,11 @@ def trireme():
         pieces.append(Piece(f'aphlaston {k}', S.beam(curve(pts, 6), 'aphlaston low', None, 0.13, 0.24, (0, 1, 0.3), taper=0.5, tall=False), [S.beam(curve(pts, 24), 'aphlaston', heavy, 0.12, 0.22, (0, 1, 0.3), taper=0.5)], swatch=timber_, far=0.5 if k in (0, 3) else None))
     tall, low = ram(-18.45, 0.14)
     add('ram', low, tall, 'bronze', far=0.45, larger=1.3, sharp=35, reach=0.12)
-    e = lines.s_of(-13.55)
-    at, normal = lines.at(e, 0.86), lines.normal(e, 0.86)
+    e = lines.s_of(-14.75)
+    at, normal = lines.at(e, lines.v_of(e, 1.12)), lines.normal(e, lines.v_of(e, 1.12))
     eyes_ = eye(at, normal)
-    disc = S.craft.from_bmesh(_disc(at + normal * 0.05, normal, 0.34, 10), 'eye low')
-    add('eye', disc, eyes_, 'stone', mirror=True, far=[S.craft.from_bmesh(_disc(at + normal * 0.06, normal, 0.44, 6), 'eye far')], larger=2.2, reach=0.08)
+    disc = S.craft.from_bmesh(_disc(at + normal * 0.06 + Vector((0, 0.12, 0.06)), normal, 0.56, 10), 'eye low')
+    add('eye', disc, eyes_, 'stone', mirror=True, far=[S.craft.from_bmesh(_disc(at + normal * 0.07 + Vector((0, 0.1, 0.05)), normal, 0.52, 6), 'eye far')], larger=2.2, reach=0.08)
 
     # --- The outrigger, on which the upper oars work, and its panel in the nation's colour
     def out(y): return between([(-11.6, 1.98), (-9.5, 2.42), (-5, 2.66), (4, 2.72), (9, 2.58), (12.6, 2.16)], y)
@@ -295,8 +301,34 @@ def trireme():
         reach = out(y) - half
         brackets.append(Matrix.Translation((half, y, 0.78 + up(y))) @ Matrix.Diagonal((reach / 0.62, 1, 1, 1)))
     add('brackets', bracket, None, swatch=light, places=brackets, mirror=True)
-    # Ears: beams across the bow that take the blow when ships graze each other
-    add('epotides', S.box((0, -11.75, 1.50), (4.9, 0.36, 0.34), 'epotis low', tall=False), [S.box((0, -11.75, 1.50), (4.9, 0.36, 0.34), 'epotis', heavy, ease=0.04)], swatch=timber_, far=1.0)
+    # Screens of planks from the stem back to the outrigger, at whose head is a closed box with a slanting front that takes the blow when ships graze each other
+    def screen(n, name, k=0.0):
+        rows = []
+        for i in range(n + 1):
+            y = -15.3 + 3.9 * i / n
+            s_ = clamp(lines.s_of(y), 0, 1)
+            p = lines.at(s_, 1.0)
+            rows.append([(max(0.10, p.x) + 0.02 + k, y, p.z + 0.02), (max(0.10, p.x) + 0.10 + k, y, between([(-15.3, 3.62), (-13.2, 3.42), (-11.4, 3.18)], y))])
+        return patch(rows, name, towards=(1, 0, 0))
+    add('bow screen', screen(6, 'screen low'), None, swatch=light, mirror=True, both=True, far=[screen(2, 'screen far')])
+    top = [(r[1]) for r in [[None, (max(0.10, lines.at(clamp(lines.s_of(y), 0, 1), 1).x) + 0.10, y, between([(-15.3, 3.62), (-13.2, 3.42), (-11.4, 3.18)], y) + 0.03)] for y in (-15.3, -14.0, -12.7, -11.4)]]
+    add('cap of the screen', S.beam(top, 'cap low', None, 0.16, 0.09, tall=False), None, swatch=timber_, mirror=True)
+    def ear(name, ease=None):
+        x0, x1, y0, y1, z0, z1 = 1.50, 2.56, -12.55, -11.2, 1.08, 2.30
+        b = bmesh.new()
+        layer = b.loops.layers.uv.new('atlas')
+        v = [b.verts.new(p) for p in ((x0, y0, z0), (x1, y1 - 0.45, z0), (x1 + 0.06, y1, z0), (x0, y1, z0), (x0, y0 + 0.05, z1), (x1, y1 - 0.45, z1 - 0.28), (x1 + 0.06, y1, z1 - 0.34), (x0, y1, z1))]
+        for q in ((0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)): b.faces.new([v[i] for i in q])
+        bmesh.ops.recalc_face_normals(b, faces=b.faces)
+        for f in b.faces:
+            for l in f.loops: l[layer].uv = (l.vert.co.y + l.vert.co.x, l.vert.co.z)
+        return craft.from_bmesh(b, name)
+    add('epotis', ear('epotis low'), None, swatch=light, mirror=True, far=1.0)
+    for z_ in (1.10, 2.02): add('frame of the epotis', S.beam([(1.45, -12.62, z_), (2.60, -11.68, z_), (2.66, -11.15, z_)], 'frame', None, 0.10, 0.10, tall=False), None, swatch=timber_, mirror=True)
+    # The anchor hangs from it
+    iron = Swatch('iron', M.metal('iron', (0.075, 0.075, 0.08), 0.6), 'black iron', 2.0, 0.4)
+    anchor = craft.join([S.beam([(0, 0, 0), (0, 0, -1.35)], 'shank', None, 0.09, 0.09, (0, 1, 0), tall=False), S.beam([Vector((0, 0.45 * math.sin(a), -0.95 - 0.42 * math.cos(a))) for a in (-1.2, 0, 1.2)], 'arms', None, 0.09, 0.09, (1, 0, 0), tall=False)], 'anchor')
+    add('anchor', anchor, None, 'black iron', swatch=iron, places=[Matrix.Translation((2.28, -12.12, 2.15)) @ Matrix.Rotation(math.radians(50), 4, 'Z')], mirror=True)
 
     # --- Oars: thranites over the outrigger, zygites and thalamites through the hull
     tall_oar, low_oar, simple = oar()
@@ -331,15 +363,15 @@ def trireme():
         add(f'rowers {k}', low, [tall], 'skin', places=mine, larger=0.9, far=0.14, every=2)
 
     # --- The long deck over them, open along the middle for the mast, and what it stands on
-    def half(y): return between([(-14.6, 0.42), (-13.2, 0.95), (-11.4, 1.62), (-9, 1.72), (8, 1.72), (12, 1.50), (14.6, 1.10), (16.6, 0.62)], y)
-    def height(x, y): return 2.52 + between([(-15, 0.30), (-10, 0.05), (-5, 0.0), (6, 0.0), (11, 0.16), (17, 0.95)], y) - 0.02 * x * x
-    slot = (-0.30, 0.30, -8.4, 9.2)
-    add('deck', S.sheet(half, height, 'deck low', (16.4, -14.4), 22, 6, seams=(1.0,)), [S.floor(half, height, 'deck', decking, (16.4, -14.4), 0.24, 6.5, holes=[slot]), S.box((0, 0.4, 2.30), (0.7, 17.8, 0.05), 'below', M.plain('the hold', (0.035, 0.028, 0.022), 0.9))], far=[S.sheet(half, height, 'deck far', (16.4, -14.4), 8, 2)], larger=1.0)
+    def half(y): return between([(-14.6, 0.42), (-13.2, 0.95), (-11.4, 1.72), (-9, 1.90), (8, 1.90), (12, 1.62), (14.6, 1.10), (16.6, 0.62)], y)
+    def height(x, y): return 2.34 + between([(-15, 0.42), (-10, 0.14), (-5, 0.0), (6, 0.0), (11, 0.24), (17, 1.12)], y) - 0.02 * x * x
+    slot = (-0.48, 0.48, -8.6, 9.6)
+    add('deck', S.sheet(half, height, 'deck low', (16.4, -14.4), 22, 6, seams=(1.0,)), [S.floor(half, height, 'deck', decking, (16.4, -14.4), 0.24, 6.5, holes=[slot]), S.box((0, 0.5, 2.05), (1.1, 18.4, 0.05), 'below', M.plain('the hold', (0.035, 0.028, 0.022), 0.9))], far=[S.sheet(half, height, 'deck far', (16.4, -14.4), 8, 2)], larger=1.0)
     add('deck below', S.sheet(half, lambda x, y: height(x, y) - 0.07, 'deck below low', (16.4, -14.4), 10, 2, flip=True), None, swatch=timber_)
     edge = [(half(y), y, height(half(y), y) - 0.02) for y in [16.4 - 30.8 * i / 40 for i in range(41)]]
     add('edge of the deck', S.beam(edge[::3], 'edge low', None, 0.10, 0.16, tall=False), [S.beam(edge, 'edge', pale, 0.10, 0.16)], swatch=light, mirror=True)
-    post = S.beam([(0.16, 0, 0), (0.13, 0, 0.42), (0.0, 0, 0.95)], 'stanchion low', None, 0.09, 0.09, (0, 1, 0), tall=False)
-    posts = [Matrix.Translation((half(y) - 0.10, y, height(half(y), y) - 0.97)) for y in [(-12 + i) * 0.888 for i in range(0, 25, 2)]]
+    post = S.beam([(0.0, 0, 0), (-0.05, 0, 0.45), (-0.30, 0, 0.80), (-0.92, 0, 0.98)], 'stanchion low', None, 0.10, 0.10, (0, 1, 0), tall=False)
+    posts = [Matrix.Translation((out(y), y, 1.66 + up(y))) @ Matrix.Diagonal(((out(y) - half(y) + 0.06) / 0.92, 1, (height(half(y), y) - 1.70 - up(y)) / 0.98, 1)) for y in [(-12 + i) * 0.888 for i in range(0, 25, 2)]]
     add('stanchions', post, None, swatch=light, places=posts, mirror=True)
     # The dark of the hold
     add('hold', S.sheet(lambda y: lines.half(y, 1.30) + 0.02, lambda x, y: 1.28 + up(y), 'hold low', (12.6, -11.5), 8, 2), None, swatch=dark, far=[S.sheet(lambda y: out(y) - 0.1, lambda x, y: 1.55, 'hold far', (12.2, -11.0), 3, 1)], shade=(0.16, 0.12, 0.09))
@@ -380,7 +412,7 @@ def trireme():
             x = abs(f.center.x) / (wide / 2)
             return 0.5 if x < 0.40 else 0.0 if x < 0.60 else 1.0
         far_ = sail._mesh((5, 3), name + ' far')
-        add(name, sail.low, [sail.cut], 'canvas', on=on, team=painted, far=[far_], larger=0.9, both=True, sharp=0, reach=0.25)
+        add(name, sail.low, [sail.cut], 'canvas', on=on, team=painted, far=[far_], larger=0.9, both=True, sharp=0, reach=0.15 + 0.06 * wide)
         yard = [(x * wide / 2 * 1.08, y + 0.02, z + 0.10 + 0.20 * (1 - x * x)) for x in [-1 + 2 * i / 8 for i in range(9)]]
         r = 0.085 if wide > 7 else 0.06
         for a, b in ((0, 4), (8, 4)): pass
@@ -409,7 +441,7 @@ def trireme():
         tall, low = crew.figure('hoplite', 'on_guard', build=('soldier', 'broad')[k], seed=k + 11, triangles=300, dress=dict(linen=k == 0))
         mine = [(spun(y, x, height(x, y), turn), leaning('sway', height(x, y), height(x, y) + 1.9)) for i, (y, x, turn) in enumerate(marines) if i % 2 == k]
         add(f'marines {k}', low, [tall], 'linen', places=mine, larger=1.2, far=0.20, sharp=0)
-    for kind, pose, y, x, turn, seed, how in (('officer', 'pointing', 13.9, -0.45, 12, 21, None), ('seaman', 'steering', 12.2, 0.0, 0, 22, None), ('seaman', 'pointing', -13.6, 0.1, -8, 23, None), ('seaman', 'hauling', 6.1, 0.7, 150, 24, None), ('seaman', 'sitting', 10.3, -0.9, -60, 25, None)):
+    for kind, pose, y, x, turn, seed, how in (('officer', 'pointing', 13.9, -0.45, 12, 21, None), ('seaman', 'steering', 12.2, 0.0, 0, 22, None), ('seaman', 'pointing', -13.6, 0.1, -8, 23, None), ('seaman', 'hauling', 6.1, 1.0, 150, 24, None), ('seaman', 'sitting', 10.6, -0.9, -60, 25, None)):
         tall, low = crew.figure(kind, pose, seed=seed, build='lean', triangles=260, how=how)
         z = height(x, y)
         if pose == 'sitting': z -= 0.0
@@ -517,4 +549,190 @@ def above(thing, z):
     bmesh.ops.delete(b, geom=[f for f in b.faces if all(v.co.z < z for v in f.verts)], context='FACES')
     b.to_mesh(thing.data)
     b.free()
+    return thing
+
+
+def galley():
+    """
+    Pirates of the ancient Mediterranean: a hemiolia, 'one and a half', light, open and fast: a full row of oars and half a row above it that is cleared away to make room for the mast and
+    for boarding. No deck, low sides, tarred, a patched sail. 23 m long, 3.6 m wide.
+    """
+    from fittings import Build, patch as patch_, spun as spun_
+    b = Build(oak=(0.10, 0.062, 0.038), pale=(0.36, 0.23, 0.12), rope=(0.28, 0.20, 0.12))
+    lines = S.Lines([
+        (11.0, [(0.05, -0.45, 3.0), (0.06, -0.20, 2.0), (0.07, 0.25, 1.15), (0.08, 0.85, 0.50), (0.09, 1.50, 0.15), (0.10, 2.35, 0.0)]),
+        (8.6, [(0.06, -0.42), (0.34, -0.25), (0.66, 0.05), (0.92, 0.42), (1.08, 0.86), (1.16, 1.48)]),
+        (5.0, [(0.07, -0.66), (0.62, -0.54), (1.10, -0.20), (1.38, 0.18), (1.54, 0.60), (1.62, 1.08)]),
+        (0.0, [(0.08, -0.74), (0.78, -0.64), (1.36, -0.28), (1.62, 0.12), (1.76, 0.54), (1.82, 0.98)]),
+        (-4.5, [(0.07, -0.70), (0.62, -0.58), (1.14, -0.22), (1.42, 0.16), (1.58, 0.58), (1.66, 1.06)]),
+        (-7.8, [(0.06, -0.60), (0.30, -0.46), (0.60, -0.12), (0.82, 0.28), (0.98, 0.78), (1.08, 1.40)]),
+        (-9.9, [(0.05, -0.36, 0.55), (0.06, -0.22, 0.50), (0.07, 0.02, 0.35), (0.08, 0.40, 0.10), (0.09, 0.95, -0.12), (0.10, 1.90, -0.15)])])
+    wood = S.timber('planks of galleys', (0.17, 0.10, 0.058), sea=(0.032, 0.027, 0.025), wet=(0.10, 0.50), change=0.42, weathered=0.15)
+    b.add('hull', S.grid(lines, 'hull low', 30, 8, seams=(0.5,)), [S.planks(lines, 'hull', wood, strakes=11, long=5.0, thick=0.045, fine=60, gap=0.014)], mirror=True, far=[S.grid(lines, 'hull far', 12, 4)])
+    inside = lambda off: (lambda s: max(0.0, off))
+    lining = S.grid(lines, 'lining', 22, 5, v=(0.30, 1.0), off=-0.07)
+    lining.data.flip_normals()
+    b.add('inside', lining, None, swatch=b.pine, mirror=True, far=[_flipped(S.grid(lines, 'lining far', 8, 2, v=(0.30, 1.0), off=-0.07))])
+    half_in = lambda y: max(0.03, lines.half(y, low_(0, y)) - 0.03)
+    low_ = lambda x, y: 0.20 + between([(-8.9, 0.30), (-5, 0.0), (5, 0.0), (9.6, 0.50)], y)
+    b.add('bottom boards', S.sheet(half_in, low_, 'boards low', (9.6, -8.9), 9, 2), None, swatch=b.pine, far=[S.sheet(half_in, low_, 'boards far', (9.6, -8.9), 3, 1)])
+    rail = [lines.at(i / 22, 1.0, 1, 0.0) for i in range(23)]
+    b.add('rail', S.beam(rail, 'rail low', None, 0.17, 0.12, tall=False), None, swatch=b.oak, mirror=True, far=[S.beam(rail[::5], 'rail far', None, 0.20, 0.16, tall=False)])
+    for name, h in (('wale', 0.56),):
+        p, n = [], []
+        for i in range(17):
+            y = 9.9 - 19.4 * i / 16
+            s_ = clamp(lines.s_of(y), 0.004, 0.996)
+            v = lines.v_of(s_, h + 0.0045 * y * y)
+            p.append(lines.at(s_, v, 1, 0.05)); n.append(lines.normal(s_, v))
+        b.add(name, S.beam(p, 'wale low', None, 0.10, 0.16, n, tall=False), None, swatch=b.oak, mirror=True, far=[S.beam(p[::4], 'wale far', None, 0.13, 0.2, n[::4], tall=False)], sharp=30)
+    # Stem with a wolf's head, its jaws open; the stern curls over and ends in a fan of two
+    b.timber('stem', [(0, -9.6, -0.35), (0, -10.15, 0.25), (0, -9.95, 1.10), (0, -9.85, 1.90), (0, -10.15, 2.65), (0, -10.75, 3.05)], 0.20, 0.34, (0, 1, 0.01), low=8, far=3)
+    b.timber('spur', [(0, -9.5, 0.02), (0, -10.6, 0.10), (0, -11.55, 0.20)], 0.24, 0.30, low=2, taper=0.45, far=1)
+    metal = b.swatch('bronze of galleys', (0.42, 0.28, 0.12), 'bronze', 0.45, True)
+    b.add('tip of the spur', S.beam([(0, -10.9, 0.13), (0, -11.75, 0.22)], 'tip', None, 0.26, 0.30, taper=0.55, tall=False), None, 'bronze', swatch=metal, far=1.0)
+    def wolf():
+        """Carved: skull and snout as one body, ears, lower jaw"""
+        out = []
+        def ball(at, size, turn=0):
+            bm = bmesh.new()
+            bmesh.ops.create_uvsphere(bm, u_segments=10, v_segments=7, radius=1.0)
+            t = craft.from_bmesh(bm, 'carving')
+            t.data.transform(Matrix.Translation(at) @ Matrix.Rotation(math.radians(turn), 4, 'X') @ Matrix.Diagonal((*size, 1)))
+            return t
+        out.append(ball((0, -10.85, 3.12), (0.19, 0.30, 0.21)))
+        out.append(ball((0, -11.22, 3.06), (0.11, 0.30, 0.10), 6))
+        out.append(ball((0, -11.10, 2.88), (0.08, 0.26, 0.05), 24))
+        for x in (-0.11, 0.11): out.append(S.beam([(x, -10.72, 3.26), (x * 1.35, -10.62, 3.50)], 'ear', None, 0.10, 0.07, (0, 1, 0), taper=0.2, tall=False))
+        for t in out:
+            for l in [l.name for l in t.data.uv_layers]: t.data.uv_layers.remove(t.data.uv_layers[l])
+        return craft.join(out, 'wolf')
+    b.add('head of a wolf', wolf(), None, swatch=b.oak, far=0.35)
+    b.timber('sternpost', [(0, 8.2, -0.45), (0, 9.8, 0.15), (0, 10.75, 1.20), (0, 11.15, 2.35), (0, 11.0, 3.35), (0, 10.35, 3.95), (0, 9.5, 3.95)], 0.18, 0.26, (0, 1, 0.01), low=9, far=4, taper=0.5)
+    b.timber('fan', [(0, 10.95, 3.3), (0, 10.75, 4.15), (0, 10.05, 4.55), (0, 9.3, 4.45)], 0.12, 0.16, (0, 1, 0.01), low=5, taper=0.5)
+
+    # --- Oars: sixteen a side, and seven above them ahead of the mast
+    tall_oar, low_oar, simple = oar(long=4.0, inboard=1.05, blade=0.80, wide=0.19)
+    far_oar = simple('oar far', 3, 2.6)
+    places, far_places, seats, thwarts = [], [], [], []
+    for name, count, mid, z0, x_out, down in (('lower', 16, 0.35, 1.0, 0.03, 0.24), ('upper', 7, -3.9, 1.30, 0.30, 0.28)):
+        for i in range(count):
+            y = mid + (i - (count - 1) / 2) * 0.96 + (0.48 if name == 'upper' else 0)
+            z = (lines.sheer(y) + 0.06) if name == 'lower' else lines.sheer(y) + 0.34
+            x = lines.at(lines.s_of(y), 1).x + x_out
+            for side in (1, -1):
+                at, on, (hx, hz), _ = oarlock(x, z, 0, down, long=4.0, side=side)
+                places.append((Matrix.Translation((0, y, 0)) @ at, on))
+                if i % 2 == 0: far_places.append(places[-1])
+                if name == 'lower': seats.append((Matrix.Translation((side * max(0.34, hx - 0.02), y + 0.64, hz - 0.84)) @ Matrix.Rotation(math.pi, 4, 'Z'), leaning('rowers', hz - 0.35, hz + 0.45)))
+            if name == 'lower': thwarts.append((y + 0.62, lines.half(y + 0.62, hz - 0.45) - 0.03, hz - 0.42))
+    b.add('oars', low_oar, [tall_oar], places=places, larger=1.2, reach=0.05, sharp=0)
+    b.add('oars from afar', far_oar, None, places=far_places, swatch=b.pine, far=1.0, near=False, shade=(0.50, 0.37, 0.23), sharp=0)
+    for i, (y, w, z) in enumerate(thwarts): b.add(f'thwart {i}', S.box((0, y, z), (2 * w, 0.24, 0.06), 'thwart', tall=False), None, swatch=b.pine)
+    gangway = S.box((0, 0.4, 0.62), (0.55, 15.5, 0.07), 'gangway low', tall=False)
+    b.add('gangway', gangway, None, swatch=b.pine, far=1.0)
+    outer = [(lines.at(lines.s_of(y), 1).x + 0.30, y, lines.sheer(y) + 0.28) for y in (-0.2, -2.0, -4.0, -6.0, -7.6)]
+    b.timber('upper rail', outer, 0.12, 0.10, low=4, mirror=True, far=2)
+    for k in range(3):
+        from crew import figure
+        tall, low = figure('oarsman', 'rowing', build=('broad', 'lean', 'soldier')[k], seed=k + 31, triangles=230, people=('south', 'north', 'orient')[k], dress=dict(bare=k == 0, color=((0.24, 0.14, 0.08), (0.34, 0.33, 0.31), (0.36, 0.10, 0.07))[k]), how=dict(pull=0.30), hair=((0.03, 0.025, 0.02), (0.20, 0.10, 0.04), (0.05, 0.03, 0.02))[k])
+        low = above(low, 0.32)
+        b.add(f'rowers {k}', low, [tall], 'skin', places=[s for i, s in enumerate(seats) if (i * 7 // 3) % 3 == k], larger=1.0, far=0.16, every=1)
+
+    # --- Mast, a sail of many cloths in the colours of whoever they are
+    patched = S.canvas('patched canvas', (0.80, 0.76, 0.70), 0.72, 0.55)
+    b.spar('mast', (0, -0.4, 0.0), (0, -0.4, 8.6), (0.14, 0.13, 0.09), sides=8)
+    def rags(f):
+        """Broad upright stripes, as the sails of raiders are drawn; one cloth has been replaced"""
+        across = 10 if len(f.id_data.polygons) == 60 else 5
+        k, row = f.index % across * 5 // across, f.index // across
+        return 1.0 if k == 3 and across == 10 and row > 2 else 0.5 if k % 2 == 0 else 0.0
+    sail, ends = b.square('mainsail', 'belly', -0.4, 7.9, 6.8, 7.2, 5.0, patched, brace=8, ahead=0.28, r=0.085, low=(10, 6), far=(5, 2), full=0.14, team=rags, larger=0.95)
+    top = (0, -0.4, 8.45)
+    b.rope(top, (0, -9.9, 2.3), 0.05, 0.01, 2, far=False)
+    b.rope(top, (0, 10.0, 3.6), 0.05, 0.01, 2)
+    for s_ in (1, -1):
+        b.rope(top, (1.7 * s_, 1.6, 1.15), 0.05, 0.0)
+        b.rope(top, (1.7 * s_, 2.6, 1.15), 0.05, 0.0)
+        e = ends[0] if s_ > 0 else ends[1]
+        b.rope(e, (1.1 * s_, 7.6, 1.5), 0.04, 0.05)
+        b.rope(top, e, 0.04, 0.0)
+        b.rope(sail.place(0 if s_ > 0 else 1, 1), (1.6 * s_, 4.4, 1.1), 0.045, 0.05)
+
+    # --- Shields of hide along the rail aft, where they can be reached; what has been taken
+    shield = craft.lathe([(0.0, 0.11), (0.10, 0.09), (0.12, 0.05), (0.30, 0.035), (0.37, 0.0)], 'shield', None, steps=10)
+    spots = []
+    for i in range(7):
+        y = 2.2 + 0.80 * i
+        p = lines.at(lines.s_of(y), 0.97, 1, 0.10)
+        spots.append(Matrix.Translation(p) @ Vector((1, 0, 0.12)).to_track_quat('Z', 'Y').to_matrix().to_4x4())
+    b.add('shields', shield, None, 'paint', swatch=b.paint, places=spots, mirror=True, far=0.5, team=lambda f: 0.5 if f.center.xy.length > 0.13 else 0.0)
+    jar = craft.lathe([(0.0, 0.0), (0.05, 0.0), (0.15, 0.25), (0.19, 0.48), (0.15, 0.68), (0.07, 0.78), (0.09, 0.90), (0.0, 0.90)], 'amphora', None, steps=7)
+    clay = b.swatch('clay', (0.52, 0.27, 0.14), 'stone', 0.8)
+    b.add('jars', jar, None, 'stone', swatch=clay, places=[spun_(7.3, 0.35, 0.55), spun_(7.6, 0.02, 0.58), spun_(7.35, -0.32, 0.55), spun_(-7.1, 0.3, 0.45), spun_(-7.35, -0.05, 0.48)], far=0.6)
+    b.add('chest', S.box((0.1, -6.3, 0.75), (0.75, 0.5, 0.46), 'chest', tall=False), None, swatch=b.oak)
+
+    # --- Steering oars
+    for side, bone in ((1, 'steerL'), (-1, 'steer')):
+        t, e = Vector((0.95 * side, 8.4, 2.25)), Vector((1.75 * side, 10.3, -0.65))
+        way = e - t
+        low = craft.join([S.spar(t, t + way * 0.62, (0.07, 0.07), 'loom', None, 5), S.beam([t + way * 0.60, t + way * 0.75, e], 'blade', None, 0.38, 0.07, (1, 0, 0), tall=False)], 'helm')
+        b.add('helm ' + bone, low, None, on=bone, swatch=b.pine, far=0.6)
+        b.bones[bone] = ('hull', (1.3 * side, 9.2, 1.2))
+
+    # --- Boarders: at the bow, by the mast, and one at the helm
+    b.people('pirate', 'standing', [(-8.3, 0.1, 0.62, -6), (0.9, -0.15, 0.66, 40)], seed=61, dress=dict(color=(0.30, 0.10, 0.07)), triangles=340)
+    b.people('pirate', 'on_guard', [(-6.9, -0.35, 0.50, -14), (5.9, 0.2, 0.66, 30)], seed=62, build='broad', people='north', dress=dict(color=(0.16, 0.15, 0.15), helmet=True, shield=True), hair=(0.24, 0.12, 0.05), triangles=340)
+    b.people('pirate', 'pointing', [(-9.0, -0.1, 1.05, 4)], seed=63, people='orient', dress=dict(color=(0.10, 0.12, 0.14)), triangles=340)
+    b.people('seaman', 'steering', [(8.1, 0.0, 1.05, 0)], seed=64, dress=dict(color=(0.24, 0.14, 0.08), felt=False), how=dict(up=1.15, out=0.5))
+    b.rigging()
+    b.bones.update(bladeR=('hull', (-4, 0, 0)), bladeL=('hull', (4, 0, 0)), loomR=('hull', (-0.9, 0, 1.5)), loomL=('hull', (0.9, 0, 1.5)), rowers=('hull', (0, 0, 1.4)))
+    b.add('staff', S.spar((0, 9.9, 3.9), (0, 10.1, 6.2), (0.055, 0.045), 'staff', None, 4), None, swatch=b.pine, far=1.0)
+    flags = [('hull', (0, 10.1, 6.15), (0, 1.9, 0), (0, 0, -1.2))]
+
+    def actions(rig):
+        still = {n + s_: v for s_ in 'LR' for n, v in (('blade', (0, 0.1, 0.45)), ('loom', (0, -0.035, -0.158)))}
+        out = {}
+        a = Act(rig, 'idle', 4.4, True)
+        for i in range(9):
+            t = 2 * math.pi * i / 8
+            w = 0.06 * math.sin(t + 0.8)
+            a.key(4.4 * i / 8, hull=(0, 0, 0.05 * math.sin(t + 0.6), 0.9 * math.sin(t), 0, 2.4 * math.sin(t + 1.1)), **b.slack(0.45 + 0.2 * math.sin(t) + 0.1 * math.sin(2 * t + 1)), sway=(-0.05 * math.sin(t + 1.1), 0.02, 0),
+                  steer=(0, 0, 0, 0, 3 * math.sin(t), 0), steerL=(0, 0, 0, 0, 3 * math.sin(t), 0), **{n: (v[0], v[1], v[2] + w * (1 if n.startswith('blade') else -0.35)) for n, v in still.items()}, rowers=(0, 0.02, 0))
+        out['idle'] = a.done()
+        a = Act(rig, 'walk', 1.5, True)
+        stroke(a, 1.5, sweep=1.4, high=0.66, gear=0.355)
+        for i in range(5):
+            t = 2 * math.pi * i / 4
+            a.key(1.5 * i / 4, hull=(0, 0, 0.04 * math.sin(t), 0.8 * math.sin(t - 0.5), 0, 0.6 * math.sin(t)), **b.slack(0.95 + 0.05 * math.sin(t)), sway=(0, 0.05 * math.sin(t), 0))
+        out['walk'] = a.done()
+        a = Act(rig, 'attack', 0.9)
+        stroke(a, 0.55, sweep=1.5, high=0.66, gear=0.355)
+        a.key(0, hull=(0, 0, 0), sway=(0, 0, 0), **b.slack(0.8))
+        a.key(0.22, hull=(0, -0.4, 0.05, 2.0, 0, 0), sway=(0, 0.18, 0), **b.slack(1.0))
+        a.key(0.50, hull=(0, -1.3, 0.02, -0.6, 0, 0), sway=(0, 0.06, 0))
+        a.key(0.56, hull=(0, -1.0, 0.10, -3.0, 0.8, 2.5), sway=(0, -0.45, 0))
+        a.key(0.72, hull=(0, -0.5, 0.03, 1.4, 0.3, -1.2), sway=(0, 0.12, 0))
+        a.key(0.9, hull=(0, 0, 0), sway=(0, 0, 0), **b.slack(0.8), **still, rowers=(0, 0.02, 0))
+        out['attack'] = a.done()
+        a = Act(rig, 'hit', 0.5)
+        a.key(0, **still, **b.slack(0.5))
+        a.key(0.10, hull=(0.25, 0, -0.06, 0.9, 1.4, 8.0), sway=(0.36, 0.05, 0), bladeR=(0, 0.6, 1.5), loomR=(0, -0.2, -0.5), **b.slack(0.1))
+        a.key(0.28, hull=(0.1, 0, 0.03, -0.5, 0.4, -3.6), sway=(-0.18, 0, 0), bladeR=(0, 0.2, 0.7), loomR=(0, -0.07, -0.24))
+        a.key(0.5, hull=(0, 0, 0), sway=(0, 0, 0), **still, **b.slack(0.5))
+        out['hit'] = a.done()
+        a = Act(rig, 'die', 1.2)
+        a.key(0, **still)
+        a.key(0.4, hull=(0, 0, -0.6, 7, 0, 16), sway=(0.5, 0.2, 0), bladeR=(0, 0.9, 1.6), loomR=(0, -0.3, -0.5), **b.slack(0))
+        a.key(1.2, hull=(0, 0.5, -9.5, 30, 0, 30), sway=(0.9, 0.5, 0))
+        out['die'] = a.done()
+        a = Act(rig, 'slack', 0.1)
+        a.key(0, **b.slack(0))
+        out['slack'] = a.done()
+        return out
+    return Ship('Galley', b.pieces, b.bones, actions, 2.35, flags, picture=640, hull_of=23.2)
+
+
+def _flipped(thing):
+    thing.data.flip_normals()
     return thing

@@ -50,6 +50,7 @@ import com.unciv.ui.screens.worldscreen.ReplayOrder
 import com.unciv.ui.screens.worldscreen.ReplayOverflow
 import com.unciv.ui.screens.worldscreen.bottombar.BattleTableHelpers
 import com.unciv.ui.screens.worldscreen.worldmap.WorldMapHolder
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.FlagColors
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.FlagTexture
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.Bearing
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.Crowd
@@ -1959,10 +1960,65 @@ internal class Map3DView(
         val isShip = shooter.unit.getBaseUnit().isWaterUnit
         val halfLength = (shooter.model?.outline(tmp2)?.x ?: 1f) * 0.5f * scale
         val height = shooter.y + (if (isShip) 0.38f else 0.62f) * scale
+        val battery = shooter.model?.battery.orEmpty()
+        if (isShip && battery.isNotEmpty()) return fireBroadside(shooter, battery, towards, scale)
         if (isShip) for (i in 0..2) {
             val along = (1 - i) * 0.62f * halfLength
             hits.add(MuzzleBlast(shooter.x + MathUtils.sinDeg(shooter.facing) * along, height, shooter.z + MathUtils.cosDeg(shooter.facing) * along, towards.x, towards.y, scale, i * SALVO_SECONDS))
         } else hits.add(MuzzleBlast(shooter.x + towards.x * halfLength * 0.9f, height, shooter.z + towards.y * halfLength * 0.9f, towards.x, towards.y, scale * 0.85f, 0f))
+    }
+
+    /** Gun after gun from the bow to the stern, out of the side that looks at the enemy. The bones say where each third of a side is; its guns stand side by side there. */
+    private fun fireBroadside(shooter: Figure, battery: List<Vector3>, towards: Vector2, scale: Float) =
+        forEachGun(shooter, battery, towards.x, towards.y, scale, if (isEconomy) 1 else GUNS_TOGETHER) { x, y, z, outX, outZ, _, delay ->
+            hits.add(MuzzleBlast(x, y, z, outX, outZ, scale * 0.85f, delay))
+        }
+
+    private inline fun forEachGun(shooter: Figure, battery: List<Vector3>, towardsX: Float, towardsZ: Float, scale: Float, each: Int, action: (x: Float, y: Float, z: Float, outX: Float, outZ: Float, index: Int, delay: Float) -> Unit) {
+        val headX = MathUtils.sinDeg(shooter.facing)
+        val headZ = MathUtils.cosDeg(shooter.facing)
+        // Her port side is +x in the model
+        val side = if (towardsX * headZ - towardsZ * headX >= 0f) 1f else -1f
+        val guns = battery.filter { it.x * side > 0f }.sortedByDescending { it.z }
+        val apart = if (guns.size > 1) abs(guns[0].z - guns[1].z) else 0.4f
+        for ((i, gun) in guns.withIndex()) for (k in 0 until each) {
+            val along = (gun.z + apart * ((each - 1) / 2f - k) / each) * scale
+            val out = (abs(gun.x) + 0.10f) * side * scale
+            action(shooter.x + headX * along + headZ * out, shooter.y + gun.y * scale, shooter.z + headZ * along - headX * out, headZ * side, -headX * side, i * each + k, (i * each + k) * RIPPLE_SECONDS / each)
+        }
+    }
+
+    /** The iron balls of a broadside: small and dark, each from its own gun to another place along the enemy's side. Some fall short, and the sea shows it. */
+    private fun addRoundShot(shooter: Figure, battery: List<Vector3>, toX: Float, toY: Float, toZ: Float, progress: (Float) -> Float) {
+        val scale = unitScale * shooter.size
+        val offX = grid.wrapNear(shooter.x, toX) - shooter.x
+        val spanX = MathUtils.sinDeg(shooter.facing)
+        val spanZ = MathUtils.cosDeg(shooter.facing)
+        forEachGun(shooter, battery, toX - offX - shooter.x, toZ - shooter.z, scale, if (isEconomy) 1 else GUNS_TOGETHER) { x, y, z, _, _, index, delay ->
+            val t = progress(delay)
+            val fallsShort = index % 4 == 2
+            val reach = if (fallsShort) 0.84f else 1f
+            if (t <= 0f || t >= reach + 0.25f) return@forEachGun
+            val place = (index * 0.618f % 1f - 0.5f) * 1.1f * scale
+            val startX = x + offX
+            val endX = toX + spanX * place
+            val endZ = toZ + spanZ * place
+            val atX = mix(startX, endX, min(t, reach))
+            val atZ = mix(z, endZ, min(t, reach))
+            if (t < reach) {
+                // Seen for longer than it would be: a short dark streak with the ball at its end
+                val before = max(0f, t - 0.07f)
+                val height = mix(y, if (fallsShort) toY else toY + 0.16f * scale, t / reach) + 0.10f * t * (reach - t)
+                scene.sprites.addBand(scene.softSpot, camera.gdxCamera.up, mix(startX, endX, before), height, mix(z, endZ, before), atX, height, atZ,
+                    0.02f * effectScale, 0.055f * effectScale, tone.set(0.25f, 0.25f, 0.25f, 0f), tone2.set(0.12f, 0.12f, 0.13f, 0.55f), 1.2f)
+                val wide = 0.085f * effectScale
+                scene.sprites.add(scene.puff, atX, height, atZ, wide, wide, 0f, 0f, 1.3f, tone.set(0.05f, 0.05f, 0.055f, 1f))
+            } else if (fallsShort) {
+                val age = (t - reach) / 0.25f
+                val tall = 0.34f * scale * (1 - (2 * age - 1).pow(2)).coerceAtLeast(0f)
+                scene.sprites.add(scene.puff, atX, toY + tall * 0.5f, atZ, 0.13f * scale * (1 + age), tall, 0f, 0f, 0.6f, tone.set(0.95f, 0.98f, 1f, 0.9f * (1 - age)))
+            }
+        }
     }
 
     private fun addHit(fight: Fight3D) {
@@ -3039,6 +3095,9 @@ internal class Map3DView(
 
     /** White water around a ship, and behind her when she is under way */
     private fun addFoam(figure: Figure, x: Float, y: Float, z: Float, alongX: Float, alongZ: Float, scale: Float) {
+        figure.model?.waterline?.let {
+            return SeaFoam.around(scene.shadows, scene.effects, it, x, y, z, alongX, alongZ, scale, figure.alpha * (1f - figure.sunk(0)), figure.wake, time + figure.unit.id)
+        }
         val length = tmp2.x * scale
         val beam = tmp2.y * scale
         fun foam(ahead: Float, aside: Float, long: Float, wide: Float, turn: Float, alpha: Float) {
@@ -3095,7 +3154,9 @@ internal class Map3DView(
                     val slopeX = alongX * grade + alongZ * tilt
                     val slopeZ = alongZ * grade - alongX * tilt
                     val unitScale = unitScale * figure.size
-                    if (isLong && !figure.isAircraft && figure.unit.getBaseUnit().isWaterUnit) addFoam(figure, x, y + 0.015f, z, alongX, alongZ, unitScale)
+                    // The shade under a ship is that of her hull, not of her oars
+                    if (isLong) figure.model.waterline?.let { tmp2.set(it.length * 1.05f, it.half * 2.3f) }
+                    if (isLong && !figure.isAircraft && figure.isAfloat) addFoam(figure, x, y + 0.015f, z, alongX, alongZ, unitScale)
                     // Close around the feet, and a longer one away from the sun
                     scene.shadows.addFlat(
                         shadowRegion, x, y + 0.02f, z, tmp2.x * unitScale, tmp2.y * unitScale, tone.set(0.02f, 0.03f, 0.08f, (if (scene.hasShadowMap) 0.30f else 0.45f) * alpha),
@@ -3342,6 +3403,25 @@ internal class Map3DView(
 
     /** Behind the stern, and the two waves that spread from it */
     private fun leaveWash(march: March, figure: Figure, model: UnitModel, fromX: Float, fromZ: Float, alongX: Float, alongZ: Float, length: Float) {
+        model.waterline?.let { line ->
+            val scale = unitScale * figure.size
+            val headX = MathUtils.sinDeg(figure.facing)
+            val headZ = MathUtils.cosDeg(figure.facing)
+            // Overlapping by more than half, or the trail would be a row of beads
+            val step = (line.half * 1.9f * scale).coerceIn(0.05f, 0.30f)
+            var at = march.untilTrack
+            while (at < length) {
+                if (hits.size < MAX_SEA_MARKS) Froth.behind(hits::add, scene.effects, line, fromX + alongX * at, fromZ + alongZ * at, alongX, alongZ, headX, headZ, scale, march.marks++, USUAL_SHIP_SPEED)
+                at += step
+            }
+            march.untilTrack = at - length
+            val strokes = figure.motion?.stepsOf(0) ?: 0
+            if (model.oarReach > 0f && strokes != march.strokes) {
+                march.strokes = strokes
+                if (strokes % 2 == 1 && hits.size < MAX_SEA_MARKS) Froth.puddles(hits::add, scene.effects, line, model.oarReach, figure.x, figure.z, headX, headZ, scale, strokes)
+            }
+            return
+        }
         model.outline(tmp2).scl(unitScale * figure.size)
         val beam = tmp2.y
         val sternX = MathUtils.sinDeg(figure.facing) * tmp2.x * 0.44f
@@ -3763,6 +3843,8 @@ internal class Map3DView(
         // One gun with its crew fires bursts, unless it is a shell
         val isShell = weapon == Weapon.Shell
         val isSalvo = isShell && shooter?.unit?.getBaseUnit()?.isWaterUnit == true
+        val battery = if (isSalvo) shooter?.model?.battery.orEmpty() else emptyList()
+        if (shooter != null && battery.isNotEmpty()) return addRoundShot(shooter, battery, toX, toY, toZ, progress)
         val shots = if (isSalvo) 3 else if (slots.size == 1 && weapon == Weapon.Bullet) BURST_SHOTS else 1
         val isBurst = shots == BURST_SHOTS
         // Big guns on land fire over what is in between, ships and tanks straight at it
@@ -4095,7 +4177,8 @@ internal class Map3DView(
             member.scale = unitScale
             poseOne(figure, model, i, turnShareOf(figure), leanOf(figure))
             if (alpha == 0f) world.setToScaling(0f, 0f, 0f)
-            model.poseIn(crowd, member, world, civ.getOuterColor(), civ.getInnerColor(), person, scene.models.flags.cellOf(civ.civName), figure.flash)
+            val colors = colorsOf(figure)
+            model.poseIn(crowd, member, world, colors.first, colors.second, person, scene.models.flags.cellOf(civ.civName), figure.flash)
         }
         if (lastInTurn >= 0) nextInCrowd = lastInTurn + 1
         lastInTurn = -1
@@ -4165,6 +4248,16 @@ internal class Map3DView(
     /** Since the crowd was last gathered, others have come, or some could not join it yet */
     private var areFiguresNew = true
 
+    /** Ships have them as on their flags, on so much canvas and planking: lighter where they would look black, and apart where both are alike */
+    private fun colorsOf(figure: Figure): Pair<Color, Color> {
+        val nation = figure.civ
+        val isShip = figure.model?.waterline != null
+        return (if (isShip) shipColors else plainColors).getOrPut(nation.civName) { // Black sails are what one knows raiders by
+            if (isShip && !nation.isBarbarian()) FlagColors.of(nation.getOuterColor(), nation.getInnerColor()) else nation.getOuterColor() to nation.getInnerColor() }
+    }
+    private val shipColors = HashMap<String, Pair<Color, Color>>()
+    private val plainColors = HashMap<String, Pair<Color, Color>>()
+
     private fun drawModels(shader: ShaderProgram, isShadow: Boolean) {
         if (areUnitsHidden) return
         if (!isShadow) scene.models.bindSurface(shader)
@@ -4176,7 +4269,8 @@ internal class Map3DView(
             val civ = figure.civ
             if (isShadow && alpha < 0.7f) continue
             if (!isShadow) {
-                UnitModels.setNationColors(shader, civ.getOuterColor(), civ.getInnerColor())
+                val colors = colorsOf(figure)
+                UnitModels.setNationColors(shader, colors.first, colors.second)
                 scene.models.flags.cellOf(civ.civName).let { shader.set("u_flag", it[0], it[1], it[2], it[3]) }
             }
             shader.set("u_tint", 0.95f, 0.16f, 0.10f, figure.flash)
@@ -5011,6 +5105,10 @@ internal class Map3DView(
         private const val WASH_LENGTH = 0.13f
         private const val MAX_TRACES = 160
         private const val MAX_PUFFS = 90
+        /** Patches of white water on top of that: some 50 behind each ship, and fleets sail together */
+        private const val MAX_SEA_MARKS = 260
+        /** World units a second, half way along a march */
+        private const val USUAL_SHIP_SPEED = 2.2f
         private const val PATH_STEP = 0.24f
         /** Compared with what would be right for people of this size: they have to be seen */
         private const val CAMP_SIZE = 1.55f
@@ -5029,6 +5127,9 @@ internal class Map3DView(
         private const val MOST_CLAIMS = 6
         /** Between the guns of a ship */
         private const val SALVO_SECONDS = 0.13f
+        /** Of a broadside under sail: blasts for each third of her guns, and how long after the one before the next third fires. As in the clip, see `battery` in tools/models3d/studio/sailing.py. */
+        private const val GUNS_TOGETHER = 3
+        private const val RIPPLE_SECONDS = 0.09f
         /** Of a machine gun */
         private const val BURST_SHOTS = 8
         private const val BURST_SECONDS = 0.075f

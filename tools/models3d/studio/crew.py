@@ -36,7 +36,7 @@ def standing(p, lean=0, look=(4, 0, 0), wide=0.16, hands=None, turn=0, step=0.0)
     hands = hands or {}
     for s, k in (('L', 1), ('R', -1)):
         at = hands.get(s, (0.24 * k, 0.86, 0.04))
-        p.hand(s, at[:3], at[3] if len(at) > 3 else (0, 0, 1), at[4] if len(at) > 4 else None, (0.25 * k, -0.25, -0.35))
+        p.hand(s, at[:3], at[3] if len(at) > 3 else (0, 0.1, 1), at[4] if len(at) > 4 else (0, -1, 0.1) if len(at) < 4 else None, (0.25 * k, -0.25, -0.35))
 
 
 def rowing(p, pull=0.0, out=0.0):
@@ -263,6 +263,21 @@ class Man:
         for t in (head, dull): craft.move(t, at=(0, 0, long - low_grip - 0.02))
         self.in_hand(side, [head], [dull], 'iron')
 
+    def axe(self, long=0.95, grip=0.30, side='R'):
+        shaft = S.spar((0, 0, -grip), (0, 0, long - grip), (0.017, 0.016), 'haft', S.timber('ash', (0.44, 0.30, 0.16), 'Z'), 8)
+        thin = S.spar((0, 0, -grip), (0, 0, long - grip), (0.028, 0.028), 'haft low', None, 3)
+        self.in_hand(side, [shaft], [thin], 'wood')
+        def blade(k):
+            b = bmesh.new()
+            rim = [(0.02, 0.05), (0.10, 0.085), (0.20, 0.14), (0.235, 0.03), (0.215, -0.09), (0.10, -0.045), (0.02, -0.04)]
+            for y in (-0.016 * k, 0.016 * k): b.faces.new([b.verts.new((0.0 + y * (0.3 if x > 0.18 else 1), -x * k, z * k + long - grip - 0.10)) for x, z in rim])
+            b.verts.ensure_lookup_table()
+            n = len(rim)
+            for i in range(n): b.faces.new((b.verts[i], b.verts[(i + 1) % n], b.verts[n + (i + 1) % n], b.verts[n + i]))
+            bmesh.ops.recalc_face_normals(b, faces=b.faces)
+            return b
+        self.in_hand(side, [craft.from_bmesh(blade(1), 'axe', M.metal('iron of spears', (0.42, 0.42, 0.43), 0.4))], [craft.from_bmesh(blade(1.25), 'axe low')], 'iron')
+
     def round_shield(self, radius=0.44, team=0.5, rim=(0.62, 0.42, 0.17), bowl=0.11):
         """The hoplite's: a bowl with a flat rim of bronze, painted in the nation's colours"""
         from wardrobe import shield_place
@@ -426,7 +441,69 @@ def officer(m):
     m.mop(beard=True)
 
 
-KINDS = dict(oarsman=oarsman, seaman=seaman, hoplite=hoplite, officer=officer)
+def mariner(m, shirt=CREAM, hose=(0.36, 0.28, 0.20), cap=(0.52, 0.09, 0.06)):
+    """Seaman of about 1500: loose shirt to the hips, wide breeches to the knee, the red knitted cap of Portuguese sailors"""
+    m.trousers('linen', hose, down=0.36, off=0.026)
+    m.shirt('linen', shirt, sleeve=1.55)
+    m.skirt('linen', shirt, 0.17, flare=0.10)
+    m.mop(beard=m.seed % 2 == 0, covered=True)
+    m.hat('wool', cap, [(0.118, -0.035), (0.126, 0.005), (0.112, 0.07), (0.06, 0.13), (0.0, 0.145)], tilt=8)
+
+
+def captain(m):
+    """Of the same time: dark doublet with skirts, cloak in the nation's colour, broad flat hat"""
+    m.trousers('wool', (0.10, 0.09, 0.10), down=0.05, off=0.014)
+    m.tunic('wool', (0.13, 0.10, 0.10), sleeve=1.9, hem=0.30)
+    m.garment('wool', (1, 1, 1), lambda p, arm: not arm and p.y > human.at(m.full, 'spine01').y - 0.05 and m.knee < p.z < m.neck + 0.03, lambda p: 0.05 + 0.10 * (m.neck - p.z), team=0.5, covers=False)
+    m.mop(beard=True, covered=True)
+    m.hat('wool', (0.10, 0.08, 0.09), [(0.20, -0.005), (0.205, 0.012), (0.125, 0.022), (0.130, 0.075), (0.09, 0.105), (0.0, 0.11)], tilt=6)
+
+
+def tar(m, jacket=(0.07, 0.10, 0.20), trousers=(0.74, 0.70, 0.60), hat=(0.06, 0.055, 0.05)):
+    """Man-of-war's man of about 1790: short jacket or checked shirt, wide trousers, round tarred hat"""
+    m.trousers('linen', trousers, down=0.10, off=0.026)
+    m.shirt('wool', jacket, sleeve=1.9)
+    m.mop(covered=True)
+    if hat: m.hat('leather', hat, [(0.185, -0.01), (0.19, 0.005), (0.122, 0.015), (0.120, 0.10), (0.0, 0.108)], tilt=4)
+
+
+def sea_officer(m):
+    """Coat in the nation's colour, white breeches, a cocked hat worn across"""
+    m.trousers('linen', (0.80, 0.77, 0.70), down=0.36, off=0.014)
+    m.garment('linen', (0.80, 0.78, 0.72), lambda p, arm: not arm and 0.06 < p.z < 0.36, 0.010)
+    m.tunic('wool', (1, 1, 1), sleeve=1.9, hem=0.42, team=0.5, girdle=None)
+    m.mop(covered=True)
+    brim = [(0.0, 0.10), (0.11, 0.09), (0.13, 0.0), (0.0, -0.01)]
+    m.hat('wool', (0.05, 0.05, 0.06), [(0.225, 0.03), (0.17, 0.02), (0.125, 0.0), (0.118, 0.07), (0.07, 0.115), (0.0, 0.125)], tilt=0)
+
+
+def marine(m, musket=True):
+    """Soldier aboard: coat in the nation's colour with crossed white belts, tall hat, musket at his side"""
+    m.trousers('linen', (0.80, 0.77, 0.70), down=0.06, off=0.016)
+    m.tunic('wool', (1, 1, 1), sleeve=1.9, hem=0.24, team=0.5, girdle=(0.78, 0.76, 0.70))
+    m.mop(covered=True)
+    m.hat('wool', (0.05, 0.05, 0.055), [(0.165, -0.01), (0.17, 0.005), (0.118, 0.012), (0.110, 0.16), (0.0, 0.165)], tilt=2)
+
+
+def fisher(m, color=OCHRE, straw=True, bare=False):
+    """Girt-up tunic that leaves a shoulder free, or only a cloth round the hips; hat of straw"""
+    if bare: m.loincloth(color)
+    else: m.tunic('wool', color, sleeve=0.12, hem=0.27)
+    m.mop(beard=m.seed % 2 == 1, covered=straw)
+    if straw: m.hat('linen', (0.66, 0.50, 0.24), [(0.27, -0.035), (0.275, -0.02), (0.125, 0.02), (0.110, 0.085), (0.05, 0.12), (0.0, 0.125)], tilt=7)
+
+
+def pirate(m, color=BROWN, helmet=False, shield=False, hide=(0.20, 0.13, 0.08)):
+    """Of no one's fleet: whatever he took. A hide over the shoulder, an axe or a spear"""
+    m.tunic('wool', color, sleeve=0.3, hem=0.30)
+    m.garment('fur', hide, lambda p, arm: not arm and p.z > m.neck - 0.20 and (p.x > -0.02 or p.y > 0), 0.030, covers=False)
+    m.mop(beard=True, covered=helmet)
+    if helmet: m.hat('iron', (0.20, 0.19, 0.185), [(0.126, -0.03), (0.126, 0.03), (0.10, 0.10), (0.04, 0.15), (0.0, 0.19)], tilt=6)
+    if shield: m.round_shield(0.36, rim=(0.16, 0.10, 0.06), bowl=0.08)
+    m.axe()
+
+
+KINDS = dict(fisher=fisher, pirate=pirate, mariner=mariner, captain=captain, tar=tar, sea_officer=sea_officer, marine=marine, oarsman=oarsman, seaman=seaman, hoplite=hoplite, officer=officer)
 
 
 def figure(kind, pose, people='south', build='lean', seed=1, triangles=420, hair=(0.05, 0.035, 0.025), dress=None, how=None):

@@ -25,7 +25,7 @@ WORK = os.environ.get('STUDIO_WORK') or os.path.join(HERE, 'work')
 BLENDS = os.path.join(HERE, 'blend')
 FPS = 30
 # What the exporter knows by another name
-KNOWN_AS = {'rope': 'wool', 'canvas': 'linen', 'pitch': 'horn', 'paint': 'wood'}
+KNOWN_AS = {'rope': 'wool', 'pitch': 'horn', 'paint': 'hull paint', 'black iron': 'wood'}  # guns and anchors are tarred or painted, and do not flash like bare metal
 
 
 class Swatch:
@@ -81,6 +81,17 @@ def soft(thing, degrees):
     """Edges sharper than that stay sharp"""
     thing.data.polygons.foreach_set('use_smooth', [True] * len(thing.data.polygons))
     if degrees: thing.data.set_sharp_from_angle(angle=math.radians(degrees))
+
+
+def laid_out(thing):
+    """'atlas' in metres, each face seen from the side it looks to, for what has none and lies on a swatch"""
+    layer = thing.data.uv_layers.new(name='atlas').data
+    for f in thing.data.polygons:
+        n = [abs(c) for c in f.normal]
+        k = n.index(max(n))
+        for l in f.loop_indices:
+            p = thing.data.vertices[thing.data.loops[l].vertex_index].co
+            layer[l].uv = (p.z, p.y) if k == 0 else (p.z, p.x) if k == 1 else (p.y, p.x)
 
 
 def teams(piece, thing):
@@ -302,7 +313,9 @@ def make(name, draft=False, only_look=False):
     lows, larger = [], {}
     for i, p in enumerate(pieces):
         soft(p.low, p.sharp)
-        if p.swatch: continue
+        if p.swatch:
+            if 'atlas' not in p.low.data.uv_layers: laid_out(p.low)
+            continue
         if 'atlas' not in p.low.data.uv_layers: maps.unwrap(p.low)
         copy = p.low.copy()
         copy.data = p.low.data.copy()
@@ -326,7 +339,7 @@ def make(name, draft=False, only_look=False):
         for layer in [l.name for l in o.data.uv_layers if l.name != 'atlas']: o.data.uv_layers.remove(o.data.uv_layers[layer])
     whole = craft.join(lows, 'atlas of all')
     owner = [d.value for d in whole.data.attributes['piece'].data]
-    maps.pack(whole, lambda f: larger[owner[f.index]], margin=3.0 / side)
+    maps.pack(whole, lambda f: larger[owner[f.index]], margin=4.0 / side)
     pictures = maps.pictures(side, name)
     scene = bpy.context.scene
     scene.world = bpy.data.worlds.new('dark')
@@ -337,12 +350,14 @@ def make(name, draft=False, only_look=False):
     every = [t for p in pieces for t in p.tall] + [t for _, tall in laid.values() for t in tall]
     hidden_low = [o for p in pieces for o in [p.low, *(p.far if isinstance(p.far, list) else [])]]
     for o in hidden_low: o.hide_render = True
-    for i in sorted(larger):
+    size = {}
+    for f, o in zip(whole.data.polygons, owner): size[o] = size.get(o, 0) + f.area * larger[o] ** 2
+    # Small ones first: every bake runs a few pixels over its edge, and what is large must not suffer from that
+    for i in sorted(larger, key=lambda k: size[k] if k < len(pieces) else 1e9):
         parts[i] = part_of(whole, i, f'part {i}')
         # Joining gave these layers to all, empty where there were none
-        if i >= len(pieces) or 'team' not in pieces[i].low.data.attributes:
-            for layer in ('team', 'made'):
-                if layer in parts[i].data.attributes: parts[i].data.attributes.remove(parts[i].data.attributes[layer])
+        for layer in ('team', 'made'):
+            if layer in parts[i].data.attributes and (i >= len(pieces) or layer not in pieces[i].low.data.attributes): parts[i].data.attributes.remove(parts[i].data.attributes[layer])
         tall = pieces[i].tall if i < len(pieces) else laid[swatches[i - len(pieces)]][1]
         alone = i >= len(pieces) or pieces[i].alone
         if not tall: raise SystemExit(f'{pieces[i].name} has nothing to be baked from')
@@ -350,6 +365,8 @@ def make(name, draft=False, only_look=False):
         maps.bake(parts[i], tall, pictures, pieces[i].reach if i < len(pieces) else 0.05, samples=6 if draft else 24)
         parts[i].hide_render = True
     import export
+    export.SORTS.update({'canvas': 0, 'hull paint': 5, 'sail': 5})
+    export.matter.KINDS['sail'] = export.matter.KINDS['canvas']  # from afar sails count as painted, or the crowd would fade their colours like those of clothes
     colour, normal, hollow = (maps.pixels(pictures[p]) for p in maps.PASSES)
     for k, s in enumerate(swatches):
         layer = parts[len(pieces) + k].data.uv_layers['atlas'].data
@@ -403,7 +420,7 @@ def make(name, draft=False, only_look=False):
             things = [thing]
         for thing in things:
             soft(thing, p.sharp)
-            team, made = teams(p, thing), kinds(p, thing)
+            team, made = teams(p, thing), ['sail' if k == 'canvas' else k for k in kinds(p, thing)]
             own = isinstance(p.far, list)
             for k, (matrix, on) in enumerate(p.places):
                 if k % p.every and not own: continue
@@ -515,6 +532,6 @@ def open_file(name, rig, near, ship, colour, normal):
 
 
 # In which file each ship is
-FAMILY = {'trireme': 'galleys', 'galley': 'galleys', 'workboats': 'boats', 'caravel': 'sailing', 'frigate': 'sailing'}
+FAMILY = {'trireme': 'galleys', 'galley': 'galleys', 'work boats': 'boats', 'caravel': 'sailing', 'frigate': 'sailing'}
 
 if __name__ == '__main__': make(sys.argv[1], 'draft' in sys.argv[2:], 'look' in sys.argv[2:])

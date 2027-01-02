@@ -2,13 +2,20 @@
 Building ships in Blender: hulls lofted from their lines and laid with real planks, wales, decks, spars, rigging, sails that are blown full by Blender's cloth simulation.
 Metres of the real ship, z up with the sea at 0, the bow towards -y, port is +x. Used by the files of each family of ships; shipyard.py makes the game's model of them.
 """
+import hashlib
+import json
 import math
+import os
 import random
 import bpy  # before bmesh, which it brings along
 import bmesh
 from mathutils import Matrix, Vector
 import craft
 import materials as M
+
+
+WORK = os.environ.get('STUDIO_WORK') or os.path.join(os.path.dirname(os.path.abspath(__file__)), 'work')
+VERSION = 1  # of the simulation of sails
 
 
 # --- Lines
@@ -178,7 +185,11 @@ def planks(lines, name, material, strakes=14, long=7.0, thick=0.045, s=(0, 1), v
     out = craft.from_bmesh(b, name, material)
     craft.modify(out, 'SOLIDIFY', thickness=thick, offset=0.0)
     craft.modify(out, 'BEVEL', width=min(0.012, thick * 0.3), segments=2, limit_method='ANGLE', angle_limit=math.radians(40))
-    return craft.settle(out)
+    craft.settle(out)
+    # What is seen in the seams: caulking, not the daylight behind
+    behind = grid(lines, 'caulking', fine // 2, strakes, s, v, -thick * 0.3, side, material)
+    behind.data.uv_layers['atlas'].name = 'grain'
+    return craft.join([out, behind], name)
 
 
 def floor(outline, up, name, material, y=(0, 1), wide=0.22, long=6.0, thick=0.05, gap=0.012, seed=1, holes=(), step=0.45):
@@ -388,6 +399,11 @@ class Sail:
 
     def _blown(self, flat, full, held, force, frames):
         nu, nv = self.cells
+        # The same cloth in the same wind falls the same way again
+        told = repr([[round(c, 4) for c in p] for p in (*self.corners, self.wind)] + [full, sorted(held), force, frames, self.cells, VERSION])
+        kept = os.path.join(WORK, 'sails', hashlib.sha1(told.encode()).hexdigest()[:16] + '.json')
+        if os.path.exists(kept):
+            with open(kept) as file: return [Vector(p) for p in json.load(file)]
         b = bmesh.new()
         verts = [[b.verts.new(flat(i / nu, j / nv)) for i in range(nu + 1)] for j in range(nv + 1)]
         for j in range(nv):
@@ -426,6 +442,8 @@ class Sail:
         bpy.data.objects.remove(cloth)
         bpy.data.objects.remove(blow)
         scene.frame_set(1)
+        os.makedirs(os.path.dirname(kept), exist_ok=True)
+        with open(kept, 'w') as file: json.dump([tuple(p) for p in out], file)
         return out
 
     def place(self, u, v, full=1.0):
@@ -452,13 +470,23 @@ class Sail:
         def over(t): return t * (1 + 2 * beyond) - beyond
         b = bmesh.new()
         layer, grain = b.loops.layers.uv.new('atlas'), b.loops.layers.uv.new('cloth')
-        wide, deep = max((self.corners[1] - self.corners[0]).length, (self.corners[2] - self.corners[3]).length), (self.corners[3] - self.corners[0]).length
+        wide, deep = max((self.corners[1] - self.corners[0]).length, (self.corners[2] - self.corners[3]).length), max((self.corners[3] - self.corners[0]).length, (self.corners[2] - self.corners[1]).length)
+        # Flat on a table: widths of cloth run up and down, as sails are sewn
+        out = (self.corners[1] - self.corners[0]).cross(self.corners[2] - self.corners[0]).normalized()
+        north = Vector((0, 0, 1)) - out * out.z
+        north.normalize()
+        east = out.cross(north)
+        if east.dot(self.corners[1] - self.corners[0]) < 0: east = -east
         verts = [[b.verts.new(spot(i / nu, j / nv)) for i in range(nu + 1)] for j in range(nv + 1)]
         for j in range(nv):
             for i in range(nu):
                 corners = ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1))
                 f = b.faces.new([verts[y][x] for x, y in corners])
-                for l, (x, y) in zip(f.loops, corners): l[layer].uv, l[grain].uv = (over(x / nu) * wide, -over(y / nv) * deep), (over(x / nu) * wide, -over(y / nv) * deep)
+                for l, (x, y) in zip(f.loops, corners):
+                    u_, v_ = over(x / nu), over(y / nv)
+                    p = self.flat(min(1, max(0, u_)), min(1, max(0, v_)))
+                    l[layer].uv = (p - self.corners[0]).dot(east) + (u_ - min(1, max(0, u_))) * wide, (p - self.corners[0]).dot(north) + (min(1, max(0, v_)) - v_) * deep
+                    l[grain].uv = l[layer].uv
         bmesh.ops.remove_doubles(b, verts=b.verts, dist=1e-4)
         b.normal_update()
         # It looks to leeward; shipyard.py adds the other side
@@ -557,10 +585,10 @@ def canvas(name, color=(0.74, 0.66, 0.50), cloth=0.62, stains=0.30, reefs=(), ac
     number = tree.nodes.new('ShaderNodeTexWhiteNoise')
     number.noise_dimensions = '1D'
     tree.links.new(calc('FLOOR', widths), number.inputs['W'])
-    each = M._ramp(tree, number.outputs[0], (0.0, tuple(c * 0.84 for c in color)), (1.0, tuple(min(1, c * 1.10) for c in color)))
+    each = M._ramp(tree, number.outputs[0], (0.0, tuple(c * 0.91 for c in color)), (1.0, tuple(min(1, c * 1.06) for c in color)))
     seam = calc('ABSOLUTE', calc('SUBTRACT', calc('FRACT', widths), 0.5))
     seam = _scaled(tree, seam, 0.455, 0.49)
-    base = M._mixed(tree, each, M._ramp(tree, seam, (0.0, (1, 1, 1)), (1.0, (0.60, 0.56, 0.50))))
+    base = M._mixed(tree, each, M._ramp(tree, seam, (0.0, (1, 1, 1)), (1.0, (0.68, 0.64, 0.58))))
     for reef in reefs:
         band = calc('ABSOLUTE', calc('ADD', v, reef))
         base = M._mixed(tree, base, M._ramp(tree, _scaled(tree, band, 0.16, 0.12), (0.0, (1, 1, 1)), (1.0, (0.80, 0.77, 0.72))))
@@ -569,7 +597,7 @@ def canvas(name, color=(0.74, 0.66, 0.50), cloth=0.62, stains=0.30, reefs=(), ac
     base = M._mixed(tree, base, M._ramp(tree, spots, (0.32, (0.66, 0.60, 0.50)), (0.60, (1, 1, 1))), k=stains * 2)
     tree.links.new(base, shader.inputs['Base Color'])
     M._bump(tree, shader, seam, 0.03, 0.7)
-    M._bump(tree, shader, M._noise(tree, place, 3.0, 4), 0.05, 0.35)
+    M._bump(tree, shader, M._noise(tree, place, 1.2, 3), 0.03, 0.2)
     return m
 
 

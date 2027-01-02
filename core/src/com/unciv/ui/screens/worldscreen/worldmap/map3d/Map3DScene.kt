@@ -224,7 +224,7 @@ internal class Map3DScene private constructor(
         }
     }
     /** For shadows and dust */
-    private val effects = own(GeneratedTextures.createEffects())
+    val effects = own(GeneratedTextures.createEffects())
     val softSpot = effects.dot
     /** For smoke, fire and the dust of explosions */
     val puff = effects.puff

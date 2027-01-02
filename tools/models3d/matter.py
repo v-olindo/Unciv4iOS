@@ -21,11 +21,13 @@ KINDS = {
     'silk':        (0.50, False, None),
     'wool':        (0.94, False, None),
     'linen':       (0.88, False, None),
+    'canvas':      (0.81, False, None),      # sails. Nothing else may be as rough: the shader knows them by it and lets the sun through
     'leather':     (0.62, False, None),
     'boots':       (0.44, False, None),      # waxed
     'wood':        (0.75, False, None),
     'varnish':     (0.31, False, None),
     'paint':       (0.50, False, None),      # ships and tanks
+    'hull paint':  (0.69, False, None),      # weathered, on wooden ships
     'enamel':      (0.31, False, None),      # lacquered armour, new paint
     'wet':         (0.19, False, None),
     'stone':       (0.88, False, None),

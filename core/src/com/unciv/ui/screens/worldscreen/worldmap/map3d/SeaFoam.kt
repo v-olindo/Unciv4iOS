@@ -1,0 +1,137 @@
+package com.unciv.ui.screens.worldscreen.worldmap.map3d
+
+import com.badlogic.gdx.graphics.Color
+import com.badlogic.gdx.graphics.g2d.TextureRegion
+import com.badlogic.gdx.math.MathUtils
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.UnitModel
+import kotlin.math.abs
+import kotlin.math.exp
+import kotlin.math.hypot
+import kotlin.math.max
+import kotlin.math.pow
+
+/** Where the sea cuts a hull, in lengths of its model: bow and stern along it, half its breadth, and its middle aside (boats in pairs do not lie in the middle) */
+class Waterline(val bow: Float, val stern: Float, val half: Float, val aside: Float) {
+    val length get() = bow - stern
+    val middle get() = (bow + stern) / 2
+}
+
+/**
+ *  What a hull does to the sea around it: a torn white line where the water laps at it, a wave thrown to both sides by the bow, and [Froth] that stays behind. All of it follows the
+ *  [Waterline] of the ship and lies on the ground as shadows do, in one draw call with them, above the waves that the ground's shader makes.
+ */
+internal object SeaFoam {
+    private val color = Color()
+
+    /**
+     *  @param scale of the figure against its model
+     *  @param wake how much way is on her, 0 to 1
+     *  @param rolling seconds, for the water that laps up and down the side
+     */
+    fun around(ground: BillboardBatch, effects: GeneratedTextures.Effects, line: Waterline, x: Float, y: Float, z: Float, alongX: Float, alongZ: Float, scale: Float, alpha: Float, wake: Float, rolling: Float) {
+        fun at(ahead: Float, region: TextureRegion, long: Float, wide: Float, strength: Float, aside: Float = line.aside) {
+            val out = aside * scale
+            val on = ahead * scale
+            ground.addFlat(region, x + alongX * on + alongZ * out, y, z + alongZ * on - alongX * out, long * scale, wide * scale, color.set(0.93f, 0.98f, 1f, strength * alpha), alongX, alongZ)
+        }
+        val lap = 0.5f + 0.5f * MathUtils.sin(rolling * 1.7f)
+        val length = line.length
+        val beam = line.half * 2
+        // The picture's hull is 0.88 of its length and 0.52 of its height
+        // and a little wider than she is, as sides that lean out would hide it
+        at(line.middle, effects.hullLine, length / 0.88f * (1.02f + 0.01f * lap), (beam + 0.07f) / 0.52f * (1.04f + 0.06f * lap + 0.15f * wake), 0.55f + 0.12f * lap + 0.25f * wake)
+        if (wake <= 0f) return
+        // Her bow is at 0.94 of the picture's length. It grows out of the bow as she gathers way.
+        val long = length * (0.45f + 0.55f * wake)
+        at(line.bow + 0.03f * long - long / 2, effects.bowWave, long, beam * (1.5f + 1.6f * wake), 0.95f * wake)
+        // Churned water under the counter
+        at(line.stern - beam * 0.35f, effects.froth, beam * 2.0f, beam * 1.15f, 0.75f * wake)
+    }
+
+    /** Where triangles of the hull cross the surface of the sea, or `null` for what has no hull */
+    fun waterlineOf(vertices: FloatArray, stride: Int, indices: ShortArray, isHull: (Int) -> Boolean): Waterline? {
+        var bow = -Float.MAX_VALUE
+        var stern = Float.MAX_VALUE
+        var left = -Float.MAX_VALUE
+        var right = Float.MAX_VALUE
+        for (t in 0 until indices.size / 3) for (k in 0..2) {
+            val a = (indices[t * 3 + k].toInt() and 0xFFFF) * stride
+            val b = (indices[t * 3 + (k + 1) % 3].toInt() and 0xFFFF) * stride
+            val ya = vertices[a + 1]
+            val yb = vertices[b + 1]
+            if (ya < 0f == yb < 0f || !isHull(a) || !isHull(b)) continue
+            val share = ya / (ya - yb)
+            val x = mix(vertices[a], vertices[b], share)
+            val z = mix(vertices[a + 2], vertices[b + 2], share)
+            bow = max(bow, z)
+            stern = kotlin.math.min(stern, z)
+            left = max(left, x)
+            right = kotlin.math.min(right, x)
+        }
+        if (bow - stern < 0.05f || left - right < 0.02f) return null
+        return Waterline(bow, stern, (left - right) / 2, (left + right) / 2)
+    }
+}
+
+/** A patch of white water that a ship leaves behind: it stays where it is or runs off to the side, spreads, and comes apart */
+internal class Froth(
+    private val region: TextureRegion, private val x: Float, private val z: Float, private val alongX: Float, private val alongZ: Float, private val long: Float, private val wide: Float,
+    private val strength: Float, private val seconds: Float, private val spread: Float, private val driftX: Float = 0f, private val driftZ: Float = 0f
+) : Effect {
+    private var time = 0f
+
+    override fun advance(delta: Float): Boolean {
+        time += delta
+        return time < seconds
+    }
+
+    override fun draw(sprites: BillboardBatch, ground: BillboardBatch, dot: TextureRegion, puff: TextureRegion, isEconomical: Boolean, far: Float) {
+        val t = time / seconds
+        val alpha = strength * smoothStep(0f, 0.05f, t) * (1 - t).pow(1.6f)
+        // Waves lose their speed as they run
+        val run = (1f - exp(-DRAG * time)) / DRAG
+        ground.addFlat(region, x + driftX * run, 0.014f, z + driftZ * run, long * (1f + 0.5f * spread * t), wide * (1f + spread * t), color.set(0.92f, 0.98f, 1f, alpha), alongX, alongZ)
+    }
+
+    companion object {
+        private const val DRAG = 2.2f
+        private val color = Color()
+
+        /** As steep as the waves of every ship lie behind her, whatever her speed: Kelvin's 19.5 degrees */
+        private const val ASIDE = 0.354f
+
+        /**
+         *  What she leaves on a stretch of her way.
+         *  @param number counts up, so that no patch lies as the last one did
+         *  @param speed of the ship over the map
+         */
+        fun behind(put: (Effect) -> Unit, effects: GeneratedTextures.Effects, line: Waterline, x: Float, z: Float, alongX: Float, alongZ: Float, headX: Float, headZ: Float, scale: Float, number: Int, speed: Float) {
+            val beam = line.half * 2 * scale
+            val flip = if (number % 2 == 0) 1f else -1f
+            val side = if (number / 2 % 2 == 0) 1f else -1f
+            val out = line.aside * scale
+            val stern = (line.stern + line.length * 0.06f) * scale
+            put(Froth(effects.froth, x + headX * stern + headZ * out, z + headZ * stern - headX * out, alongX * flip, alongZ * flip, beam * 2.4f, beam * 1.25f * side, 0.60f, 2.4f, 0.9f))
+            // The bow wave runs off to both sides
+            val bow = (line.bow - line.length * 0.08f) * scale
+            val run = (speed * ASIDE).coerceAtMost(1.1f)
+            for (to in -1..1 step 2) {
+                val crestX = alongX - to * alongZ * 0.26f
+                val crestZ = alongZ + to * alongX * 0.26f
+                val size = hypot(crestX, crestZ)
+                put(Froth(effects.froth, x + headX * bow + headZ * (out + to * beam * 0.42f), z + headZ * bow - headX * (out + to * beam * 0.42f), crestX / size, crestZ / size, beam * 2.2f, beam * 0.42f * flip, 0.50f, 1.5f, 0.8f,
+                    alongZ * to * run, -alongX * to * run))
+            }
+        }
+
+        /** Two rows of swirls where the oars have left the water */
+        fun puddles(put: (Effect) -> Unit, effects: GeneratedTextures.Effects, line: Waterline, reach: Float, x: Float, z: Float, headX: Float, headZ: Float, scale: Float, number: Int) {
+            val flip = if (number % 2 == 0) 1f else -1f
+            for (to in -1..1 step 2) {
+                val out = (line.aside + to * reach) * scale
+                val middle = line.middle * scale
+                put(Froth(effects.froth, x + headX * middle + headZ * out, z + headZ * middle - headX * out, headX * flip, headZ * flip, line.length * 0.86f * scale, abs(reach - line.half) * 0.55f * scale, 0.46f, 1.7f, 0.5f))
+            }
+        }
+    }
+}

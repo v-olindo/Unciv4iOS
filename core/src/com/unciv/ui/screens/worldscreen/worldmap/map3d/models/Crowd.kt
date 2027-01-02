@@ -392,7 +392,7 @@ class Crowd : Disposable {
                 var factor = 1f
                 if (owner > 0) {
                     val own = (if (k == 0) nation.r else if (k == 1) nation.g else nation.b) * 0.80f
-                    factor = own + (FADED[k] * (light * 0.72f + 0.10f) - own) * fading + 0.03f
+                    factor = if (material == PAINT) own * 1.175f + 0.02f else own + (FADED[k] * (light * 0.72f + 0.10f) - own) * fading + 0.03f
                 }
                 factor *= when (material) { 0 -> person.cloth; 1 -> person.skinTone[k]; 4 -> person.hairTone[k]; else -> 1f }
                 factors[(owner * MATERIALS + material) * 3 + k] = factor * COLOR_SCALE
@@ -601,6 +601,8 @@ class Crowd : Disposable {
 
         private val NONE = FloatArray(0)
         private const val STRIDE = 7
+        /** Of ships and machines, and of sails from afar */
+        private const val PAINT = 5
         private const val MATERIALS = 7
         private const val MAX_BONES = 24
         private const val MAX_VERTICES = 65000

@@ -164,6 +164,9 @@ object PackedModel {
         return out.takeIf { -1 !in it }
     }
 
+    /** What kind of material a vertex is of: 0 cloth, 1 skin, 2 leather and wood, 3 metal, 4 fur, 5 paint, 6 flags */
+    fun materialOf(vertices: FloatArray, at: Int) = (java.lang.Float.floatToRawIntBits(vertices[at + BONES_AT]) ushr 24) and 7
+
     /** The first bone of a vertex, given all vertices of a mesh and where this one starts */
     fun boneOf(vertices: FloatArray, at: Int) = java.lang.Float.floatToRawIntBits(vertices[at + BONES_AT]) and 0xFF
 

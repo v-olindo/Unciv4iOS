@@ -58,7 +58,7 @@ def shoot(path, at, yaw, pitch, tall, size, samples):
     bpy.ops.render.render(write_still=True)
 
 
-def main(name, out, kind='low', views='quarter,side', pose=None, size=(1000, 620), samples=20, sea=True):
+def main(name, out, kind='low', views='quarter,side', pose=None, size=(1000, 620), samples=8, sea=True):
     bpy.ops.wm.open_mainfile(filepath=f'{WORK}/{name}.blend' if kind == 'high' else f'{BLENDS}/{name}.blend')
     scene = bpy.context.scene
     if kind == 'high':

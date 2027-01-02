@@ -41,6 +41,9 @@ internal class March(
     var lastX = Float.NaN
     var lastZ = 0f
     var puffs = 0
+    /** Patches of white water, and strokes of the oars, that a ship has left behind */
+    var marks = 0
+    var strokes = 0
     /** Footfalls of each of the group that have left a print */
     var steps = IntArray(0)
 
