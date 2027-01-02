@@ -8,7 +8,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
 from film import posed
-from machine import WORK
+from works import WORK
 
 PREFIX = ('', 'b_', 'c_', 'd_')
 BODY = {'head': 'head', 'torso': 'trunk', 'hips': 'trunk', 'armR': 'arms', 'armL': 'arms', 'legR': 'legs', 'legL': 'legs', 'shinR': 'legs', 'shinL': 'legs', 'footR': 'legs', 'footL': 'legs'}

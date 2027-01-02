@@ -21,7 +21,10 @@ from figure import OUTFITS, together
 from units import UNITS
 
 # Modelled in Blender, see studio/README.md
-STUDIO = {f'{unit}{of}' for unit, peoples in {'Warrior': ('-NorthEurope',), 'Archer': ('-NorthEurope', '-Mediterranean', '-EastEurope')}.items() for of in ('', *peoples)}
+STUDIO = {f'{unit}{of}' for unit, peoples in {
+    'Settler': ('-NorthEurope', '-Mediterranean', '-EastEurope'), 'Worker': ('-NorthEurope', '-Mediterranean', '-EastEurope'),
+    'Warrior': ('-NorthEurope', '-Mediterranean', '-EastEurope'), 'Archer': ('-NorthEurope', '-Mediterranean', '-EastEurope'), 'Scout': ('-NorthEurope', '-Mediterranean', '-EastEurope'), 'Spearman': ('-Mediterranean',), 'Swordsman': ('-Mediterranean',), 'Horseman': ('-Mediterranean',), 'Catapult': (), 'Trireme': (),
+}.items() for of in ('', *peoples)}
 for made in STUDIO: UNITS.pop(made, None)
 
 FLAG_TRIANGLES = 68  # of one flag from afar, both sides, and its staff, see Figure._flag_rows

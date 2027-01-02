@@ -1,402 +1,159 @@
 """
-From a machine built in Blender (hard.py) to a model of the game: everything is baked onto one picture, thinned for afar, put on bones, joined with its crew.
-
-    blender/bin/python studio/machine.py catapult build       only modelled: <work>/catapult-tall.blend, for mproof.py
-    blender/bin/python studio/machine.py catapult body        the machine alone: <work>/catapult-body.npz, .blend
-    blender/bin/python studio/machine.py catapult man 0       one of its crew, as unit.py makes soldiers
-    blender/bin/python studio/machine.py catapult join        actions, model and pictures of the game, and blend/catapult.blend to open
-
-A file of a machine (catapult.py) has: build(works), which adds its pieces with the bone each hangs on; BONES; and what stage.py needs for its actions.
-
-Baking: each piece is taken out of the machine, so that none is in the light of another, and baked with its own bolts and edges. What the pieces shade of each other
-is baked once more with the machine in one piece, on its ground.
+Engines and ships: bones that carry rigid things, moved by keys of Blender actions, and things that are modelled and baked once and then stand in many places: oars, shields, rowers.
+Places are given as the game has them: x to the left, y up, z ahead.
 """
-import importlib
 import math
-import os
-import sys
-HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE)
 import bpy
-import bmesh
-import numpy as np
-from mathutils import Matrix, Vector
-from mathutils.bvhtree import BVHTree
-import craft
-import hard
-import maps
+from mathutils import Matrix, Quaternion, Vector
+import mounted  # before the bones are replaced: it remembers those of people
+import rig as R
+from wardrobe import Somebody
 
-WORK = os.environ.get('STUDIO_WORK') or os.path.join(HERE, 'work')
-SIDE = int(os.environ.get('MACHINE_SIDE', 1024))  # pixels of the picture as it is baked
-APART = 9.0  # metres between pieces while they are baked
-GAME = 0.64 * 1.015  # units of the map for a metre of a person on foot, as in export.py
+# What reaches for a place with inverse kinematics: {lower bone: (upper bone, where the elbow points)}. Its control is called '<bone>.ik'
+REACHES = {}
+AXES = Matrix(((1, 0, 0), (0, 0, 1), (0, -1, 0)))  # game = AXES @ scene
+REST, ENDS = {}, {}
 
 
-class Part:
-    def __init__(self, bit, bone, copies, weights): self.bit, self.bone, self.copies, self.weights = bit, bone, copies, weights
-
-    def places(self, for_far=False):
-        """(where, bone) of each time the piece is there, from where it was built"""
-        for m, bone in [(Matrix.Identity(4), self.bone), *self.copies]:
-            for a in [Matrix.Identity(4), *([] if for_far and self.bit.far_whole else self.bit.around)]: yield m @ a, bone
+def at(x, y, z): return Vector((x, -z, y))
 
 
-class Works:
-    """The pieces of a machine. Whoever builds it adds them: on which bone, and where else the same piece is."""
-    def __init__(self, name, scale):
-        """[scale]: units of the map for a metre of the real thing"""
-        self.name, self.scale, self.parts = name, scale, []
-
-    def add(self, bone, bits, at=None, copies=(), weights=None, **change):
-        """
-        [at]: a matrix, or a place. [copies]: further (matrix from here to there, bone), which share the picture. [weights]: function of the place → {bone: share}, for ropes.
-        [change]: far=None and so on, for all of these pieces
-        """
-        bits = list(bits)
-        if at is not None: hard.put(bits, at if isinstance(at, Matrix) else Matrix.Translation(at))
-        flipped = set()
-        for bit in bits:
-            for key, value in change.items(): setattr(bit, key, value)
-            for o in bit.things():
-                # Whatever was mirrored to get here would be baked inside out
-                if o.matrix_world.determinant() < 0 and o.data.name not in flipped:
-                    flipped.add(o.data.name)
-                    o.data.flip_normals()
-            self.parts.append(Part(bit, bone, [(m, b or bone) for m, b in copies], weights))
-        return bits
-
-    def mirrored(self, bone, bits, at=None, other=None, **more):
-        """On both sides: the right one is the left one's mirror image"""
-        return self.add(bone, bits, at, copies=[(Matrix.Diagonal((-1, 1, 1, 1)), other or bone)], **more)
+def use(bones, reaches=()):
+    """[bones]: {name: (parent, place) or (parent, place, end)}"""
+    REACHES.update(reaches)
+    ENDS.update({b: at(*rest[0]) for b, (_, _, *rest) in bones.items() if rest})
+    bones = {b: v[:2] for b, v in bones.items()}
+    R.BONES.clear()
+    R.BONES.update({b: (parent, None) for b, (parent, _) in bones.items()})
+    R.LOOSE.update({b: (parent, None) for b, (parent, _) in bones.items() if parent})
+    R.merged = mounted._on_foot
+    REST.update({b: at(*place) for b, (_, place) in bones.items()})
+    R.joints, R.build, R.Poser, R.ride, R._key_ride = lambda full: dict(REST), build, Poser, lambda turns: None, lambda *a: None
 
 
-def told(works):
-    """Writes into every tall mesh what its material asks: the place in the piece, which piece it is, and the place in the whole machine, for stripes and streaks that do not stop at a seam"""
-    import random
-    for t in {t.name: t for p in works.parts for t in p.bit.tall}.values():
-        n = len(t.data.vertices)
-        co = np.empty(n * 3, np.float32)
-        t.data.vertices.foreach_get('co', co)
-        m = np.array(t.matrix_world)
-        whole = (co.reshape(-1, 3) @ m[:3, :3].T + m[:3, 3]).astype(np.float32).ravel()
-        for name, kind, key, values in (('own', 'FLOAT_VECTOR', 'vector', co), ('whole', 'FLOAT_VECTOR', 'vector', whole), ('who', 'FLOAT', 'value', np.full(n, random.Random(t.name).random(), np.float32))):
-            a = t.data.attributes.get(name) or t.data.attributes.new(name, kind, 'POINT')
-            a.data.foreach_set(key, values)
+class Poser:
+    wrists = {}
+    def __init__(self, rig, grips=None): self.rig, self.p = rig, rig.pose.bones
+    def _whole(self, bone): return (self.p[bone].matrix @ self.rig.data.bones[bone].matrix_local.inverted()).to_3x3().normalized()
 
 
-# --- Baking
+def build(full=None, name='rig'):
+    data = bpy.data.armatures.new(name)
+    rig = bpy.data.objects.new(name, data)
+    bpy.context.collection.objects.link(rig)
+    bpy.context.view_layer.objects.active = rig
+    bpy.ops.object.mode_set(mode='EDIT')
+    for b, (parent, _) in R.BONES.items():
+        e = data.edit_bones.new(b)
+        e.head, e.tail = REST[b], ENDS.get(b, REST[b] + Vector((0, 0, 0.1)))
+        if parent: e.parent = data.edit_bones[parent]
+    for lower, (upper, way) in REACHES.items():
+        for name_, place in ((lower + '.ik', ENDS[lower]), (lower + '.pole', REST[lower] + at(*way))):
+            e = data.edit_bones.new(name_)
+            e.head, e.tail, e.use_deform = place, place + Vector((0, 0, 0.08)), False
+    bpy.ops.object.mode_set(mode='POSE')
+    for lower, (upper, _) in REACHES.items():
+        c = rig.pose.bones[lower].constraints.new('IK')
+        c.target, c.subtarget, c.pole_target, c.pole_subtarget, c.chain_count = rig, lower + '.ik', rig, lower + '.pole', 2
+        c.pole_angle = R._pole_angle(rig, upper, lower, lower + '.pole')
+    bpy.ops.object.mode_set(mode='OBJECT')
+    for b in rig.pose.bones: b.rotation_mode = 'QUATERNION'
+    bpy.context.view_layer.update()
+    return rig
 
-def _joined(objects, name):
-    """One mesh in the axes of the scene, with the number of each object on its faces"""
-    b = bmesh.new()
-    layer = b.faces.layers.int.new('bit')
-    atlas = b.loops.layers.uv.new('atlas')
-    for i, (o, m) in enumerate(objects):
-        part = bmesh.new()
-        part.from_mesh(o.data)
-        part.transform(m)
-        if m.determinant() < 0: bmesh.ops.reverse_faces(part, faces=part.faces)
-        me = bpy.data.meshes.new('part')
-        part.to_mesh(me)
-        part.free()
-        before = len(b.faces)
-        b.from_mesh(me)
-        b.faces.ensure_lookup_table()
-        for f in b.faces[before:]: f[layer] = i
-        bpy.data.meshes.remove(me)
-    return craft.from_bmesh(b, name)
+
+def turned(x=0, y=0, z=0):
+    """Degrees around the axes of the game, x first"""
+    m = Matrix.Rotation(math.radians(z), 3, 'Z') @ Matrix.Rotation(math.radians(y), 3, 'Y') @ Matrix.Rotation(math.radians(x), 3, 'X')
+    return AXES.transposed() @ m @ AXES
 
 
-def refine(thing, longest, whole=()):
+def action(rig, name, keys, cyclic=True, fps=30, sharp=()):
+    """[keys]: (second, {bone: (x, y, z, aside, up, ahead)}), turns in degrees and then shifts, both as far as they are given. What reaches: {'foreR': place of the wrist}"""
+    rig.animation_data_create()
+    act = bpy.data.actions.new(name)
+    act.use_fake_user = True
+    rig.animation_data.action = act
+    for second, pose in keys:
+        pose = {**{b: v for b, v in pose.items() if b not in REACHES}, **{b + '.ik': (0, 0, 0, *(AXES @ (at(*v) - ENDS[b]))) for b, v in pose.items() if b in REACHES}}
+        for b in rig.pose.bones:
+            turn = (tuple(pose.get(b.name, ())) + (0,) * 6)[:6]
+            rest = rig.data.bones[b.name].matrix_local.to_3x3()
+            b.rotation_quaternion = (rest.inverted() @ turned(*turn[:3]) @ rest).to_quaternion()
+            b.location = rest.inverted() @ at(*turn[3:])
+            b.keyframe_insert('location', frame=second * fps)
+            b.keyframe_insert('rotation_quaternion', frame=second * fps)
+    for curve in R.curves(act):
+        for k in curve.keyframe_points:
+            k.interpolation, k.handle_left_type, k.handle_right_type = 'BEZIER', 'AUTO_CLAMPED', 'AUTO_CLAMPED'
+            if any(a * fps - 0.1 <= k.co.x < b * fps - 0.1 for a, b in sharp): k.interpolation, k.easing = 'QUAD', 'EASE_IN'
+        if cyclic: curve.modifiers.new('CYCLES')
+        curve.update()
+    act['seconds'] = keys[-1][0]
+    return act
+
+
+class Thing(Somebody):
+    """What unit.py takes, without somebody in it"""
+    def __init__(self, seed=0):
+        self.seed, self.parts, self.low, self.worn, self.hats, self.later = seed, {}, [], [], [], []
+
+    def pieces(self): return [make() for make in self.low]
+
+
+def _apart(thing, who, pieces):
+    """Everybody is dressed on the same spot. Left there, one would count as what lies hidden beneath the clothes of the next, and shade them. So each gets a place of their own, off the machine."""
+    thing.crew = getattr(thing, 'crew', 0) + 1
+    aside = Matrix.Translation((5.0 * thing.crew, 0, 0))
+    for kind, things in who.parts.items(): thing.put(f'{kind} {thing.crew}', *things)
+    moved = {o.data.name: o for q in pieces for o in (q.low, q.away, *q.tall) if o}
+    moved.update({o.data.name: o for things in who.parts.values() for o in things})
+    for o in moved.values(): o.data.transform(aside)
+    for q in pieces: q.copies = [(m @ aside.inverted(), on) for m, on in q.copies]
+
+
+def aboard(thing, who, places, bone, triangles):
     """
-    Cuts long triangles, so that the colours at their corners can show what is baked: between zoom 1 and 3.5 the game has no other.
-    [whole]: pieces to leave as they are, such as ropes stretched between two bones, which are only right at their ends
+    Somebody who is modelled and baked once at their own size, and then stands in [places], matrices from there to the ship. [triangles]: how many of theirs are kept, of all pieces together
     """
-    b = bmesh.new()
-    b.from_mesh(thing.data)
-    bmesh.ops.triangulate(b, faces=b.faces)
-    of = b.faces.layers.int.get('bit')
-    for _ in range(7):
-        long = [e for e in b.edges if e.calc_length() > longest and not (whole and any(f[of] in whole for f in e.link_faces))]
-        if not long: break
-        bmesh.ops.subdivide_edges(b, edges=long, cuts=1)
-        bmesh.ops.triangulate(b, faces=[f for f in b.faces if len(f.verts) > 3])
-    b.to_mesh(thing.data)
-    b.free()
+    pieces = who.pieces(1400)
+    import maps
+    total = sum(maps.count(q.low) for q in pieces)
+    for q in pieces:
+        low = maps.thin(q.low, max(12, round(maps.count(q.low) * triangles / total)))
+        q.low, q.on, q.copies, q.far = low, bone, [(m, bone) for m in places], False
+    _apart(thing, who, pieces)
+    return pieces
 
 
-def _slots(parts):
-    """Pieces that have a tall mesh in common stay together"""
-    slot, of = {}, []
-    for p in parts:
-        known = {slot[t.name] for t in p.bit.tall if t.name in slot}
-        here = min(known) if known else len(set(slot.values()) | set(of))
-        for name, s in list(slot.items()):
-            if s in known: slot[name] = here
-        of = [here if s in known else s for s in of]
-        for t in p.bit.tall: slot[t.name] = here
-        of.append(here)
-    return of
-
-
-def bake(works, reach=0.020, samples=10, longest=0.085):
-    """Everything baked. Returns (arrays of the near mesh, of the far mesh, pictures as arrays)"""
-    import bpy
-    scene = bpy.context.scene
-    bpy.context.view_layer.update()
-    parts = works.parts
-    slots = _slots(parts)
-    count = max(slots) + 1
-    print(len(parts), 'pieces in', count, 'places,', sum(maps.count(t) for t in {t.name: t for p in parts for t in p.bit.tall}.values()), 'triangles tall')
-    tall = {t.name: t for p in parts for t in p.bit.tall}
-
-    # The low pieces, each in its place apart, unwrapped and packed
-    def away(s): return Matrix.Translation(((s - count / 2) * APART, 0, 0))
-    for p in parts:
-        if not p.bit.low.data.uv_layers.get('atlas'): maps.unwrap(p.bit.low, 62, 0.004)
-        for layer in [l.name for l in p.bit.low.data.uv_layers if l.name != 'atlas']: p.bit.low.data.uv_layers.remove(p.bit.low.data.uv_layers[layer])
-    low = _joined([(p.bit.low, away(s) @ p.bit.low.matrix_world) for p, s in zip(parts, slots)], 'low')
-    def owner(): return np.array([d.value for d in low.data.attributes['bit'].data])
-    of = owner()
-    dense = [p.bit.dense for p in parts]
-    maps.pack(low, lambda f: dense[of[f.index]], margin=0.004)
-    refine(low, longest / works.scale, {i for i, p in enumerate(parts) if getattr(p.bit, 'taut', False)})
-    of = owner()
-
-    # One mesh of all tall ones: Blender looks through every one it is given for each pixel
-    copies = []
-    for t in tall.values():
-        o = t.copy()
-        o.data = t.data.copy()
-        scene.collection.objects.link(o)
-        o.matrix_world = away(next(s for p, s in zip(parts, slots) if t in p.bit.tall)) @ t.matrix_world
-        copies.append(o)
-        t.hide_render = True
-    bpy.context.view_layer.update()
-    high = craft.join(copies, 'tall')
-    for p in parts:
-        for o in (p.bit.low, p.bit.far):
-            if isinstance(o, bpy.types.Object): o.hide_render = True
-    scene.world = scene.world or bpy.data.worlds.new('sky')
-    scene.world.light_settings.distance = 0.25
-    pictures = maps.pictures(SIDE, works.name)
-    maps.bake(low, [high], pictures, reach, samples)
-    colour, normal, hollow = (maps.pixels(pictures[k]) for k in maps.PASSES)
-
-    # Once more in one piece: what they shade of each other, and the ground of them
-    bpy.data.objects.remove(high)
-    shade = low.copy()
-    shade.data = low.data.copy()
-    scene.collection.objects.link(shade)
-    low.hide_render = True
-    co = np.empty(len(shade.data.vertices) * 3, np.float32)
-    shade.data.vertices.foreach_get('co', co)
-    co = co.reshape(-1, 3)
-    vertex_of = np.zeros(len(co), int)
-    for f in shade.data.polygons:
-        for v in f.vertices: vertex_of[v] = of[f.index]
-    co[:, 0] -= np.array([(s - count / 2) * APART for s in slots])[vertex_of]
-    shade.data.vertices.foreach_set('co', co.ravel())
-    shade.data.update()
-    others = [(p.bit.low, m @ p.bit.low.matrix_world) for p in parts for i, (m, _) in enumerate(p.places()) if i]
-    if others: _joined(others, 'others')
-    ground = craft.from_bmesh(_plane(30), 'ground')
-    scene.world.light_settings.distance = 1.2
-    image = bpy.data.images.new('shade', SIDE, SIDE, alpha=False, float_buffer=False)
-    image.colorspace_settings.name, image.generated_color = 'Non-Color', (1, 1, 1, 1)
-    _bake_shade(shade, image, samples * 3)
-    hollow = hollow * (0.25 + 0.75 * maps.pixels(image))
-    bpy.data.objects.remove(shade)
-    bpy.data.objects.remove(ground)
-    if others: bpy.data.objects.remove(bpy.data.objects['others'])
-    for t in tall.values(): t.hide_render = False
-    # Dirt stays where no hand and no rain gets to
-    dirt = np.clip(1 - hollow[:, :, :1], 0, 1) ** 2
-    colour = colour * (1 - 0.35 * dirt) + np.array((0.36, 0.30, 0.235)) * 0.35 * dirt * colour.mean(2, keepdims=True) * 1.6
-    return arrays(works, low, of, slots, count), far(works, low, of, slots, count, colour, hollow), dict(colour=colour, normal=normal, hollow=hollow)
-
-
-def _plane(size):
-    b = bmesh.new()
-    bmesh.ops.create_grid(b, x_segments=1, y_segments=1, size=size)
-    return b
-
-
-def _bake_shade(low, image, samples):
-    scene = bpy.context.scene
-    m = bpy.data.materials['baked']
-    m.node_tree.nodes['target'].image = image
-    low.data.materials.clear()
-    low.data.materials.append(m)
-    low.data.uv_layers.active = low.data.uv_layers['atlas']
-    bpy.ops.object.select_all(action='DESELECT')
-    low.select_set(True)
-    bpy.context.view_layer.objects.active = low
-    scene.cycles.samples = samples
-    bpy.ops.object.bake(type='AO', margin=6, use_clear=False, target='IMAGE_TEXTURES')
-
-
-def _mesh_arrays(m):
-    m.calc_loop_triangles()
-    n = len(m.loop_triangles)
-    def take(data, key, count, kind, wide):
-        a = np.empty(count * wide, kind)
-        data.foreach_get(key, a)
-        return a.reshape(-1, wide) if wide > 1 else a
-    return dict(places=take(m.vertices, 'co', len(m.vertices), np.float32, 3).astype(float), normals=take(m.corner_normals, 'vector', len(m.loops), np.float32, 3).astype(float),
-                triangles=take(m.loop_triangles, 'vertices', n, np.int32, 3), loops=take(m.loop_triangles, 'loops', n, np.int32, 3), faces=take(m.loop_triangles, 'polygon_index', n, np.int32, 1))
-
-
-def _assemble(works, of_parts):
-    """[(arrays of a piece in the axes of the scene, matrix, bone, part, far?)] as one"""
-    places, normals, uvs, triangles, kinds, teams, weights, bits = [], [], [], [], [], [], [], []
-    at = corner = 0
-    loops = []
-    for a, m, bone, i, kind in of_parts:
-        p = works.parts[i]
-        n3 = np.array(m.to_3x3().inverted().transposed())
-        co = a['places'] @ np.array(m.to_3x3()).T + np.array(m.translation)
-        nn = a['normals'] @ n3.T
-        nn /= np.maximum(np.linalg.norm(nn, axis=1, keepdims=True), 1e-9)
-        t, l = a['triangles'], a['loops']
-        if m.determinant() < 0: t, l = t[:, ::-1], l[:, ::-1]
-        places.append(co)
-        normals.append(nn)
-        uvs.append(a['uv'])
-        triangles.append(t + at)
-        loops.append(l + corner)
-        kinds += [kind] * len(t)
-        teams += [p.bit.team] * len(t)
-        bits += [i] * len(t)
-        weights += [p.weights(Vector(c)) for c in co] if p.weights else [{bone: 1.0}] * len(co)
-        at += len(co)
-        corner += len(nn)
-    return dict(places=np.concatenate(places), normals=np.concatenate(normals), uv=np.concatenate(uvs), triangles=np.concatenate(triangles), loops=np.concatenate(loops), faces=np.arange(len(kinds)),
-                kinds=np.array(kinds), team=np.array(teams, float), weights=weights, bits=np.array(bits))
-
-
-def arrays(works, low, of, slots, count):
-    """The near mesh with everything that is there more than once"""
-    m = low.data
-    a = _mesh_arrays(m)
-    uv = np.empty(len(m.loops) * 2, np.float32)
-    m.uv_layers['atlas'].data.foreach_get('uv', uv)
-    uv = uv.reshape(-1, 2).astype(float)
-    a['places'][:, 0] -= 0
-    out = []
-    bit_of = of[a['faces']]
-    for i, p in enumerate(works.parts):
-        mine = np.flatnonzero(bit_of == i)
-        if not len(mine) or not getattr(p.bit, 'near', True): continue  # there for the far mesh only
-        v, t = np.unique(a['triangles'][mine], return_inverse=True)
-        l, k = np.unique(a['loops'][mine], return_inverse=True)
-        co = a['places'][v].copy()
-        co[:, 0] -= (slots[i] - count / 2) * APART
-        piece = dict(places=co, normals=a['normals'][l], uv=uv[l], triangles=t.reshape(-1, 3), loops=k.reshape(-1, 3))
-        for matrix, bone in p.places(): out.append((piece, matrix, bone, i, p.bit.made_of))
-    return _assemble(works, out)
-
-
-def far(works, low, of, slots, count, colour, hollow):
-    """For afar: each piece as it is, or its simpler twin, or nothing. Colours in the corners, taken from the picture around the nearest place of the piece itself."""
-    from matter_more import afar
-    lit = blurred(colour * np.sqrt(0.30 + 0.70 * hollow[:, :, :1]), SIDE // 90)
-    m = low.data
-    a = _mesh_arrays(m)
-    uv = np.empty(len(m.loops) * 2, np.float32)
-    m.uv_layers['atlas'].data.foreach_get('uv', uv)
-    uv = uv.reshape(-1, 2)
-    bit_of = of[a['faces']]
-    out = []
-    for i, p in enumerate(works.parts):
-        if p.bit.far is None: continue
-        o = p.bit.low if p.bit.far == 'low' else p.bit.far
-        twin = _joined([(o, o.matrix_world)], 'twin')
-        twin.data.set_sharp_from_angle(angle=math.radians(40))
-        d = _mesh_arrays(twin.data)
-        bpy.data.objects.remove(twin)
-        mine = np.flatnonzero(bit_of == i)
-        shift = np.array(((slots[i] - count / 2) * APART, 0, 0))
-        corners = a['places'][a['triangles'][mine]] - shift
-        tree = BVHTree.FromPolygons([tuple(c) for c in corners.reshape(-1, 3)], [(3 * k, 3 * k + 1, 3 * k + 2) for k in range(len(mine))])
-        where = uv[a['loops'][mine]]
-        colors = np.full((len(d['normals']), 3), 0.3)
-        for t, l in zip(d['triangles'], d['loops']):
-            middle = d['places'][t].mean(0)
-            for v, k in zip(t, l):
-                spot = d['places'][v] * 0.72 + middle * 0.28
-                hit, _, f, _ = tree.find_nearest(Vector(spot))
-                if f is None: continue
-                A, B, C = corners[f]
-                w = _inside(np.array(hit), A, B, C)
-                x, y = np.clip((where[f] * w[:, None]).sum(0) * SIDE, 0, SIDE - 1).astype(int)
-                colors[k] = lit[y, x]
-        d['uv'] = colors  # carried along the same way
-        for matrix, bone in p.places(for_far=True): out.append((d, matrix, bone, i, afar(p.bit.made_of)))
-    whole = _assemble(works, out)
-    whole['colors'] = np.clip(whole.pop('uv'), 0, 1)
-    return whole
-
-
-def _inside(p, a, b, c):
-    v0, v1, v2 = b - a, c - a, p - a
-    d00, d01, d11, d20, d21 = v0 @ v0, v0 @ v1, v1 @ v1, v2 @ v0, v2 @ v1
-    den = d00 * d11 - d01 * d01
-    if abs(den) < 1e-12: return np.array((1.0, 0, 0))
-    v, w = (d11 * d20 - d01 * d21) / den, (d00 * d21 - d01 * d20) / den
-    out = np.clip(np.array((1 - v - w, v, w)), 0, 1)
-    return out / out.sum()
-
-
-def blurred(picture, r):
-    """Box of 2 r + 1, along both ways"""
-    for axis in (0, 1):
-        pad = [(0, 0)] * 3
-        pad[axis] = (r + 1, r)
-        s = np.cumsum(np.pad(picture, pad, mode='edge'), axis)
-        n = picture.shape[axis]
-        picture = (np.take(s, np.arange(2 * r + 1, 2 * r + 1 + n), axis) - np.take(s, np.arange(0, n), axis)) / (2 * r + 1)
-    return picture
-
-
-def body(name, only_build=False):
-    import time
-    began = time.time()
-    if not only_build and os.path.exists(f'{WORK}/{name}-body.npz'): os.remove(f'{WORK}/{name}-body.npz')  # so that nobody takes the old one if this fails
-    unit = importlib.import_module(name)
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-    works = Works(name, unit.SCALE)
-    unit.build(works)
-    os.makedirs(WORK, exist_ok=True)
-    bpy.context.view_layer.update()
-    told(works)
-    tall = {t.name: t for p in works.parts for t in p.bit.tall}.values()
-    print(f'built in {time.time() - began:.0f} s:', len(works.parts), 'pieces,', len(tall), 'tall meshes of', sum(maps.count(t) for t in tall), 'triangles')
-    if only_build:  # with its twins, for a look at the whole
-        for p in works.parts:
-            for i, (m, _) in enumerate(p.places()):
-                if not i: continue
-                for t in p.bit.tall:
-                    o = t.copy()
-                    scene = bpy.context.scene.collection.objects.link(o)
-                    o.matrix_world = m @ t.matrix_world
-        bpy.ops.wm.save_as_mainfile(filepath=f'{WORK}/{name}-tall.blend')
-        print(f'saved after {time.time() - began:.0f} s')
-        return
-    near, away, pictures = bake(works, **getattr(unit, 'BAKE', {}))
-    out = {'near_' + k: v for k, v in near.items() if k != 'weights'}
-    out.update({'far_' + k: v for k, v in away.items() if k != 'weights'})
-    bones = list(unit.BONES)
-    for kind, mesh in (('near', near), ('far', away)): out[kind + '_bones'] = np.array([[w.get(b, 0.0) for b in bones] for w in mesh['weights']])
-    np.savez_compressed(f'{WORK}/{name}-body.npz', **out, **pictures)
-    print(name, 'near', len(near['triangles']), 'far', len(away['triangles']))
-
-
-if __name__ == '__main__':
-    what = sys.argv[2]
-    if what in ('body', 'build'): body(sys.argv[1], what == 'build')
-    else:
-        import stage
-        if what == 'man': stage.man(sys.argv[1], int(sys.argv[3]))
-        elif what == 'act': stage.act(sys.argv[1], *sys.argv[3:])
-        else: stage.join(sys.argv[1], *sys.argv[3:])
+def crewman(thing, who, place, names, triangles, kept=()):
+    """
+    Somebody who works a machine: dressed at their own size and place, and then put at [place], a matrix, on the bones [names]: {bone of a person: bone here}. Each piece takes its weights
+    from their own body. [triangles]: of all their pieces together.
+    """
+    import maps
+    from mathutils.kdtree import KDTree
+    back, rows = place.inverted(), who.rows
+    tree = KDTree(len(rows))
+    for v in who.body.data.vertices: tree.insert(v.co, v.index)
+    tree.balance()
+    def weights(on):
+        def of(q, _):
+            q = back @ q
+            w = {}
+            for _, i, d in tree.find_n(q, 4):
+                for b, x in rows[i].items(): w[b] = w.get(b, 0) + x / (d + 0.002)
+            if isinstance(on, str): w = {on: 1.0}
+            elif on: w = on(q, w)
+            out = {}
+            for b, x in w.items(): out[names[b]] = out.get(names[b], 0) + x
+            return out
+        return of
+    pieces = who.pieces(2600)
+    total = sum(maps.count(q.low) for q in pieces)
+    for q in pieces:
+        if total > triangles: q.low = maps.thin(q.low, max(12, round(maps.count(q.low) * triangles / total)))
+        q.on = weights(q.on)
+        q.copies = [(place, q.on)]
+    _apart(thing, who, pieces)
+    return pieces

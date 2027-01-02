@@ -1,7 +1,7 @@
 """
 Machine and crew on one stage. Everybody has an armature in one Blender scene; hands reach for places on the machine wherever it has moved, feet stay where they were put until they step.
 
-A file of a machine has, besides what machine.py needs:
+A file of a machine has, besides what works.py needs:
     CREW            [Who] how many there are, and crew(k), which returns a wardrobe.Somebody
     MAN             units of the map for a metre of its people (soldiers on foot: 0.65)
     PICTURE         ((width, height) of the finished picture, [(x, y, side) for the machine and for each of the crew])
@@ -22,11 +22,11 @@ import numpy as np
 from mathutils import Matrix, Quaternion, Vector
 import craft
 import human
-import machine
+import works
 import matter_more
 import rig as rigging
 import unit as people
-from machine import GAME, WORK
+from works import GAME, WORK
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 MAN_BONES = ('hips', 'torso', 'head', *(b + s for s in 'RL' for b in ('arm', 'fore', 'hand', 'leg', 'shin', 'foot')))
@@ -465,7 +465,7 @@ def acted(stage, unit, name, wanted):
     while waiting or running:
         while waiting and len(running) < 4:
             n = waiting.pop(0)
-            running.append((n, subprocess.Popen([sys.executable, os.path.join(HERE, 'machine.py'), name, 'act', n])))
+            running.append((n, subprocess.Popen([sys.executable, os.path.join(HERE, 'works.py'), name, 'act', n])))
         n, process = running.pop(0)
         if process.wait(): raise SystemExit(f'{n} failed')
     for n in stage.lengths:

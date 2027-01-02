@@ -1,6 +1,6 @@
 """
 Surfaces of machines as Principled materials: hewn timber, forged and cast iron, bronze, paint that has seen weather, track steel, rubber, rope, canvas and raw hide.
-All of it is baked (machine.py). Unlike the materials of people, everything here lies in the axes of the piece it is on: grain runs along z of a beam, wherever the beam points.
+All of it is baked (works.py). Unlike the materials of people, everything here lies in the axes of the piece it is on: grain runs along z of a beam, wherever the beam points.
 Dust and mud come from where a place is in the machine: how far above the ground, and whether it looks up. Edges are found by Cycles' bevel node, corners by its occlusion node.
 """
 import bpy
@@ -14,7 +14,7 @@ _ROUND = [False]
 
 
 def _own(tree, scale=(1, 1, 1), moved=True):
-    """Coordinates of the piece itself, another stretch of the pattern for each. They are attributes (told() in machine.py), so that pieces can be joined for baking."""
+    """Coordinates of the piece itself, another stretch of the pattern for each. They are attributes (told() in works.py), so that pieces can be joined for baking."""
     at, out = _node(tree, 'ShaderNodeAttribute', attribute_name='own'), 'Vector'
     if _ROUND[0]:  # (from the axis, along it, around it): for what is sawn or bent round z
         apart, whole = tree.nodes.new('ShaderNodeSeparateXYZ'), tree.nodes.new('ShaderNodeCombineXYZ')

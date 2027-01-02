@@ -1,5 +1,5 @@
 """
-Pictures of a machine as it was built and as the game gets it: blender/bin/python studio/mproof.py catapult out-folder [views, such as 35,90,215] [kinds: tall,near,corners,far,wires]
+Pictures of a machine as it was built and as the game gets it: blender/bin/python studio/mproof.py onager out-folder [views, such as 35,90,215] [kinds: tall,near,corners,far,wires]
 Draws each in a process of its own if called without kinds: quicker on several cores.
 """
 import math

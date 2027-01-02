@@ -1,6 +1,6 @@
 """
-Looks at the clips of a finished machine without the game: blender/bin/python studio/film.py catapult out.jpg attack 8 [yaw] [pitch] [first second] [last second]
-Moments of a clip side by side, the near mesh with the colours of its corners, the nation's colour a dull red. film.py catapult out.gif attack 0 makes a film instead.
+Looks at the clips of a finished machine without the game: blender/bin/python studio/film.py onager out.jpg attack 8 [yaw] [pitch] [first second] [last second]
+Moments of a clip side by side, the near mesh with the colours of its corners, the nation's colour a dull red. film.py onager out.gif attack 0 makes a film instead.
 """
 import math
 import os

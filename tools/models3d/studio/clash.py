@@ -17,11 +17,17 @@ SOLID = {'head': ('head',), 'trunk': ('torso', 'hips'), 'thigh': ('legR', 'legL'
 MOVES = {'right hand': ('handR',), 'left hand': ('handL',), 'right forearm': ('foreR',), 'left forearm': ('foreL',), 'string': ('string',), 'arrow': ('arrow',)}
 
 
+def plays(clip, k, clips):
+    """Whether the game ever shows the k-th outfit in a clip, see Individual.kt"""
+    usual = {'idle': (0,), 'idle2': (1, 2), 'idle3': (2,), 'walk': (0,), 'walk2': (1,), 'walk3': (2,), 'rest': (0,) if 'rest2' in clips else (0, 1), 'rest2': (1,), 'guard': (0, 1)}
+    return k in usual.get(clip, (0, 1, 2))
+
+
 class Posed:
     """A person of a unit on the armature, as the game will have it"""
-    def __init__(self, name, k):
+    def __init__(self, name, k, draft=False):
         self.unit = unit.load(name)
-        d = self.d = np.load(f'{unit.WORK}/{name}{k}.npz')
+        d = self.d = np.load(unit.finished(name, k, draft))
         bpy.ops.wm.open_mainfile(filepath=f'{unit.WORK}/{name}0.blend')
         full = next(o for o in bpy.data.objects if o.type == 'ARMATURE')
         first = np.load(f'{unit.WORK}/{name}0.npz')
@@ -95,7 +101,7 @@ def hull(places, ids):
 
 
 def check(name, k, clips=None, step=4):
-    posed = Posed(name, k)
+    posed = Posed(name, k, draft=True)
     actions = posed.unit.actions(posed.rig)
     worst = {}
     solid = {n: posed.part(b) for n, b in SOLID.items()}
@@ -104,9 +110,23 @@ def check(name, k, clips=None, step=4):
     low = posed.places[face, 2].min()
     solid['head'] = hull(posed.places, face[posed.places[face, 2] > low + 0.02])
     moving = {n: np.unique(posed.part(b)) for n, b in MOVES.items()}
+    # What is carried: surfaces that cross others, as a shaft has corners at its ends only
+    faces = np.array([x for x in posed.d['near_kinds']])[posed.d['near_faces']]
+    main = posed.main[posed.triangles]
+    def of(bones, skin): return posed.triangles[np.isin(main, [posed.names.index(b) for b in bones if b in posed.names]).all(1) & ((faces == 'skin') if skin else (faces != 'skin'))]
+    carried = {'what the right hand holds': of(('handR',), False), 'what the left hand holds': of(('handL',), False), 'arrow': of(('arrow',), False)}
+    met = {'head': solid['head'], 'trunk': of(('torso', 'hips'), False), 'legs': of(('legR', 'legL', 'shinR', 'shinL', 'footR', 'footL'), True), 'skirt': of(('skirtF', 'skirtB', 'skirtR', 'skirtL'), False)}
+    crossed = {}
     for clip, act in actions.items():
-        if clips and clip not in clips: continue
+        if clip not in clips if clips else not plays(clip, k, actions): continue
         for second, places in posed.moments(act, step):
+            spots = [Vector(p) for p in places]
+            trees = {s: BVHTree.FromPolygons(spots, x.tolist()) for s, x in {**carried, **met}.items() if len(x)}
+            for a, b in [(c, s) for c in carried for s in met] + [('what the right hand holds', 'what the left hand holds')]:
+                if a not in trees or b not in trees or b == 'skirt' and 'left' in a: continue
+                if len(trees[a].overlap(trees[b])) > 3:
+                    first, moments = crossed.get((clip, a, b), (second, 0))
+                    crossed[clip, a, b] = (first, moments + 1)
             for s, triangles in solid.items():
                 if not len(triangles): continue
                 tree = BVHTree.FromPolygons([Vector(p) for p in places], triangles.tolist())
@@ -115,8 +135,9 @@ def check(name, k, clips=None, step=4):
                     some = ids[::max(1, len(ids) // 150)]
                     deep = depth(places[some], tree)
                     if deep.max() > worst.get((clip, m, s), (ALLOWED, 0))[0]: worst[clip, m, s] = (deep.max(), second, int((deep > ALLOWED).sum()), len(some))
+    for (clip, what, s), (second, moments) in crossed.items(): print(f'{name}{k} {clip}: {what} crosses the {s}, first at {second:.2f} s, in {moments} moments')
     for (clip, m, s), (deep, second, count, of) in sorted(worst.items(), key=lambda e: -e[1][0]): print(f'{name}{k} {clip}: {m} {deep * 100:.1f} cm inside the {s} at {second:.2f} s ({count} of {of} points)')
-    if not worst: print(f'{name}{k}: nothing goes through anything')
+    if not worst and not crossed: print(f'{name}{k}: nothing goes through anything')
     return worst
 
 

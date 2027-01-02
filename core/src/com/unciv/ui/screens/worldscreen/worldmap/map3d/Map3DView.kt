@@ -92,9 +92,9 @@ class Figure(val unit: ForeignMapUnitView, val tile: Int, val offsetX: Float, va
     var formation: List<Vector3> = emptyList()
     /** One for each place of the model's formation */
     val people = List(model?.formation?.size ?: 0) { Individual(unit.id, it, model!!.flagBearer) }
-    /** The model's formation, not quite in line. Archers and scouts keep more room than those who fight side by side. */
+    /** The model's formation, not quite in line. tools/models3d/studio/together.py counts on no more than this, or poles and bows would reach into the next one. */
     val looseFormation: List<Vector3> = if (model == null || people.size < 2) model?.formation ?: emptyList() else {
-        val room = if (unit.getBaseUnit().isRanged() || unit.isCivilian()) 0.10f else if (model.isBroadside) 0.04f else 0.055f
+        val room = if (model.isBroadside) 0.04f else 0.055f
         model.formation.mapIndexed { i, at -> Vector3(at.x + people[i].asideX * room, at.y, at.z + people[i].asideZ * room) }
     }
     /** Whatever fills a tile on its own shows its best side; riders side by side would run into each other */
