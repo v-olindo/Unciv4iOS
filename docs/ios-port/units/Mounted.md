@@ -2,7 +2,7 @@
 
 Branch `claude/units-mounted`. Everything here is modelled in Blender by the scripts of [tools/models3d/studio](../../../tools/models3d/studio/README.md).
 
-**Done:** the horse; the Horseman of the Mediterranean, of East Asia and of the Near East (two different riders on two different horses each). **Still from the older generator:** every other mounted unit, see the end.
+**Done:** the horse; the Horseman of the Mediterranean, of East Asia and of the Near East (two different riders on two different horses each); the Chariot Archer and the War Chariot. **Still from the older generator:** every other mounted unit, see the end.
 
 ## The horse
 
@@ -75,6 +75,24 @@ gallop read from Muybridge's plates (error: one frame of 15 to 23). Strides are 
 | Horse | Chestnut and dappled white, 1.50 m, heavy neck, cut mane, forelock bound in a tuft, tail knotted up | [P]; height [K] |
 | Bridle | S-shaped cheek bars in forked straps | [P] Pazyryk 1 |
 
+### The chariot, two peoples
+
+`chariot.py`. [S]: a source that was opened, [P] and [K] as above.
+
+| What | As built | Source |
+|---|---|---|
+| Car | Floor a D, 1.00 by 0.50 m, plaited of rawhide thongs in a frame of bent wood; one bent hoop as its rail, 0.70 to 0.75 m high, dipping between the front and the rear posts; three thin uprights | [S] floor of Tutankhamun's state chariot 1.02 by 0.44 m; [P] Florence, Tutankhamun's light car, the replica at Hildesheim; height [K] |
+| Axle | Under the rear edge of the floor, so that the crew stand ahead of it | [P] all of them |
+| Wheels | 0.92 m, six spokes, each of two halves that bend over into the next at the nave; a long nave, a rim of two pieces lapped and bound, a tyre of hide, linchpins | [P]; the small car at Florence has 0.74 m [S]; larger ones 0.90 to 1.0 m [K] |
+| Pole | Runs under the floor, rises in a double bend before it and then straight to the yoke; two thin braces from the rail | [P] Hildesheim, Tutankhamun |
+| Yoke | Bent twice, its ends curled back with knobs of alabaster, pegged and lashed | [P] Florence |
+| Harness | A forked yoke saddle astride each neck on a pad, a broad breast band, a girth; reins through rings of the yoke saddle. No collar, no traces | [P] Tutankhamun's yoke saddles, the reconstruction at Milwaukee |
+| Chariot Archer (Levant) | Bare wood and rawhide, an apron of painted hide; driver with a waisted square shield, archer in a corselet of bronze scales, both bearded, a band around the hair | The same vehicle as in Egypt, which took it from there [S]; dress [K] |
+| War Chariot (Egypt) | Gilt shell with painted panels, bow case and quiver crossed on the right side, plumes, blinkers, long striped horse cloth, a sun disc on the yoke; driver bare-chested with crossed bands and a round-topped shield | [P] Milwaukee, Yuya's chariot; shield and bands [K] |
+
+One horse is modelled and baked and stands there twice, mirrored, so the two go with opposite legs. They share the bones of trunk and legs; each has its own neck. With car, axle, driver, archer, string and arrow that makes 48 bones, all the shader takes.
+The car turns on its axle as the yoke goes up and down with the withers, and the wheels roll by the way covered.
+
 ### When there were saddles and stirrups
 
 | | |
@@ -85,6 +103,25 @@ gallop read from Muybridge's plates (error: one frame of 15 to 23). Strides are 
 | Stirrups | First pictures in China, AD 302 (one, to mount) and 322 (a pair); oldest pair kept, AD 415; Europe from the late 6th century |
 
 So no rider of the ancient and classical eras in this project has stirrups.
+
+## What it looks like
+
+| | |
+|---|---|
+| The horse beside a photograph | [bay Arabian](../screenshots/unit-models/mounted/horse-beside-photo.jpg), [white Iberian](../screenshots/unit-models/mounted/horse-grey-beside-photo.jpg) |
+| In the owner's crop, before and after | [waxy horse](../screenshots/unit-models/mounted/waxy-before-after.jpg) |
+| Coats and builds | [eight coats](../screenshots/unit-models/mounted/coats.jpg), [seven builds in clay](../screenshots/unit-models/mounted/builds.jpg) |
+| Gaits beside Muybridge, frame by frame | [walk](../screenshots/unit-models/mounted/gait-walk.gif), [trot](../screenshots/unit-models/mounted/gait-trot.gif), [canter](../screenshots/unit-models/mounted/gait-canter.gif), [gallop](../screenshots/unit-models/mounted/gait-gallop.gif) |
+| Reference sheets | [Mediterranean](../screenshots/unit-models/mounted/sheet-mediterranean.jpg), [East Asia](../screenshots/unit-models/mounted/sheet-eastasia.jpg), [Near East](../screenshots/unit-models/mounted/sheet-neareast.jpg) |
+| For the phone: mesh, colours, relief | [wireframes and pictures](../screenshots/unit-models/mounted/low.jpg) |
+| Actions from the side, from ahead, from above | [Mediterranean](../screenshots/unit-models/mounted/actions-mediterranean.jpg), [East Asia](../screenshots/unit-models/mounted/actions-eastasia.jpg), [Near East](../screenshots/unit-models/mounted/actions-neareast.jpg); [hands](../screenshots/unit-models/mounted/hands.jpg) |
+| In the game at true pixels of an iPhone 16 Pro, old and new | [three peoples at zoom 7](../screenshots/unit-models/mounted/game-7.jpg), [zoom 3.5 and 1.2](../screenshots/unit-models/mounted/game-far.jpg); films: [standing](../screenshots/unit-models/mounted/game-idle-7.gif), [galloping](../screenshots/unit-models/mounted/game-walk-5.gif), [fighting](../screenshots/unit-models/mounted/game-fight-6.gif), [zoom 3.5](../screenshots/unit-models/mounted/game-idle-3.5.gif), [zoom 1.2](../screenshots/unit-models/mounted/game-idle-1.2.gif) |
+
+Muybridge's trotter goes at a racing pace and flies longer than ours, which trots at 3.4 m/s; the order and place of the hooves are the same.
+
+COSTS
+
+CHECKS
 
 ## Pictures that were looked at
 

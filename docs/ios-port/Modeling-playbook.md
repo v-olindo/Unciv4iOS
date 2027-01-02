@@ -312,5 +312,15 @@ More in [PBR-materials.md](PBR-materials.md).
   forearm slopes down; held high, no wrist brings it level. That took shortfalls of up to 100 degrees to none.
 - **Gaits: put the frames beside the plates.** Muybridge's gallop showed at once that one hind leg ran a metre ahead of the other; the numbers alone had looked right.
 - **Look at the full mesh in the extreme pose,** not only at the low one: a hip that moved like a disc and a sliver of skin between dock and thigh were invisible at rest.
+- **Check that hair is above the skin.** Hairs that lay flat ran a fraction of a millimetre beneath the surface; only their tips looked out and glittered, which an independent judge called frost. Test: give the hair a loud colour and see whether the
+  picture changes.
+- **Measure colour, do not guess it.** Take the average of a patch in the photograph and of the same patch in the render, compare the ratios of green and blue to red, and correct the colour of the strands until they agree. Blender's hair gives back
+  more colour than each strand has.
+- **No coat is of one colour.** Large soft zones (smoky over shoulder, flank and lower barrel, golden on buttock and ribs) did more for it than any fine noise.
+- **A mane that looks combed is bound too tightly:** let each strand give in to its lock by a share of its own, half on average, and double the number of locks.
+- **The eye of a horse is an almond, and larger than sculptors make it.**
+- **Reins lie along the neck and go with it; only their last hand's breadth goes with the hand.** Whoever turns a hand would otherwise swing the whole rein through the neck. In general: a long soft thing between two bones belongs to what it lies on.
+- **Ask a judge who has seen nothing else,** with a photograph and the render only. Ours found in half a minute what we had stopped seeing, in the order in which it gives the picture away. Two rounds for the horse: tail, mane, frost; then eye, mane again.
+- **Files that are stored as differences:** before one of them is written again, those that build on it have to be made whole, and models with pictures of their own stay whole (`share.py`, `export.same`). The test that loads every model finds it.
 - **The game draws three differently dressed people unless told otherwise.** Pairs are supported since this branch (`PackedModel.stretches`, `UnitModel.outfits`).
 
