@@ -118,6 +118,21 @@ def part_of(whole, number, name):
     return craft.from_bmesh(b, name)
 
 
+def on_its_place(plain, low, part):
+    """[plain] with its 'atlas' moved to where that of [part], which is [low] on the picture, has gone"""
+    def spots(thing, layer): return {tuple(round(c, 4) for c in thing.data.vertices[l.vertex_index].co): layer[l.index].uv[:] for l in thing.data.loops}
+    was, now = spots(low, low.data.uv_layers['atlas'].data), spots(part, part.data.uv_layers['atlas'].data)
+    both = [k for k in was if k in now]
+    move, _, _, _ = np.linalg.lstsq(np.array([(*was[k], 1.0) for k in both]), np.array([now[k] for k in both]), rcond=None)
+    layer = plain.data.uv_layers['atlas'].data
+    uv = np.zeros(len(layer) * 2, np.float32)
+    layer.foreach_get('uv', uv)
+    layer.foreach_set('uv', (np.column_stack((uv.reshape(-1, 2), np.ones(len(layer)))) @ move).astype(np.float32).ravel())
+    soft(plain, 0)
+    plain.hide_render = False
+    return plain
+
+
 def fold(x, size): return 0.02 + 0.96 * (1 - abs((x / size) % 2 - 1))
 
 
@@ -354,7 +369,7 @@ def make(name, draft=False, only_look=False, only_check=False):
     parts = {}
     fixed = [t for p in pieces if not p.alone for t in p.tall]
     every = [t for p in pieces for t in p.tall] + [t for _, tall in laid.values() for t in tall]
-    hidden_low = [o for p in pieces for o in [p.low, *(p.far if isinstance(p.far, list) else [])]]
+    hidden_low = [o for p in pieces for o in [p.low, *([p.plain] if getattr(p, 'plain', None) else []), *(p.far if isinstance(p.far, list) else [])]]
     for o in hidden_low: o.hide_render = True
     size = {}
     for f, o in zip(whole.data.polygons, owner): size[o] = size.get(o, 0) + f.area * larger[o] ** 2
@@ -369,8 +384,10 @@ def make(name, draft=False, only_look=False, only_check=False):
         alone = i >= len(pieces) or pieces[i].alone
         if not tall: raise SystemExit(f'{pieces[i].name} has nothing to be baked from')
         for t in every: t.hide_render = t not in tall if alone else t not in fixed
-        if not only_check: maps.bake(parts[i], tall, pictures, pieces[i].reach if i < len(pieces) else 0.05, samples=6 if draft else 24)
-        parts[i].hide_render = True
+        target = parts[i]
+        if i < len(pieces) and getattr(pieces[i], 'plain', None): target = on_its_place(pieces[i].plain, pieces[i].low, parts[i])
+        if not only_check: maps.bake(target, tall, pictures, pieces[i].reach if i < len(pieces) else 0.05, samples=6 if draft else 24)
+        parts[i].hide_render = target.hide_render = True
     import export
     export.SORTS.update({'canvas': 0, 'hull paint': 5, 'sail': 5})
     export.matter.KINDS['sail'] = export.matter.KINDS['canvas']  # from afar sails count as painted, or the crowd would fade their colours like those of clothes

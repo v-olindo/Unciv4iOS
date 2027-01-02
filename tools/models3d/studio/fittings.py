@@ -215,6 +215,10 @@ class Build:
                 v[look] = barycentric_transform(at, *(spots[k] for k in t), *(looks[k] for k in t)).normalized()
             bm.to_mesh(thing.data)
             bm.free()
+        # Baked onto the cloth as it was before, as slivers make dents
+        piece.plain = piece.low.copy()
+        piece.plain.data = piece.low.data.copy()
+        bpy.context.scene.collection.objects.link(piece.plain)
         cut(piece.low, shapes)
         for thing in piece.far or []: cut(thing, simple or shapes)
 

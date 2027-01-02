@@ -88,7 +88,7 @@ def main(name, out, kind='low', views='quarter,side', pose=None, size=(1000, 620
             o.data.materials.append(clay)
             o.data.materials.append(line)
             w = o.modifiers.new('wire', 'WIREFRAME')
-            w.thickness, w.use_replace, w.material_offset, w.offset = 0.022, False, 1, 1
+            w.thickness, w.use_replace, w.material_offset, w.offset, w.use_even_offset = 0.03, False, 1, 0, False
     if pose and kind != 'high':
         clip, second = pose.split(':')
         rig = next(o for o in bpy.data.objects if o.type == 'ARMATURE')

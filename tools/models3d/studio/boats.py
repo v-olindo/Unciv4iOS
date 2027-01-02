@@ -85,7 +85,7 @@ def work_boats():
         for side in (1, -1):
             lining = S.grid(lines, 'lining', al, ar, off=-0.035, side=side)
             lining.data.flip_normals()
-            skin = S.planks(lines, 'lining', inner, strakes=strakes, long=2.6, thick=0.01, fine=40, gap=0.007, side=side, seed=9)
+            skin = S.planks(lines, 'lining', inner, strakes=strakes, long=2.6, thick=0.01, fine=40, gap=0.0025, side=side, seed=9)
             skin.data.transform(Matrix.Translation((0, 0, 0.03)))
             b.add(f'{name} inside {side}', lining, [skin, *ribs], on=bone, places=place, far=[_flipped(S.grid(lines, 'lining far', al // 2, max(2, ar // 3), off=-0.035, side=side))], larger=0.9, reach=0.11)
         for side in (1, -1):
@@ -93,8 +93,8 @@ def work_boats():
             b.add(f'{name} gunwale', S.beam(rail[::2], 'gunwale', None, 0.085, 0.06, tall=False), None, on=bone, swatch=b.oak, far=[S.beam(rail[::5], 'gunwale far', None, 0.11, 0.09, tall=False)])
             rows, far_rows = [], []
             for i in range(17):
-                s = clamp(0.012 + 0.976 * i / 16)
-                rows.append([lines.at(s, v, side, 0.022) + at.translation for v in (0.80, 0.935)])
+                s = clamp(0.115 + 0.873 * i / 16)
+                rows.append([lines.at(s, v, side, 0.05) + at.translation for v in (0.80, 0.935)])
             b.add(f'{name} painted strake', patch(rows, 'strake', towards=(side, 0, 0)), None, 'paint', on=bone, team=band, swatch=b.paint, far=[patch(rows[::4], 'strake far', towards=(side, 0, 0))])
         return at
 

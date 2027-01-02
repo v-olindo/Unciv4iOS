@@ -137,7 +137,7 @@ def caravel():
     # Rail, and the sheer strake painted in the nation's colour
     rail = [side(y, edge_of(y)) for y in (11.0, 9.0, 7.0, 5.4, 4.3, 4.1, 3.9, 3.6, 3.2, 2.7)] + [lines.at(i / 24, 1.0, 1, 0.0) for i in range(25) if lines.at(i / 24, 1.0).y < 2.4]
     b.add('rail', S.beam(rail, 'rail low', None, 0.22, 0.14, tall=False), None, swatch=b.oak, mirror=True, far=[S.beam([rail[0], *rail[4:10:2], *rail[10::4], rail[-1]], 'rail far', None, 0.24, 0.18, tall=False)])
-    def strake(off, name, places, low, high): return patch([[side(y, edge_of(y) - d, off) for d in (low, high)] for y in places], name, towards=(1, 0, 0))
+    def strake(off, name, places, low, high): return patch([[side(y, edge_of(y) - d, off) for d in (low if y > 4.1 else 0.33, high)] for y in places], name, towards=(1, 0, 0))
     b.add('painted strake', strake(0.05, 'strake low', [10.85, 9.6, 8.2, 6.8, 5.4, 4.3, 4.0, 3.7, 3.3, 2.7] + [2.0 - 13.2 * i / 12 for i in range(13)], 0.62, 0.10), None, 'paint', team=0.5, swatch=b.paint, mirror=True, far=[strake(0.06, 'strake far', [10.85, 7.0, 4.3, 3.6, 2.7, 0.0, -4.0, -8.0, -11.2], 0.70, 0.08)])
     b.timber('stem', [(0, -9.3, -1.5), (0, -10.5, -0.75), (0, -11.35, 0.4), (0, -11.75, 1.9), (0, -11.95, 3.4), (0, -12.05, 5.3)], 0.26, 0.38, (0, 1, 0.01), low=8, far=3)
     b.timber('keel', [(0, 9.2, -1.85), (0, 4, -2.05), (0, -4, -2.05), (0, -9.3, -1.55)], 0.26, 0.28, low=4)
@@ -534,9 +534,9 @@ def frigate():
     brace = 14  # degrees that all yards are turned, as with a wind over the quarter
     wind = (0.06, -1, 0.10)
     rigs = (  # name, bone, place, heights of the three caps, then (height of the yard, head, foot, depth) of course, topsail, topgallant, royal
-        ('main', 'belly', 2.6, (17.4, 28.6, 40.5), ((15.2, 21.5, 22.5, 9.2), (25.2, 15.5, 20.5, 9.4), (32.8, 10.8, 15.0, 7.0), (37.6, 7.4, 10.4, 4.4)), 0.46),
-        ('fore', 'belly2', -14.2, (16.4, 26.6, 37.2), ((14.4, 19.5, 20.0, 8.0), (23.4, 14.0, 18.6, 8.5), (30.3, 9.8, 13.6, 6.3), (34.6, 6.8, 9.4, 3.9)), 0.42),
-        ('mizzen', 'belly3', 14.8, (14.6, 22.8, 31.0), (None, (20.2, 10.4, 14.0, 7.0), (26.2, 7.2, 10.0, 5.4), None), 0.32))
+        ('main', 'belly', 2.6, (18.76, 31.2, 44.41), ((16.32, 21.5, 22.5, 10.2), (27.42, 15.5, 20.5, 10.4), (35.86, 10.8, 15.0, 7.8), (41.19, 7.4, 10.4, 4.9)), 0.46),
+        ('fore', 'belly2', -14.2, (17.65, 28.98, 40.74), ((15.43, 19.5, 20.0, 8.9), (25.42, 14.0, 18.6, 9.4), (33.08, 9.8, 13.6, 7.0), (37.86, 6.8, 9.4, 4.3)), 0.42),
+        ('mizzen', 'belly3', 14.8, (15.66, 24.76, 33.86), (None, (21.87, 10.4, 14.0, 7.8), (28.53, 7.2, 10.0, 6.0), None), 0.32))
     for name, bone, y, caps, sails, r in rigs:
         rake = 0.02 * (1 if name != 'fore' else 0)
         b.spar(name + ' lower mast', (0, y, 3.0), (0, y + rake * caps[0], caps[0]), (r, r * 0.95, r * 0.75), sides=8)
@@ -558,7 +558,7 @@ def frigate():
             for s, e in ((1, ends[0]), (-1, ends[1])):
                 b.rope(e, (s * 0.5, y + 6.0 if name != 'mizzen' else y - 6, max(7.5, z - 9)), 0.05 * thick, 0.015, 3)
                 if k < 3: b.rope((0, y - 0.3, z + 2.2), e, 0.045 * thick, 0.0)
-        if name == 'mizzen': b.spar('crossjack yard', (7.4, y - 1.6, 12.4), (-7.4, y + 1.2, 12.4), (0.12, 0.18, 0.12), sides=5)
+        if name == 'mizzen': b.spar('crossjack yard', (7.4, y - 1.6, 13.21), (-7.4, y + 1.2, 13.21), (0.12, 0.18, 0.12), sides=5)
         # Channels, shrouds with ratlines, backstays
         n = 7 if name != 'mizzen' else 5
         a, c = y + 0.4, y + (5.4 if name != 'mizzen' else 3.6)
@@ -568,15 +568,15 @@ def frigate():
         ladders[name] = ((pa, pc), (0, y, caps[0] - 2.0), n)
         b.shrouds(((r * 4.2, y, caps[0] - 2.0), (r * 4.2, y + 1.1, caps[0] - 2.0)), (0, y - 0.3, caps[1] - 1.3), 3, 0.040 * thick, ratlines=1.5)
         for s in (1, -1): b.rope((0, y, caps[1] - 0.5), (s * (pc.x - 0.1), c + 1.2, pc.z), 0.05 * thick, 0.0, tarred=True)
-    for a, c in (((0, 2.5, 15.8), (0, -13.0, 6.4)), ((0, 2.4, 27.6), (0, -14.0, 14.6)), ((0, 14.7, 21.8), (0, 2.9, 15.6)), ((0, -14.3, 15.0), (0, -29.2, 12.0)), ((0, -14.5, 25.4), (0, -31.0, 13.0)), ((0, -14.6, 35.5), tuple(boom1)), ((0, 2.3, 39.0), (0, -14.4, 25.9))):
+    for a, c in (((0, 2.5, 16.99), (0, -13.0, 6.4)), ((0, 2.4, 30.09), (0, -14.0, 15.66)), ((0, 14.7, 23.65), (0, 2.9, 16.77)), ((0, -14.3, 16.1), (0, -29.2, 12.0)), ((0, -14.5, 27.64), (0, -31.0, 13.0)), ((0, -14.6, 38.86), tuple(boom1)), ((0, 2.3, 42.74), (0, -14.4, 28.2))):
         b.rope(a, c, 0.055 * thick, 0.004, 2, tarred=True)
     # Spanker on its gaff and boom, jibs on their stays
-    throat, peak, clew, tack = (0, 15.35, 12.2), (0.9, 23.2, 17.2), (1.3, 25.6, 8.5), (0.1, 15.5, 8.0)
+    throat, peak, clew, tack = (0, 15.35, 12.99), (0.9, 23.2, 18.54), (1.3, 25.6, 8.5), (0.1, 15.5, 8.0)
     b.spar('gaff', throat, Vector(peak) + Vector((0.1, 0.9, 0.55)), (0.20, 0.11), sides=5)
     b.spar('boom', (0.1, 15.5, 7.75), (1.35, 26.3, 8.3), (0.22, 0.14), sides=5)
-    b.fore_and_aft('spanker', 'belly3', (0, 15.5, 12.0), peak, clew, tack, plain, low=(6, 6), far=(2, 2), wind=(1, -0.45, 0.05), larger=0.72)
-    b.staysail('jib', 'belly4', tuple(boom1 + Vector((0, 0.5, 0.1))), (0, -15.3, 29.0), (2.3, -23.0, 12.4), plain, low=(8, 4), far=(3, 1), wind=(1, -0.35, 0), larger=0.72)
-    b.staysail('fore topmast staysail', 'belly4', (0, -30.9, 13.0), (0, -18.9, 22.0), (0.8, -20.6, 10.4), plain, low=(6, 4), far=(3, 1), wind=(1, -0.35, 0), larger=0.72)
+    b.fore_and_aft('spanker', 'belly3', (0, 15.5, 12.77), peak, clew, tack, plain, low=(6, 6), far=(2, 2), wind=(1, -0.45, 0.05), larger=0.72)
+    b.staysail('jib', 'belly4', tuple(boom1 + Vector((0, 0.5, 0.1))), (0, -15.3, 31.64), (2.3, -23.0, 12.4), plain, low=(8, 4), far=(3, 1), wind=(1, -0.35, 0), larger=0.72)
+    b.staysail('fore topmast staysail', 'belly4', (0, -30.9, 13.0), (0, -18.9, 23.57), (0.8, -20.6, 10.4), plain, low=(6, 4), far=(3, 1), wind=(1, -0.35, 0), larger=0.72)
 
     # --- People
     d = spar
@@ -585,8 +585,8 @@ def frigate():
     b.people('sea_officer', 'pointing', [(16.6, -1.6, d(16.6), 24)], seed=52, people='north', made='wool')
     b.people('sea_officer', 'standing', [(15.9, 1.7, d(15.9), -30)], seed=53, people='north')
     b.people('marine', 'standing', [(19.2 - 1.15 * i, 2.5 - 0.02 * i, d(19), -84) for i in range(4)] + [(20.6, -1.4, d(20.6), 180)], seed=54, people='north')
-    b.haul('tar', [(9.05 - 1.25 * i, -3.1, d(7), 180) for i in range(4)], [(-0.4, 14.5, 14.5), (-3.05, 10.6, d(10.6) + 0.95)], r=0.07, seed=55, people='north', dress=dict(jacket=(0.55, 0.50, 0.42)))
-    b.haul('tar', [(-11.2 + 1.3 * i, 3.1, d(-10), 0) for i in range(3)], [(0.4, -14.0, 15.0), (3.05, -12.5, d(-12.5) + 0.95)], r=0.07, seed=55, people='north', dress=dict(jacket=(0.55, 0.50, 0.42)))
+    b.haul('tar', [(9.05 - 1.25 * i, -3.1, d(7), 180) for i in range(4)], [(-0.4, 14.5, 15.5), (-3.05, 10.6, d(10.6) + 0.95)], r=0.07, seed=55, people='north', dress=dict(jacket=(0.55, 0.50, 0.42)))
+    b.haul('tar', [(-11.2 + 1.3 * i, 3.1, d(-10), 0) for i in range(3)], [(0.4, -14.0, 16.0), (3.05, -12.5, d(-12.5) + 0.95)], r=0.07, seed=55, people='north', dress=dict(jacket=(0.55, 0.50, 0.42)))
     b.people('tar', 'standing', [(-18.9, 0.7, d(-19), 20), (4.1, 3.2, d(4), -120), (-9.9, -2.9, d(-10), 70)], seed=56, people='north')
     b.people('tar', 'bending', [(8.3, 3.0, d(8), 60), (-13.4, -2.6, d(-13), -70)], seed=57, people='north', dress=dict(jacket=(0.46, 0.13, 0.10), hat=None))
     # Two on their way up the shrouds
@@ -595,10 +595,10 @@ def frigate():
         flip = Matrix.Scale(-1, 4, (1, 0, 0)) if s_ < 0 else Matrix.Identity(4)
         two = [flip @ pa.lerp(pc, i / (n - 1)) for i in (j, j + 1)]
         b.climb('tar', two, flip @ Vector(top), 1 - 0.34 / (two[0] - two[1]).length, 58, people='north', dress=dict(jacket=(0.62, 0.58, 0.48)))
-    b.people('tar', 'pointing', [(-13.5, 0.9, 14.5, 30)], seed=59, people='north')
+    b.people('tar', 'pointing', [(-13.5, 0.9, 15.65, 30)], seed=59, people='north')
     b.rigging()
     b.add('ensign staff', S.spar((0, 23.4, 7.6), (0, 24.9, 13.2), (0.12, 0.08), 'staff', None, 4), None, swatch=b.pine, far=1.0)
-    flags = [('hull', (0, 24.9, 13.0), (0, 4.6, 0), (0, 0, -2.95)), ('hull', (0, 3.0, 40.9), (0, 5.6, 0), (0, 0, -1.1))]
+    flags = [('hull', (0, 24.9, 13.0), (0, 4.6, 0), (0, 0, -2.95)), ('hull', (0, 3.0, 44.8), (0, 6.5, 0), (0, 0, -1.1))]
 
     def actions(rig):
         a = Act(rig, 'attack', 0.9)
