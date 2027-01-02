@@ -1,0 +1,571 @@
+"""
+Catapult, for everybody: the one-armed onager of the Romans, which throws with a skein of twisted sinew and kicks like the wild ass it is named for.
+Built after Payne-Gallwey's reconstruction (The Crossbow, 1903) and the one at Mora in Spain, which has wheels. Sheet: docs/ios-port/units/refs/Catapult.md.
+Three ballistarii serve it: one at the winch, one with the stones, and the one who pulls the pin.
+"""
+import math
+import random
+import bpy  # before bmesh, which it brings along
+from mathutils import Matrix, Vector
+import finish as F
+from hard import *
+
+MODEL, SCALE, MAN = 'Catapult', 0.455, 0.570
+SKEIN = Vector((0, -0.15, 0.74))
+REST = 21.0  # degrees of the arm above the ground, drawn back
+LONG = 2.72
+TIP = SKEIN + Vector((0, math.cos(math.radians(REST)), math.sin(math.radians(REST)))) * LONG
+WINCH = Vector((0, 1.36, 0.80))
+FRONT, BACK, WHEEL = -1.16, 1.22, 0.37
+AWAY, DEEP = 2.2, 6.0    # where the hauling rope is as long as nobody needs it: under the machine, far below the ground
+BONES = {'frame': (None, (0, 0, 0.5)), 'axleF': ('frame', (0, FRONT, WHEEL)), 'axleB': ('frame', (0, BACK, WHEEL)), 'arm': ('frame', tuple(SKEIN)), 'sling': ('arm', tuple(TIP)),
+         'shot': ('sling', tuple(TIP + Vector((0, 0.02, -0.62)))), 'winch': ('frame', tuple(WINCH)), 'rope0': (None, (0.30, -1.80 + AWAY, 0.72 - DEEP)), 'rope1': (None, (0.05, -2.9 + AWAY, 1.5 - DEEP)), 'stores': (None, (1.3, 0.3, 0.0)), 'pin': ('arm', tuple(SKEIN + (TIP - SKEIN) * 0.66))}
+CROSS, GRIP = 1.19, 0.50  # of the bars the winch is turned with: how far out, and how far from the middle the hands are
+ROPE_AT = SKEIN + (TIP - SKEIN) * 0.66 + Vector((0, 0, -0.07))
+
+
+def build(w):
+    oak = F.timber('oak', (0.165, 0.086, 0.037), grey=0.34)
+    dark = F.timber('tarred oak', (0.088, 0.045, 0.021), grey=0.18, dust=0.35)
+    ash = F.timber('ash', (0.245, 0.140, 0.062), grey=0.18, hewn=0.003)
+    plank = F.timber('elm', (0.135, 0.074, 0.036), grey=0.42)
+    iron, sinew, hemp, hide = F.iron('wrought iron'), F.rope('sinew', (0.47, 0.355, 0.205)), F.rope('hemp', (0.36, 0.265, 0.150)), F.canvas('sacking', (0.40, 0.315, 0.20), stains=0.8)
+    bronze, stone = F.bronze('washer bronze'), F.stone()
+    X = 0.74
+    def up(x, y, z): return along((x, y, z), (x, y - 1, z), (0, 0, 1))  # along the machine to the front, height is y
+
+    # Two soles, deeper where the skein goes through them
+    half, rise = 0.17, 0.075
+    outline = [(0, -half), (3.72, -half), (3.72, half * 0.55), (3.60, half), (2.62, half), (2.44, half + rise), (1.76, half + rise), (1.58, half), (0.12, half), (0, half * 0.55)]
+    sole = slab(outline, 0.27, oak, bevel=0.016, rough=0.010, seed=3, name='sole', low=outline)
+    # slab: along z, across x. Here across is up, so it is turned on its side
+    hard_sole = put(sole, R(90, 'Z'))
+    add_tall(sole[0])
+    for z, wide in ((0.16, 0.07), (1.34, 0.055), (2.84, 0.055), (3.56, 0.07)):
+        sole[0].tall.append(hoop(0.27, 2 * half, z, wide, 0.010, iron))
+    for z in (0.16, 1.34, 2.84, 3.56):
+        for s in (-1, 1): sole[0].tall += heads([(s * 0.147, h, z) for h in (-0.09, 0.09)], (s, 0, 0), 0.040, iron, 'dome')
+    w.mirrored('frame', sole, along((X, 1.96, 0.66), (X, -1.76, 0.66)))
+
+    # Beams across, their tenons through the soles and wedged
+    for y, z, tall, wide in ((1.74, 0.66, 0.21, 0.20), (0.62, 0.60, 0.20, 0.19), (-1.55, 0.66, 0.22, 0.20)):
+        b = beam(wide, tall, 2 * (X - 0.135), dark, name=f'cross {y}')
+        w.add('frame', b, along((-X + 0.135, y, z), (X - 0.135, y, z), (0, 0, 1)))
+        end = beam(wide * 0.62, tall * 0.56, 0.13, oak, name=f'tenon {y}', bevel=0.010)
+        add_tall(end[0], *put_tall(beam(0.05, tall * 0.95, 0.035, ash, name='wedge')[0].tall, T((0, 0, 0.045))))
+        w.mirrored('frame', end, along((X + 0.135, y, z), (X + 0.265, y, z), (0, 0, 1)), far=None)
+    # Floor boards before the winch, where stones wait
+    for i, x in enumerate((-0.42, -0.14, 0.14, 0.42)): w.add('frame', beam(0.265, 0.045, 1.06, plank, bevel=0.006, rough=0.005, seed=i * 3.3, name=f'board {i}'), along((x, 1.66, 0.79), (x, 0.60, 0.755)), far='low' if i in (1, 2) else None)
+
+    # The buffer: two posts, a beam on top of them, and struts to the front
+    Y, TOP = -0.66, 2.42
+    post = slab([(0, -0.15), (TOP - 0.90, -0.15), (TOP - 0.82, -0.10), (TOP - 0.82, 0.10), (TOP - 0.90, 0.15), (0, 0.15)], 0.28, oak, bevel=0.014, rough=0.008, seed=8, name='post')
+    post[0].tall += [hoop(0.30, 0.28, z, 0.065, 0.010, iron) for z in (0.10, 0.98, 1.44)]
+    w.mirrored('frame', post, T((X, Y, 0.82)))
+    shoe = beam(0.34, 0.38, 0.09, oak, name='post foot', bevel=0.02)
+    w.mirrored('frame', shoe, T((X, Y, 0.80)), far=None)
+    head_beam = beam(0.25, 0.29, 2.14, oak, name='buffer beam', bevel=0.016, rough=0.010)
+    head_beam[0].tall += [hoop(0.25, 0.29, z, 0.06, 0.010, iron) for z in (0.10, 2.04)]
+    w.add('frame', head_beam, along((-1.07, Y + 0.17, 2.06), (1.07, Y + 0.17, 2.06), (0, 0, 1)))
+    bolts = [head((s * 1.0 * X + dx, Y + 0.17 + 0.145, 2.06 + dz), (0, 1, 0), 0.06, iron) for s in (-1, 1) for dx, dz in ((-0.06, 0.07), (0.06, -0.07))]
+    for o in bolts: o.matrix_world = head_beam[0].low.matrix_world.inverted() @ o.matrix_world
+    add_tall(head_beam[0], *bolts)
+    strut = beam(0.17, 0.19, (Vector((0, Y - 0.12, 2.02)) - Vector((0, -1.62, 0.86))).length, dark, name='strut', bevel=0.012)
+    w.mirrored('frame', strut, along((X, -1.62, 0.86), (X, Y - 0.12, 2.02)))
+    heel = beam(0.22, 0.13, 0.30, oak, name='strut heel')
+    w.mirrored('frame', heel, along((X, -1.50, 0.87), (X, -1.76, 0.87)), far=None)
+
+    # The cushion the arm strikes: sacking stuffed with chaff, corded onto the beam
+    bag = [(0.02, -0.30), (0.15, -0.285), (0.205, -0.20), (0.215, 0.0), (0.205, 0.20), (0.15, 0.285), (0.02, 0.30)]
+    pad = turned(bag, hide, 'canvas', 14, 8, 0.012, 0.03, bevel=0, rough=0.035, seed=4, name='cushion')
+    for z in (-0.19, -0.065, 0.065, 0.19): pad[0].tall += put_tall(cord([(0.222 * math.cos(a), 0.222 * math.sin(a), z + 0.008 * math.sin(3 * a)) for a in (2 * math.pi * k / 20 for k in range(21))], 0.014, hemp)[0].tall, Matrix.Identity(4))
+    w.add('frame', pad, along((-0.001, Y + 0.255, 2.06), (1, Y + 0.255, 2.06)) @ Matrix.Diagonal((1.12, 0.86, 1, 1)))
+
+    # The skein: cords of sinew, twisted against the arm from both ends, over iron bars on bronze washers
+    def twist(x0, x1, turns, r0, r1):
+        """A bundle that narrows to where the arm sits"""
+        things = []
+        for s in range(9):
+            pts = []
+            for i in range(25):
+                t = i / 24
+                a = 2 * math.pi * (s / 9 + turns * t)
+                r = (r0 + (r1 - r0) * t) * 0.72
+                pts.append((x0 + (x1 - x0) * t, math.cos(a) * r, math.sin(a) * r))
+            things += cord(pts, r0 * 0.36, sinew, strands=3, far=False, name='skein')[0].tall
+        low = mesh(tube_of([(x0, 0, 0), ((x0 + x1) / 2, 0, 0), (x1, 0, 0)], lambda t: r0 + (r1 - r0) * t, 10), 'skein', sharp=180)
+        return [Bit(low, things, 'hemp', 'low')]
+    for s in (-1, 1): w.add('frame', twist(s * (X + 0.235), s * 0.075, 1.35 * s, 0.135, 0.120), T(SKEIN))
+    plate = beam(0.46, 0.46, 0.024, iron, 'forged', name='counter plate', bevel=0.006, rough=0.0)
+    plate[0].tall += heads([(a * 0.18, b * 0.18, 0.024) for a in (-1, 1) for b in (-1, 1)], (0, 0, 1), 0.055, iron, 'dome')
+    w.mirrored('frame', plate, along((X + 0.135, *SKEIN[1:]), (X + 0.2, *SKEIN[1:]), (0, 0, 1)), far=None)
+    teeth = 22
+    gear = [((0.215 if k % 4 in (1, 2) else 0.185) * math.cos(2 * math.pi * k / (teeth * 4)), (0.215 if k % 4 in (1, 2) else 0.185) * math.sin(2 * math.pi * k / (teeth * 4))) for k in range(teeth * 4)]
+    ring = mesh(prism(gear, 0.05), 'washer high', bronze)
+    inner = mesh(spun([(0.165, 0.05), (0.168, 0.095), (0.150, 0.105), (0.132, 0.095), (0.130, 0.04)], 48), 'washer rim', bronze)
+    low = mesh(spun([(0.20, 0), (0.20, 0.05), (0.165, 0.055), (0.158, 0.10), (0.125, 0.095), (0.120, 0.05)], 16), 'washer')
+    bar = beam(0.050, 0.085, 0.36, iron, 'forged', name='lever', bevel=0.008, rough=0.002)
+    at = along((X + 0.159, *SKEIN[1:]), (X + 1, *SKEIN[1:]), (0, 0, 1))
+    w.mirrored('frame', [Bit(low, [ring, inner], 'gunmetal', None)], at)
+    w.mirrored('frame', bar, at @ T((0, -0.18, 0.105)) @ R(-90, 'X'), far='low')
+    pawl = beam(0.045, 0.05, 0.16, iron, 'forged', name='pawl', taper=0.5, bevel=0.006, rough=0)
+    w.mirrored('frame', pawl, along((X + 0.18, SKEIN.y + 0.34, SKEIN.z + 0.13), (X + 0.18, SKEIN.y + 0.19, SKEIN.z + 0.08)), far=None)
+
+    # The arm: ash, eight-sided, bound with cord so that it does not split
+    way = (TIP - SKEIN).normalized()
+    shaft = arm_of(ash, LONG + 0.34)
+    for z in (0.52, 0.98, 1.46, 1.96, 2.40, 2.92):
+        r = 0.105 - 0.052 * z / 3.06
+        for k in range(5): shaft[0].tall += cord([(math.cos(a) * (r + 0.008), math.sin(a) * (r + 0.008), z + 0.021 * (k + a / 6.283)) for a in (2 * math.pi * j / 16 for j in range(17))], 0.0115, hemp, far=False)[0].tall
+    w.add('arm', shaft, along(SKEIN - way * 0.34, TIP))
+    hook = rod([(0, 0, -0.10), (0, 0, 0.06), (0, -0.035, 0.115), (0, -0.085, 0.10)], 0.020, iron, name='sling hook', far=False, sides=5)
+    w.add('arm', hook, along(TIP, TIP + way, (0, 0, 1)))
+    cap = turned([(0.062, -0.10), (0.064, -0.02), (0.050, 0.0), (0, 0.0)], iron, steps=8, name='ferrule', far=False)
+    w.add('arm', cap, along(TIP, TIP + way))
+    # Iron eye where the winch takes hold, with the slip hook and its lanyard
+    eye = turned([(0.090, -0.045), (0.100, -0.04), (0.100, 0.04), (0.090, 0.045)], iron, steps=10, name='arm band', far=False)
+    w.add('arm', eye, along(SKEIN + way * LONG * 0.66 - way * 0.02, TIP))
+    w.add('pin', rod([tuple(ROPE_AT), tuple(ROPE_AT + Vector((0, 0.01, -0.11))), tuple(ROPE_AT + Vector((0, 0.06, -0.15))), tuple(ROPE_AT + Vector((0, 0.05, -0.08)))], 0.017, iron, name='slip hook', far=False, sides=5))
+
+    # The sling: two cords to a pouch of hide with the stone
+    shot = TIP + Vector((0, 0.02, -0.62))
+    for x in (-1, 1):
+        w.add('sling', cord([tuple(TIP + Vector((0, -0.06 * (x > 0), 0.02))), tuple(shot + Vector((x * 0.13, 0.05 * x, 0.26))), tuple(shot + Vector((x * 0.168, 0, 0.03)))], 0.015, hemp, name='sling cord', sides=4, low_step=0.25))
+    pouch = turned([(0.155, 0.055), (0.172, 0.0), (0.160, -0.07), (0.115, -0.135), (0.0, -0.165)], F.canvas('hide', (0.22, 0.125, 0.062), stains=0.5), 'rawhide', 12, 7, 0.01, 0.03, bevel=0, rough=0.02, name='pouch')
+    w.add('sling', pouch, T(shot) @ Matrix.Diagonal((1.08, 0.78, 1, 1)))
+    ball = ball_of(0.130, stone, 5)
+    w.add('shot', ball, T(shot + Vector((0, 0, 0.005))))
+
+    # The winch, its ratchet, and the rope to the arm
+    roller = turned([(0.0, -0.98), (0.085, -0.98), (0.085, -0.61), (0.098, -0.58), (0.098, 0.58), (0.085, 0.61), (0.085, 0.98), (0.0, 0.98)], ash, 'timber', 12, 7, 0.004, 0.03, name='winch')
+    for z in (-0.90, 0.90):
+        for k in range(2): roller[0].tall += put_tall(beam(0.055, 0.055, 0.06, F.flat('hole', (0.012, 0.009, 0.007)), name='socket', rough=0)[0].tall, T((0, 0, z)) @ R(90 * k, 'Z') @ R(90, 'Y') @ T((0, 0, 0.030)))
+    for z in (-0.94, 0.94): roller[0].tall += put_tall(turned([(0.088, -0.02), (0.096, -0.016), (0.096, 0.016), (0.088, 0.02)], iron, far=False)[0].tall, T((0, 0, z)))
+    lying = along(WINCH, WINCH + Vector((1, 0, 0)))
+    w.add('winch', roller, lying)
+    cog = [((0.155 if k % 2 else 0.118) * math.cos(math.pi * k / 14 + (0.16 if k % 2 else 0)), (0.155 if k % 2 else 0.118) * math.sin(math.pi * k / 14 + (0.16 if k % 2 else 0))) for k in range(28)]
+    w.mirrored('winch', [Bit(mesh(spun([(0.142, 0), (0.142, 0.03), (0, 0.032)], 14), 'ratchet'), [mesh(prism(cog, 0.03, 0.0), 'ratchet high', iron)], 'forged', None)], along(WINCH + Vector((X + 0.145, 0, 0)), WINCH + Vector((2, 0, 0))))
+    for x in (-0.13, 0.13):
+        turns = [(math.cos(a) * 0.116, math.sin(a) * 0.116, x - 0.045 + 0.09 * a / (2 * math.pi * 4)) for a in (2 * math.pi * 4 * k / 64 for k in range(65))]
+        coil = cord(turns, 0.0145, hemp, far=False)[0].tall
+        w.add('winch', [Bit(mesh(spun([(0.098, x - 0.060), (0.130, x - 0.052), (0.130, x + 0.052), (0.098, x + 0.060)], 12), 'coil'), coil, 'hemp', None)], lying)
+    a0, a1 = ROPE_AT + Vector((0, 0.03, -0.14)), WINCH + Vector((0, -0.05, 0.115))
+    def hauls(p, a0=a0, a1=a1):  # one end goes with the arm, the other with the frame
+        t = min(1, max(0, (p - a1).dot(a0 - a1) / (a0 - a1).length_squared))
+        return {'pin': t, 'frame': 1 - t}
+    for x in (-0.13, 0.13): w.add('pin', cord([tuple(a0 + Vector((x * 0.1, 0, 0))), tuple((a0 + a1) / 2 + Vector((x * 0.6, 0, 0))), tuple(a1 + Vector((x, 0, 0)))], 0.0145, hemp, name='hauling rope', sides=4, low_step=0.3), weights=hauls)
+
+    # A cross of bars at either end, outside of the wheels, to wind it with
+    for s in (-1, 1):
+        w.add('winch', rod([(s * 0.96, 0, 0), (s * (CROSS + 0.05), 0, 0)], 0.062, ash, 'timber', sides=8, far=False, name='roller end'), T(WINCH))
+    spoke = turned([(0.0, -GRIP - 0.07), (0.021, -GRIP - 0.065), (0.025, -GRIP + 0.10), (0.036, -0.10), (0.036, 0.10), (0.025, GRIP - 0.10), (0.021, GRIP + 0.065), (0.0, GRIP + 0.07)], ash, 'timber', 6, 4, 0.004, 0.02, name='bar')
+    turns = [(T(Vector((s * CROSS, 0, 0)) - Vector((CROSS, 0, 0))) @ T(WINCH) @ R(90 * k + (0 if s > 0 else 45), 'X') @ T(-WINCH), 'winch') for s in (1, -1) for k in (0, 1) if (s, k) != (1, 0)]
+    w.add('winch', spoke, T(WINCH + Vector((CROSS, 0, 0))), copies=turns)
+
+    # A rope to haul it by, which is under the ground unless somebody has it over his shoulder
+    a, b = Vector(BONES['rope0'][1]), Vector(BONES['rope1'][1])
+    def taut(p, a=a, b=b):
+        t = min(1, max(0, (p - a).dot(b - a) / (b - a).length_squared))
+        return {'rope1': t, 'rope0': 1 - t}
+    w.add('rope0', cord([tuple(a), tuple(a.lerp(b, 0.5) - Vector((0, 0, 0.03))), tuple(b), tuple(b + Vector((-0.10, 0.10, -0.10))), tuple(b + Vector((-0.10, 0.02, -0.34)))], 0.020, hemp, name='trace', sides=4, low_step=0.3, far=False), weights=taut)
+
+    # Axles and wheels of planks with battens, shod with iron
+    for bone, y in (('axleF', FRONT), ('axleB', BACK)):
+        block = beam(0.20, 0.20, 1.50, dark, name='axle bed')
+        w.add('frame', block, along((-0.75, y, 0.41), (0.75, y, 0.41), (0, 0, 1)), far=None)
+    wheel = plank_wheel(WHEEL, plank, oak, iron)
+    places = []
+    for bone, y in (('axleF', FRONT), ('axleB', BACK)):
+        for s in (-1, 1):
+            if bone == 'axleF' and s == 1: continue
+            places.append((T((0, y - FRONT, 0)) @ Matrix.Diagonal((s, 1, 1, 1)) @ (R(37, 'X') if False else Matrix.Identity(4)), bone))
+    w.add('axleF', wheel, T((X + 0.285, FRONT, WHEEL)), copies=places)
+
+    # On the ground beside it: stones, handspikes, a tub of water for the skein's pads
+    rnd = random.Random(4)
+    spots = [(1.52, 0.46, 0), (1.80, 0.34, 0), (1.62, 0.72, 0), (1.90, 0.62, 0), (1.70, 0.53, 0.20)]
+    for i, (x, y, z) in enumerate(spots):
+        b = ball_of(0.132, stone, i + 11, name=f'stone {i}')
+        w.add('stores', b, T((x, y, 0.125 + z)) @ R(rnd.uniform(0, 360), 'X') @ R(rnd.uniform(0, 360), 'Z'))
+    w.add('stores', beam(0.055, 0.050, 1.55, ash, name='spare handspike', taper=0.72, bevel=0.012), along((1.38, 1.30, 0.035), (1.72, -0.20, 0.035)))
+
+
+def put_tall(things, m):
+    for t in things: t.matrix_world = m @ t.matrix_world
+    return things
+
+
+def prism(outline, thick, z=0.0):
+    """An outline in x and y, thick along z"""
+    import bmesh
+    b = bmesh.new()
+    face = b.faces.new([b.verts.new((x, y, z)) for x, y in outline])
+    out = bmesh.ops.extrude_face_region(b, geom=[face])
+    bmesh.ops.translate(b, verts=[g for g in out['geom'] if isinstance(g, bmesh.types.BMVert)], vec=(0, 0, thick))
+    return b
+
+
+def tube_of(points, radius, sides):
+    import hard
+    return hard._tube([Vector(p) for p in points], radius, sides)
+
+
+def spun(profile, steps):
+    import hard
+    return hard._spun(profile, steps)
+
+
+def arm_of(look, long):
+    """Eight-sided, thickest where it sits in the skein"""
+    import hard
+    def r(t): return 0.088 + 0.030 * math.sin(math.pi * min(1, t / 0.24)) - 0.050 * max(0, t - 0.12)
+    n = 14
+    points = [Vector((0, 0.05 * math.sin(math.pi * i / n) * 0.5, long * i / n)) for i in range(n + 1)]
+    high = mesh(hard._tube(points, r, 8), 'arm high', look, sharp=30)
+    uneven(high, 0.008, 0.2, 6)
+    bevelled(high, 0.010, 2, 25)
+    low = mesh(hard._tube([points[i] for i in (0, 3, 8, 14)], r, 6), 'arm', sharp=180)
+    return [Bit(low, [high], 'timber', mesh(hard._tube([points[0], points[-1]], lambda t: r(t) * 1.1, 4), 'arm far', sharp=60))]
+
+
+def ball_of(radius, look, seed, name='stone', made_of='rock', rough=0.14):
+    import bmesh
+    b = bmesh.new()
+    bmesh.ops.create_icosphere(b, subdivisions=5, radius=radius)
+    high = mesh(b, name + ' high', look, sharp=180)
+    uneven(high, radius * rough, radius * 0.8, seed)
+    def low(k):
+        b = bmesh.new()
+        bmesh.ops.create_icosphere(b, subdivisions=k, radius=radius * 1.01)
+        return b
+    return [Bit(mesh(low(2), name, sharp=180), [high], made_of, mesh(low(1), name + ' far', sharp=180))]
+
+
+def plank_wheel(radius, plank, batten, iron, thick=0.10):
+    """Three planks side by side, held by two battens, an iron tyre nailed around. Around x, its outer side to +x."""
+    import bmesh
+    highs = []
+    rim = radius - 0.012
+    for i, (x0, x1) in enumerate(((-rim, -0.135), (-0.131, 0.128), (0.132, rim))):
+        edge, steps = [], 14
+        for k in range(steps + 1):
+            x = x0 + (x1 - x0) * k / steps
+            edge.append((x, math.sqrt(max(0, rim ** 2 - x ** 2))))
+        outline = [(v, u) for u, v in edge] + [(-v, u) for u, v in reversed(edge)]
+        clean = [p for j, p in enumerate(outline) if (Vector(p) - Vector(outline[j - 1])).length > 1e-4]
+        part = slab(clean, thick, plank, bevel=0.007, rough=0.006, seed=i * 5 + 2, name=f'wheel plank {i}')
+        highs += put_tall(part[0].tall, R(90, 'Z'))  # lies in the plane of y and z, thick along x
+        bpy.data.objects.remove(part[0].low)
+    for s in (-1, 1):
+        b = beam(0.085, 0.045, 0.56, batten, name='batten', bevel=0.010, rough=0.003)
+        t = along((thick / 2 + 0.012, -0.28, s * 0.155), (thick / 2 + 0.012, 0.28, s * 0.155), (1, 0, 0))
+        highs += put_tall(b[0].tall, t)
+        bpy.data.objects.remove(b[0].low)
+        highs += heads([(thick / 2 + 0.034, y, s * 0.155) for y in (-0.22, -0.07, 0.07, 0.22)], (1, 0, 0), 0.030, iron, 'dome')
+    tyre = mesh(spun_ring([(rim, -thick / 2), (radius, -thick / 2), (radius, thick / 2), (rim, thick / 2)], 96), 'tyre high', iron)
+    tyre.matrix_world = LYING
+    highs.append(tyre)
+    for k in range(18):
+        a = 2 * math.pi * k / 18
+        highs.append(head((0.0, math.cos(a) * radius, math.sin(a) * radius), (0, math.cos(a), math.sin(a)), 0.026, iron, 'square'))
+    hub = turned([(0.0, thick / 2 + 0.10), (0.050, thick / 2 + 0.10), (0.058, thick / 2 + 0.02), (0.100, thick / 2 + 0.015), (0.105, thick / 2 - 0.01)], iron, 'forged', 10, 6, 0.004, 0.02, name='wheel hub', far=False)
+    put(hub, LYING)
+    pin = beam(0.022, 0.030, 0.17, iron, 'forged', name='linch pin', bevel=0.004, rough=0)
+    hub[0].tall += put_tall(pin[0].tall, T((thick / 2 + 0.075, 0, -0.085)))
+    bpy.data.objects.remove(pin[0].low)
+    low = mesh(spun([(0.0, thick / 2), (radius, thick / 2), (radius, -thick / 2), (0.0, -thick / 2)], 20), 'wheel', sharp=40)
+    low.matrix_world = LYING
+    away = mesh(spun([(0.0, thick / 2), (radius, thick / 2), (radius, -thick / 2), (0.0, -thick / 2)], 11), 'wheel far', sharp=40)
+    away.matrix_world = LYING
+    return [Bit(low, highs, 'timber', away), *hub]
+
+
+def spun_ring(profile, steps):
+    import hard
+    return hard._spun(profile, steps, True)
+
+
+# --- The crew
+
+CREW = 3
+PICTURE = ((1536, 768), [(0, 0, 768), (768, 0, 384), (1152, 0, 384), (768, 384, 384)])
+SKIN = 2300
+
+
+def crew(k):
+    """Ballistarii: wool tunics girt up for work, boots of straps, a scarf against the chafing of ropes. Two in the nation's colour, one in undyed wool."""
+    import materials as M
+    from uniforms import gunner
+    build_, seed, scowl, photo, tint, hair, iris = (
+        ('broad', 41, 0.45, 'middleage_caucasian_male', (0.84, 0.66, 0.53), (0.050, 0.034, 0.024), (0.11, 0.07, 0.03)),
+        ('soldier', 52, 0.25, 'young_caucasian_male', (0.88, 0.71, 0.58), (0.085, 0.050, 0.028), (0.13, 0.08, 0.04)),
+        ('veteran', 63, 0.65, 'middleage_caucasian_male', (0.80, 0.62, 0.50), (0.19, 0.17, 0.15), (0.10, 0.11, 0.09)))[k]
+    p = gunner(build_, seed, scowl, k, skin=photo, tint=tint, hair=hair, iris=iris)
+    dye = M.woven('dyed wool', (0.80, 0.80, 0.80), threads=700, deep=0.88)
+    wool = M.woven('undyed wool', (0.52, 0.43, 0.30), threads=700, deep=0.88)
+    leather, hide = M.hide(f'leather {k}', (0.13, 0.065, 0.032), rough=0.6), M.hide(f'boot {k}', (0.19, 0.095, 0.045))
+    bronze, cord_ = M.metal('bronze', (0.60, 0.40, 0.20)), M.plain('lace', (0.24, 0.13, 0.06), 0.8)
+    cloth, team = ((dye, 0.5), (wool, 1.0), (dye, 0.5))[k]
+    trim = ((0.10, M.woven('dyed trim', (0.80, 0.80, 0.80), threads=700, deep=0.88)) if k == 1 else None)
+    p.shirt(cloth, sleeve=0.52, team=team, triangles=900)
+    p.skirt(cloth, long=0.34, flare=0.34, folds=9, team=team, triangles=460, trim=trim, trim_team=0.5)
+    p.belt(leather, wide=0.055, knot=False, buckle=bronze, triangles=200)
+    if k != 1: p.scarf(wool if k == 0 else M.woven('red wool', (0.36, 0.075, 0.045), threads=700, deep=0.88), team=1.0, triangles=280, end=0.10)
+    p.hair(long=(0.030, 0.040, 0.026)[k], lift=0.30, curl=0.45, triangles=620, few=36, count=2400)
+    if k == 2: p.beard(0.022, triangles=420, count=1500)
+    p.brows()
+    p.shoes(hide, high=0.060, cord=cord_, triangles=200)
+    if k == 0: p.cuff(leather, 'R', cord=cord_, triangles=110)
+    return p
+
+
+# --- How it is served
+
+def clips(stage):
+    from moves import CHEST, HIP, LOOSE, SHADE, breathing, cycle, falling, flinching, gait, going, sitting, waiting
+    from stage import At, Free, On, Pose, smooth
+    k, m = stage.k, 1 / (MAN / 0.65)
+    TOP = 69.0                       # degrees from drawn back to the cushion
+    TURNS = -1020.0                  # degrees of the winch to draw it
+    def soft(a, b, t): return smooth(min(1, max(0, (t - a) / (b - a))))
+
+    # Where they stand: behind the bars of the winch on either side, and the third beside the arm's end
+    A = (CROSS * k, WINCH.y * k + 0.50, 4)
+    B = (-CROSS * k, WINCH.y * k + 0.50, -4)
+    C = (-0.62, 2.02, 28)
+
+    def spoke_at(s, a):
+        """A place on a bar of the winch [a] degrees from the top towards the men, in the metres of the machine as it is at rest: the bone carries it on"""
+        r = math.radians(a)
+        return (s * CROSS, WINCH.y + math.sin(r) * GRIP, WINCH.z + math.cos(r) * GRIP)
+    def on_bar(s, side, turned_, lean=0.0):
+        """Hands that wind: each holds one bar through an eighth of a turn and more, and reaches back for the next but one, while the other pulls"""
+        first = (0 if s > 0 else 45) + (0 if side == 'R' else 90)
+        def hold(angle):  # of the bar now
+            own = angle - turned_                     # where that place is when the winch is at rest
+            x = s * CROSS + (0.02 if side == 'L' else -0.02)
+            r = math.radians(own)
+            return On('winch', (x, WINCH.y + math.sin(r) * GRIP, WINCH.z + math.cos(r) * GRIP), (0, math.sin(r), math.cos(r)) if True else None, (0, -math.cos(r), math.sin(r)), (0.5 if side == 'L' else -0.5, -0.55, -0.25))
+        u = ((turned_ + first + 38) % 180) / 180      # 0: takes hold
+        start, far = -38.0, 104.0
+        if u < far / 180: return hold(start + u * 180)
+        v = (u - far / 180) / (1 - far / 180)
+        r = math.radians(start + far - far * smooth(v))
+        out = GRIP * k / (MAN / 0.65)
+        return None if False else Lifted(s, side, start + far - far * smooth(v), 0.10 * math.sin(math.pi * v))
+
+    class Lifted:
+        """On the way back to the next bar: along the same circle, a little outside of it"""
+        def __init__(self, s, side, angle, off): self.s, self.side, self.angle, self.off = s, side, angle, off
+        def now(self, st, man):
+            r = math.radians(self.angle)
+            own = man.place_now.inverted() @ st.whole('frame')
+            p = own @ Vector((self.s * CROSS, WINCH.y + math.sin(r) * (GRIP + self.off), WINCH.z + math.cos(r) * (GRIP + self.off)))
+            ax = lambda v: Vector((v.x, v.z, -v.y))
+            shaft = ax((own.to_3x3() @ Vector((0, math.sin(r), math.cos(r)))).normalized())
+            knuckles = ax((own.to_3x3() @ Vector((0, -math.cos(r), math.sin(r)))).normalized())
+            return ax(p) + man.wrist_from_fist(shaft, knuckles), shaft, knuckles, Vector((0.5 if self.side == 'L' else -0.5, -0.55, -0.25))
+
+    def at_bar(side, s, a, x=0.0): return lambda t: on_fixed(side, s, a)
+    def on_fixed(side, s, a):
+        r = math.radians(a)
+        return On('winch', (s * CROSS, WINCH.y + math.sin(r) * GRIP, WINCH.z + math.cos(r) * GRIP), (0, math.sin(r), math.cos(r)), (0, -math.cos(r), math.sin(r)), (0.5 if side == 'L' else -0.5, -0.5, -0.3))
+
+    # --- Waiting, drawn and loaded
+    def still(st, t):
+        st.turn('sling', x=1.6 * math.sin(2 * math.pi * t / 3.0), y=2.2 * math.sin(2 * math.pi * t / 4.0 + 1))
+    a = breathing(A, 0, 12.0, [(0, (4, 8, 0), 0), (3.0, (2, -32, 0), 0.5), (5.2, (16, -20, 0), 0.4), (7.0, (2, 24, 0), -0.1), (9.6, (6, 4, 0), 0.1)], lambda b, t: dict(R=HIP['R'](b), L=on_fixed('L', 1, 0)))
+    b = breathing(B, 1, 12.0, [(0, (3, -6, 0), 0), (2.2, (10, 30, 0), 0.6), (4.6, (0, -28, 0), 0.0), (8.4, (4, 12, 0), 0.3)], lambda b, t: dict(R=on_fixed('R', -1, 0) if t < 4.0 or t > 9 else LOOSE['R'](0.02, b), L=HIP['L'](b) if t < 5 or t > 10.5 else CHEST['L'](b)))
+    pin = tuple(ROPE_AT + Vector((0, 0.02, -0.05)))
+    def lanyard(b): return Free((0.250, 1.010 + 0.006 * b, 0.330), (0.5, -0.4, -0.4), (4, 6, 30))
+    c = breathing(C, 0, 12.0, [(0, (2, -14, 0), 0), (1.6, (-3, -30, 0), 0.3), (5.4, (4, 10, 0), 0.5), (8.0, (12, -18, 0), 0.1)], lambda b, t: dict(R=SHADE['R']() if 1.4 < t < 5.0 else HIP['R'](b), L=lanyard(b)))
+    stage.stand(a[0][1], b[0][1], c[0][1])
+    ready = (a[0][1], b[0][1], c[0][1])
+    stage.clip('idle', 12.0, still, (a, b, c), fps=10)
+
+    # --- The throw: pin out at 0.28, on the cushion at 0.44. The stone leaves the sling a moment before that.
+    OFF, HITS = 0.28, 0.44
+    def arm_at(t):
+        if t < OFF: return 0.0
+        if t < HITS: return TOP * ((t - OFF) / (HITS - OFF)) ** 1.9
+        u = t - HITS
+        return TOP + 2.0 * math.exp(-u * 9) - 11 * abs(math.sin(u * 13)) * math.exp(-u * 6.5)
+    def whip(t):
+        """Of the sling in the scene: it trails, swings over the top, hangs down again"""
+        keys = [(0, 0), (OFF, 0), (0.33, 30), (0.38, 74), (0.415, 128), (0.44, 190), (0.48, 262), (0.54, 318), (0.62, 352), (0.70, 372), (0.80, 352), (0.90, 364)]
+        for (t0, v0), (t1, v1) in zip(keys, keys[1:]):
+            if t <= t1: return v0 + (v1 - v0) * (t - t0) / (t1 - t0)
+        return 360
+    def kick(st, t):
+        u = t - HITS
+        if u <= 0:
+            lift = -0.7 * soft(OFF, HITS, t)          # sits down as the arm pulls at it
+            st.turn('frame', x=lift)
+            return
+        lift = 5.6 * abs(math.sin(u * 10.5)) * math.exp(-u * 5.0)
+        r = Matrix.Rotation(math.radians(lift), 3, 'X')
+        foot = Vector((0, FRONT, 0)) - Vector((0, 0, 0.5))
+        st.turn('frame', x=lift)
+        d = foot - r @ foot
+        st.shift('frame', y=d.y + 0.06 * math.exp(-u * 4) * math.sin(u * 9), z=d.z)
+    def throw(st, t):
+        kick(st, t)
+        th = arm_at(t)
+        st.turn('arm', x=th)
+        st.turn('sling', x=whip(t) - th)
+        if t > 0.425: st.shift('shot', z=-9.0, y=-9.0)
+        st.turn('winch', x=-6 * soft(OFF, OFF + 0.05, t) * (1 - soft(0.5, 0.8, t)))
+        fallen(st, t, OFF)
+    def fallen(st, t, since):
+        """The slip hook drops onto the boards with its rope"""
+        st.p.data if False else None
+        u = soft(since, since + 0.22, t)
+        if u <= 0: return
+        # Against the arm, which has gone without it
+        bpy.context.view_layer.update()
+        rest = Vector(BONES['pin'][1])
+        want = rest.lerp(Vector((0.05, 1.02, 0.98)), u)
+        m = st.rig.pose.bones['arm'].matrix @ st.rig.data.bones['arm'].matrix_local.inverted()
+        st.shift('pin', *(m.inverted() @ want - rest))
+        back = (m.to_3x3().inverted() @ Matrix.Rotation(math.radians(-60 * u), 3, 'X')).to_quaternion()
+        r0 = st.rig.data.bones['pin'].matrix_local.to_3x3()
+        st.p['pin'].rotation_quaternion = (r0.inverted() @ back.to_matrix() @ r0).to_quaternion()
+    pull = ready[2].but(hips=(-8, 16, -2), trunk=(-14, 20, -6), look=(10, -26, 4), sink=0.07, ahead=-0.06, L=Free((0.300, 1.180, 0.060), (0.5, -0.3, -0.5), (0, 6, 40)), R=Free((-0.420, 1.000, 0.120), (-0.5, -0.1, -0.5), (0, 8, 10)))
+    set_ = ready[2].but(hips=(4, 6, 0), trunk=(12, 4, 0), look=(-4, -12, 0), sink=0.06, ahead=0.03, L=Free((0.200, 1.100, 0.440), (0.5, -0.4, -0.4), (4, 6, 40)))
+    ducks = [r.but(hips=(8, 10 * s, 4 * s), trunk=(18, 14 * s, 8 * s), look=(6, -20 * s, -6 * s), sink=0.10, ahead=-0.07, R=Free((-0.220, 1.380, 0.240), (-0.7, -0.5, -0.1), (10, 6, 30)) if s < 0 else r.R, L=Free((0.200, 1.400, 0.240), (0.7, -0.5, -0.1), (10, 6, 30)) if s > 0 else r.L) for r, s in ((ready[0], 1), (ready[1], -1))]
+    after = [waiting(p, j, 0, 0.2, (-10, 0, 0), R=HIP['R']() if j else LOOSE['R'](0.03), L=LOOSE['L'](0.05)) for j, p in enumerate((A, B, C))]
+    stage.clip('attack', 0.9, throw, ([(0, ready[0]), (0.24, ducks[0]), (0.52, ducks[0]), (0.9, after[0])], [(0, ready[1]), (0.28, ducks[1]), (0.56, ducks[1]), (0.9, after[1])], [(0, ready[2]), (0.20, set_), (0.30, pull), (0.50, pull), (0.9, after[2])]), fps=30, cyclic=False)
+
+    # --- Drawn and loaded again, in eight seconds
+    SECONDS, WIND, DOWN = 8.4, 1.5, 6.3
+    def wound(t):  # share of the way: in pulls, with a breath in between
+        x = min(1, max(0, (t - WIND) / (DOWN - WIND)))
+        return x - 0.011 * math.sin(2 * math.pi * x * TURNS / 90)
+    pile = Vector((1.62 * k, 0.53 * k, 0))
+    hands_at = {}
+    def serve(st, t):
+        x = wound(t)
+        # The rope is taken in at one speed, the arm comes down faster near the end
+        th = TOP * math.sqrt(max(0, 1 - x ** 1.25)) if x < 1 else 0.0
+        st.turn('arm', x=th)
+        st.turn('sling', x=-th + 3 * math.sin(t * 4) * (1 - 0.6 * x))
+        st.turn('winch', x=TURNS * x)
+        if t < 1.1: hook(st, t)
+        st.turn('frame', x=0.25 * math.sin(2 * math.pi * x * 11) * (0 < x < 1))
+        bpy.context.view_layer.update()
+        if t < 7.25: carried(st, t)
+    def hook(st, t):
+        """From the boards up to the arm, in somebody's hand"""
+        bpy.context.view_layer.update()
+        u = soft(0.25, 1.05, t)
+        m = st.rig.pose.bones['arm'].matrix @ st.rig.data.bones['arm'].matrix_local.inverted()
+        rest = Vector(BONES['pin'][1])
+        want = Vector((0.05, 1.02, 0.98)).lerp(m @ rest, u) + Vector((0, 0.10, 0.25)) * math.sin(math.pi * u)
+        st.shift('pin', *(m.inverted() @ want - rest))
+    def carried(st, t):
+        """The new stone: under the ground, then between the hands of the third man, then in the sling"""
+        rest = Vector(BONES['shot'][1])
+        m = st.rig.pose.bones['sling'].matrix @ st.rig.data.bones['sling'].matrix_local.inverted()
+        if t < 3.35: want = Vector((0, 0, -4.0))
+        else:
+            man = stage.men[2]
+            want = hand_place(t)
+            if t > 6.75: want = want.lerp(m @ rest, soft(6.75, 7.25, t))
+        st.shift('shot', *(m.inverted() @ want - rest))
+    # The way of the third man: round the back to the pile, and back to the sling
+    at_pile, at_sling = (pile.x - 0.10, pile.y + 0.66, 14), (0.02, TIP.y * k + 0.62, 0)
+    def both(up, ahead, apart=0.150):
+        return dict(R=Free((-apart, up, ahead - 0.03), (-0.6, -0.35, -0.35), (-8, 4, 46)), L=Free((apart, up, ahead - 0.03), (0.6, -0.35, -0.35), (-8, 4, 46)))
+    carry = lambda side: (lambda t: both(1.05, 0.33)[side])
+    carrying = going([at_pile[:2], (1.20, 1.95), (0.60, 2.42), at_sling[:2]], 4.55, 5.9, MAN / 0.65, pace=1.1, R=carry('R'), L=carry('L'), last=at_sling[2])
+    def hand_place(t):
+        """Middle of his hands, in metres of the machine"""
+        ps = [(3.35, at_pile, (0.0, 0.17, 0.60), False), (3.95, at_pile, (0.0, 0.93, 0.34), False), (4.35, at_pile, (0.0, 1.02, 0.32), False), *((t, p.at, (0.0, 1.02, 0.32), p.even) for t, p in carrying), (6.1, at_sling, (0.0, 1.04, 0.33), False), (6.6, at_sling, (0.0, 0.96, 0.52), False), (9, at_sling, (0.0, 0.96, 0.52), False)]
+        i = max(0, sum(1 for p in ps if p[0] <= t) - 1)
+        (t0, w0, h0, e0), (t1, w1, h1, e1) = ps[i], ps[min(i + 1, len(ps) - 1)]
+        u = min(1, max(0, (t - t0) / max(1e-6, t1 - t0)))
+        if not (e0 and e1): u = smooth(u)
+        turn = w0[2] + ((w1[2] - w0[2] + 180) % 360 - 180) * u
+        place = Pose(at=(w0[0] + (w1[0] - w0[0]) * u, w0[1] + (w1[1] - w0[1]) * u, turn)).place(MAN / 0.65)
+        h = [p + (q - p) * u for p, q in zip(h0, h1)]
+        return (place @ Vector((h[0], -h[2], h[1]))) / k
+    gone = lambda p, **how: Pose(at=p, trunk=(10, 0, 0), look=(-2, 0, 0), sink=0.045, **how)
+    third = [(0.0, after[2]), (0.35, Pose(at=(-0.50, 1.55, 40), hips=(10, 0, 0), trunk=(22, 10, 0), look=(10, 0, 0), sink=0.10, R=Free((-0.10, 1.00, 0.46), (-0.5, -0.4, -0.4), (0, 4, 30)))),
+             (1.0, Pose(at=(-0.46, 1.10, 50), trunk=(-6, 10, 0), look=(-24, 0, 0), sink=0.02, R=Free((-0.10, 1.90, 0.30), (-0.6, -0.5, 0.0), (0, 4, 20)), L=Free((0.12, 1.55, 0.35), (0.6, -0.5, -0.1), (0, 4, 20)))),
+             *going([(-0.62, 1.50), (-0.66, 2.15), (0.10, 2.42), (1.10, 1.95), at_pile[:2]], 1.30, 3.0, MAN / 0.65, last=at_pile[2]),
+             (3.35, Pose(at=at_pile, hips=(38, 0, 0), trunk=(42, 0, 0), look=(-10, 0, 0), sink=0.34, ahead=-0.16, feet=((0.17, 0.06, 22), (0.17, -0.10, 22)), **both(0.20, 0.60))),
+             (3.95, Pose(at=at_pile, hips=(4, 0, 0), trunk=(0, 0, 0), look=(6, 0, 0), sink=0.05, **both(0.96, 0.35))), (4.35, Pose(at=at_pile, hips=(-4, 0, 0), trunk=(-8, 0, 0), look=(8, 0, 0), sink=0.05, **both(1.05, 0.33))),
+             *(( t, p.but(hips=(-4, 0, 0), trunk=(-8, 0, 0), look=(8, 0, 0), sink=0.07)) for t, p in carrying), (6.1, Pose(at=at_sling, hips=(-3, 0, 0), trunk=(-6, 0, 0), look=(14, 0, 0), sink=0.05, **both(1.07, 0.34))),
+             (6.6, Pose(at=at_sling, hips=(10, 0, 0), trunk=(16, 0, 0), look=(8, 0, 0), sink=0.08, **both(0.98, 0.52))), (7.2, Pose(at=at_sling, hips=(8, 0, 0), trunk=(12, 0, 0), look=(10, 0, 0), sink=0.07, **both(0.95, 0.53, 0.20))),
+             (7.7, gone((-0.34, 2.16, 30))), (SECONDS, ready[2])]
+    def winder(s, place, before, end):
+        side_in = lambda side: lambda t: on_bar(s, side, -TURNS * wound(t))
+        def pulling(t):
+            p = (-TURNS * wound(t) / 90 + (0 if s > 0 else 0.5)) % 1
+            dip = math.sin(math.pi * p) ** 2
+            return Pose(at=place, hips=(8 + 10 * dip, 0, 0), trunk=(14 + 16 * dip, 7 * math.sin(2 * math.pi * p) * s, 0), look=(-6 - 8 * dip, 0, 0), sink=0.07 + 0.10 * dip, ahead=-0.02 - 0.05 * dip, feet=((0.13, 0.16, 12), (0.14, -0.20, 22)), R=side_in('R'), L=side_in('L'))
+        n = 72
+        return [(0.0, before), (1.0, Pose(at=place, hips=(4, 0, 0), trunk=(8, 0, 0), look=(0, 0, 0), sink=0.05)), *((WIND + (DOWN - WIND) * i / n, pulling(WIND + (DOWN - WIND) * i / n)) for i in range(n + 1)), (7.3, waiting(place, 0 if s > 0 else 1, 1, 0.3, (10, 12 * s, 0), R=on_fixed('R', s, 0) if s < 0 else LOOSE['R'](), L=on_fixed('L', s, 0) if s > 0 else LOOSE['L']())), (SECONDS, end)]
+    stage.clip('reload', SECONDS, serve, (winder(1, A, after[0], ready[0]), winder(-1, B, after[1], ready[1]), third), fps=15, cyclic=False)
+
+    # --- On the march: two push at the ends of the soles, one pulls with a rope over his shoulder
+    STRIDE, LAPS = 1.60, 0.72      # metres of a man in two steps
+    way = STRIDE * MAN / 0.65 / k  # of the machine
+    def rolls(st, t):
+        for bone in ('axleF', 'axleB'): st.turn(bone, x=math.degrees(way * t / LAPS / WHEEL))
+        st.shift('stores', z=-3.0)
+        for rope in ('rope0', 'rope1'): st.shift(rope, y=-AWAY, z=DEEP)
+        u = 2 * math.pi * t / LAPS
+        st.turn('sling', x=3.0 * math.sin(u), y=2.5 * math.cos(u))
+        st.shift('frame', z=0.006 * math.sin(2 * u))
+    behind = 1.99 * k + 0.66
+    def pushes(s, shift):
+        def make(u):
+            g = gait((s * 0.74 * k, behind, 0), u + shift, STRIDE, lean=40, back=0.24, low=0.12, hips=0.42, sway=3,
+                     R=On('frame', (s * 0.74 - 0.09, 1.99, 0.80), (1, 0, 0), (0, 0.5, 1), (-0.6, -0.35, -0.3)), L=On('frame', (s * 0.74 + 0.09, 1.99, 0.80), (1, 0, 0), (0, 0.5, 1), (0.6, -0.35, -0.3)))
+            return g
+        return cycle(LAPS, 30, make)
+    ahead = -2.9 * k
+    def pulls(u):
+        g = gait((0.02, ahead - 0.20, 0), u + 0.25, STRIDE, lean=30, back=0.16, low=0.08, hips=0.45, R=Free((-0.030, 1.240, 0.300), (-0.6, -0.5, -0.2), (0, 4, 20)), L=Free((0.120, 1.330, 0.240), (0.7, -0.45, -0.1), (0, 4, 20)))
+        return g
+    stage.clip('walk', LAPS, rolls, (pushes(1, 0.0), pushes(-1, 0.5), cycle(LAPS, 30, pulls)), fps=30)
+
+    # Halted: back to their posts, the third one around the machine
+    K = MAN / 0.65
+    LASTS = 3.2
+    def rolled(st, t):
+        st.shift('stores', z=-0.45 * (1 - soft(0.2, 1.2, t)))
+        u = soft(0.0, 0.5, t)
+        if u < 1:
+            for rope in ('rope0', 'rope1'): st.shift(rope, y=-AWAY, z=DEEP - 1.2 * u)
+        st.turn('sling', x=5 * math.sin(t * 5) * math.exp(-t * 1.2))
+    def steps_up(s, place, end):
+        first = pushes(s, 0.25)[0][1]
+        return [(0.0, first), (0.45, first.but(hips=(4, 0, 0), trunk=(6, 0, 0), look=(0, 0, 0), sink=0.05, feet=((0.10, 0.06, 8), (0.10, -0.16, 12)), R=None, L=None)), (1.1, waiting((place[0], place[1], place[2]), 0 if s > 0 else 1, 1, 0.5, (4, 20 * s, 0))), (LASTS, end)]
+    walked = going([(0.02, ahead - 0.20), (-0.55, -2.05), (-1.12, -1.35), (-1.45, 0.9), (-1.05, 2.15), (C[0], C[1] + 0.02)], 0.25, 2.75, K, last=C[2])
+    stage.clip('settle', LASTS, rolled, (steps_up(1, A, ready[0]), steps_up(-1, B, ready[1]), [(0.0, pulls(0.0)), *walked, (LASTS, ready[2])]), fps=15, cyclic=False)
+
+    # --- Struck, and broken
+    def shaken(st, t):
+        u = math.exp(-t * 9)
+        st.turn('frame', x=-3.2 * math.sin(t * 24) * u, y=3.0 * math.sin(t * 19) * u)
+        st.turn('sling', x=14 * math.sin(t * 12) * soft(0, 0.1, t) * (1 - soft(0.3, 0.5, t)))
+    stage.clip('hit', 0.5, shaken, tuple(flinching(r, s) for r, s in zip(ready, (1, -1, 1))), fps=30)
+    def breaks(st, t):
+        """A front wheel goes, the corner comes down, the arm springs and hangs over the side"""
+        u, v = soft(0.05, 0.42, t), soft(0.10, 0.34, t)
+        bounce = math.exp(-max(0, t - 0.42) * 7) * abs(math.sin(max(0, t - 0.42) * 16))
+        st.turn('frame', x=8.5 * u - 2.5 * bounce, y=-13 * u + 4 * bounce)
+        st.shift('frame', z=-0.13 * u + 0.05 * bounce, x=0.08 * u)
+        st.turn('axleF', z=34 * v, y=17 * u, x=40 * v)
+        st.shift('axleF', x=0.10 * v, y=-0.34 * v, z=0.10 * u)
+        th = TOP * ((min(t, 0.24) - 0.08) / 0.16) ** 1.9 if t > 0.08 else 0.0
+        st.turn('arm', x=th + 20 * soft(0.3, 0.6, t), y=30 * soft(0.30, 0.75, t))
+        st.turn('sling', x=-th - 20 * soft(0.3, 0.6, t), y=-20 * soft(0.3, 0.8, t))
+        if t > 0.1: st.shift('shot', z=-9.0, y=-9.0)
+        st.turn('stores', z=0)
+        fallen(st, t, 0.08)
+    stage.clip('die', 1.2, breaks, tuple(falling(r, j) for j, r in enumerate(ready)), fps=30, cyclic=False)
+
+    stage.clip('rest', 7.0, None, (sitting((1.34, 1.25, 30), 0), sitting((-1.20, 1.35, -25), 1), sitting((-0.72, 2.30, 15), 2)), fps=10)

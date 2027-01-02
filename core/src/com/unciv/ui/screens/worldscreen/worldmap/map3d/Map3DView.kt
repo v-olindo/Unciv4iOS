@@ -2095,7 +2095,7 @@ internal class Map3DView(
         if (farness > 0f) groupArmies()
         placeFigures()
         for (figure in figures) figure.presence = if (farness == 0f || isBusy(figure)) 1f else 1f - farness
-        val isTurning = steerFigures(delta) or moveFigures(delta)
+        val isTurning = steerFigures(delta) or moveFigures(delta) or advanceErrands(delta)
         val isAnimating = partWoods(delta) || isFighting || isMarching || isTurning || isRingGrowing || isInCloseUp || isJumping || isLookingUp
         // Then units have other shadows
         if (hadShadowMap != scene.hasShadowMap) areSpritesStale = true
@@ -3787,7 +3787,8 @@ internal class Map3DView(
             val aside = if (!isSalvo || shot == 1) 0f else if (abs(across) < 0.05f) (1 - shot) * 0.42f else if (across > 0f) 0.42f else -0.42f
             val endX = toX + slot.x * 0.5f - aheadZ * aside + if (shots > 1 && !isSalvo) (shot % 3 - 1) * 0.16f else 0f
             val endZ = toZ + slot.z * 0.5f + aheadX * aside
-            if (isShell) addShell(startX, startY, startZ, endX, toY + 0.4f, endZ, far, t, if (isSalvo) 0.68f else 1f, rise = if (isLobbed) SHELL_RISE else if (isSalvo) 0.20f else 0.12f)
+            if (weapon == Weapon.Stone) addStone(startX, if (shooter?.model?.isRehearsed == true) shooter.y + 0.9f * shooter.model.height * unitScale * shooter.size else startY, startZ, endX, toY + 0.15f, endZ, far, t)
+            else if (isShell) addShell(startX, startY, startZ, endX, toY + 0.4f, endZ, far, t, if (isSalvo) 0.68f else 1f, rise = if (isLobbed) SHELL_RISE else if (isSalvo) 0.20f else 0.12f)
             else if (weapon == Weapon.Arrow && !isGunpowder && mapHolder.scaleX > NEAR_ARROWS_ZOOM)
                 scene.arrows.addNearArrow(startX, startY, startZ, endX, toY + 0.4f, endZ, t, 0.35f, (NEAR_ARROWS_ZOOM / mapHolder.scaleX).pow(0.85f))
             else scene.arrows.addShot(
@@ -3821,6 +3822,17 @@ internal class Map3DView(
             scene.sprites.add(scene.puff, fromX + aheadX * far * now - aheadZ * aside, submarine.y + 0.05f, submarine.z + aheadZ * far * now + aheadX * aside,
                 wide, wide * 0.7f, 0f, 0f, 0.4f, tone.set(1f, 1f, 1f, 0.95f))
         }
+    }
+
+    /** In a high arc, with a shadow that runs along beneath it */
+    private fun addStone(x0: Float, y0: Float, z0: Float, x1: Float, y1: Float, z1: Float, far: Float, t: Float) {
+        if (t >= 1f) return
+        val size = 0.15f * effectScale
+        val x = mix(x0, x1, t)
+        val z = mix(z0, z1, t)
+        scene.sprites.add(scene.shell, x, mix(y0, y1, t) + STONE_RISE * far * t * (1 - t) * 4f, z, size, size, 0f, 0f, 1.2f, tone.set(0.86f, 0.82f, 0.74f, 1f))
+        val ground = groundAt(grid.tileAt(x, z).let { if (it < 0) return else it }, x, z)
+        scene.shadows.addFlat(scene.softSpot, x, ground + 0.02f, z, size * 1.5f, size * 1.2f, tone.set(0f, 0f, 0f, 0.40f))
     }
 
     /** One dark body, the fire of its tracer right behind it, and smoke that stays in the air for a moment after it has struck */
@@ -3959,6 +3971,40 @@ internal class Map3DView(
         return 1f - 0.75f * shade
     }
 
+    /** What the crew of a machine does when something is over: "reload" after a shot, "settle" at their posts after a march */
+    private class Errand(val clip: String) { var time = 0f }
+    private val errands = com.badlogic.gdx.utils.IntMap<Errand>()
+
+    private fun errandOf(figure: Figure): Errand? =
+        if (errands.size == 0 || figure.clip != "idle" || figure.deathTime >= 0f || figure.cheerTime >= 0f || figure.isAsleep) null else errands.get(figure.unit.id)
+
+    /** @return whether any of them can be seen at it. They are over as soon as nobody looks, and in Economy there are none. */
+    private fun advanceErrands(delta: Float): Boolean {
+        var isSeen = false
+        for (figure in figures) {
+            val model = figure.model ?: continue
+            if (!model.isRehearsed) continue
+            val id = figure.unit.id
+            val next = when (figure.clip) {
+                "attack" -> "reload"
+                "walk" -> "settle"
+                "idle" -> null
+                else -> continue
+            }
+            if (isEconomy || figure.deathTime >= 0f) { errands.remove(id); continue }
+            val errand = errands.get(id)
+            if (next != null) {
+                if (model.hasClip(next) && (errand == null || errand.clip != next || errand.time > 0f)) errands.put(id, Errand(next))
+                continue
+            }
+            if (errand == null) continue
+            errand.time += delta
+            if (errand.time >= model.secondsOf(errand.clip) || !camera.isVisible(figure.x, figure.z, 1f) || farness > 0f) errands.remove(id)
+            else isSeen = true
+        }
+        return isSeen
+    }
+
     private val sinking3D = Sinking()
 
     /** Puts [world] and the bones of its model to where number [i] of the group is now */
@@ -3975,9 +4021,11 @@ internal class Map3DView(
         val isGoingDown = figure.isAfloat && (isFalling || figure.deathTime >= 0f)
         val sinking = if (isFalling && !isGoingDown) smoothStep(Fight3D.QUICK_DEATH_SECONDS - 0.4f, Fight3D.QUICK_DEATH_SECONDS, figure.fallTime) else 0f
         val swing = if (figure.isWorking && !isStill && figure.clip == "idle") WorkBeat.swing(time, figure.unit.id + i) else -1f
+        val errand = if (isFalling || swing >= 0f) null else errandOf(figure)
         // Ships do not have to know how to sink
         if (isGoingDown) model.pose("idle", 0f)
         else if (moving >= 1f) Unit // nothing of a clip would be seen
+        else if (errand != null) model.pose(errand.clip, errand.time)
         else if (motion != null && figure.clip == "walk") model.pose(person.clip("idle", figure.isAsleep, figure.isDugIn, model), person.loopTime(time))
         else model.pose(if (isFalling) "die" else if (swing >= 0f || figure.cheerTime >= 0f && figure.people.size > 1 && !isMachine(figure)) "attack" else person.clip(figure.clip, figure.isAsleep, figure.isDugIn, model), when {
             isFalling -> Fight3D.dieClipTime(figure.fallTime, 0)
@@ -4074,7 +4122,7 @@ internal class Map3DView(
             // With zoom and distance people fade and grow a little. That may take a few frames to get round.
             val isChanged = member.isStale || figure.x != member.x || figure.z != member.z || abs(figure.facing - member.facing) > 0.5f || (alpha == 0f) != (member.alpha == 0f) ||
                 figure.clip != "idle" || figure.motion != null || figure.flash > 0f || figure.cheerTime >= 0f || figure.deathTime >= 0f || figure.isAircraft || figure.fallenFrom != Int.MAX_VALUE ||
-                figure.isWorking && !isStill && rounds.isTurnOf(at, size)
+                figure.isWorking && !isStill && rounds.isTurnOf(at, size) || errandOf(figure) != null
             if (!isChanged) {
                 if (isStill && alpha == member.alpha && member.scale == unitScale) continue
                 if (isBusy) {
@@ -4999,6 +5047,8 @@ internal class Map3DView(
         private const val DUST_SECONDS = 0.5f
         private const val FIRST_ERA_OF_POWDER = 3
         private const val FIRST_ERA_OF_ENGINES = 5
+        /** How high a stone flies, for each step of its way */
+        private const val STONE_RISE = 0.42f
         /** Degrees, of a ship about to go down */
         private const val MAX_LIST = 15f
         private const val SMOKES_BELOW_HEALTH = 55

@@ -81,6 +81,8 @@ class Step {
     var acceleration = 0f
     /** All the way since it began, for wheels */
     var travelled = 0f
+    /** Radians it has turned to the left since it began, for tracks */
+    var spun = 0f
     /** Seconds since it has stopped, or negative */
     var halted = -1f
     /** 0 to 1, what the way has taken out of them */
@@ -196,7 +198,7 @@ class Gaits(part: NodePart, clips: Array<Animation>,
         // A horse carries its tail higher against its body. Size tells nothing: generals ride larger ones.
         animal.isNotEmpty() -> if (skeleton.y(tail) < 1.13f * skeleton.y(body)) Bearing.Camel else Bearing.Rider
         people.isNotEmpty() -> if (skeleton.y(hips) > 0.9f) Bearing.Robot else if (gun >= 0) Bearing.Modern else Bearing.Warband
-        hull >= 0 && lowerRun >= 0 -> Bearing.Tracked
+        hull >= 0 && (lowerRun >= 0 || skeleton.isRehearsed) -> Bearing.Tracked
         hull >= 0 -> Bearing.Ship
         plane >= 0 -> Bearing.Aircraft
         else -> null
@@ -285,7 +287,7 @@ class Gaits(part: NodePart, clips: Array<Animation>,
         }
     }
 
-    private val pushing = if (frame >= 0 && armR >= 0) arrayOf(Arm(torso, armR, foreR), Arm(torso, armL, foreL), Arm(mate[0], mate[2], mate[3]), Arm(mate[0], bone("b_armL"), bone("b_foreL"))) else emptyArray()
+    private val pushing = if (frame >= 0 && armR >= 0 && !skeleton.isRehearsed) arrayOf(Arm(torso, armR, foreR), Arm(torso, armL, foreL), Arm(mate[0], mate[2], mate[3]), Arm(mate[0], bone("b_armL"), bone("b_foreL"))) else emptyArray()
 
     /** Links of a track look the same again after this */
     private val link: Float = clips.firstOrNull { it.id == "walk" }?.nodeAnimations?.firstOrNull { it.node.id == "upper" }?.translation?.let { keys ->
@@ -296,6 +298,7 @@ class Gaits(part: NodePart, clips: Array<Animation>,
         val bearing = step.bearing
         skeleton.begin(GaitSkeleton.READY)
         when {
+            skeleton.isRehearsed -> rehearsed(step)
             bearing == Bearing.Crew && frame >= 0 -> crew(step)
             bearing == Bearing.Tracked && hull >= 0 -> tracked(step)
             hull >= 0 -> ship(step)
@@ -837,6 +840,60 @@ class Gaits(part: NodePart, clips: Array<Animation>,
         val shifted = way - link * floor(way / link)
         skeleton.shift(upperRun, 0f, 0f, shifted)
         skeleton.shift(lowerRun, 0f, 0f, -shifted)
+    }
+
+    /** Of a machine made in Blender: every wheel, and how many degrees it turns on a way of 1 */
+    private val rolling = if (!skeleton.isRehearsed) intArrayOf() else (0 until skeleton.count).filter { skeleton.nameOf(it).startsWith("axle") }.toIntArray()
+    /** Stretches of its tracks, left ones first, each of which goes on by one link in the clip */
+    private val runs = if (!skeleton.isRehearsed) intArrayOf() else (0 until skeleton.count).filter { skeleton.nameOf(it).startsWith("run") }.toIntArray()
+    /** Way covered in the clip: by its wheels, or a link of its tracks */
+    private val rehearsedWay = if (!skeleton.isRehearsed) 1f else if (runs.isNotEmpty()) abs(skeleton.slidInWalk(bone("runL0"))).coerceAtLeast(0.01f)
+        else (skeleton.turnedInWalk(engine[0]) * MathUtils.degreesToRadians * skeleton.y(engine[0])).coerceAtLeast(0.1f)
+    private val rates = FloatArray(rolling.size) { skeleton.turnedInWalk(rolling[it]) / rehearsedWay }
+    /** From the middle of the machine to the middle of a track */
+    private val gauge = if (runs.isEmpty()) 0f else abs(skeleton.x(bone("runL0")))
+
+    /**
+     *  Crews and machines animated in Blender: the walk is played by the way covered, so feet and links stay where they touch the ground.
+     *  On slopes all of it lies along them. What comes on top: the rattle of an engine on its wheels, the nod of a tank on its springs.
+     */
+    private fun rehearsed(step: Step) {
+        val going = smoothStep(0f, 0.5f, step.speed)
+        if (runs.isEmpty()) {
+            val cycles = step.travelled / rehearsedWay
+            skeleton.rehearse(cycles - floor(cycles))
+            val rattle = (MathUtils.sin(step.travelled * 19f) + 0.7f * MathUtils.sin(step.travelled * 37f + 1f)) * going
+            skeleton.shift(frame, 0f, 0.0030f * abs(rattle), 0f)
+            skeleton.turn(frame, 0.35f * rattle, 0f, 0.5f * MathUtils.sin(step.travelled * 13f) * going)
+            for (i in rolling.indices) turnWheel(rolling[i], step.travelled * rates[i])
+            return
+        }
+        val nod = (-step.acceleration * 0.60f).coerceIn(-3.6f, 3.6f) + if (step.halted >= 0f) 3.0f * MathUtils.sin(step.halted * 13f) * kotlin.math.exp(-step.halted * 4.5f) else 0f
+        val way = step.travelled
+        val jolt = (MathUtils.sin(way * 9f) + 0.6f * MathUtils.sin(way * 21f + 2f)) * going
+        val tilt = (step.turning * 0.012f).coerceIn(-2.5f, 2.5f) + 0.6f * MathUtils.sin(way * 7f) * going
+        val pitch = nod + 0.5f * jolt
+        skeleton.straighten(hull)
+        skeleton.shift(hull, 0f, 0.0035f * jolt, 0f)
+        skeleton.turn(hull, pitch, 0f, tilt)
+        skeleton.turn(turret, -pitch * 0.6f, 0f, -tilt * 0.5f)
+        // Turning on the spot one track runs back while the other runs on
+        for (i in runs.indices) {
+            val along = (way + step.spun * (if (skeleton.x(runs[i]) > 0f) -gauge else gauge)) / rehearsedWay
+            skeleton.setLoose(runs[i])
+            skeleton.rehearse(along - floor(along), runs[i])
+        }
+        for (i in rolling.indices) {
+            val wheel = rolling[i]
+            val along = way + step.spun * (if (skeleton.x(wheel) > 0f) -gauge else gauge)
+            skeleton.setLoose(wheel)
+            turnWheel(wheel, along * rates[i])
+        }
+    }
+
+    private fun turnWheel(wheel: Int, degrees: Float) {
+        skeleton.straighten(wheel)
+        skeleton.turn(wheel, degrees % 360f)
     }
 
     //endregion

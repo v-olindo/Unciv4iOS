@@ -37,6 +37,7 @@ class Motion(val size: Int) {
     private val paces = Array(size) { Pace() }
     private var lastFacing = Float.NaN
     private var turning = 0f
+    private var spun = 0f
     private var halted = -1f
     private var time = 0f
 
@@ -61,6 +62,9 @@ class Motion(val size: Int) {
         val turned = if (lastFacing.isNaN()) 0f else Route.turnBetween(lastFacing, facing)
         lastFacing = facing
         if (delta > 0f) turning += (turned / delta - turning) * Pace.share(delta * 9f)
+        spun += turned * MathUtils.degreesToRadians
+        // Crews run from where they wait to where they push, a pace or two
+        val isRehearsed = bearing == Bearing.Crew && figure.model?.isRehearsed == true
         val scale = unitScale * figure.size
         val aheadFacingX = MathUtils.sinDeg(facing)
         val aheadFacingZ = MathUtils.cosDeg(facing)
@@ -99,14 +103,14 @@ class Motion(val size: Int) {
         when {
             isGoing || isTurningRound -> {
                 halted = -1f
-                weight = min(1f, weight + delta / BEGIN_SECONDS)
+                weight = min(1f, weight + delta / if (isRehearsed) TO_POSTS_SECONDS else BEGIN_SECONDS)
             }
             // A blow cannot wait
             figure.clip != "idle" -> weight -= delta / STRIKE_SECONDS
             else -> {
                 if (halted < 0f) halted = 0f
                 halted += delta
-                if (halted > settling(bearing)) weight -= delta / END_SECONDS
+                if (halted > if (isRehearsed) 0f else settling(bearing)) weight -= delta / END_SECONDS
             }
         }
         if (weight <= 0f) { weight = 0f; isOver = !isGoing }
@@ -198,6 +202,7 @@ class Motion(val size: Int) {
         step.turning = turning
         step.acceleration = pace.acceleration
         step.travelled = pace.travelled
+        step.spun = spun
         step.halted = halted
         step.weariness = weariness(i)
         step.chance = person.asideX * 0.5f + 0.5f
@@ -207,6 +212,7 @@ class Motion(val size: Int) {
     companion object {
         private const val BEGIN_SECONDS = 0.14f
         private const val END_SECONDS = 0.30f
+        private const val TO_POSTS_SECONDS = 0.45f
         private const val STRIKE_SECONDS = 0.12f
         /** Cycles of the legs for a whole turn on the spot */
         private const val TURN_STEPS = 3.2f

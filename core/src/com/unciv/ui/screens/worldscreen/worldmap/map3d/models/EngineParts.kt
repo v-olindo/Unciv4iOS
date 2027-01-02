@@ -197,7 +197,8 @@ internal class EngineParts private constructor(private val bones: List<String>, 
         fun addTo(data: ModelData): EngineParts? {
             val figure = data.nodes.firstOrNull { it.id == "figure" }?.parts?.firstOrNull() ?: return null
             val names = List(figure.bones.size) { figure.bones.getKeyAt(it) }
-            if ("axleF" !in names || "hips" !in names) return null
+            // Those made in Blender, told by the feet of their crew, have all they need: see tools/models3d/studio/stage.py
+            if ("axleF" !in names || "hips" !in names || "footR" in names) return null
             val mesh = data.meshes[0]
             val hasLooseArms = "b_torso" in names
             val stores = if (hasLooseArms && !hasWheel(data, "axleB")) findStores(mesh, names) else emptyList()

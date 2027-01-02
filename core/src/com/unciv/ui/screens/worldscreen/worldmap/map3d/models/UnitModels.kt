@@ -242,7 +242,10 @@ class UnitModel internal constructor(private val file: FileHandle, private val c
     /** Runs on tracks: it has a row of wheels */
     val isTracked = body!!.part.invBoneBindTransforms.keys().count { it.id.startsWith("axle") } >= 4
 
-    private val clips = body!!.instance.animations.mapTo(HashSet()) { it.id }
+    private val clips = body!!.instance.animations.associateTo(HashMap()) { it.id to it.duration }
+
+    /** Machine and crew animated together in Blender, see [GaitSkeleton.isRehearsed] */
+    val isRehearsed = body!!.part.invBoneBindTransforms.keys().toList().let { bones -> bones.any { it.id == "frame" } && bones.any { it.id == "footR" } || bones.any { it.id == "runL0" } }
     private val bounds = measure(body!!)
     val height get() = bounds.max.y
 
@@ -276,6 +279,8 @@ class UnitModel internal constructor(private val file: FileHandle, private val c
         private set
 
     fun hasClip(name: String) = name in clips
+    /** How long it takes, 0 if there is none of that name */
+    fun secondsOf(clip: String) = clips[clip] ?: 0f
 
     /** Poses the figure. Models without this animation keep their pose. */
     fun pose(animation: String, time: Float) {

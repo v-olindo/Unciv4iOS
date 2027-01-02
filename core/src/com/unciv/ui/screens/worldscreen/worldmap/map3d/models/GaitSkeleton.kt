@@ -40,6 +40,73 @@ class GaitSkeleton(part: NodePart, clips: Array<Animation>) {
 
     private val nodes = List<Node>(count) { part.invBoneBindTransforms.getKeyAt(it) }
 
+    /** Machines made in Blender (tools/models3d/studio/stage.py): in their walk everybody and everything is where it belongs, so it is played as it is, by the way covered. Told by the feet of a crew or the runs of tracks. */
+    val isRehearsed = names.indexOf("frame") >= 0 && names.indexOf("footR") >= 0 || names.indexOf("runL0") >= 0
+    private val rehearsed: FloatArray? = if (!isRehearsed) null else clips.firstOrNull { it.id == "walk" }?.let { clip ->
+        val values = FloatArray((MOMENTS + 1) * count * 7)
+        val turn = Quaternion()
+        val shift = Vector3()
+        for ((bone, node) in nodes.withIndex()) {
+            val track = clip.nodeAnimations?.firstOrNull { it.node === node }
+            for (moment in 0..MOMENTS) {
+                // The last one just before the end: wheels do not come round to where they began
+                val time = clip.duration * moment / MOMENTS
+                rotationAt(track?.rotation, time, turn)
+                translationAt(track?.translation, time, node.translation, shift)
+                val to = (moment * count + bone) * 7
+                values[to] = turn.x
+                values[to + 1] = turn.y
+                values[to + 2] = turn.z
+                values[to + 3] = turn.w
+                values[to + 4] = shift.x - node.translation.x
+                values[to + 5] = shift.y - node.translation.y
+                values[to + 6] = shift.z - node.translation.z
+            }
+        }
+        values
+    }
+
+    /** Degrees a bone turns around x, and how far it slides ahead, in the whole of the rehearsed walk */
+    fun turnedInWalk(bone: Int): Float {
+        val values = rehearsed ?: return 0f
+        var sum = 0f
+        for (moment in 0 until MOMENTS) {
+            val a = (moment * count + bone) * 7
+            val b = a + count * 7
+            // Of the turn from one to the next, its x and w
+            val x = values[b] * values[a + 3] - values[b + 3] * values[a] - values[b + 1] * values[a + 2] + values[b + 2] * values[a + 1]
+            val w = values[b] * values[a] + values[b + 1] * values[a + 1] + values[b + 2] * values[a + 2] + values[b + 3] * values[a + 3]
+            sum += 2 * MathUtils.atan2(if (w < 0f) -x else x, kotlin.math.abs(w)) * MathUtils.radiansToDegrees
+        }
+        return sum
+    }
+    fun slidInWalk(bone: Int): Float {
+        val values = rehearsed ?: return 0f
+        return values[(MOMENTS * count + bone) * 7 + 6] - values[bone * 7 + 6]
+    }
+
+    /** One bone, or all of them if it is below 0, as at a [phase] of the rehearsed walk, 0 to 1 */
+    fun rehearse(phase: Float, only: Int = -1) {
+        val values = rehearsed ?: return
+        val at = phase.coerceIn(0f, 1f) * MOMENTS
+        val first = at.toInt().coerceAtMost(MOMENTS - 1)
+        val k = at - first
+        for (bone in (if (only < 0) 0 else only)..(if (only < 0) count - 1 else only)) {
+            val a = (first * count + bone) * 7
+            val b = a + count * 7
+            val near = if (values[a] * values[b] + values[a + 1] * values[b + 1] + values[a + 2] * values[b + 2] + values[a + 3] * values[b + 3] < 0f) -k else k
+            val to = bone * 4
+            var size = 0f
+            for (i in 0..3) {
+                turns[to + i] = values[a + i] * (1 - k) + values[b + i] * near
+                size += turns[to + i] * turns[to + i]
+            }
+            size = 1f / kotlin.math.sqrt(size)
+            for (i in 0..3) turns[to + i] *= size
+            for (i in 0..2) shifts[bone * 3 + i] = values[a + 4 + i] * (1 - k) + values[b + 4 + i] * k
+        }
+    }
+
     init {
         for ((i, node) in nodes.withIndex()) {
             rest[i * 3] = node.translation.x
@@ -73,7 +140,7 @@ class GaitSkeleton(part: NodePart, clips: Array<Animation>) {
      *  People animated in Blender (tools/models3d/studio, told by their feet) have whole cycles of running: turns of the bones by outfit, moment and bone. Trunks are as they
      *  stand over the ground, with the turn of the hips in it, because here hips only follow the feet.
      */
-    private val acted: kotlin.Array<FloatArray>? = if (names.indexOf("footR") < 0) null else kotlin.Array(3) { outfit ->
+    private val acted: kotlin.Array<FloatArray>? = if (names.indexOf("footR") < 0 || isRehearsed) null else kotlin.Array(3) { outfit ->
         val clip = clips.firstOrNull { it.id == RUNS[outfit] } ?: clips.firstOrNull { it.id == RUNS[0] }
         val values = FloatArray(MOMENTS * count * 4)
         val turn = Quaternion()
@@ -142,6 +209,7 @@ class GaitSkeleton(part: NodePart, clips: Array<Animation>) {
     }
 
     fun find(name: String) = names.indexOf(name)
+    fun nameOf(bone: Int) = names[bone]
     fun x(bone: Int) = places[bone * 3]
     fun y(bone: Int) = places[bone * 3 + 1]
     fun z(bone: Int) = places[bone * 3 + 2]
