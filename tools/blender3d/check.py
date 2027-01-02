@@ -48,6 +48,20 @@ for name, mat_ in (("plaster", box.data.materials[0]), ("ok", ball.data.material
 assert principled.principled(mat).outputs[0].links, "materials are as they were"
 principled.principled(mat).inputs["Coat Weight"].default_value = 1
 assert principled.read(mat)["warnings"]
+# Shade from a high-poly: a plate that is flat in the game, whose finer model has a groove along the middle and a ridge beside it
+for o in (box, ball, slab): o.hide_render = True
+grid = lambda n, high: [[x, y, high(x)] for y in np.linspace(-2, 2, 9) for x in np.linspace(-2, 2, n)]
+def plate(name, n, high):
+    mesh = bpy.data.meshes.new(name)
+    mesh.from_pydata(grid(n, high), [], [(r * n + i, r * n + i + 1, (r + 1) * n + i + 1, (r + 1) * n + i) for r in range(8) for i in range(n - 1)])
+    o = bpy.data.objects.new(name, mesh); bpy.context.scene.collection.objects.link(o); o.data.materials.append(box.data.materials[0]); return o
+low, fine = plate("low", 9, lambda x: 1.0), plate("fine", 161, lambda x: 1.0 - 0.30 * (abs(x) < 0.25) + 0.10 * (1.4 < x < 1.6))
+plain, rich = export.bake([low], reach=1.0), export.bake([low], reach=1.0, source=[fine])
+middle, aside = np.abs(rich["pos"][:, 0]) < 0.1, np.abs(rich["pos"][:, 0] + 1) < 0.1
+assert "wear" not in plain and plain["ao"].min() > 0.95
+assert rich["ao"][middle].mean() < rich["ao"][aside].mean() - 0.1, (rich["ao"][middle].mean(), rich["ao"][aside].mean())
+assert abs(rich["wear"][aside].mean() - 0.5) < 0.05, rich["wear"][aside].mean()
+assert set(bpy.data.objects) >= {low, fine} and not low.hide_render, "the scene is as it was"
 draft = principled.to_json(box.data.materials[0], "x", "X", ["common"], [0, 8], "plaster", ["wall"], ["https://example.org"], "-")
 assert draft["baseColor"]["srgb"] == principled.srgb((0.30, 0.12, 0.08))
 print("all well:", len(b["tri"]), "triangles,", len(b["pos"]), "corners; thinned out:", len(few["tri"]))

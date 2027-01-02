@@ -22,8 +22,10 @@ def piece(name):
 
 # --- materials: a Principled BSDF each, whose name says which strip of the game's texture covers it ---
 
-def paint(strip, color, roughness=0.8, metallic=0.0):
-    name = f"{strip}|{color[0]:.3f},{color[1]:.3f},{color[2]:.3f}"
+def paint(strip, color, roughness=0.8, metallic=0.0, lay=None, role=None):
+    """lay: how the strip lies on it, if not as on buildings: repeats along x and share of its height across y for each unit, and where on it y = 0 is.
+    role: what it is called in tools/materials3d, if that has a material for it"""
+    name = f"{strip}|{color[0]:.3f},{color[1]:.3f},{color[2]:.3f}" + (("|%g,%g,%g" % lay if lay else "|") + "|" + (role or "") if lay or role else "")
     made = bpy.data.materials.get(name)
     if made: return made
     made = bpy.data.materials.new(name)
@@ -277,3 +279,24 @@ def colour_light():
         cut(hood, box("below", (0.02, 0.02, 0.006), (0, -0.0062, z - 0.0044), BLACK()))
     for s in (-1, 1): rod("ladder", (s * 0.0022, 0.0060, 0.0), (s * 0.0022, 0.0060, 0.0880), 0.0006, STEEL(), 4)
     box("relay case", (0.0150, 0.0080, 0.0200), (0.0190, 0.0030, 0.0090), paint("metal", (0.68, 0.71, 0.70)), 0.0010)
+
+
+@piece("footway")
+def footway():
+    """Where people cross a line to the platform: boards, with a white rail at each side to stand behind"""
+    for middle, width in ((0, 2 * RAIL - 0.0095), (-RAIL - 0.0115, 0.0165), (RAIL + 0.0115, 0.0165)):
+        boards = max(1, round(width / 0.0072))
+        first = box("board", (0.060, width / boards - 0.0007, 0.0042), (0, middle - width / 2 + width / boards / 2, 0.0022), DECK(), 0.0007)
+        if boards > 1: modifier(first, "ARRAY", count=boards, use_relative_offset=False, use_constant_offset=True, constant_offset_displace=(0, width / boards, 0))
+    for s in (-1, 1):
+        for x in (-0.034, 0.034):
+            for y in (0.040, 0.058): rod("post", (x, s * y, -0.002), (x, s * y, 0.0165), 0.0013, WHITE(), 5)
+            for z in (0.0095, 0.0158): rod("bar", (x, s * 0.040, z), (x, s * 0.058, z), 0.0009, WHITE(), 4)
+
+
+@piece("platform")
+def platform():
+    """A piece of a platform on a curve, drawn at 1.35: a retaining wall with a coping of slabs and a white line along its edge. The track is at y > 0 (the game's z < 0)."""
+    box("wall", (0.0640, 0.0480, 0.0160), (0, 0, 0.0035), paint("brick", (0.72, 0.60, 0.54)))
+    for i in range(4): box("coping", (0.0150, 0.0500, 0.0022), (-0.0234 + i * 0.0156, 0.0006, 0.0112), paint("paving", (0.86, 0.82, 0.76)), 0.0004)
+    box("line", (0.0630, 0.0026, 0.0006), (0, 0.0215, 0.0124), WHITE())

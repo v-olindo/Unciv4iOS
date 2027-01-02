@@ -22,8 +22,9 @@ _spec.loader.exec_module(tracks)
 import textures   # noqa: E402: found by tracks3d/build.py
 import bridges    # noqa: E402
 import hills      # noqa: E402
+import coast      # noqa: E402
 
-MODULES = [bridges, hills]
+MODULES = [bridges, hills, coast]
 # One strip of the atlas covers so much, across and along. It is repeated by mirroring.
 TALL, ALONG = 0.15, 0.80
 
@@ -48,9 +49,18 @@ def cut_for_strips(whole):
 
 
 # With texture coordinates of their own, or so plain that it does not matter
-KEEPS = ("stoneroad", "road", "asphalt", "rails", "metal", "plaster", "planks", "planks^", "spoil")
+KEEPS = ("stoneroad", "road", "asphalt", "rails", "metal", "plaster", "planks", "planks^", "spoil", "cloth", "rock", "thatch", "shingles")
 
 
+
+# Nobody looks at the map from below, and deeper than this the sea hides what stands in it
+UNDERSIDE, DEEPEST = -0.30, -0.115
+
+
+def is_unseen(face, mesh, name):
+    """Of heaps of stone almost half"""
+    if name not in coast.PIECES and not name.startswith("quarry"): return False
+    return face.normal.z < UNDERSIDE or max(mesh.vertices[v].co.z for v in face.vertices) < DEEPEST
 
 
 def arrays(whole, light, name):
@@ -58,6 +68,7 @@ def arrays(whole, light, name):
     way = mesh.uv_layers.get("way")
     pos, nor, uv, col, strip, ao, tri, known = [], [], [], [], [], [], [], {}
     for face in mesh.polygons:
+        if is_unseen(face, mesh, name): continue
         kind, color = mesh.materials[face.material_index].name.split("|")
         color = tuple(float(c) for c in color.split(".001")[0].split(",")[:3])
         isAcross = kind.endswith("^")
@@ -92,7 +103,7 @@ def occlusion(whole, name):
     """Baked by Cycles, over the water, and under its deck for what stands below one"""
     helpers = []
     # The ground before a portal, or the bed of the river
-    bpy.ops.mesh.primitive_plane_add(size=2, location=(0, 0, -0.0004 if name in hills.PIECES else -bridges.DEEP))
+    bpy.ops.mesh.primitive_plane_add(size=2, location=(0, 0, -0.0004 if name in hills.PIECES else -coast.WATER if name in coast.PIECES else -bridges.DEEP))
     helpers.append(bpy.context.object)
     if name.split("@")[0].endswith(("bent", "pier", "abutment")):
         bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, 0.004))
@@ -131,9 +142,47 @@ def make(name, far):
     return arrays(whole, occlusion(whole, name), name)
 
 
+def preview(names, path):
+    """Each in Blender's own light, over a plane of water, to be looked at before it goes into the game"""
+    from PIL import Image
+    pictures = []
+    for name in names:
+        whole = model(name, False)
+        scene = bpy.context.scene
+        level = -coast.WATER if name in coast.PIECES and not name.startswith(("goods", "quaycrane")) else 0 if name in coast.PIECES or name in hills.PIECES else -bridges.WATER
+        bpy.ops.mesh.primitive_plane_add(size=4, location=(0, 0, level))
+        bpy.context.object.data.materials.append(tracks.pieces.paint("x", (0.20, 0.42, 0.50) if level else (0.72, 0.68, 0.58), 0.4))
+        bpy.ops.object.light_add(type="SUN", rotation=(0.75, -0.35, 0.2))
+        bpy.context.object.data.energy = 3.4
+        scene.world.use_nodes = True
+        scene.world.node_tree.nodes["Background"].inputs[0].default_value = (0.62, 0.74, 0.95, 1)
+        scene.world.node_tree.nodes["Background"].inputs[1].default_value = 0.6
+        corners = [whole.matrix_world @ v.co for v in whole.data.vertices]
+        middle = sum(corners, corners[0] * 0) / len(corners)
+        size = max((c - middle).length for c in corners if c.z > level - 0.01) * 1.15
+        bpy.ops.object.camera_add(rotation=(0.98, 0, 0.42))
+        camera = bpy.context.object
+        camera.data.type = "ORTHO"
+        camera.data.ortho_scale = size * 2
+        camera.location = middle + camera.matrix_world.to_quaternion() @ type(middle)((0, 0, 1)) * 1.0
+        bpy.context.view_layer.update()
+        camera.location = middle + camera.matrix_world.to_quaternion() @ type(middle)((0, 0, 1)) * 1.0
+        scene.camera = camera
+        scene.cycles.samples = 24
+        scene.render.resolution_x = scene.render.resolution_y = 380
+        scene.render.filepath = path + ".part.png"
+        bpy.ops.render.render(write_still=True)
+        pictures.append(Image.open(path + ".part.png").convert("RGB").copy())
+    os.remove(path + ".part.png")
+    sheet = Image.new("RGB", (380 * 6, 380 * ((len(pictures) + 5) // 6)))
+    for i, it in enumerate(pictures): sheet.paste(it, (i % 6 * 380, i // 6 * 380))
+    sheet.save(path)
+
+
 def main():
     names = sorted(pieces())
     wanted = [a for a in sys.argv[1:] if a in names]
+    if "--preview" in sys.argv: return preview(wanted or names, os.path.abspath(sys.argv[sys.argv.index("--preview") + 1]))
     places, top, heights = {}, 0, tracks.buildings.strip_heights()
     for name, _ in textures.STRIPS:
         places[name] = (top, heights[name])

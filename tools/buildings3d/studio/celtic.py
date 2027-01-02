@@ -1,7 +1,7 @@
 """Northern Europe in the first era: round houses and stores of Danebury and Butser, halls after Lejre, palisade on a bank. Sources: docs/ios-port/Buildings.md.
 python celtic.py [-p folder]: builds all in Blender, bakes, writes meshes/celtic.npz and celtic.blend; -p also draws pictures of each."""
 import math
-from craft import L, box, face, lathe, lumps, move, paint, place, pole, speckle
+from craft import L, box, face, lathe, lumps, move, paint, place, pole, speckle, within
 from timber import *
 
 MODELS = {}
@@ -84,7 +84,7 @@ def wall():
     if L.fine:
         for z in (1.5, 3.05): out.append(pole((-w / 2, 0.24, z), (w / 2, 0.24, z), 0.09, M.oak, sides=L(10, 4, 3), cap=False))
         for i in range(4): out.append(pole(((i + 0.5) / 4 * w - w / 2, 1.25, 0), ((i + 0.5) / 4 * w - w / 2, 1.25, 2.5), 0.12, M.bark, sides=L(10, 5, 3)))
-    return out
+    return within(out, w / 2)
 
 
 def watch(h=5.4, w=2.3, seed=1, mound=True, rail=True):

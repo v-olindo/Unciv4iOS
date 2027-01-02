@@ -81,6 +81,8 @@ internal class CityLife(val tile: Int) {
     /** From the middle of the city, x and z of the houses that have burnt down, or are charred. A damaged city smokes from there. */
     val burnt = ArrayList<FloatArray>()
     var isFestive = false
+    /** Its quays, if it lies at the water */
+    var waterfront: Waterfront? = null
     val parts = ArrayList<Moving>()
 
     fun addChimney(x: Float, y: Float, z: Float, kind: Smoke, size: Float = 1f) { chimneys.add(Chimney(x, y, z, kind, size)) }

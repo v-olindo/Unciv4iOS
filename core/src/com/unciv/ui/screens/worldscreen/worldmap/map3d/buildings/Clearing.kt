@@ -90,7 +90,15 @@ internal class Clearing {
         }
         for (way in ways) {
             val length = hypot(way[2] - way[0], way[3] - way[1])
-            if (length < 1e-4f || !isNear(way, x, z)) continue
+            if (!isNear(way, x, z)) continue
+            if (length < 1e-4f) {
+                // A round place: along the line that touches it on the side of the field
+                val offX = (x[0] + x[1] + x[2] + x[3]) / 4 - way[0]
+                val offZ = (z[0] + z[1] + z[2] + z[3]) / 4 - way[1]
+                val off = hypot(offX, offZ)
+                if (off < 1e-3f || !cut(x, z, offX / off, offZ / off, (offX * way[0] + offZ * way[1]) / off + way[4] + VERGE)) return null
+                continue
+            }
             var nx = -(way[3] - way[1]) / length
             var nz = (way[2] - way[0]) / length
             // On the side where most of it is

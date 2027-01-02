@@ -251,7 +251,7 @@ internal class Traffic(private val grid: HexGrid3D) {
             val strand = if (back >= 0 && out >= 0) ways.through(tile, back, out, isRail) ?: return null
             else {
                 val side = max(back, out)
-                if (ways.kind(tile) == WayKind.City) ways.intoCity(tile, side, 0.45f).firstOrNull { it.isRail == isRail && it.to == side }
+                if (ways.kind(tile) == WayKind.City) ways.outOfCity(tile, side, isRail)
                 else ways.strands(tile).firstOrNull { it.isRail == isRail && it.from < 0 && it.to == side }
             } ?: return null
             // Those that end on a tile are laid outwards
@@ -281,7 +281,7 @@ internal class Traffic(private val grid: HexGrid3D) {
 
     /** An engine and up to three cars, as many as the stretch has room for */
     private fun runTrain(line: FloatArray, home: Town, era: Int, seed: Int) {
-        val way = FloatArray(line.size / 5 * 3) { line[it / 3 * 5 + it % 3] + if (it % 3 == 1) 0.012f else 0f }
+        val way = FloatArray(line.size / 5 * 3) { line[it / 3 * 5 + it % 3] + if (it % 3 == 1) Roads.RAIL_LEVEL else 0f }
         val length = lengthOf(way, 0, way.size / 3)
         val cars = ((length - 1.0f) / CAR).toInt().coerceIn(0, 3)
         if (length < 1.2f) return
