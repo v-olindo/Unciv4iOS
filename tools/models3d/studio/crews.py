@@ -408,3 +408,70 @@ def engineer(k):
     p.brows()
     p.boots(leather, high=0.075, triangles=180)
     return p
+
+
+# --- Huns of the fifth century
+
+def hun(k):
+    """Coats that cross over the chest, wide trousers in the boots, a round cap of felt with fur at its edge. Two with wool dyed in the nation's colour; the third, who gives the beat, in a dun one with the cap of a headman."""
+    build, seed, scowl, photo, tint, hair, iris = (
+        ('broad', 211, 0.40, 'young_asian_male', (0.90, 0.74, 0.60), (0.020, 0.015, 0.012), (0.07, 0.04, 0.02)),
+        ('soldier', 222, 0.30, 'young_asian_male', (0.86, 0.69, 0.55), (0.026, 0.018, 0.014), (0.08, 0.05, 0.02)),
+        ('veteran', 233, 0.60, 'middleage_asian_male', (0.84, 0.67, 0.53), (0.045, 0.038, 0.034), (0.07, 0.045, 0.025)))[k]
+    p = gunner(build, seed, scowl, k, people={'asian': 0.8, 'caucasian': 0.2}, skin=photo, tint=tint, hair=hair, iris=iris)
+    p.seed = seed
+    leather, boot, iron_ = M.hide(f'leather {k}', (0.085, 0.045, 0.025), rough=0.6), M.hide(f'boot {k}', (0.130, 0.070, 0.038)), M.metal('iron', (0.35, 0.34, 0.33), 0.45)
+    dun, linen, rust, slate = cloth('dun wool', (0.300, 0.215, 0.120)), cloth('hemp linen', (0.500, 0.440, 0.330)), cloth('rust wool', (0.215, 0.080, 0.042)), cloth('grey wool', (0.130, 0.130, 0.135))
+    coat, team = ((dye('dyed coat'), 0.5), (linen, 1.0), (dun, 1.0))[k]
+    edge, edge_team = ((rust, 1.0), (dye('dyed band'), 0.5), (dye('dyed band'), 0.5))[k]
+    p.trousers((slate, rust, slate)[k], bottom=0.20, wide=0.034, blouse=0.022, triangles=420, folds=0.014, name='wide trousers')
+    p.shirt(coat, sleeve=(1.86, 1.10, 1.86)[k], team=team, triangles=820, folds=0.012)
+    p.skirt(coat, long=(0.40, 0.34, 0.50)[k], flare=0.30, folds=(8, 9, 10)[k], team=team, triangles=420, trim=(0.045, edge), trim_team=edge_team)
+    p.belt(leather, wide=0.042, knot=False, buckle=iron_, triangles=180)
+    felt, fur = M.woven('felt', ((0.330, 0.270, 0.190), None, (0.120, 0.070, 0.045))[k] or (0.3, 0.3, 0.3), threads=900, deep=0.9), M.strands('fur', (0.120, 0.070, 0.038))
+    if k != 1:
+        tall = 0.030 if k == 2 else 0.0
+        p.hat([(0.006, 0.010, 0.1, 0), (0.040, 0.012, 0.15, 0), (0.075 + tall * 0.4, 0.004, 0.30, 0), (0.104 + tall * 0.8, -0.018, 0.55, 0), (0.122 + tall, -0.050, 0.85, 0), (0.132 + tall * 1.5, -0.094, 1.0, 0)], felt, triangles=200, thick=0.006, name='felt cap')
+        p.hat([(-0.012, 0.016, 0.1, 0), (0.004, 0.032, 0.1, 0), (0.026, 0.034, 0.1, 0), (0.044, 0.018, 0.1, 0)], F_fur(), triangles=170, thick=0.006, close=False, name='fur edge')
+    p.hair(long=(0.045, 0.085, 0.050)[k], lift=0.18, curl=0.15, triangles=(260, 620, 260)[k], few=(14, 40, 14)[k], count=(1500, 2600, 1500)[k], **({} if k == 1 else dict(under=p.crown().z - 0.02)))
+    moustache(p, tuple(c * 0.9 for c in hair), wide=0.040, thick=0.0050, droop=0.022)
+    if k == 2: p.beard(0.030, triangles=240, count=900)
+    p.brows()
+    p.boots(boot, high=0.26, triangles=300)
+    if k == 2: pouches(p, leather, sides=(1,), size=(0.085, 0.045, 0.10), x=0.12)
+    return p
+
+
+def F_fur():
+    import finish as F
+    return F.canvas('sheepskin', (0.155, 0.095, 0.055), rough=0.95, stains=0.8)
+
+
+# --- Gunners of Joseon, fifteenth century
+
+def joseon(k):
+    """White hemp jackets and wide trousers tied under the knee, over them a sleeveless coat in the colour of the division, which is the nation's here; a black felt hat with a flat brim. The leader in a pleated coat of dark blue."""
+    build, seed, scowl, photo, tint, hair, iris = (
+        ('soldier', 311, 0.25, 'young_asian_male', (0.92, 0.77, 0.64), (0.018, 0.014, 0.012), (0.07, 0.04, 0.02)),
+        ('lean', 322, 0.30, 'young_asian_male', (0.89, 0.73, 0.60), (0.020, 0.015, 0.013), (0.06, 0.035, 0.02)),
+        ('veteran', 333, 0.50, 'middleage_asian_male', (0.88, 0.72, 0.58), (0.040, 0.036, 0.034), (0.07, 0.045, 0.025)))[k]
+    p = gunner(build, seed, scowl, k, people={'asian': 1.0}, skin=photo, tint=tint, hair=hair, iris=iris)
+    p.seed = seed
+    hemp, white, dark = cloth('hemp cloth', (0.560, 0.520, 0.430)), cloth('white cotton', (0.620, 0.600, 0.540)), cloth('dark leggings', (0.050, 0.050, 0.060))
+    navy, belt_, straw = cloth('navy cotton', (0.030, 0.045, 0.105)), cloth('cloth belt', (0.040, 0.040, 0.048) if k != 2 else (0.300, 0.050, 0.035)), M.woven('straw', (0.360, 0.260, 0.120), threads=300, deep=0.7)
+    felt, lace = M.woven('black felt', (0.022, 0.021, 0.021), threads=900, deep=0.9), M.plain('cord', (0.30, 0.04, 0.03), 0.8)
+    p.trousers((hemp, white, hemp)[k], bottom=0.20, wide=0.040, blouse=0.026, triangles=430, folds=0.015, name='wide trousers')
+    coat, team = ((dye('dyed cotton'), 0.5), (dye('dyed cotton'), 0.5), (navy, 1.0))[k]
+    if k == 2: p.shirt(coat, sleeve=1.90, team=team, triangles=820, folds=0.014)
+    else: p.shirt((white, hemp)[k], sleeve=(1.84, 1.12)[k], team=1.0, triangles=760, folds=0.012)
+    p.skirt(coat, long=(0.36, 0.34, 0.58)[k], flare=0.30, folds=(6, 6, 16)[k], team=team, triangles=440)
+    if k != 2: p.shirt(coat, sleeve=0.10, team=team, triangles=420, gap=0.024, folds=0.006, name='sleeveless coat')
+    p.belt(belt_, wide=0.040, knot=True, triangles=200)
+    wide = 0.088 if k == 2 else 0.064
+    p.hat([(0.004, wide, 1.0, 0), (0.010, wide, 1.0, 0), (0.014, wide * 0.5, 0.9, 0), (0.016, 0.010, 0.5, 0), (0.040, 0.008, 0.45, 0), (0.078, 0.002, 0.60, 0), (0.108, -0.016, 0.85, 0), (0.122, -0.050, 1.0, 0), (0.126, -0.094, 1.0, 0)], felt, triangles=320, thick=0.005, name='felt hat')
+    p.hair(long=0.020, lift=0.10, curl=0.05, triangles=240, few=10, count=1400, under=p.crown().z - 0.005)
+    if k: moustache(p, tuple(c * 0.9 for c in hair), wide=0.036, thick=0.0045, droop=0.014)
+    if k == 2: p.beard(0.034, triangles=220, count=700)
+    p.brows()
+    p.boots(straw, high=0.060, triangles=170)
+    return p
