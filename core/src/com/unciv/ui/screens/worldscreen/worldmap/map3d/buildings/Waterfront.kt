@@ -129,7 +129,8 @@ internal class Waterfront(private val town: (angle: Float) -> Float, private val
             val ax = quay.x(i - 1); val az = quay.z(i - 1)
             val dx = quay.x(i) - ax; val dz = quay.z(i) - az
             val t = ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)
-            if (t < -0.02f || t > 1.02f) continue
+            // Behind a bend inwards there is a wedge between two stretches
+            if (t < -0.35f || t > 1.35f || i == 1 && t < 0f || i == quay.size - 1 && t > 1f) continue
             val inside = -((x - ax) * quay.outX(i) + (z - az) * quay.outZ(i))
             if (inside > -0.005f && inside < mix(quay.depth(i - 1), quay.depth(i), t.coerceIn(0f, 1f))) return quay.level
         }

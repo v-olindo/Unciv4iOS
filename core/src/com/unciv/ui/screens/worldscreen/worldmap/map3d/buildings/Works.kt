@@ -617,9 +617,39 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
     private fun quarry(resource: String?) {
         val stone = if (resource == "Marble") Paint(0.88f, 0.86f, 0.83f) else Paint(0.84f, 0.79f, 0.70f)
         yard(0f, 0f, 0.56f, "spoil", stone.shade(1.12f))
-        put("quarry", 0f, -0.18f, 1.75f, site.between(-0.12f, 0.12f), Tints(stone, stone, tints.paints[3], tints.paints[4]))
+        val turn = hillside(tracksFrom(0f, 0.24f).also { tracks = it }, Tints(stone, stone, tints.paints[3], tints.paints[4]))
+        put("quarry", 0f, -0.18f, 1.75f, turn ?: site.between(-0.12f, 0.12f), Tints(stone, stone, tints.paints[3], tints.paints[4]))
         track(0f, 0.24f)
         if (isBusy) walk(-0.16f, 0.12f, 0.26f, 0.20f)
+    }
+
+    /**
+     *  The living rock that a quarry is cut into, round three sides of the pit: cut stone does not lie on a meadow.
+     *  Turned a little if a way would run through it, and left out where every way of standing is in one.
+     *  @return how it is turned
+     */
+    private fun hillside(paths: List<List<FloatArray>>, rock: Tints): Float? {
+        val model = Prefabs[MODELS.find("quarry-face", culture, era) ?: return null] ?: return null
+        if (progress < 1f) return null
+        val kept = roads + paths.flatten()
+        for (turn in floatArrayOf(0.06f, -0.45f, 0.45f, -0.9f, 0.9f)) {
+            var isClear = true
+            for (n in -4..4) {
+                val angle = n * 0.46f
+                // As the piece is made: an arc that is open in front
+                val alongX = 0.30f * sin(angle) * FACE
+                val alongZ = -0.245f * cos(angle) * FACE
+                val x = alongX * cos(turn) + alongZ * sin(turn)
+                val z = -0.10f - alongX * sin(turn) + alongZ * cos(turn)
+                if (!isFree(x, z) || kept.any { hypot(it[0] - x, it[1] - z) < 0.15f }) { isClear = false; break }
+            }
+            if (!isClear) continue
+            var low = Float.MAX_VALUE
+            for (n in 0..5) low = min(low, ground(0.40f * cos(n * 1.05f), -0.16f + 0.36f * sin(n * 1.05f)))
+            buildings.add(model, site.x, low - 0.004f, site.z - 0.10f, turn, rock, FACE)
+            return turn
+        }
+        return null
     }
 
     /** A clearing in the wood */
@@ -945,6 +975,8 @@ Part("works/part-jack-blue", -0.117f, 0.076f, 0.060f, Mover.Motion.Nod), Part("w
         val MODELS = WorkModels { Prefabs[it] != null }
         /** Length of the models that [piece] stretches */
         private const val PIECE_LENGTH = 0.2f
+        /** Size of the rock round a quarry */
+        private const val FACE = 1.85f
         private const val FIELD_STRIP = 0.24f
         private const val YARD_STRIP = 0.22f
         private val WHITE = Paint(1f, 1f, 1f)

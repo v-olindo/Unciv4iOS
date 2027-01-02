@@ -89,14 +89,14 @@ internal class Tracks(private val grid: HexGrid3D, private val field: TerrainFie
     /** As far as can be said without looking for a way */
     private fun mayBeLane(tile: Int, side: Int): Boolean {
         val there = beside(tile, side)
-        if (there < 0 || field.hasRiverOn(tile, side) || !isWorked(tile) || !isWorked(there) || hasRoad(tile) || hasRoad(there)) return false
+        if (there < 0 || field.hasRiverOn(tile, side) || !isWorked(tile) || !isWorked(there) || hasWay(tile) || hasWay(there)) return false
         return Noise3D.hash(min(tile, there), max(tile, there), 431) < NEIGHBORLY || isNeeded(tile, side) || isNeeded(there, (side + 3) % 6)
     }
 
     /** Of those that [from] will ask [isOpen] about and that take a while to find out about: to [explore] one at a time, so that no frame has to wait for all of them */
     fun unexplored(tile: Int): List<Int> {
         val tiles = ArrayList<Int>()
-        if (!isWorked(tile) || roadPoints(tile, 0f, 0f).isNotEmpty()) return tiles
+        if (!isWorked(tile) || hasWay(tile)) return tiles
         for (side in 0 until 6) if (mayBeLane(tile, side)) {
             if (tiles.isEmpty()) tiles.add(tile)
             tiles.add(beside(tile, side))
@@ -127,6 +127,8 @@ internal class Tracks(private val grid: HexGrid3D, private val field: TerrainFie
 
     private fun beside(tile: Int, side: Int) = grid.neighbors[tile * 6 + side]
     private fun hasRoad(tile: Int) = ways.kind(tile) == WayKind.Road || ways.kind(tile) == WayKind.City || ways.roadSides(tile).isNotEmpty()
+    /** Who has one on his own land needs no lane over that of others */
+    private fun hasWay(tile: Int) = ways.kind(tile) == WayKind.Rail || hasRoad(tile)
     private fun isHilly(tile: Int) = tile >= 0 && (field.isHill(tile) || field.isMountain(tile))
     private fun List<FloatArray>.nearestOrNull(x: Float, z: Float) = minByOrNull { hypot(it[0] - x, it[1] - z) }
     private fun List<FloatArray>.nearest(x: Float, z: Float) = minByOrNull { hypot(it[0] - x, it[1] - z) }!!

@@ -520,6 +520,10 @@ internal class Map3DScene private constructor(
         return height + DECK_LIFT
     }
 
+    /** Both for a place from the middle of a city's tile */
+    fun isInWalls(tile: Int, localX: Float, localZ: Float) = decorator.isInWalls(tile, localX, localZ)
+    fun isQuay(tile: Int, localX: Float, localZ: Float) = !decorator.quayAt(tile, grid.x[tile] + localX, grid.z[tile] + localZ).isNaN()
+
     /** Height of the surface of a road, a railway or a quay at a place, or no number if there is none: where the bed has been heaped up, feet have to be on top of it */
     fun wayAt(tile: Int, x: Float, z: Float): Float {
         if (tile < 0) return Float.NaN
