@@ -127,3 +127,11 @@ Weak, as far as I see it myself:
 - **The commanders of the tanks** are seen from the belt up. They look about, hold on and duck; they do not use radio, map or binoculars yet.
 - **A wreck** is the machine itself, broken: a turret thrown off, a wheel gone, a frame collapsed. It does not burn, and is not black from fire.
 - Tanks for Austria, China, France, Japan and the Steppe still come from the older generator, and look it beside these.
+- **Hands let go for a moment.** The grips are held, but where a hand changes its hold it may be up to 9 cm beside it for a tenth of a second (guns: the crank of the breech, climbing onto the seat).
+- **No reference film beside the clips.** They were made after drill books, drawings and photographs in the reference sheets; no film of a real crew was compared frame by frame.
+
+## Stage 2, begun
+
+Modelled, baked, animated and tested, seen in the game, but not yet in `android/assets`: Ballista (Trajan's cart ballista), Battering Ram (the shed of the Huns at Naissus), Hwach'a (Munjong's fire cart, its seven rows of rocket arrows leave one after the
+other), Landship (Mark IV male). In work: Gatling Gun (Colt 1874). Reference sheets are there for Machine Gun, Anti-Tank Gun, Anti-Aircraft Gun, Modern Armor, Mechanized Infantry, Rocket Artillery and Mobile SAM, most of them on one or two photographs, Modern Armor on none.
+Still without: aircraft, helicopter, bombs and missiles, Giant Death Robot. Siege Tower has a sheet, but is in neither ruleset.

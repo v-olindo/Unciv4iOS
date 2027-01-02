@@ -449,6 +449,38 @@ def F_fur():
 
 # --- Gunners of Joseon, fifteenth century
 
+def sack_coat(k):
+    """The US Army between 1874 and 1885: dark blue sack coat, sky-blue trousers with the red stripe of the artillery, forage cap. 0 turns the crank in his grey shirt and braces, 1 has the cases, 2 is the sergeant"""
+    build, seed, scowl, photo, tint, hair, iris = (
+        ('broad', 411, 0.35, 'young_caucasian_male2', (0.93, 0.74, 0.62), (0.21, 0.12, 0.06), (0.09, 0.13, 0.18)),
+        ('lean', 422, 0.25, 'young_caucasian_male', (0.84, 0.66, 0.54), (0.055, 0.036, 0.026), (0.11, 0.07, 0.04)),
+        ('veteran', 433, 0.50, 'middleage_caucasian_male', (0.90, 0.72, 0.61), (0.16, 0.11, 0.07), (0.10, 0.13, 0.14)))[k]
+    p = gunner(build, seed, scowl, k, skin=photo, tint=tint, hair=hair, iris=iris)
+    p.seed = seed
+    brown, black, brass = M.hide('brown leather', (0.120, 0.060, 0.030), rough=0.55), M.hide('black leather', (0.022, 0.020, 0.019), rough=0.42), M.metal('brass', (0.55, 0.40, 0.17))
+    navy, sky, grey = cloth('dark blue flannel', (0.028, 0.036, 0.072)), cloth(f'sky blue kersey {k}', ((0.150, 0.215, 0.300), (0.135, 0.195, 0.280), (0.155, 0.220, 0.310))[k]), cloth('grey shirt', (0.300, 0.290, 0.265))
+    p.trousers(sky, bottom=0.10, wide=0.026, triangles=360, folds=0.011)
+    if k == 0:
+        p.shirt(grey, sleeve=1.20, triangles=760, folds=0.013, slack=0.035)
+        for side in 'RL':
+            p.strap(brown, side, wide=0.028, triangles=80)
+            _even(p)
+        p.belt(brown, wide=0.045, knot=False, buckle=brass, triangles=100)
+    else:
+        p.shirt(navy, sleeve=1.90, triangles=780, folds=0.011, slack=0.035, bottom=-0.05)
+        p.tails(navy, long=0.26, open_=10, flare=0.16, triangles=190, back=0.02)
+        p.collar(navy, high=0.030, triangles=60, off=0.010)
+        p.parts['shirt'] += p.buttons(brass, 5, top=-0.05)
+        p.belt(black, wide=0.046, knot=False, buckle=brass, triangles=100)
+        if k == 1: pouches(p, black)
+    p.boots(black, high=0.110, triangles=190)
+    peaked_cap(p, navy, dye('cap band'), black, band_team=0.5, badge=brass, peak=True)
+    p.hair(long=0.020, lift=0.15, curl=0.25, triangles=200, few=10, count=1500, under=p.crown().z + 0.012)
+    p.brows()
+    if k != 1: moustache(p, hair, wide=0.040, thick=0.0065, droop=0.016 if k else 0.010)
+    return p
+
+
 def landsman():
     """Of the Tank Corps, 1917: brown overalls over the service dress, the leather skull cap with a ridge from front to back, red in the face from fifty degrees of heat"""
     leather, brass = M.hide('cap leather', (0.155, 0.078, 0.036), rough=0.55), M.metal('brass', (0.55, 0.40, 0.16))
