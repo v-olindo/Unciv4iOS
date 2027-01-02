@@ -196,3 +196,26 @@ More in [PBR-materials.md](PBR-materials.md).
 - **Look at a sheet before the game:** `tools/ways3d/build.py --preview sheet.png quay@1 mole@1` renders pieces in Cycles in a few seconds.
 - **After every merge, test that the packs can be read.** One was merged in the old format, and no bridge was drawn; nothing failed until `CoastsTest` asked for every piece in every age.
 - **Same map, same nations on both sides of a pair,** or the picture proves nothing.
+
+### Later foot units: armour, uniforms and weapons for two hands
+
+Files: `tools/models3d/studio` (`armoury.py`, `drills.py`, `later.py`, `evidence.py`), pictures in `screenshots/units/foot-later`.
+
+**Hands and weapons**
+- **Look at every action from above.** From the front and the side a pike, a sword or a stock can seem right and run through the chest. The view from above shows it at once.
+- **Give the weapon a bone and solve both hands onto it in every frame.** Hands that are posed on their own drift off within a second.
+- **Keep weapons out of bodies by arithmetic, not by eye.** Each person's clothes, hat and pack become a shape around the bones (how far it reaches at each height and angle); the weapon is pushed out of that, and drawn back as far as the arms are short. Of nine units, each had between 2 and 12 cm of weapon inside a trunk before, none but a few transitions after.
+- **Let a solver find the aim.** Butt on the coat, cheek on the comb, eye behind the sights, both arms long enough: eight numbers, four conditions, one minute. By hand all nine aims were 12 to 35 cm wrong, and none looked it from the front.
+- **When a weapon changes sides, it needs a pose of its own in between,** before the body. Blending from hip to ground took rifles through the belt.
+- **The thing on his back decides how he carries.** A man with a standing shield cannot shoulder a crossbow: give shield and clip to different men.
+
+**Clothes**
+- **The low mesh of a coat is the coat with fewer rows.** One flat piece on the atlas, no thinning, no torn corners.
+- **Cloth falls on one body, not on layers of cloth.** Two colliders close together throw it back and forth and tear it into strips. Let it fall on a thinned body, 1.1 cm off, and make what lies under it narrower.
+- **Sleeves over the edge of the coat, not under it** (2 cm at the shoulder), unless wings or pauldrons cover the seam.
+- **Everything that is worn under something else must be pulled in,** also on the low mesh, or it comes through as soon as he moves.
+
+**Bakes**
+- **Margins of a bake overwrite the islands beside them.** Bake with margin 0 on a colour nobody uses and grow the edges once at the end.
+- **A mask in the alpha of the colour picture** lets brass, leather and braid keep their colour on cloth that takes the nation's: no further texture, no further reading.
+

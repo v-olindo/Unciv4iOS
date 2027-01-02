@@ -152,6 +152,67 @@ def hands(name, folder, which=None):
     os.remove(tmp)
 
 
+def stage():
+    """Sky above, dark ground below, as metal mirrors them; a floor with the shadow of who stands on it. The camera sees a plain wall"""
+    scene = bpy.context.scene
+    world = scene.world = bpy.data.worlds.new('stage')
+    world.use_nodes = True
+    t = world.node_tree
+    t.nodes.clear()
+    def node(kind, **sets):
+        n = t.nodes.new(kind)
+        for key, v in sets.items(): setattr(n, key, v)
+        return n
+    out, mix, sky, wall = node('ShaderNodeOutputWorld'), node('ShaderNodeMixShader'), node('ShaderNodeBackground'), node('ShaderNodeBackground')
+    path, coord, split, ramp = node('ShaderNodeLightPath'), node('ShaderNodeTexCoord'), node('ShaderNodeSeparateXYZ'), node('ShaderNodeValToRGB')
+    t.links.new(coord.outputs['Generated'], split.inputs[0])
+    shift = node('ShaderNodeMath', operation='MULTIPLY_ADD')
+    shift.inputs[1].default_value, shift.inputs[2].default_value = 0.5, 0.5
+    t.links.new(split.outputs[2], shift.inputs[0])
+    t.links.new(shift.outputs[0], ramp.inputs[0])
+    r = ramp.color_ramp
+    r.elements[0].position, r.elements[0].color = 0.44, (0.055, 0.047, 0.038, 1)
+    r.elements[1].position, r.elements[1].color = 1.0, (0.20, 0.32, 0.58, 1)
+    for at, color in ((0.495, (0.13, 0.115, 0.09, 1)), (0.51, (0.80, 0.84, 0.86, 1)), (0.64, (0.50, 0.62, 0.80, 1))):
+        r.elements.new(at).color = color
+    sky.inputs[1].default_value, wall.inputs[0].default_value, wall.inputs[1].default_value = 0.95, (0.42, 0.44, 0.46, 1), 1.0
+    t.links.new(ramp.outputs[0], sky.inputs[0])
+    t.links.new(path.outputs['Is Camera Ray'], mix.inputs[0])
+    t.links.new(sky.outputs[0], mix.inputs[1])
+    t.links.new(wall.outputs[0], mix.inputs[2])
+    t.links.new(mix.outputs[0], out.inputs[0])
+    import math
+    sun = bpy.data.objects.new('sun', bpy.data.lights.new('sun', 'SUN'))
+    sun.data.energy, sun.data.angle, sun.data.color = 3.4, 0.05, (1.0, 0.91, 0.78)
+    sun.rotation_euler = (math.radians(50), 0, math.radians(38))
+    scene.collection.objects.link(sun)
+    bpy.ops.mesh.primitive_plane_add(size=30, location=(0, 0, -0.012))
+    floor = bpy.context.object
+    floor.name, floor.is_shadow_catcher = 'floor', True
+
+
+def metals(things, keeps=None):
+    """What is made of metal shines like it, unevenly; in the bakes it is only a colour, as the game does the shining"""
+    import wear
+    done = set()
+    for thing in things:
+        for m in thing.data.materials:
+            name = m.name.split('|')[0].lower() if m else ''
+            if not m or m.name in done or not any(n in name for n in wear.METAL) or any(n in name for n in ('wood', 'cloth', 'leather')): continue
+            done.add(m.name)
+            shader = next((n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'), None)
+            if not shader: continue
+            shader.inputs['Metallic'].default_value = 1.0
+            rough = shader.inputs['Roughness'].default_value
+            noise, ramp = m.node_tree.nodes.new('ShaderNodeTexNoise'), m.node_tree.nodes.new('ShaderNodeMapRange')
+            noise.inputs['Scale'].default_value, noise.inputs['Detail'].default_value = 24, 7
+            place = m.node_tree.nodes.new('ShaderNodeNewGeometry')
+            m.node_tree.links.new(place.outputs['Position'], noise.inputs['Vector'])
+            m.node_tree.links.new(noise.outputs[0], ramp.inputs['Value'])
+            for key, v in (('From Min', 0.3), ('From Max', 0.7), ('To Min', max(0.12, rough - 0.10)), ('To Max', rough + 0.18)): ramp.inputs[key].default_value = v
+            m.node_tree.links.new(ramp.outputs[0], shader.inputs['Roughness'])
+
+
 def studio(name, k, folder, views=(0, -35, 90, 180)):
     """Tall meshes, built anew"""
     import importlib
@@ -187,6 +248,8 @@ def studio(name, k, folder, views=(0, -35, 90, 180)):
                 thing.data.materials[i] = n
     for o in bpy.data.objects:
         if o.name.startswith(('low', 'under')) or 'sheet' in o.name or any(s in o.name for s in ('tongue', 'core', 'pan fire')): o.hide_render = True
+    metals([t for p in pieces for t in p.tall])
+    stage()
     import human
     eye, neck = human.at(full, 'eye.L'), human.at(full, 'neck01')
     base = f'{folder}/{name}-{k}'

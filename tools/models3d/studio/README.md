@@ -20,6 +20,24 @@ numpy only measures and packs. Units that are not here yet still come from the o
 - `maps.py`, `unit.py`, `export.py`: low meshes, baking, the files of the game
 - `look.py`, `proof.py`, `wrists.py`: pictures; a sheet of high mesh, low mesh, wires and maps; the wrists of all frames measured
 
+## Units with versions for several peoples: the later foot units
+
+    STUDIO_WORK=work blender/bin/python tools/models3d/studio/later.py pikeman.Europe 0   # and 1 and 2
+    STUDIO_WORK=work blender/bin/python tools/models3d/studio/aims.py musketman.Europe    # only who aims: after the people, before joining
+    STUDIO_WORK=work blender/bin/python tools/models3d/studio/later.py pikeman.Europe join
+    blender/bin/python tools/models3d/studio/evidence.py clips pikeman.Europe folder      # every action from the front, the side and above
+
+- `later.py`: runs `pikeman.py`, `crossbowman.py`, `longswordsman.py`, `musketman.py`, `rifleman.py`, each with a function per people. Bakes without the margin that eats neighbouring islands, and a mask of what keeps its own colour
+- `armoury.py`: `Soldier`, who wears plate, mail, coats, hose, hats and boots. Everything is a sheet laid around the body (`Around`, `sheet_on`), cut from it (`fitted`) or let fall by the cloth simulation (`fallen`, `tails`); its low mesh is the same sheet with fewer rows
+- `stuffs.py`: plate, mail, cloth, brocade, leather, felt. Cloth that is given a colour keeps it; white cloth takes the nation's
+- `wear.py`: what use leaves on all of it: mud from the shoes upwards, grime in hollows, rubbed edges, sweat, bleached shoulders
+- `kit_europe.py` (plate armour, brigandine, jack, mail, helmets), `kit_shot.py` (1590 to 1650), `kit_line.py` (1850 to 1900), `kit_east.py` (China and Korea: laced plates, studded coats, robes), `kit_near.py` (turbans, mail and plates, kaftans, shields)
+- `longarms.py`, `blades.py`: crossbows, matchlocks and rifles of several peoples, swords and sabres for two hands
+- `drills.py`: weapons held in both hands. The weapon has a bone; both hands are solved onto it in every frame. `Solid` is the shape of each person with clothes, hat and pack: the weapon is pushed out of it, no further than both arms reach. Prints every hand that misses
+- `pike_drill.py`, `crossbow_drill.py`, `sword_drill.py`, `musket_drill.py`, `rifle_drill.py`: what they do with them, after de Gheyn, Fiore, Talhoffer, Hardee and the sheets in `docs/ios-port/units/refs`
+- `aims.py` → `aims.json`: finds how each unit's people hold a gun or crossbow to the eye: butt on the coat, cheek on the comb, eye behind the sights
+- `evidence.py`: the pictures by which a unit is judged; `film.py`: single poses
+
 ## By hand
 
 `blend/warrior.blend` opens in Blender: the group with its pictures, the armature and all eleven actions. Move `hand.ik.R`, `foot.ik.L`, `hips` and so on, set keys, save, and
