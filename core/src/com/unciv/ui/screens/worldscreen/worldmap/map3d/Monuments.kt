@@ -83,7 +83,7 @@ internal class Monument private constructor(val name: String) {
     }
 
     /** All copies of a picture, as the GPU takes them */
-    class Picture(private val side: Int, private val levels: List<ByteBuffer>) : TextureData {
+    class Picture(private val side: Int, val levels: List<ByteBuffer>) : TextureData {
         val bytes = levels.sumOf { it.capacity().toLong() }
         override fun getType() = TextureData.TextureDataType.Custom
         override fun isPrepared() = true
@@ -110,10 +110,11 @@ internal class Monument private constructor(val name: String) {
         const val DONE = 5
         const val UNIT = 1 / 20000f
         private const val MAGIC = 0x574E4431 // "WND1"
-        private const val ASTC_6X6 = 0x93B4
+        const val ASTC_6X6 = 0x93B4
         private const val EXTENSION = "GL_KHR_texture_compression_astc_ldr"
         private val known = HashMap<String, Monument?>()
-        private fun blocks(side: Int) = (side + 5) / 6
+        /** Of 6 by 6 pixels and 16 bytes each, along a side */
+        fun blocks(side: Int) = (side + 5) / 6
 
         /** Whether its model comes from there, whatever this device can draw */
         fun exists(name: String) = of(name) != null
@@ -157,6 +158,54 @@ internal class MonumentSite(
 }
 
 /**
+ *  Small copies of one kind of picture of all wonders, for the usual view: however many are in it, only two textures have to be bound.
+ *  Each has a slot of whole blocks. Without mip levels, as the smaller ones would not fill whole blocks; in that view a picture is hardly shrunk.
+ *  It is put together here and handed over as a whole, as not every backend can change a part of a compressed texture.
+ */
+internal class MonumentSheet : TextureData {
+    private val content: ByteBuffer = BufferUtils.newByteBuffer(BYTES)
+
+    override fun getType() = TextureData.TextureDataType.Custom
+    override fun isPrepared() = true
+    override fun prepare() {}
+    override fun consumePixmap(): Pixmap = throw UnsupportedOperationException()
+    override fun disposePixmap() = false
+    override fun consumeCustomData(target: Int) = Gdx.gl.glCompressedTexImage2D(target, 0, Monument.ASTC_6X6, width, height, 0, BYTES, content)
+    override fun getWidth() = COLUMNS * SLOT
+    override fun getHeight() = ROWS * SLOT
+    override fun getFormat() = Pixmap.Format.RGBA8888
+    override fun useMipMaps() = false
+    override fun isManaged() = false
+
+    fun put(slot: Int, picture: Monument.Picture) {
+        val from = ByteArray(BLOCKS * BLOCKS * BLOCK)
+        picture.levels[0].duplicate().get(from)
+        // ByteBuffer covers these in later versions of Java, which RoboVM does not have
+        val to = content as java.nio.Buffer
+        for (row in 0 until BLOCKS) {
+            to.position(((slot / COLUMNS * BLOCKS + row) * COLUMNS + slot % COLUMNS) * BLOCKS * BLOCK)
+            content.put(from, row * BLOCKS * BLOCK, BLOCKS * BLOCK)
+        }
+        to.position(0)
+    }
+
+    companion object {
+        const val SIDE = 128
+        const val COLUMNS = 8
+        const val ROWS = 6
+        private const val BLOCK = 16
+        private val BLOCKS = Monument.blocks(SIDE)
+        private val SLOT = BLOCKS * 6
+        val BYTES = COLUMNS * ROWS * BLOCKS * BLOCKS * BLOCK
+        fun left(slot: Int) = (slot % COLUMNS).toFloat() / COLUMNS
+        fun top(slot: Int) = (slot / COLUMNS).toFloat() / ROWS
+        /** How much of the sheet one picture takes, in each direction */
+        val across = SIDE.toFloat() / (COLUMNS * SLOT)
+        val down = SIDE.toFloat() / (ROWS * SLOT)
+    }
+}
+
+/**
  *  World wonders: all there is for close views, else a simpler mesh with smaller pictures, kept for as long as they are looked at.
  *  Each site has meshes of its own, as they bend to its land. Pictures are shared: a wonder stands only once in a world, but several cities may be building it.
  */
@@ -179,13 +228,22 @@ internal class Monuments : Disposable {
 
     private val shown = ArrayList<Shown>()
     private val painted = ArrayList<Painted>()
+    private var sheets: List<Texture>? = null
+    /** Whose pictures are in the sheets */
+    private val slots = arrayOfNulls<Monument>(MonumentSheet.COLUMNS * MonumentSheet.ROWS)
+    private val slotsSoon = HashMap<Monument, Future<List<Monument.Picture>>>()
+    private var sheetsUsed = 0L
+    /** What the last wonder was drawn with. Others draw in between, so only until the end of a picture. */
+    private var bound: List<Texture>? = null
     private var frame = 0L
     val meshBytes get() = shown.sumOf { it.meshes.sumOf { mesh -> mesh?.bytes ?: 0L } }
-    val textureBytes get() = painted.sumOf { it.bytes.sum() }
+    val textureBytes get() = painted.sumOf { it.bytes.sum() } + (if (sheets == null) 0L else 2L * MonumentSheet.BYTES)
 
     /** Once a frame: gives up what has not been looked at for a while */
     fun tidy() {
         frame++
+        bound = null
+        if (frame - sheetsUsed > KEPT_FRAMES) releaseSheets()
         val sites = shown.iterator()
         while (sites.hasNext()) {
             val it = sites.next()
@@ -198,6 +256,40 @@ internal class Monuments : Disposable {
             for (size in SIDES.indices) if (frame - it.lastUsed[size] > KEPT_FRAMES) release(it, size)
             if (it.pictures.all { pictures -> pictures == null } && it.picturesSoon.all { soon -> soon == null }) wonders.remove()
         }
+    }
+
+    private fun releaseSheets() {
+        sheets?.forEach { it.dispose() }
+        sheets = null
+        slots.fill(null)
+        slotsSoon.clear()
+    }
+
+    /** Its place in the sheets, or -1 while it is being read */
+    private fun slotOf(monument: Monument): Int {
+        sheetsUsed = frame
+        val there = slots.indexOf(monument)
+        if (there >= 0) return there
+        val soon = slotsSoon[monument] ?: soon { monument.pictures(MonumentSheet.SIDE) }.also { slotsSoon[monument] = it }
+        if (!soon.isDone) return -1
+        val slot = slots.indexOf(null)
+        // There are more of them than wonders in the game
+        if (slot < 0) return -1
+        slotsSoon.remove(monument)
+        val before = sheets
+        sheets = soon.get().mapIndexed { i, picture ->
+            val sheet = before?.get(i)?.textureData as MonumentSheet? ?: MonumentSheet()
+            sheet.put(slot, picture)
+            if (before == null) smooth(Texture(sheet), Texture.TextureFilter.Linear) else before[i].also { texture -> texture.load(sheet) }
+        }
+        bound = null
+        slots[slot] = monument
+        return slot
+    }
+
+    private fun smooth(texture: Texture, whenSmall: Texture.TextureFilter) = texture.apply {
+        setFilter(whenSmall, Texture.TextureFilter.Linear)
+        setWrap(Texture.TextureWrap.ClampToEdge, Texture.TextureWrap.ClampToEdge)
     }
 
     private fun release(it: Shown, level: Int) {
@@ -258,12 +350,7 @@ internal class Monuments : Disposable {
 
     private fun load(it: Painted, size: Int, pictures: List<Monument.Picture>): List<Texture> {
         it.bytes[size] = pictures.sumOf { picture -> picture.bytes }
-        return pictures.map { picture ->
-            Texture(picture).apply {
-                setFilter(Texture.TextureFilter.MipMapLinearLinear, Texture.TextureFilter.Linear)
-                setWrap(Texture.TextureWrap.ClampToEdge, Texture.TextureWrap.ClampToEdge)
-            }
-        }.also { textures -> it.pictures[size] = textures }
+        return pictures.map { picture -> smooth(Texture(picture), Texture.TextureFilter.MipMapLinearLinear) }.also { textures -> it.pictures[size] = textures }
     }
 
     /**
@@ -277,13 +364,20 @@ internal class Monuments : Disposable {
         for (i in parts.indices step 2) render(mesh, parts[i], parts[i + 1])
     }
 
-    /** Binds its pictures, before [forEachPart] with [shader]. @return `false` while there are none yet */
-    fun prepare(shader: com.badlogic.gdx.graphics.glutils.ShaderProgram, site: MonumentSite, points: Float): Boolean {
-        val it = of(site.monument)
-        val chosen = best(if (points >= CLOSE_POINTS) 0 else if (points >= USUAL_POINTS) 1 else 2, it.pictures) { size -> pictures(it, size) } ?: return false
-        chosen[0].bind(PICTURE_UNIT)
-        chosen[1].bind(SURFACE_UNIT)
-        Gdx.gl.glActiveTexture(GL20.GL_TEXTURE0)
+    /** @param isUsualView The small copies in [MonumentSheet] are enough
+     *  Binds its pictures, before [forEachPart] with [shader]. @return `false` while there are none yet */
+    fun prepare(shader: com.badlogic.gdx.graphics.glutils.ShaderProgram, site: MonumentSite, points: Float, isUsualView: Boolean): Boolean {
+        val own = if (isUsualView) null else of(site.monument).let { best(if (points >= CLOSE_POINTS) 0 else 1, it.pictures) { size -> pictures(it, size) } }
+        val slot = if (own == null) slotOf(site.monument) else -1
+        val chosen = own ?: sheets.takeIf { slot >= 0 } ?: return false
+        if (chosen !== bound) {
+            chosen[0].bind(PICTURE_UNIT)
+            chosen[1].bind(SURFACE_UNIT)
+            Gdx.gl.glActiveTexture(GL20.GL_TEXTURE0)
+            bound = chosen
+        }
+        if (own != null) shader.set("u_slot", 0f, 0f, 1f, 1f)
+        else shader.set("u_slot", MonumentSheet.left(slot), MonumentSheet.top(slot), MonumentSheet.across, MonumentSheet.down)
         shader.set("u_picture", PICTURE_UNIT)
         shader.set("u_surface", SURFACE_UNIT)
         return true
@@ -331,6 +425,7 @@ internal class Monuments : Disposable {
         for (it in painted) for (size in SIDES.indices) release(it, size)
         shown.clear()
         painted.clear()
+        releaseSheets()
     }
 
     override fun dispose() = trim()
@@ -341,9 +436,10 @@ internal class Monuments : Disposable {
         private const val CLOSE_POINTS = 45f
         private const val KEPT_FRAMES = 600
         private const val LIFT = 0.012f
-        /** From here on up half of the picture is enough, below it a quarter: the usual view */
-        private const val USUAL_POINTS = 24f
-        private val SIDES = intArrayOf(1024, 512, 256)
+        /** How large a world unit is on the screen, in points, below which the small copies in [MonumentSheet] are enough, however large the wonder: the usual view.
+         *  There many are seen at once, and pictures of their own would take two bindings each. */
+        const val USUAL_BELOW_POINTS = 24f
+        private val SIDES = intArrayOf(1024, 512)
         private val WORKER = Executors.newSingleThreadExecutor { thread(name = "Monuments", isDaemon = true, start = false, block = it::run) }
         /** Those of the atlas of buildings and of the trees, which are bound anew before each use */
         private const val PICTURE_UNIT = 5

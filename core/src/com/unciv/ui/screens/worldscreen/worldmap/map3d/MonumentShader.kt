@@ -12,6 +12,7 @@ attribute vec2 a_texCoord0;
 attribute vec4 a_matter;     // x: metal or not, y: 1 for what is built, less where its ground runs out
 uniform mat4 u_projView;
 uniform float u_offsetX;
+uniform vec4 u_slot;         // where its pictures are in the sheet of all wonders, and how large
 varying vec3 v_world;
 varying vec3 v_normal;
 varying vec2 v_texCoord;
@@ -21,7 +22,7 @@ void main() {
     v_fog = texture2D(u_fog, fogCoord(a_position)).rg;
     v_world = vec3(a_position.x, a_position.y * risen(v_fog.r) * u_rise, a_position.z);
     v_normal = a_normal.xyz * 2.0 - 1.0;
-    v_texCoord = a_texCoord0;
+    v_texCoord = a_texCoord0 * u_slot.zw + u_slot.xy;
     v_matter = a_matter.xy;
     gl_Position = u_projView * vec4(v_world.x + u_offsetX, v_world.yz, 1.0);
 }

@@ -77,20 +77,20 @@ What each looks like in reality, with measures and where they are from: [referen
 
 ### What they cost
 
-| | Fine, in Blender | Close (card, closest zoom) | Usual view | Simple, among the buildings: near / far | More while it is built: close / usual | Textures on the GPU, bytes: close / usual | File, bytes |
+| | Fine, in Blender | Close (card, closest zoom) | Usual view | Simple, among the buildings | More while it is built: close / usual | Textures on the GPU, bytes: close / usual | File, bytes |
 |---|---|---|---|---|---|---|---|
-| Statue of Liberty | 484,955 | 15,780 | 4,055 | 1,573 / 773 | 4,114 / 1,484 | 1,252,576 / 313,000 | 367,999 + 1,252,583 |
-| Cristo Redentor | 616,809 | 14,621 | 4,113 | 1,754 / 300 | 3,343 / 1,415 | 1,252,576 / 313,000 | 336,801 + 1,252,583 |
-| Colossus | 187,194 | 19,397 | 3,853 | 1,819 / 400 | 4,156 / 1,597 | 1,252,576 / 313,000 | 463,754 + 1,252,583 |
-| Machu Picchu | 458,859 | 11,487 | 6,227 | 2,501 / 887 | 1,618 / 618 | 1,252,576 / 313,000 | 323,043 + 1,252,583 |
-| Petra | 602,904 | 14,661 | 4,609 | 2,491 / 847 | 1,860 / 460 | 1,252,576 / 313,000 | 317,163 + 1,252,583 |
-| Great Wall | 812,958 | 11,068 | 4,833 | 2,493 / 702 | 3,609 / 1,133 | 1,252,576 / 313,000 | 364,990 + 1,252,583 |
-| Statue of Zeus | 623,485 | 16,925 | 4,128 | 2,068 / 1,003 | 2,596 / 1,061 | 1,252,576 / 313,000 | 357,631 + 1,252,583 |
-| Terracotta Army | 2,407,412 | 18,448 | 6,304 | 2,118 / 2,089 | 1,021 / 546 | 1,252,576 / 313,000 | 422,065 + 1,252,583 |
-| Stonehenge | 625,685 | 16,054 | 3,299 | 1,862 / 714 | 3,505 / 2,023 | 1,252,576 / 313,000 | 361,250 + 1,252,583 |
-| The Pyramids | 1,031,081 | 9,545 | 3,689 | 1,853 / 834 | 3,472 / 2,446 | 1,252,576 / 313,000 | 297,396 + 1,252,583 |
+| Statue of Liberty | 484,955 | 15,780 | 4,055 | 1,573 | 4,114 / 1,484 | 1,252,576 / 313,000 | 367,999 + 1,252,583 |
+| Cristo Redentor | 616,809 | 14,621 | 4,113 | 1,754 | 3,343 / 1,415 | 1,252,576 / 313,000 | 336,801 + 1,252,583 |
+| Colossus | 187,194 | 19,397 | 3,853 | 1,819 | 4,156 / 1,597 | 1,252,576 / 313,000 | 463,754 + 1,252,583 |
+| Machu Picchu | 458,859 | 11,487 | 6,227 | 2,501 | 1,618 / 618 | 1,252,576 / 313,000 | 323,043 + 1,252,583 |
+| Petra | 602,904 | 14,661 | 4,609 | 2,491 | 1,860 / 460 | 1,252,576 / 313,000 | 317,163 + 1,252,583 |
+| Great Wall | 812,958 | 11,068 | 4,833 | 2,493 | 3,609 / 1,133 | 1,252,576 / 313,000 | 364,990 + 1,252,583 |
+| Statue of Zeus | 623,485 | 16,925 | 4,128 | 2,068 | 2,596 / 1,061 | 1,252,576 / 313,000 | 357,631 + 1,252,583 |
+| Terracotta Army | 2,407,412 | 18,448 | 6,304 | 2,118 | 1,021 / 546 | 1,252,576 / 313,000 | 422,065 + 1,252,583 |
+| Stonehenge | 625,685 | 16,054 | 3,299 | 1,862 | 3,505 / 2,023 | 1,252,576 / 313,000 | 361,250 + 1,252,583 |
+| The Pyramids | 1,031,081 | 9,545 | 3,689 | 1,853 | 3,472 / 2,446 | 1,252,576 / 313,000 | 297,396 + 1,252,583 |
 
-Each is one draw call, and one more in the shadow pass. What is off the screen is not loaded, and what has not been looked at for 600 frames is given up. Two cities that build the same wonder share its pictures.
+Each is one draw call, and one more in the shadow pass. What is off the screen is not loaded, and what has not been looked at for 600 frames is given up. Two cities that build the same wonder share its pictures. The pictures of half the size are for views nearer than the usual one. In that and farther out all wonders share two sheets of small copies (`MonumentSheet`, 128 x 128 each, 0.74 MB for both), so that any number of them takes two texture bindings. Before that, each took two of its own, and the late game went over the limit of the benchmark (49 and 53 bindings in Balanced and Full, limit 47 and 51; now 38 and 42).
 
 ### Strong and weak
 

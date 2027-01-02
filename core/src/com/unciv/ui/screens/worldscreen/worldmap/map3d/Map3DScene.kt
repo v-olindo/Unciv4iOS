@@ -168,7 +168,7 @@ internal class Map3DScene private constructor(
     private val atmosphere = own(Atmosphere(grid, field))
     private val fumes = own(Fumes())
     private val landmarks = own(Landmarks(grid, field))
-    private val monuments = own(Monuments()).also { Monument.switch(!isEconomical()) }
+    private val monuments = own(Monuments())
     private val ways = Ways(grid, field, { field.held.isRoadPillaged(grid.tileMap.tileList[it]) }, { TileDecorator.roadEra(tileViews[it], grid) == 0 },
         { tile -> tileViews[tile].owningCity()?.let { CityBuilder.isWalled(it) } == true }) { if (fog.isExplored(it)) TileDecorator.kindOf(tileViews[it]) else WayKind.None }
     private val earthworks = Earthworks(grid)
@@ -179,6 +179,8 @@ internal class Map3DScene private constructor(
 
     // Before all that depends on it
     private var quality = UncivGame.Current.settings.map3dQuality
+    // Before anything is built, and only once the quality is known
+    init { Monument.switch(!isEconomical()) }
     private var groundBuilder = createGroundBuilder()
     /** A quarter of the points, the same as [groundBuilder] uses for coarse views */
     private val farGroundBuilder = TerrainChunkBuilder(grid, field, detail = 4, isPlain = true)
@@ -1502,6 +1504,8 @@ internal class Map3DScene private constructor(
 
     private inline fun forEachMonument(chunk: Chunk, action: (MonumentSite) -> Unit) {
         val scenery = chunk.scenery ?: return
+        // Buildings as from high above include the simple versions of wonders
+        if (scenery.isFar || scenery.isOnlyDistant || chunk.isDistant) return
         for (city in scenery.cities) for (site in city.monuments) action(site)
     }
 
@@ -1527,7 +1531,7 @@ internal class Map3DScene private constructor(
             now.set("u_offsetX", visibleOffsets[k])
             now.set("u_shadowShift", visibleOffsets[k])
             now.set("u_rise", smoothStep(0f, 1f, visibleChunks[k].rise))
-            if (monuments.prepare(now, site, points)) monuments.forEachPart(site, points) { mesh, first, count -> render(mesh, now, first, count) }
+            if (monuments.prepare(now, site, points, camera.pointsPerUnit < Monuments.USUAL_BELOW_POINTS)) monuments.forEachPart(site, points) { mesh, first, count -> render(mesh, now, first, count) }
         }
         if (shader == null) return
         Gdx.gl.glDisable(GL20.GL_CULL_FACE)
