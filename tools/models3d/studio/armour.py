@@ -289,8 +289,7 @@ def _front(p, x, z, back=False):
 def _with(p, plates):
     """What straps lie on: trunk and clothes, and the plates they hold"""
     b = bmesh.new()
-    whole = maps.duplicate([part_of(p.body, lambda i, c: p.bone_of[i] in ('torso', 'hips'), 'trunk'), *p.worn], 'whole')
-    bare = p._no_sleeves(whole)  # removes it, too
+    bare = p._no_sleeves(part_of(p.body, lambda i, c: p.bone_of[i] in ('torso', 'hips'), 'trunk'))  # adds the clothes, and removes this
     for t in plates: b.from_mesh(t.data)
     held_ = craft.from_bmesh(b, 'plates')
     tree = craft.tree_of(held_)
@@ -325,6 +324,23 @@ def _strap_over(hit, center, plane, start, end, wide, look, steps=34, off=0.005,
         if until and until(points[-1]): break
     points, normals = _taut(points, normals)
     return craft.strap(points, normals, wide, 0.006, name, look), points, normals
+
+
+def _riveted(p, plates):
+    """Weights of straps: as stiff as the plate where they are riveted to it, and a hand's breadth on with the cloth they lie on, or it would come over them when an arm is lifted"""
+    b = bmesh.new()
+    for t in plates: b.from_mesh(t.data)
+    whole = craft.from_bmesh(b, 'riveted')
+    tree, as_shirt = craft.tree_of(whole), p.like_shirt()
+    bpy.data.objects.remove(whole)
+    def on(q, w):
+        k = smoothly(0.012, 0.075, tree.find_nearest(q)[3])
+        cloth = as_shirt(q, w)
+        total = sum(cloth.values()) or 1
+        out = {b: x / total * k for b, x in cloth.items()}
+        out['torso'] = out.get('torso', 0) + 1 - k
+        return out
+    return on
 
 
 def _rivets(points, normals, wide, look, at=(1,), size=0.0062):
@@ -377,12 +393,12 @@ def three_discs(p, look, strap):
         # From rim to rim: the discs reach 8 cm to either side, and the strap a finger's breadth onto them
         front = math.degrees(math.atan2(spots.get((False, 0.0), low).y - low.y, 0.066))
         behind = math.degrees(math.atan2(spots.get((True, 0.0), low).y - low.y, 0.066))
-        band, points, normals = _strap_over(hit, lambda a: low, plane, front, behind, 0.032, strap, 44)
+        band, points, normals = _strap_over(hit, lambda a: low, plane, front, behind, 0.032, strap, 44, off=0.008)
         belts.append(band)
         heads += _rivets(points, normals, 0.032, look, (0, len(points) - 1))
     p.put('plates', *things, *belts, *heads)
     p.simple(things, 700, 'bronze', 'torso', reach=0.010)
-    p.simple(belts, 250, 'leather', 'torso', reach=0.008)
+    p.simple(belts, 340, 'leather', _riveted(p, things), reach=0.008)
     p.simple(heads, 16 * 12, 'bronze', 'torso', reach=0.005, far=False)
 
 
@@ -411,7 +427,7 @@ def breastplate(p, look, strap):
     belts, heads = [], []
     hit = _with(p, [plate])
     top = max(v.co.z for v in plate.data.vertices)
-    low = Vector((0, p.waist.y, at.z - 0.010))
+    low = Vector((0, p.waist.y, at.z - 0.032))
     for s in (-1, 1):
         plane = lambda a: Vector((0, math.sin(a), math.cos(a)))
         center = lambda a, s=s: Vector((s * (0.070 + 0.026 * max(0.0, math.cos(a)) ** 2), p.neck.y + 0.01, top - 0.024))
@@ -419,13 +435,13 @@ def breastplate(p, look, strap):
         belts.append(band)
         heads += _rivets(points, normals, 0.032, look, (0, len(points) - 1))
     plane = lambda a: Vector((math.sin(a), -math.cos(a), 0))
-    side = math.degrees(math.atan2(half - 0.026, low.y - (at.y - 0.02)))
-    band, points, normals = _strap_over(hit, lambda a: low, plane, side, 360 - side, 0.034, strap, 72)
+    side = math.degrees(math.atan2(half - 0.040, low.y - (at.y - 0.02)))
+    band, points, normals = _strap_over(hit, lambda a: low, plane, side, 360 - side, 0.034, strap, 72, off=0.008)
     belts.append(band)
     heads += _rivets(points, normals, 0.034, look, (0, len(points) - 1))
     p.put('plates', plate, *belts, *heads)
     p.simple([plate], 260, 'bronze', 'torso', reach=0.010)
-    p.simple(belts, 300, 'leather', 'torso', reach=0.008)
+    p.simple(belts, 380, 'leather', _riveted(p, [plate]), reach=0.008)
     p.simple(heads, 12 * 12, 'bronze', 'torso', reach=0.005, far=False)
 
 

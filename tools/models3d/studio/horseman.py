@@ -28,6 +28,7 @@ MEN = (
 )
 COATS = (dict(coat=(0.20, 0.085, 0.032), hair=(0.020, 0.014, 0.010)), dict(coat=(0.29, 0.275, 0.26), hair=(0.085, 0.080, 0.078), dapples=0.60), dict(coat=(0.235, 0.105, 0.040), hair=(0.30, 0.17, 0.08), points=False))
 BROADSIDE, SCALE, FAR, SIDE, PICTURE, RELIEF = True, 0.86, 2200, 768, 576, 416  # as the other riders of the game; two of them are seen
+FRAME = {'at': (0, -0.10, 1.25), 'tall': 2.75, 'yaw': 50, 'size': (600, 620)}  # for proof.py
 COUNT, MODEL = 3, 'Horseman'
 ALSO = ['Horseman-Mediterranean']
 SLOTS = [(-0.66, 0, 0.20), (0.66, 0, -0.20)]  # by together.py

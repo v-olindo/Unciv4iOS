@@ -5,6 +5,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy
 import numpy as np
 import look
+import unit
+from mathutils import Matrix
 from unit import WORK
 
 
@@ -17,10 +19,22 @@ def main(name, k, out):
     def show(*things):
         for o in rest: o.hide_render = o not in things
     bpy.context.scene.world = None  # with the light of look.py
-    size = (420, 620)
-    tall = [o for o in rest if o not in (low, away) and not o.name.startswith('low') and 'sheet' not in o.name]
+    frame = dict(getattr(unit.load(name), 'FRAME', {}))  # how look.shoot has to stand
+    size = frame.pop('size', (420, 620))  # of a picture
+    tall = []
+    for o in [o for o in rest if o not in (low, away) and not o.name.startswith('low') and 'sheet' not in o.name]:
+        if 'copies' not in o:
+            tall.append(o)
+            continue
+        numbers = list(o['copies'])
+        for i in range(0, len(numbers), 16):  # somebody who is modelled once and stands in many places
+            twin = bpy.data.objects.new(o.name, o.data)
+            twin.matrix_world = Matrix([numbers[i + 4 * r:i + 4 * r + 4] for r in range(4)])
+            bpy.context.scene.collection.objects.link(twin)
+            tall.append(twin)
+    rest += [o for o in tall if o not in rest]
     show(*tall)
-    look.shoot(out + '-1.png', yaw=30, size=size, samples=12)
+    look.shoot(out + '-1.png', **{'yaw': 30, **frame}, size=size, samples=12)
     m = bpy.data.materials.new('game')
     m.use_nodes = True
     t = m.node_tree
@@ -42,7 +56,7 @@ def main(name, k, out):
     low.data.materials.append(m)
     low.data.polygons.foreach_set('material_index', [0] * len(low.data.polygons))
     show(low)
-    look.shoot(out + '-2.png', yaw=30, size=size, samples=12)
+    look.shoot(out + '-2.png', **{'yaw': 30, **frame}, size=size, samples=12)
     for thing, n in ((low, 3), (away, 4)):
         clay, line = bpy.data.materials.new('clay'), bpy.data.materials.new('line')
         for x, c in ((clay, 0.62), (line, 0.02)):
@@ -55,7 +69,7 @@ def main(name, k, out):
         w = thing.modifiers.new('wire', 'WIREFRAME')
         w.thickness, w.use_replace, w.material_offset, w.offset = 0.0016 if n == 3 else 0.003, False, 1, 1
         show(thing)
-        look.shoot(f'{out}-{n}.png', yaw=30, size=size, samples=12)
+        look.shoot(f'{out}-{n}.png', **{'yaw': 30, **frame}, size=size, samples=12)
     from PIL import Image
     sheet = Image.new('RGB', (4 * size[0] + 620, size[1]))
     for i in range(4): sheet.paste(Image.open(f'{out}-{i + 1}.png').convert('RGB'), (i * size[0], 0))

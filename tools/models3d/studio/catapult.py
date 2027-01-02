@@ -49,6 +49,7 @@ def _bones():
 RIGID = _bones()
 REACHING = {f'{pre}fore{s}': (f'{pre}arm{s}', (k * 0.30, -0.25, -0.45)) for pre in ('', 'b_') for s, k in (('R', -1), ('L', 1))}
 BROADSIDE, SCALE, FAR, SIDE, PICTURE, RELIEF = True, 1.0, 3900, 1280, 1024, 768
+FRAME = {'at': (0, 0.15, 0.72), 'tall': 2.55, 'yaw': 42, 'size': (620, 620)}  # for proof.py
 COUNT, MODEL, ALSO, SLOTS, LARGER = 1, 'Catapult', [], [(0, 0, 0)], {'skin': 1.4}
 
 
