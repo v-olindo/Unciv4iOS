@@ -84,4 +84,13 @@ two people, that cross in any clip. *Contacts meant* are those of `TOUCH` in the
 
 ### Strong and weak
 
-@@WEAK@@
+Strong: the shape and the gear of the tanks beside the photographs; the field guns, each with the breech, the shield and the recoil of its army; that everything a crew does is done with the hands on it, tested at every moment.
+
+Weak, as far as I see it myself:
+
+- **The trebuchet puts itself up.** In the six seconds after it halts its parts rise into place as if on a crane. The men stand where the work is, but they do not lift the beams. It is also about half as large as the one at Warwick, or it would not fit its tile, so the men are large against it. When two of them climb into and out of the treadwheels, heads and shins brush the rim.
+- **The catapult has wheels.** The ancient writers name none, the reconstructions of the last hundred years mostly have them; without them it would not move.
+- **Seated gunners** have little room between wheel and breech: an arm may brush the breech for a moment. The tests give the places.
+- **The commanders of the tanks** are seen from the belt up. They look about, hold on and duck; they do not use radio, map or binoculars yet.
+- **A wreck** is the machine itself, broken: a turret thrown off, a wheel gone, a frame collapsed. It does not burn, and is not black from fire.
+- Tanks for Austria, China, France, Japan and the Steppe still come from the older generator, and look it beside these.
