@@ -230,7 +230,12 @@ by triangles. Budgets guessed in the desktop sim are not evidence about the phon
    "For the phone" is not a reason without a number from the phone.
 4. **A unit-detail benchmark** (PBR session) runs on the phone at three levels of detail so the owner's device
    decides: triangles, skinned vertices, bones, texture memory, frame time.
-5. Not yet measured on the phone, and so still open: skinning cost of many dense figures, texture memory with
+6. **The order of work, in the owner's words:** "start with high quality models then optimize like crazy from
+   there since we know what iPhone we have and want the best possible graphics for it." One device, the iPhone
+   16 Pro: optimise for it alone, by means that do not change the picture (GPU skinning, instancing, shared
+   skeletons and atlases, compressed textures (ASTC), streaming close textures, culling, impostors far away,
+   animation at a lower rate in the distance) before any means that do.
+7. Not yet measured on the phone, and so still open: skinning cost of many dense figures, texture memory with
    2k sets for many unit kinds at once, alpha-blended hair overdraw. These are what the benchmark is for.
 
 ## Weapons and animation: held, loaded, struck and fired correctly
