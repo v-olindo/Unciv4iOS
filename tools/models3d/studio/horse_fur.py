@@ -163,14 +163,20 @@ def paint(body, coat_name, white=(0, 0, 0, 0), blaze=0.0, seed=1, rough=0.35, wi
     if coat['points']: hue = mix(hue, np.array(coat['hair'], np.float32)[None, :], k(_ramp(0.455, 0.500, y + 0.012 * medium) * (np.abs(x) < 0.07) * (z > 1.05) * _ramp(0.060, 0.045, np.abs(x))))  # the dock is as the tail
     hue = mix(hue, np.array((0.030, 0.020, 0.015), np.float32)[None, :], k(marks))
     hue = mix(hue, np.array((0.68, 0.645, 0.585), np.float32)[None, :] * (1 - 0.10 * k(medium)), k(socks))
-    if coat_name in ('white', 'grey'):
+    if coat_name in ('white', 'grey', 'old grey'):
         # A pale horse is never clean: yellow where it lay, on quarters, belly and elbows, smoke-grey over knees, hocks and the hollows of the quarters, and small rusty flecks on neck and shoulder
         near = lambda at, far: np.exp(-(((p[:, 1:] - np.array(at)) / np.array(far)) ** 2).sum(1))
         lay = 0.9 * near((0.40, 1.02), (0.20, 0.20)) + 0.75 * near((-0.25, 0.90), (0.40, 0.11)) + 0.5 * near((-0.62, 1.00), (0.14, 0.14)) + 0.35
         stain = _ramp(0.25, 0.95, lay + 0.75 * _clouds(p, 0.19, seed + 41, 4))
         hue = mix(hue, hue * np.array((0.95, 0.77, 0.50), np.float32), k((0.25 + 0.55 * rough) * stain))
+        worn = coat.get('worn', 0.0)
         smoke = 0.9 * near((-0.70, 0.52), (0.10, 0.10)) + 0.9 * near((0.41, 0.53), (0.11, 0.12)) + 0.5 * near((0.30, 1.22), (0.16, 0.13)) + 0.4 * near((-0.66, 1.25), (0.16, 0.16))
         hue = mix(hue, np.array((0.185, 0.172, 0.165), np.float32)[None, :], k(smoke * (0.55 + 0.45 * medium + 0.25 * fine)))
+        if worn:  # hocks, gaskins and knees still dark in a marbled way, cannons pale again, marbling over the quarters
+            marble = _ramp(-0.25, 0.45, _clouds(p, 0.055, seed + 51, 4) + 0.6 * _clouds(p, 0.16, seed + 53, 2))
+            dark_ = 1.15 * near((-0.70, 0.56), (0.09, 0.13)) + 1.2 * near((0.40, 0.58), (0.12, 0.17)) + 0.60 * near((0.34, 0.92), (0.16, 0.20)) + 0.35 * near((0.28, 1.20), (0.22, 0.18)) + 0.30 * near((-0.68, 1.15), (0.20, 0.25)) + 0.85 * near((-1.56, 1.42), (0.13, 0.12)) + 0.75 * near((-0.72, 0.28), (0.07, 0.13)) + 0.65 * near((0.43, 0.30), (0.08, 0.13))
+            hue = mix(hue, np.array((0.125, 0.112, 0.103), np.float32)[None, :], k(worn * dark_ * (0.25 + 0.75 * marble)))
+            hue = mix(hue, np.array((0.480, 0.360, 0.190), np.float32)[None, :], k(worn * 0.55 * _ramp(0.20, 0.60, _clouds(p, 0.085, seed + 57, 3)) * (0.35 + near((0.10, 1.10), (0.55, 0.28)))))
         flecks = _ramp(0.62, 0.72, _clouds(p, 0.009, seed + 47, 1)) * (0.35 + 0.65 * near((-0.85, 1.35), (0.35, 0.35)))
         hue = mix(hue, np.array((0.235, 0.120, 0.070), np.float32)[None, :], k(0.55 * flecks))
     # Grey and roan hairs, scars from straps and bites: single ones and small scratches of white

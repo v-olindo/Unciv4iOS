@@ -208,7 +208,7 @@ class Camel(beast.Beast):
         def lot(name, where, way, long, count, guides, colour, k, **how):
             out[name] = beast.groomed(self.body, name, where, way, long, count, guides, tuple(colour), seed + k, **how)
         lot('throat', lambda p, n: ramp(0.055, 0.02, np.abs(p[:, 0])) * ramp(0.1, -0.3, n[:, 2]) * ramp(-0.60, -0.72, p[:, 1]) * (p[:, 1] > -1.06) * (p[:, 2] < 2.03), lambda p, n, rnd: Vector(n) * 0.5 + Vector((0, 0.25, -1)) + Vector(rnd.normal(0, 0.25, 3)),
-            lambda p: 0.035 + 0.060 * float(ramp(1.55, 1.90, p[2])), 16000, 260, 0.75 * np.array(wool['body']), 21, weight=0.12, wave=0.004)
+            lambda p: 0.035 + 0.060 * float(ramp(1.55, 1.90, p[2])), 16000, 260, 1.05 * np.array(wool['body']), 21, weight=0.12, wave=0.004)
         lot('crown', lambda p, n: ramp(0.055, 0.02, np.abs(p[:, 0])) * (n[:, 2] > 0.2) * (p[:, 1] > -1.04) * (p[:, 1] < -0.86) * (p[:, 2] > 2.05), lambda p, n, rnd: Vector(n) * 0.9 + Vector((0, 0.35, 0)) + Vector(rnd.normal(0, 0.5, 3)), lambda p: 0.045, 6000, 90, wool['crest'], 22, weight=0.15, wave=0.006)
         lot('hump', lambda p, n: ramp(1.93, 2.06, p[:, 2]) * (p[:, 1] > 0.15), back, lambda p: 0.035 + 0.035 * float(ramp(1.98, 2.10, p[2])), 22000, 420, 1.3 * np.array(wool['crest']), 23, weight=0.10, wave=0.007)
         lot('ridge', lambda p, n: ramp(0.035, 0.01, np.abs(p[:, 0])) * (n[:, 2] > 0.2) * ramp(-0.93, -0.85, p[:, 1]) * ramp(-0.10, -0.30, p[:, 1]), back, lambda p: 0.040, 9000, 160, wool['crest'], 24, weight=0.12, wave=0.005)

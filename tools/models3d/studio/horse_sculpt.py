@@ -247,13 +247,13 @@ def body(voxel=0.0042):
     return thing
 
 
-def cage(high, faces=26000):
+def cage(high, faces=26000, voxel=0.0058):
     """The same form in even squares whose rings run round legs, neck and trunk, by Blender's QuadriFlow: what is weighted and bent"""
     thing = high.copy()
     thing.data = high.data.copy()
     bpy.context.collection.objects.link(thing)
     thing.name = 'cage'
-    craft.modify(thing, 'REMESH', mode='VOXEL', voxel_size=0.0058)
+    craft.modify(thing, 'REMESH', mode='VOXEL', voxel_size=voxel)
     craft.settle(thing)
     craft.modify(thing, 'DECIMATE', ratio=0.45)
     craft.settle(thing)

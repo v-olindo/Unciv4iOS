@@ -22,6 +22,8 @@ COATS = {
     'black': dict(body=(0.0165, 0.0140, 0.0130), top=(0.013, 0.011, 0.010), belly=(0.030, 0.021, 0.016), points=(0.011, 0.010, 0.009), hair=(0.010, 0.009, 0.008)),
     'grey': dict(body=(0.400, 0.395, 0.385), top=(0.300, 0.298, 0.295), belly=(0.520, 0.505, 0.480), points=(0.085, 0.082, 0.082), hair=(0.300, 0.290, 0.275), dapples=(0.150, 0.150, 0.155)),
     'white': dict(body=(0.585, 0.540, 0.465), top=(0.555, 0.500, 0.415), belly=(0.590, 0.525, 0.430), points=(0.190, 0.172, 0.158), hair=(0.420, 0.345, 0.255), dapples=(0.390, 0.365, 0.335)),
+    # A grey that has turned white with the years and is never clean: smoke left on knees, hocks and quarters, mane and tail still brown
+    'old grey': dict(body=(0.610, 0.560, 0.445), top=(0.570, 0.505, 0.380), belly=(0.605, 0.550, 0.430), points=(0.300, 0.275, 0.245), hair=(0.072, 0.043, 0.025), dapples=(0.400, 0.370, 0.325), worn=1.0),
     'dun': dict(body=(0.380, 0.235, 0.112), top=(0.300, 0.170, 0.075), belly=(0.520, 0.385, 0.230), points=(0.020, 0.015, 0.012), hair=(0.022, 0.016, 0.012), stripe=True),
     'palomino': dict(body=(0.450, 0.245, 0.075), top=(0.360, 0.180, 0.050), belly=(0.560, 0.370, 0.170), points=None, hair=(0.660, 0.580, 0.430)),
 }

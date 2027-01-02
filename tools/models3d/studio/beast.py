@@ -60,6 +60,15 @@ def mirrored(thing, side=1):
     return thing
 
 
+def open_edges(thing):
+    """How many edges have only one face: with a hole in it a body cannot be made even"""
+    b = bmesh.new()
+    b.from_mesh(thing.data)
+    out = sum(e.is_boundary for e in b.edges)
+    b.free()
+    return out
+
+
 def even(thing, voxel, rounds=3):
     """Closed, its points equally far apart"""
     craft.modify(thing, 'REMESH', mode='VOXEL', voxel_size=voxel)
@@ -195,7 +204,7 @@ def write(mesh, **values):
 
 class Beast:
     """What horse.Horse offers, for another animal. Subclasses give: sculpt() → body at rest, BONES, paint(), eyes(), grown() → horse_hair.Groom, SIZE (gaits are those of a horse of 1.63 m times this), BOUND"""
-    SIZE, BOUND, BARE, SHAPED = 1.0, {}, False, ()  # [SHAPED]: what of the look changes the sculpt itself
+    SIZE, BOUND, BARE, SHAPED, CAGE = 1.0, {}, False, (), dict()  # [SHAPED]: what of the look changes the sculpt itself
 
     def __init__(self, **look):
         self.look, self._groom, self.hair = look, None, dict(hair=look.get('hair', (0.1, 0.06, 0.03)), rough=look.get('rough', 0.3))
@@ -227,7 +236,7 @@ class Beast:
         if not os.path.exists(path):
             high = self.sculpt()
             high.name = name
-            bpy.data.libraries.write(path, {high, horse_sculpt.cage(high)}, compress=True)
+            bpy.data.libraries.write(path, {high, horse_sculpt.cage(high, **self.CAGE)}, compress=True)
             for o in [o for o in bpy.data.objects if o.name in (name, 'cage')]: bpy.data.objects.remove(o)
         with bpy.data.libraries.load(path) as (there, here): here.objects = [name, 'cage']
         for o in here.objects: bpy.context.collection.objects.link(o)

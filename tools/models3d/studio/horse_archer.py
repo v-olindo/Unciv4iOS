@@ -60,9 +60,9 @@ class How(bows.How):
     low, aim, jaw = (0.190, 0.190, 0.330), (0.150, 0.500, 0.600), (0.045, 0.545, 0.005)
 
 
-def furred(r, core, colour, long, kind, count=9000, guides=180, on='head', triangles=150, way=None, weight=0.06, seed=1):
+def furred(r, core, colour, long, kind, count=34000, guides=420, on='head', triangles=150, way=None, weight=0.06, seed=1):
     """A border of fur on a [core]: hairs for pictures, broad locks for the bake, and the core itself, fuller, as the low mesh"""
-    lot = beast.groomed(core, kind, lambda m, n: 1.0 * (n[:, 2] > -2), way or (lambda p, n, rnd: Vector(n) + Vector(rnd.normal(0, 0.35, 3))), lambda p: long, count, guides, colour, seed, weight=weight, clear=0.002, thick=6e-5, wave=0.002, bunch=0.005, strand=0.0022, steps=8)
+    lot = beast.groomed(core, kind, lambda m, n: 1.0 * (n[:, 2] > -2), way or (lambda p, n, rnd: Vector(n) + Vector(rnd.normal(0, 0.35, 3))), lambda p: long, count, guides, colour, seed, weight=weight, clear=0.002, thick=1.0e-4, wave=0.003, bunch=0.009, strand=0.0035, steps=8)
     hair = lot.curves()
     hair['picture'] = True
     band = lot.bands(1500, 0.0075, turn=0.3)
@@ -112,8 +112,8 @@ def _trappings(k, h, hun):
 
 def _hun(k, r):
     wool = saddlery.wool
-    dye, felt = wool('dyed wool', (0.80, 0.80, 0.80), 900), wool('cap felt', ((0.42, 0.30, 0.17), (0.115, 0.062, 0.035))[k], 400, 1.2, soft=0.7)
-    coat, trousers = wool('kaftan wool', ((0.245, 0.130, 0.060), (0.50, 0.42, 0.29))[k], 800, 1.2), wool('trouser wool', ((0.36, 0.28, 0.17), (0.16, 0.095, 0.055))[k], 900)
+    dye, felt = wool('dyed wool', (0.80, 0.80, 0.80), 900), wool('cap felt', ((0.36, 0.25, 0.135), (0.115, 0.062, 0.035))[k], 400, 1.2, soft=0.7)
+    coat, trousers = wool('kaftan wool', ((0.125, 0.068, 0.036), (0.46, 0.38, 0.26))[k], 800, 1.2), wool('trouser wool', ((0.36, 0.28, 0.17), (0.16, 0.095, 0.055))[k], 900)
     leather, boot = saddlery.leather('belt leather', (0.125, 0.060, 0.032)), saddlery.leather('soft boot', (0.255, 0.140, 0.070), 0.66, 0.2)
     gold, iron = M.metal('gold', (0.72, 0.46, 0.13), 0.30, corroded=0.0, patina=(0.45, 0.27, 0.08)), M.metal('iron', (0.30, 0.29, 0.285), 0.42, patina=(0.115, 0.060, 0.034))
     r.trousers(trousers, 0.016, bottom=0.020, triangles=420)
@@ -137,7 +137,7 @@ def _hun(k, r):
         return Vector((p.x, p.y + 0.34 * up ** 1.5, p.z))
     cap, c, wide, deep, top = helmet(r, [(0.0, tall), (0.10, tall - 0.06), (0.26, tall * 0.84), (0.52, tall * 0.62), (0.80, tall * 0.40), (1.0, 0.20), (1.04, -0.10)], felt, name='cap', shape=leaning, thick=0.005, triangles=300, made_of='wool')
     brim = craft.rope([Vector((c.x + wide * 1.07 * math.sin(a), c.y - deep * 1.07 * math.cos(a), c.z + 0.012 + 0.010 * math.cos(2 * a))) for a in [2 * math.pi * i / 36 for i in range(36)]], 0.019, 'brim core', None, closed=True)
-    furred(r, brim, pelt, 0.030, 'brim fur', count=12000, guides=240, triangles=190, seed=k + 9)
+    furred(r, brim, pelt, 0.030, 'brim fur', count=42000, guides=520, triangles=190, seed=k + 9)
     r.hair(long=0.090, count=900, triangles=240, few=24, under=c.z - 0.005, curl=0.15)
     r.brows()
     if k == 0: r.beard(0.030)

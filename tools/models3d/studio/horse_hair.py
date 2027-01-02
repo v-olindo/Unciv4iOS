@@ -174,7 +174,7 @@ def _spread(places, count, rnd):
 
 def grown(body, hair, size=1.0, mane='long', tail='long', forelock='loose', side=-1, seed=1, count=(42000, 6000, 34000), tree=None, rough=0.4):
     """
-    [mane]: 'long', 'short' (pulled, a hand's breadth and a half), 'hogged' (cut to a brush) or None; [tail]: 'long', 'short', 'plaited' to the hocks, 'knotted': bound up
+    [mane]: 'full' (to the lower edge of the neck, as Iberian stallions wear it), 'long', 'short' (pulled, a hand's breadth and a half), 'hogged' (cut to a brush) or None; [tail]: 'long', 'short', 'plaited' to the hocks, 'knotted': bound up
     into a bun; [forelock]: 'loose', 'tuft' (bound upright), 'parted' (two tufts that curl outwards) or None; [side]: -1: falls to its right.
     [tree]: what the hair lies on, if more than the body
     """
@@ -197,12 +197,12 @@ def grown(body, hair, size=1.0, mane='long', tail='long', forelock='loose', side
         tint[np.abs(at[:, 0]) > 0.0105] *= 1.0  # the outer rows are as the mane; the dun's pale fringe is the coat's
         out['mane'] = Lot('mane', pts.astype(np.float32), np.broadcast_to(np.array((9, 9, 8, 6, 4.0)) * 1e-5, pts.shape[:2]), tint, None, np.repeat(n[:, None], 5, 1))
     elif mane:
-        far = {'long': 0.36, 'short': 0.20}[mane] * size
+        far = {'full': 0.52, 'long': 0.36, 'short': 0.20}[mane] * size
         p, n, at = skin.roots(where, count[0], rnd)
         spots = p[:, 1]
         order = np.argsort(spots)
         guides, outs = [], []
-        number = 190
+        number = 260 if mane == 'full' else 190
         for j in range(number):
             i = order[int((j + rnd.uniform(0.1, 0.9)) / number * count[0])]
             k = min(1, max(0, (at[i, 1] + 0.575) / -0.640))
@@ -215,12 +215,12 @@ def grown(body, hair, size=1.0, mane='long', tail='long', forelock='loose', side
         # On the crest hair stands up a little before it falls
         out['mane'] = Lot('mane', pts, np.linspace(1, 0.35, pts.shape[1])[None] * 1.05e-4 * rnd.uniform(0.7, 1.25, (count[0], 1)), _tinted(hair, s, lock, rnd), (np.array(guides), np.array(outs)), outward)
     if mane and forelock == 'loose' and mane != 'hogged':
-        far = {'long': 0.36, 'short': 0.20}[mane] * size
+        far = {'full': 0.52, 'long': 0.36, 'short': 0.20}[mane] * size
         locks = (np.abs(x) < 0.040) & (y > -1.300) & (y < -1.215) & (z > 1.79) & (skin.face[:, 2] > 0.3)
         p, n, at = skin.roots(locks, count[1], rnd)
         guides, outs = [], []
         for i in _spread(p, 13, rnd):
-            g, o = _fallen(tree, p[i], (at[i, 0] * 4 + rnd.normal(0, 0.10), -0.95, 0.10), (0.25 if mane == 'long' else 0.16) * size * rnd.uniform(0.75, 1.1), 14, 0.26, rnd.uniform(0.004, 0.014) * size, (rnd.normal(0.01, 0.06), -0.03, 0))
+            g, o = _fallen(tree, p[i], (at[i, 0] * 4 + rnd.normal(0, 0.10), -0.95, 0.10), {'full': 0.33, 'long': 0.25, 'short': 0.16}[mane] * size * rnd.uniform(0.75, 1.1), 14, 0.26, rnd.uniform(0.004, 0.014) * size, (rnd.normal(0.01, 0.06), -0.03, 0))
             guides.append(g)
             outs.append(o)
         pts, outward, s, lock, lone = _locks(p, guides, outs, count[1], rnd, n, 0.0060 * size, 0.0019 * size, 0.008 * size, 0.0040 * size, 0.06)
