@@ -1,6 +1,6 @@
 """Small holy places and watchtowers of each people, where one model for all had put a Roman temple into an Indian town; schools and stores of those who live in tents, longhouses and under palms. touch/<Culture>/<name> goes before touch/<name>. Run as celtic.py."""
 import random
-from craft import L, box, carve, face, grid, lathe, lumps, modify, move, paint, place, pole, settle, slight, speckle
+from craft import L, box, carve, face, grid, lathe, lumps, modify, move, paint, place, pole, settle, slight, slim, speckle
 from timber import *
 from masonry import *
 from storeys import *
@@ -26,8 +26,7 @@ MODELS = {}
 
 def model(*names):
     def register(make):
-        make.sculpted = True
-        for name in names: MODELS[name] = make
+        for name in names: MODELS[name] = slim(make)
         return make
     return register
 

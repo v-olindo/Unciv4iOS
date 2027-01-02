@@ -1,7 +1,7 @@
 """At the water: ships that carry goods, by their age, the landing stage, lights, stores with their hoists. Ships lie along y, their waterline at 0. Run as celtic.py."""
 import random
 import bpy
-from craft import L, box, carve, face, grid, lathe, lumps, modify, move, paint, place, pole, settle, slight, speckle
+from craft import L, box, carve, face, grid, lathe, lumps, modify, move, paint, place, pole, settle, slight, speckle, slim
 from timber import *
 from masonry import *
 from storeys import *
@@ -14,8 +14,7 @@ masonry.EXTRA.update({"hullwood": ("planks", (0.56, 0.38, 0.26), PLAIN), "pitch"
 
 def model(*names):
     def register(make):
-        make.sculpted = True
-        for name in names: MODELS[name] = make
+        for name in names: MODELS[name] = slim(make)
         return make
     return register
 

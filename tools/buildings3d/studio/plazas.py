@@ -1,6 +1,6 @@
 """What stands in towns of every age between the houses: parks, gardens, ponds, fountains, graveyards, columns, arches, and the landmarks of each people. Sizes are those of the places the game keeps for them. Sources: docs/ios-port/Buildings.md. Run as celtic.py."""
 import random
-from craft import L, box, carve, face, from_bmesh, grid, lathe, lumps, modify, move, paint, place, pole, settle, slight, speckle, within
+from craft import L, box, carve, face, from_bmesh, grid, lathe, lumps, modify, move, paint, place, pole, settle, slight, slim, speckle, within
 from timber import *
 from masonry import *
 from storeys import *
@@ -21,8 +21,7 @@ masonry.EXTRA.update({"lawngrass": ("garden", (0.70, 0.86, 0.50), PLAIN), "grave
 
 def model(*names):
     def register(make):
-        make.sculpted = True
-        for name in names: MODELS[name] = make
+        for name in names: MODELS[name] = slim(make)
         return make
     return register
 
@@ -98,7 +97,9 @@ def park():
     o += [b, lathe([(2.35, 0.17), (0, 0.17)], S.water, L(40, 18, 10), "water", (0.5, 0.2, 0), oval=0.66)]
     n = L(9, 6, 3)
     o += [box((0.95, 3.9 / n + 0.03, 0.10), (-0.1, 0.2 + (i + 0.5) / n * 3.9 - 1.95, 0.25 + 0.55 * math.sin(math.pi * (i + 0.5) / n)), M.pale) for i in range(n)] + ([pole((-0.1 + s * 0.45, 0.2 - 1.95 + 3.9 * i / 6, 0.95 + 0.55 * math.sin(math.pi * i / 6)), (-0.1 + s * 0.45, 0.2 - 1.95 + 3.9 * (i + 1) / 6, 0.95 + 0.55 * math.sin(math.pi * (i + 1) / 6)), 0.045, M.oak, sides=L(6, 3, 3)) for s in (1, -1) for i in range(6)] + [pole((-0.1 + s * 0.45, 0.2 - 1.95 + 3.9 * i / 4, 0.2), (-0.1 + s * 0.45, 0.2 - 1.95 + 3.9 * i / 4, 0.95 + 0.55 * math.sin(math.pi * i / 4)), 0.04, M.oak, sides=L(6, 3, 3)) for s in (1, -1) for i in range(5)] if L.fine else [])
-    for i, (x, y, h) in enumerate(((-6.1, 3.5, 5.0), (-4.2, -1.3, 3.9), (-6.2, -3.3, 4.4), (-2.6, 4.3, 4.6), (2.3, 4.2, 5.2), (6.1, 2.9, 4.8), (6.4, -1.1, 4.1), (4.9, -3.9, 4.7), (-2.6, -4.4, 3.6))): o += small_tree(x, y, h, 0.1, 10 + i, (S.leaf, S.darkleaf)[i % 3 == 1])
+    for i, (x, y, h) in enumerate(((-6.1, 3.5, 5.0), (-4.2, -1.3, 3.9), (-6.2, -3.3, 4.4), (-2.6, 4.3, 4.6), (2.3, 4.2, 5.2), (6.1, 2.9, 4.8), (6.4, -1.1, 4.1), (4.9, -3.9, 4.7), (-2.6, -4.4, 3.6))):
+        t = small_tree(x, y, h, 0.1, 10 + i, (S.leaf, S.darkleaf)[i % 3 == 1])
+        o += t if L.fine else t[:2] + t[-1:]
     o += bed(2.1, -4.6, 1.7, 0.6, S.flowerred, 21) + bed(2.0, -2.9, 1.1, 0.5, S.floweryellow, 22) + bed(-1.6, -2.95, 1.1, 0.5, S.flowerwhite, 23) + bench(3.4, 2.9, 200) + bench(-3.2, 2.2, 120) + bench(4.6, -1.8, -70)
     return o + person(-0.6, -4.3, 20, S.blue, z=0.14) + person(4.0, 0.2, 200, S.red, z=0.14)
 
@@ -109,7 +110,9 @@ def garden():
     o = lawn(9.1, 6.5, 2, power=8.0, material=S.gravel)
     for a in (1, -1):
         for b in (1, -1):
-            o += hedge(a * 2.75, b * 1.75, 2.6, 0.30, 0.42, 3, 0.10) + hedge(a * 2.75, b * 0.72, 2.6, 0.30, 0.42, 4, 0.10) + hedge(a * 1.32, b * 1.23, 0.30, 1.3, 0.42, 5, 0.10) + hedge(a * 4.1, b * 1.23, 0.30, 1.3, 0.42, 6, 0.10)
+            # One block from afar, of which the bed leaves an edge
+            if not L.fine: o.append(box((3.05, 1.33, 0.26), (a * 2.71, b * 1.235, 0.10), S.hedge))
+            else: o += hedge(a * 2.75, b * 1.75, 2.6, 0.30, 0.42, 3, 0.10) + hedge(a * 2.75, b * 0.72, 2.6, 0.30, 0.42, 4, 0.10) + hedge(a * 1.32, b * 1.23, 0.30, 1.3, 0.42, 5, 0.10) + hedge(a * 4.1, b * 1.23, 0.30, 1.3, 0.42, 6, 0.10)
             o += bed(a * 2.7, b * 1.23, 2.2, 0.62, (S.flowerred, S.floweryellow, S.flowerwhite, S.flowerred)[(a + 1) + (b + 1) // 2 if a > 0 else (b + 1) // 2], 7)
             o += cypress(a * 4.1, b * 2.75, 2.9, 8 + a + b, 0.1)
     return o + round_basin(0, 0, 0.95, 0.42, 0.10, 1) + bench(0, 2.3, 0) + bench(0, -2.35, 180) + place(statue(0, 0, 0, 1.5, S.marble, 0.7, S.travertine), (-2.0, 2.7, 0.1)) + place(statue(0, 0, 0, 1.5, S.marble, 0.7, S.travertine), (2.0, 2.7, 0.1)) + person(1.0, -2.0, 20, M.linen, z=0.12)

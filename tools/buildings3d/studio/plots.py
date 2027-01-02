@@ -1,6 +1,6 @@
 """What grows before the walls, as rows that the game lays side by side over tilled earth, each at the height of the ground under it: ploughed ridges, grain, cabbages, beans on poles; and trees with fruit. Run as celtic.py."""
 import random
-from craft import L, box, grid, lathe, lumps, move, paint, place, pole, settle, slight, speckle
+from craft import L, box, grid, lathe, lumps, move, paint, place, pole, settle, slight, slim, speckle
 from timber import *
 from masonry import *
 from slots import ROOF
@@ -13,8 +13,7 @@ LONG = 16.2         # 0.30 of a tile's radius
 
 def model(*names):
     def register(make):
-        make.sculpted = True
-        for name in names: MODELS[name] = make
+        for name in names: MODELS[name] = slim(make)
         return make
     return register
 
@@ -122,6 +121,8 @@ def orchard():
         for q in t[:-3] if L.fine else t[:-1]:                    # pruned: lower and wider than in the wild
             for v in q.data.vertices: v.co.x *= 1.22; v.co.y *= 1.22
         t = list(t)
+        # A single crown from afar
+        if not L.fine: t = [move(move(t[0], (0, 0, -h * 0.74), size=1.3), (0, 0, h * 0.70)), t[-1]]
         if L.fine:
             crowns = [q for q in t if q.name.startswith("crown")]
             for k in range(L(26, 11, 0)):

@@ -317,3 +317,8 @@ Files: `tools/buildings3d/studio` (one `.py` for each people and age), `tools/bu
 - **One kit, then peoples.** `storeys.py`, `timber.py`, `masonry.py` have walls with recessed openings, roofs, porches, towers. A new family of 20 models takes a tenth of the code of the first.
 - **A context that leaves out carving** (`with Plain():`) gives the same house for a farm or a fort, where twelve of them share one budget.
 - **Start from what somebody wrote about the place.** Herodotus' city "high and all of wood", with "shrines in the Greek way" of wood, made a better eastern Europe than another village of huts.
+
+**From afar**
+- **Count in the game, not in the sheet.** Gardens, orchards, freighters and shrines stand in every town of every age, so their far forms weigh more than any palace. Ours had three to five times the triangles of the plain ones before them, and brought the late game in Economy over its warning line, though every single model looked modest. A counter in `BuildingBatch.add`, by name of the model, for one run of `late-middle` showed it in a minute: seven names made up most of it.
+- **Collapse round things, build beds and hedges anew.** `craft.slim` runs Blender's Decimate (collapse) over crowns, figures, shafts and rims of the far form only; the outline stays. Sixteen bars of hedge became four blocks with the flowers looking out.
+- **What is left out must leave its colour behind.** Rows of crops were dropped from afar and every field turned into bare earth. Eight triangles for a row bring it back.

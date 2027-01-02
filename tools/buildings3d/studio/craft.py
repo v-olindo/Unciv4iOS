@@ -62,6 +62,25 @@ def modify(thing, kind, **settings):
     return m
 
 
+# What stands by the dozen in every town of every age, and is a few points on the screen from afar
+ROUND = {"crown": 0.62, "cypress": 0.40, "figure": 0.42, "idol": 0.42, "shaft": 0.40, "steps": 0.60, "rail": 0.5, "ring": 0.5, "basin": 0.6, "bowl": 0.5, "shore": 0.6, "bank": 0.5, "kerb": 0.6, "rim": 0.6, "seats": 0.6, "dome": 0.6, "urn": 0.6, "mound": 0.6, "tower": 0.62, "gallery": 0.5, "rock": 0.5, "cornice": 0.4, "paddle": 0.5, "funnel": 0.5, "barrel": 0.5, "lamp": 0.5}
+
+
+def slim(make):
+    """The same model, with round things of fewer corners from afar. Collapsed by Blender, so their outline stays as far as it can"""
+    def made():
+        parts = make()
+        if L.fine: return parts
+        for thing in parts:
+            share = ROUND.get(thing.name.split(".")[0])
+            if not share or sum(len(f.vertices) - 2 for f in thing.data.polygons) < 18: continue
+            modify(thing, "DECIMATE", ratio=share, use_collapse_triangulate=True)
+            settle(thing)
+        return parts
+    made.sculpted = True
+    return made
+
+
 def move(thing, at=(0, 0, 0), turn=0.0, size=1.0, tilt=(0, 0)):
     """For good. [turn] around z, [tilt] around x and y, in degrees"""
     scale = Matrix.Diagonal((*size, 1)) if isinstance(size, tuple) else Matrix.Scale(size, 4)
