@@ -90,6 +90,6 @@ def actions(poser, drop, back=BACK, tip=TIP, plant=(-0.145, -0.205)):
     """[back]: where the left hand is, [tip]: of the blade, [plant]: both hands when the point is on the ground"""
     GRIP.update(back=back, tip=tip, plant=plant)
     d = Drill(poser, drop)
-    k = lambda **a: sitting(at=(-0.020, GRIP["tip"] * 0.93, 0.100), way=(0.0, -0.93, 0.37), top=(0, 0.37, 0.93), right=On(FRONT, flip=True, pole=(-0.55, -0.25, -0.2)), left=On(GRIP["plant"][0], flip=True, pole=(0.55, -0.25, -0.2)), **a)
+    k = lambda **a: sitting(at=(-0.020, GRIP["tip"] * 0.58, 0.190), way=(0.0, -0.58, 0.815), top=(0, 0.815, 0.58), right=On(FRONT, flip=True, pole=(-0.55, -0.25, -0.2)), left=On(GRIP["plant"][0], flip=True, pole=(0.55, -0.25, -0.2)), **a)
     rest = 7.0, [(0.0, k()), (1.5, k(breath=1)), (3.0, k(nod=0.7)), (4.2, k(nod=1, breath=0.6)), (5.0, k(nod=0.1)), (6.0, k(breath=1)), (7.0, k())]
     return all_actions(d, {**idles(), 'walk': march(0), 'walk2': march(1), 'walk3': march(2), 'attack': stroke(), 'hit': struck(plough()), 'die': falling(plough()), 'guard': knelt(), 'rest': rest})

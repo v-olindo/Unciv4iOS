@@ -397,7 +397,10 @@ class Drill:
                     ways = solid.out((points + moved - t[:3, 3]) @ t[:3, :3], over=not planted and bone == 'torso')
                     deep = np.linalg.norm(ways, axis=1)
                     i = deep.argmax()
-                    if deep[i] > worst: worst, way = deep[i], t[:3, :3] @ ways[i]
+                    if deep[i] > worst:
+                        worst, way = deep[i], t[:3, :3] @ ways[i]
+                        if worst > 0.18 and bone in ('hips', 'torso'):  # near the middle the shortest way out may be through his back: step by step to the front instead
+                            way = t[:3, :3] @ np.array((0.25 * np.sign((points + moved)[:, 0].mean() - t[0, 3]), -1, 0)) * 0.05
             if way is None:
                 if all(np.linalg.norm(p + moved - a) <= most * 1.004 for a, most, p in arms): break
                 continue
