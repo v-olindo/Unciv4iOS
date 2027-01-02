@@ -200,6 +200,9 @@ def ear(s):
 def body(voxel=0.0042):
     """The same with poll, crest, dock and cleft modelled in clay, fused with it and smoothed there; eyeballs are cut free, as they get balls of their own"""
     thing = bare()
+    fine = thing.copy()
+    fine.data = thing.data.copy()
+    bpy.context.collection.objects.link(fine)
     clay = [
         craft.rope([(0, 0.430, 1.400), (0, 0.480, 1.320), (0, 0.490, 1.200), (0, 0.475, 1.080), (0, 0.430, 0.985), (0, 0.360, 0.940)], [0.040, 0.046, 0.046, 0.042, 0.038, 0.030], 'cleft', sides=6),
         craft.rope([(0, 0.400, 1.425), (0, 0.480, 1.415), (0, 0.545, 1.375), (0, 0.585, 1.290), (0, 0.600, 1.180), (0, 0.602, 1.080)], [0.030, 0.036, 0.034, 0.028, 0.021, 0.010], 'dock', sides=6),
@@ -223,6 +226,23 @@ def body(voxel=0.0042):
     smooth_where(thing, scars, 0.6, 30)
     craft.modify(thing, 'SMOOTH', factor=0.35, iterations=2)
     craft.settle(thing)
+    # Lids, lips and nostrils are finer than that clay: twice as many points there, laid back onto the sculpt
+    def face(p):  # but not where the forelock was
+        return ramp(-1.24, -1.30, p.y) * max(ramp(1.745, 1.705, p.z), ramp(0.088, 0.102, abs(p.x)) * ramp(1.80, 1.775, p.z))
+    b = bmesh.new()
+    b.from_mesh(thing.data)
+    bmesh.ops.subdivide_edges(b, edges=[e for e in b.edges if all(face(v.co) > 0.02 for v in e.verts)], cuts=1, use_grid_fill=True)
+    bmesh.ops.triangulate(b, faces=[f for f in b.faces if len(f.verts) > 4])
+    b.to_mesh(thing.data)
+    b.free()
+    g = thing.vertex_groups.new(name='face')
+    for v in thing.data.vertices:
+        k = face(v.co)
+        if k > 0.01: g.add((v.index,), k, 'REPLACE')
+    craft.modify(thing, 'SHRINKWRAP', target=fine, wrap_method='NEAREST_SURFACEPOINT', vertex_group='face')
+    craft.settle(thing)
+    thing.vertex_groups.clear()
+    bpy.data.objects.remove(fine)
     thing.data.polygons.foreach_set('use_smooth', [True] * len(thing.data.polygons))
     return thing
 
@@ -245,21 +265,29 @@ def cage(high, faces=26000):
     bmesh.ops.scale(b, vec=(20, 20, 20), verts=b.verts)  # it refuses edges shorter than a tenth of a millimetre
     b.to_mesh(thing.data)
     b.free()
-    bpy.ops.object.select_all(action='DESELECT')
-    thing.select_set(True)
-    bpy.context.view_layer.objects.active = thing
-    thing.data.use_mirror_x = True
-    done = bpy.ops.object.quadriflow_remesh(use_mesh_symmetry=True, use_preserve_boundary=True, mode='FACES', target_faces=faces, seed=1)
-    assert done == {'FINISHED'}, 'QuadriFlow did not take it'
-    b = bmesh.new()
-    b.from_mesh(thing.data)
-    bmesh.ops.scale(b, vec=(0.05, 0.05, 0.05), verts=b.verts)
-    rim = [v for v in b.verts if v.is_boundary]  # the two halves meet in the middle
-    for v in rim:
-        if abs(v.co.x) < 0.006: v.co.x = 0
-    bmesh.ops.remove_doubles(b, verts=rim, dist=0.002)
-    b.to_mesh(thing.data)
-    b.free()
+    dense = thing.data.copy()
+    for seed in range(1, 9):  # not every attempt is free of stretched squares, and the same seed need not give the same
+        thing.data = dense.copy()
+        bpy.ops.object.select_all(action='DESELECT')
+        thing.select_set(True)
+        bpy.context.view_layer.objects.active = thing
+        thing.data.use_mirror_x = True
+        done = bpy.ops.object.quadriflow_remesh(use_mesh_symmetry=True, use_preserve_boundary=True, mode='FACES', target_faces=faces, seed=seed)
+        assert done == {'FINISHED'}, 'QuadriFlow did not take it'
+        b = bmesh.new()
+        b.from_mesh(thing.data)
+        bmesh.ops.scale(b, vec=(0.05, 0.05, 0.05), verts=b.verts)
+        rim = [v for v in b.verts if v.is_boundary]  # the two halves meet in the middle
+        for v in rim:
+            if abs(v.co.x) < 0.006: v.co.x = 0
+        bmesh.ops.remove_doubles(b, verts=rim, dist=0.002)
+        areas = sorted(f.calc_area() for f in b.faces)
+        flaws = sum(1 for e in b.edges if not e.is_manifold), areas[-1] / areas[len(areas) // 2]
+        b.to_mesh(thing.data)
+        b.free()
+        print('cage, attempt', seed, 'open or double edges', flaws[0], 'largest square', round(flaws[1], 1), 'times the usual')
+        if flaws[0] <= 8 and flaws[1] < 10: break  # a few double edges inside the ears do no harm to weights; the tips of the ears are some seven
+    else: raise Exception('No sound cage')
     craft.modify(thing, 'SHRINKWRAP', target=high, wrap_method='NEAREST_SURFACEPOINT')
     craft.settle(thing)
     return thing

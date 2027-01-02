@@ -166,6 +166,33 @@ def bind(high, cage, rig):
     high.modifiers.new('rig', 'ARMATURE').object = rig
 
 
+WHOLE = {'eye of a horse': 'poll', 'forelock': 'poll'}
+
+
+def follow(things, body, rig, on=None):
+    """Hair, eyes and tack take the weights of the skin beneath them. [on]: a bone, or {kind: bone}, for what is stiff. The tail hangs on its own bones."""
+    names = [g.name for g in body.vertex_groups]
+    for t in things:
+        kind = t.name.split('.')[0]
+        whole = on if isinstance(on, str) else (on or {}).get(kind) or WHOLE.get(kind)
+        if whole: t.vertex_groups.new(name=whole).add(range(len(t.data.vertices)), 1.0, 'REPLACE')
+        elif kind == 'tail':
+            first, second = (t.vertex_groups.new(name=n) for n in ('tail', 'tail2'))
+            bend = rig.data.bones['tail2'].head_local
+            for v in t.data.vertices:
+                k = max(0.0, min(1.0, 0.5 + (bend.z + 0.05 - v.co.z) / 0.30))
+                if k < 1: first.add((v.index,), 1 - k, 'REPLACE')
+                if k > 0: second.add((v.index,), k, 'REPLACE')
+        else:
+            for n in names: t.vertex_groups.new(name=n)
+            m = t.modifiers.new('weights', 'DATA_TRANSFER')
+            m.object, m.use_vert_data, m.data_types_verts, m.vert_mapping = body, True, {'VGROUP_WEIGHTS'}, 'POLYINTERP_NEAREST'
+            m.layers_vgroup_select_src, m.layers_vgroup_select_dst = 'ALL', 'NAME'
+            with bpy.context.temp_override(object=t, active_object=t): bpy.ops.object.modifier_apply(modifier='weights')
+        t.parent = rig
+        t.modifiers.new('rig', 'ARMATURE').object = rig
+
+
 def squared(high, cage):
     """Stands her square and makes that the form at rest: (armature for it, with everything bound to it)"""
     import craft
