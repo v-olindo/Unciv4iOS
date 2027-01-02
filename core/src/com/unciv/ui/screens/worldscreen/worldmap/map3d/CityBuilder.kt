@@ -141,6 +141,16 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         val newWonder = work?.takeIf { wonders.size < WONDER_X.size }?.let { Wonders.model(it) }
         val newCivic = work?.let { wanted -> CIVIC.firstOrNull { (_, names) -> wanted in names && names.none { it in owned } } }?.first
         if (town == null) {
+            if (hasPrecinct && !isEarly) {
+                // From the stairs to the gate, and not out of it, or the water
+                val halfDepth = precinct.depth / 2 - 0.016f
+                fun at(v: Float) = floatArrayOf(v * sin(turn), centreZ + v * cos(turn))
+                val reach = if (isWalled) plan.ring.gates.first { it.isMain }.let { lengthOf(it.x, it.z) } - 0.03f else plan.avenueEnd - 0.02f
+                val gate = if (plan.isAvenueBent) halfDepth + 0.07f else (min(0.70f, reach) - centreZ) / cos(turn)
+                var end = halfDepth
+                while (end < gate && at(end + 0.05f).let { isLand(it[0], it[1]) }) end += 0.02f
+                plan.carpet = at(halfDepth - FORECOURT + 0.02f) to at(end)
+            }
             for (it in plan.rails.stations) plan.reserve(it.x, it.z, it.turn, 0.36f, 0.19f)
             val wonderSites = plan.wonderSites(wonders.size + (if (newWonder != null) 1 else 0))
             yield(null)
@@ -211,7 +221,7 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
             val back = centreZ - character.squareDepth / 2 + centre.depth * centreScale / 2 + 0.01f
             put(centre, back * sin(turn) - centreZ * sin(turn), centreZ + (back - centreZ) * cos(turn), turn, plain, centreScale, centreScale * 1.10f)
         } else if (hasPrecinct) {
-            if (!isEarly) precinct(precinct, centreZ, turn, first, second, Materials.of(culture, era, "plaza") ?: Prefabs.strip("paving"), plan.isAvenueBent, if (isWalled) plan.ring.gates.first { it.isMain }.let { lengthOf(it.x, it.z) } - 0.03f else plan.avenueEnd - 0.02f)
+            if (!isEarly) precinct(precinct, centreZ, turn, first, second, Materials.of(culture, era, "plaza") ?: Prefabs.strip("paving"), plan)
             val x = palaceV * sin(turn)
             val z = centreZ + palaceV * cos(turn)
             val steps = if (podium == null) null else if (isFirst) put(podium, x, z, turn, plain, centreScale) else put(podium, x, z, turn, plain, (palaceWidth + PODIUM_RIM) / podium.width, PODIUM_HEIGHT / podium.height, (palaceDepth + PODIUM_RIM) / podium.depth)
@@ -417,7 +427,7 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
     }
 
     /** Pale stone around the palace with an edge in the nation's colours, which also run along the main street */
-    private fun precinct(size: CityPlan.Size, centreZ: Float, turn: Float, first: Paint, second: Paint, stone: Prefabs.Strip, isStreetBent: Boolean, reach: Float) {
+    private fun precinct(size: CityPlan.Size, centreZ: Float, turn: Float, first: Paint, second: Paint, stone: Prefabs.Strip, plan: CityPlan) {
         val s = sin(turn)
         val c = cos(turn)
         fun at(u: Float, v: Float) = floatArrayOf(u * c + v * s, centreZ - u * s + v * c)
@@ -442,12 +452,10 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
             band(at(side * (halfWidth - 0.032f), -halfDepth), at(side * (halfWidth - 0.032f), halfDepth - 0.032f), 0.012f, secondCloth, 0.015f)
             band(at(side * (halfWidth - 0.032f), halfDepth - 0.032f), at(side * 0.075f, halfDepth - 0.032f), 0.012f, secondCloth, 0.015f)
         }
-        // From the stairs to the gate, and not out of it, or the water
-        val gate = if (isStreetBent) halfDepth + 0.07f else (min(0.70f, reach) - centreZ) / c
-        var end = halfDepth
-        while (end < gate && at(0f, end + 0.05f).let { isLand(it[0], it[1]) }) end += 0.02f
-        band(at(0f, halfDepth - FORECOURT + 0.02f), at(0f, end), 0.036f, firstCloth, 0.015f)
-        band(at(0f, halfDepth - FORECOURT + 0.02f), at(0f, end), 0.015f, secondCloth, 0.019f)
+        plan.carpet?.let { (from, to) ->
+            band(from, to, CityPlan.CARPET, firstCloth, 0.015f)
+            band(from, to, 0.015f, secondCloth, 0.019f)
+        }
     }
 
     /** Banners at the front corners of a palace's precinct, and a high one on its roof. Not more, or they would hide it. */

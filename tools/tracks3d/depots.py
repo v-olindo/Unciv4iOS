@@ -204,8 +204,8 @@ def _umbrella_table(x, y):
 
 @depot("EastAsia/halt")
 def eastern():
-    """Japan about 1924, in the manner of the old Taisha station: one floor of dark timber and white plaster under great roofs of smoked tiles, the hall in the middle raised with its gable to
-    the street, lower wings on both sides, lattices before the glass, and a low roof over the platform on wooden posts"""
+    """Japan, 1924, after the old Taisha station: dark timber and white plaster under roofs of black glazed tiles with lime at their ridges, the hall raised in the middle with a small
+    gable on its roof, a pavilion at each end with its gable to the street, a porch, lattices before the glass, and a low roof over the platform on wooden posts"""
     timber, white, tile = "bare timber", "white plaster", "grey tile"
     out = yard(17.0, -5.1, -2.6, "slab") + platform(wall="granite", coping="grey dressed", floor="slab")
     def lattice(w, h, n=7, rows=2, s=1):
@@ -229,8 +229,9 @@ def eastern():
     for s in (-1, 1):
         at = (s * 5.35, -0.55, 0)
         out += framed(4.7, 3.9, 3.05, at, [(0, x, 0.95, 1.10, 1.1, "square", lattice(1.10, 1.1, 6, s=k + (s > 0))) for k, x in enumerate((-1.42, 0.0, 1.42))] + [(1 if s > 0 else 3, x, 0.95, 1.0, 1.1, "square", lattice(1.0, 1.1, 6, s=k)) for k, x in enumerate((-1.1, 1.1))] + [(2, x, DECK + 0.55, 1.10, 1.1, "square", lattice(1.10, 1.1, 6, s=k)) for k, x in enumerate((-1.42, 1.42))] + [(2, 0, DECK, 1.1, 1.75, "square", _slide(1.1, 1.75, timber))], 3)
-        out += _irimoya(4.7, 3.9, 3.05, 1.75, at, 0, tile, seed=5 + s)
-    out += _irimoya(4.9, 6.0, h, 2.75, hall, 90, tile, seed=9, over=0.95, name=True)
+        out += _irimoya(3.9, 4.7, 3.05, 2.0, at, 90, tile, seed=5 + s, over=0.62)
+    out += _irimoya(6.0, 4.9, h, 2.45, hall, 0, tile, seed=9, over=0.90)
+    out += pitched(2.3, 2.5, h + 0.62, 1.05, (0, -3.10, 0), 90, tile, ridge="ridge black", wall=white, over=0.28, ends=0.30, boards=timber, gutter=None, seed=8)
     # Porch: a curved gable on two posts before the door
     if L.fine:
         y = -4.55
@@ -241,9 +242,9 @@ def eastern():
         roof = grid([[Vector((x, yy, z)) for x, z in curve] for yy in (y - 0.45, -3.2)], look(tile), "porch", smooth=True)
         if roof.data.polygons[0].normal.z < 0: roof.data.flip_normals()
         modify(roof, "SOLIDIFY", thickness=0.14, offset=-1); settle(roof); roof.data.set_sharp_from_angle(angle=math.radians(40)); out.append(paint(roof, weather(4)))
-        out += place([ribbon([(x, z - 0.22) for x, z in curve], 0.20, 0.07, look(timber))], (0, y - 0.38, 0)) + [pole((0, y - 0.5, 3.98), (0, -3.0, 3.98), 0.12, look("ridge grey"), sides=L(8, 5, 3))]
+        out += place([ribbon([(x, z - 0.22) for x, z in curve], 0.20, 0.07, look(timber))], (0, y - 0.38, 0)) + [pole((0, y - 0.5, 3.98), (0, -3.0, 3.98), 0.12, look("ridge black"), sides=L(8, 5, 3))]
         out += [sheet([(x, z - 0.3) for x, z in curve[1:-1]], y - 0.02, look(white))] + [box((0.16, 0.10, 0.85), (0, y - 0.05, 2.85), look(timber))]
-    out += clock((0, -3.45 - 0.35, 4.72), 0.36) if L.fine else []
+    out += clock((0, -4.27, h + 0.98), 0.30) if L.fine else []
     # Roof over the platform: posts with braces, a shallow slope of tiles
     y0, y1, length = 1.35, 5.20, 15.8
     roof = slab([(length / 2, y1, 3.35), (-length / 2, y1, 3.35), (-length / 2, y0, 3.98), (length / 2, y0, 3.98)], tile, 0.14, 7)
@@ -316,15 +317,16 @@ def _irimoya(w, d, eave, rise, at, turn, tile, seed=1, over=0.75, name=False):
             out += [box((0.05, 0.07, (top - zc) * (1 - abs(2 * (i + 0.5) / k - 1)) * 0.86), (x + s * 0.03, gb * (2 * (i + 0.5) / k - 1), zc - 0.05), look("bare timber")) for i in range(k)]
     # Ridges: courses of flat tiles under a round one, demon tiles at the ends
     reach = ga + 0.5
-    out.append(box((2 * reach, 0.30, 0.30), (0, 0, top - 0.02), look("ridge grey")) if L.fine else pole((-reach, 0, top), (reach, 0, top), 0.16, look("ridge grey"), sides=3))
+    if L.fine: out.append(box((2 * reach, 0.34, 0.07), (0, 0, top - 0.02), look("white paint")))
+    out.append(box((2 * reach, 0.30, 0.25), (0, 0, top + 0.04), look("ridge black")) if L.fine else pole((-reach, 0, top), (reach, 0, top), 0.16, look("ridge black"), sides=3))
     if L.fine:
-        out.append(pole((-reach, 0, top + 0.32), (reach, 0, top + 0.32), 0.12, look("ridge grey"), sides=L(10, 6, 3)))
+        out.append(pole((-reach, 0, top + 0.32), (reach, 0, top + 0.32), 0.12, look("ridge black"), sides=L(10, 6, 3)))
         for s in (-1, 1):
-            out.append(move(block([(-0.28, -0.12), (-0.32, 0.25), (-0.16, 0.50), (0, 0.72), (0.16, 0.50), (0.32, 0.25), (0.28, -0.12)], -0.08, 0.08, look("ridge grey"), "onigawara"), (s * (reach + 0.04), 0, top - 0.02), 90))
+            out.append(move(block([(-0.28, -0.12), (-0.32, 0.25), (-0.16, 0.50), (0, 0.72), (0.16, 0.50), (0.32, 0.25), (0.28, -0.12)], -0.08, 0.08, look("ridge black"), "onigawara"), (s * (reach + 0.04), 0, top - 0.02), 90))
             for q in (-1, 1):
                 line = [Vector((s * (a + (ga - a) * t), q * (b + (gb - b) * t), z0 + (zc - z0) * (t - belly * math.sin(math.pi * t)) + curl * (1 - t) ** 2 + 0.07)) for t in [i / n for i in range(n + 1)]]
-                out += [pole(p, r, 0.11, look("ridge grey"), sides=L(8, 5, 3), cap=i == 0) for i, (p, r) in enumerate(zip(line, line[1:]))]
-                out.append(pole((s * (reach - 0.12), q * gb * 1.04, zc + 0.08), (s * (reach - 0.12), 0, top + 0.04), 0.10, look("ridge grey"), sides=L(8, 5, 3)))
+                out += [pole(p, r, 0.11, look("ridge black"), sides=L(8, 5, 3), cap=i == 0) for i, (p, r) in enumerate(zip(line, line[1:]))]
+                out.append(pole((s * (reach - 0.12), q * gb * 1.04, zc + 0.08), (s * (reach - 0.12), 0, top + 0.04), 0.10, look("ridge black"), sides=L(8, 5, 3)))
         out.append(box((2 * a - 0.5, 2 * b - 0.5, 0.10), (0, 0, z0 - 0.06), look("bare timber")))
         k = L(40, 16, 0)
         ends = [pole((a * 0.96 * (2 * (i + 0.5) / k - 1), s * (b - 0.6), z0 + 0.06), (a * 0.96 * (2 * (i + 0.5) / k - 1), s * (b - 0.06), z0 - 0.08), 0.045, look("white paint"), sides=3) for i in range(k) for s in (-1, 1)]
@@ -335,7 +337,7 @@ def _irimoya(w, d, eave, rise, at, turn, tile, seed=1, over=0.75, name=False):
 def _lantern(x, y):
     """Paper lantern on a wooden post with a small roof"""
     if not L.fine: return [pole((x, y, DECK), (x, y, DECK + 2.6), 0.07, look("bare timber"), sides=3)]
-    return slight([box((0.14, 0.14, 2.3), (x, y, DECK), look("bare timber")), box((0.36, 0.36, 0.50), (x, y, DECK + 2.3), look("lit")), box((0.44, 0.44, 0.05), (x, y, DECK + 2.27), look("bare timber")), lathe([(0.42, 2.80), (0.1, 3.05), (0, 3.06)], look("ridge grey"), 4, "roof", (x, y, DECK), smooth=False)])
+    return slight([box((0.14, 0.14, 2.3), (x, y, DECK), look("bare timber")), box((0.36, 0.36, 0.50), (x, y, DECK + 2.3), look("lit")), box((0.44, 0.44, 0.05), (x, y, DECK + 2.27), look("bare timber")), lathe([(0.42, 2.80), (0.1, 3.05), (0, 3.06)], look("ridge black"), 4, "roof", (x, y, DECK), smooth=False)])
 
 
 def _stone_lantern(x, y):

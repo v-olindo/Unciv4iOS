@@ -298,6 +298,10 @@ class CityPlan(
         found
     }
 
+    /** In the nation's colours, from the palace along the avenue: where it begins and where it ends. Nobody lays stones over it. */
+    var carpet: Pair<FloatArray, FloatArray>? = null
+    fun isOnCarpet(x: Float, z: Float, room: Float) = carpet?.let { (from, to) -> laneDistance(listOf(from, to), x, z) < CARPET + room } ?: false
+
     /** Whether it lies on the square, which has its own paving */
     fun isOnSquare(x: Float, z: Float) = centreBox.touches(x, z, 0.004f)
 
@@ -765,6 +769,8 @@ class CityPlan(
         const val GAP = 0.003f
         private const val MARGIN = 0.05f
         private const val STREET_HALF = 0.056f
+        /** Half of its width */
+        const val CARPET = 0.036f
         const val LANE = 0.07f
         const val NOWHERE = 10f
         private const val MAX_REACH = 0.79f

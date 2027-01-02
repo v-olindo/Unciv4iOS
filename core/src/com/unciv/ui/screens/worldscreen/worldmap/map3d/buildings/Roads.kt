@@ -158,7 +158,7 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
             // Where it is lost in the grass nobody has laid a stone
             val (first, last) = street.points.first() to street.points.last()
             fun isAtEnd(x: Float, z: Float) = !isEarthen && (street.startShare < 0.5f && hypot(x - first[0], z - first[1]) < LOOSE_END || street.endShare < 0.5f && hypot(x - last[0], z - last[1]) < LOOSE_END)
-            fun isOpen(x: Float, z: Float) = !plan.isOnSquare(x, z) && !isAtEnd(x, z) && !isAtStation(x, z) && isFree(x, z) && lines.subList(0, n).none { CityPlan.laneDistance(it.points, x, z) < it.halfWidth + 0.004f }
+            fun isOpen(x: Float, z: Float) = !plan.isOnSquare(x, z) && !plan.isOnCarpet(x, z, 0.010f) && !isAtEnd(x, z) && !isAtStation(x, z) && isFree(x, z) && lines.subList(0, n).none { CityPlan.laneDistance(it.points, x, z) < it.halfWidth + 0.004f }
             fun isAtRoad(x: Float, z: Float) = roads.any { CityPlan.laneDistance(it, x, z) < KERB }
             pieces.paint = paint
             for (step in model.road(Ways.Strand(tile, -1, -1, false, points.toFloatArray()), surface, street.halfWidth / KERB, { x, z -> isOpen(x, z) && !isAtRoad(x, z) },

@@ -24,7 +24,7 @@ GREY = lambda k: (k, k, k)
 # How large the pattern of a material is against what buildings have: nothing is looked at from as near as a station, and bricks of a foot would be seen
 FINE = {"brick": 0.5, "blue brick": 0.5, "slate": 0.7, "flags": 0.6, "slab": 0.6, "setts": 0.6, "jerusalem": 0.5, "basalt": 0.75, "red stone": 0.75, "grey tile": 0.7, "barrel": 0.75, "travertine": 0.7, "granite": 0.7, "turquoise": 0.6, "old brick": 0.5, "pale flags": 0.7, "sand flags": 0.6, "plates": 0.8}
 # Painted over, or of another bed of the same rock: what the material of that name is multiplied with
-TINT = {"stucco": (1.02, 0.80, 0.52), "old brick": (1.10, 0.86, 0.74)}
+TINT = {"stucco": (1.02, 0.80, 0.52), "old brick": (1.10, 0.86, 0.74), "grey tile": (0.50, 0.52, 0.56)}
 
 LOOKS = {
     # single dressed stones: without joints, which each of them has around it
@@ -35,12 +35,12 @@ LOOKS = {
     "stucco": ("plaster", (0.98, 0.80, 0.54), "mo-stucco", 0.9, 0), "jerusalem": ("ashlar", (1.0, 0.90, 0.72), "ne-jerusalem", 0.9, 0), "basalt": ("ashlar", (0.52, 0.49, 0.47), "sa-basalt-grey-trap", 0.85, 0), "old brick": ("brick", (0.92, 0.55, 0.42), "it-brick", 0.9, 0),
     "white plaster": ("plaster", (1.06, 1.04, 0.98), "ea-plaster-white", 0.9, 0), "granite": ("ashlar", (0.80, 0.79, 0.77), "ea-granite", 0.8, 0), "concrete": ("concrete", (0.94, 0.94, 0.92), None, 0.8, 0),
     # roofs
-    "slate": ("slates", (0.60, 0.64, 0.72), "eu-slate", 0.6, 0), "barrel": ("tiles", (1.0, 0.70, 0.52), "mo-tile-barrel", 0.85, 0), "grey tile": ("tiles", (0.50, 0.54, 0.60), "ea-tile-grey", 0.7, 0), "lead": ("sheet", (0.66, 0.70, 0.74), "common-lead-zinc", 0.5, 0),
-    "ridge clay": ("plaster", (0.74, 0.40, 0.28), None, 0.85, 0), "ridge grey": ("plaster", (0.42, 0.45, 0.50), None, 0.7, 0), "flat": ("flat", (0.90, 0.86, 0.78), "ne-roof-mud-worn", 0.9, 0), "turquoise": ("glazed", (0.34, 0.68, 0.70), "ne-tile-turquoise", 0.3, 0),
+    "slate": ("slates", (0.60, 0.64, 0.72), "eu-slate", 0.6, 0), "barrel": ("tiles", (1.0, 0.70, 0.52), "mo-tile-barrel", 0.85, 0), "grey tile": ("tiles", (0.30, 0.32, 0.36), "ea-tile-grey", 0.7, 0), "lead": ("sheet", (0.66, 0.70, 0.74), "common-lead-zinc", 0.5, 0),
+    "ridge clay": ("plaster", (0.74, 0.40, 0.28), None, 0.85, 0), "ridge grey": ("plaster", (0.42, 0.45, 0.50), None, 0.7, 0), "ridge black": ("plaster", (0.20, 0.21, 0.24), None, 0.45, 0), "flat": ("flat", (0.90, 0.86, 0.78), "ne-roof-mud-worn", 0.9, 0), "turquoise": ("glazed", (0.34, 0.68, 0.70), "ne-tile-turquoise", 0.3, 0),
     # ground
     "flags": ("paving", (0.92, 0.89, 0.82), "sa-paving-stone-slab", 0.9, 0), "pale flags": ("paving", (0.98, 0.94, 0.86), "ro-travertine-paving", 0.85, 0), "sand flags": ("paving", (0.98, 0.88, 0.70), "ne-flagstone", 0.9, 0), "plates": ("paving", (0.94, 0.94, 0.93), "mo-marble-paving", 0.8, 0), "setts": ("cobbles", (0.80, 0.78, 0.76), "common-setts-granite", 0.85, 0), "slab": ("paving", (0.84, 0.84, 0.82), "ea-paving-slab", 0.85, 0), "ash": ("dirt", (0.60, 0.53, 0.50), None, 0.95, 0), "asphalt": ("asphalt", (0.52, 0.52, 0.53), None, 0.95, 0),
     # timber and iron
-    "oak": ("planks", (0.66, 0.44, 0.28), "it-door-oak", 0.7, 0), "bare timber": ("planks", (0.50, 0.33, 0.22), None, 0.8, 0), "bench": ("planks", (0.74, 0.50, 0.30), None, 0.7, 0),
+    "oak": ("planks", (0.66, 0.44, 0.28), "it-door-oak", 0.7, 0), "bare timber": ("planks", (0.36, 0.24, 0.17), None, 0.8, 0), "bench": ("planks", (0.74, 0.50, 0.30), None, 0.7, 0),
     "green paint": ("plaster", (0.16, 0.34, 0.26), None, 0.45, 0), "cream paint": ("plaster", (1.04, 0.98, 0.84), None, 0.5, 0), "rose paint": ("plaster", (0.78, 0.36, 0.34), None, 0.8, 0), "white paint": ("plaster", (1.10, 1.08, 1.02), None, 0.5, 0), "maroon": ("plaster", (0.42, 0.11, 0.10), None, 0.45, 0),
     "shutter": ("plaster", (0.24, 0.42, 0.32), None, 0.6, 0), "vermilion": ("plaster", (0.76, 0.24, 0.14), None, 0.6, 0), "iron": ("plaster", (0.20, 0.20, 0.21), None, 0.5, 0), "black": ("plaster", (0.07, 0.07, 0.08), None, 0.6, 0),
     "rust": ("plaster", (0.36, 0.22, 0.15), None, 0.9, 0), "steel": ("metal", (0.72, 0.75, 0.78), None, 0.35, 1), "white steel": ("plaster", (1.08, 1.09, 1.10), None, 0.35, 0), "yellow": ("plaster", (0.98, 0.76, 0.16), None, 0.6, 0), "red": ("plaster", (0.74, 0.14, 0.10), None, 0.5, 0), "blue": ("plaster", (0.10, 0.26, 0.58), None, 0.4, 0),
