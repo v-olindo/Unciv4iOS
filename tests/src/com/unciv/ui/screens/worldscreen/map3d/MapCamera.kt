@@ -8,6 +8,7 @@ import com.unciv.logic.map.tile.Tile
 import com.unciv.models.metadata.GameSettings.Map3DQuality
 import com.unciv.ui.components.tilegroups.citybutton.CityButton
 import com.unciv.ui.popups.Popup
+import com.unciv.ui.popups.ToastPopup
 import com.unciv.ui.screens.mainmenuscreen.MainMenuScreen
 import com.unciv.ui.screens.savescreens.QuickSave
 import com.unciv.ui.screens.worldscreen.WorldScreen
@@ -443,6 +444,13 @@ object MapCamera {
         val view = world().selectedGameView.getForeignMapUnitView(unit).tryGetMapUnitView()!!
         holder.javaClass.declaredMethods.first { it.name.startsWith("onTileRightClicked") }.apply { isAccessible = true }.invoke(holder, view, holder.tileGroups.values.first { it.tileView.position() == to.position }.tileView)
         Gdx.graphics.requestRendering()
+        withoutToasts(60)
+    }
+
+    /** With nobody chosen, the table for battles says "Out of range" of whoever would be next, in the middle of the film */
+    private fun withoutToasts(frames: Int) {
+        world().stage.actors.filter { it is ToastPopup }.forEach { it.remove() }
+        if (frames > 0) Gdx.app.postRunnable { withoutToasts(frames - 1) }
     }
 
     /** Puts a unit of the game at the end of a path, as an order of the player's would, and has the map show how it gets there */

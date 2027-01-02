@@ -44,11 +44,12 @@ def charged(push=0.0, breath=0.0, dip=0.0, look=(0, 0, 0), high=0.0, turn=0.0):
     """Level below the shoulder, side on: the right hand behind at the shoulder, the left one ahead under the shaft. [push]: 0 drawn back, 1 thrust home"""
     p = push
     if HOLD['high']:  # the heel of the right hand on the butt, its arm stretched back, the left fist in front of the chin with its elbow at the body, 88 cm between them (de Gheyn, plates 14 and 19)
-        back = (-0.290 + 0.045 * p, 1.375 - 0.045 * p + high, -0.270 + 0.330 * p)
-        front = (-0.215 + 0.030 * p, 1.335 + 0.005 * p + high - dip, 0.560 + 0.060 * p)
+        back = (-0.300 + 0.045 * p, 1.440 - 0.045 * p + 0.20 * max(0.0, 0.30 - p) + high, -0.250 + 0.330 * p)
+        front = (-0.215 + 0.030 * p, 1.380 + 0.005 * p + high - dip, 0.560 + 0.060 * p)
     else:  # the rear hand at the right hip, the front one loose as a ring (Ji xiao xin shu)
-        back = (-0.285 + 0.030 * p, 1.030 + 0.010 * p + high, -0.170 + 0.300 * p)
-        front = (-0.150 + 0.020 * p, 1.070 + 0.030 * p + high - dip, 0.640 + 0.060 * p)
+        # A forearm cannot lie along what its fist holds: the rear arm hangs almost straight down to the hip, and the shaft rises from there
+        back = (-0.380 + 0.020 * p, 0.900 - 0.080 * p + high, -0.340 + 0.260 * p)
+        front = (-0.220 + 0.020 * p, 1.020 + high - dip, 0.640 + 0.060 * p)
     at, way = through(back, front, 0.0, 0.34)
     return Pose(hips=(4 + 7 * p, -46 + 20 * p + turn, 0), trunk=(6 + 7 * p - 2 * breath, -16 + 16 * p, 2), look=(-6 - 8 * p + look[0], 60 - 34 * p + look[1] - turn, -2 + look[2]), sink=0.095 + 0.065 * p, aside=0.010, ahead=-0.050 + 0.155 * p,
                 R=(0.135, -0.300, 62 - 14 * p, 0.045 * max(0, p - 0.4), 26 * max(0, p - 0.4)), L=(0.100, 0.215 + 0.135 * p, 4, 0, 0), at=at, way=way, top=(0, 1, 0), right=On(0.34 - BUTT, pole=(-0.45, 0.10 - 0.3 * p, -0.50)),
@@ -84,7 +85,7 @@ def thrust():
 
 def flinch():
     c = charged(0.30)
-    struck = c.plus(hips=(-10, -6, 4), trunk=(-16, -6, 7), look=(16, 4, -9), sink=0.012, aside=-0.035, ahead=-0.085, at=(-0.02, 0.10, -0.09), way=(0.0, 0.13, 0.0))
+    struck = c.plus(hips=(-10, -6, 4), trunk=(-16, -6, 7), look=(16, 4, -9), sink=0.012, aside=-0.035, ahead=-0.085, at=(-0.02, 0.13, -0.05), way=(0.0, 0.10, 0.0))
     return 0.5, [(0.0, c), (0.11, struck), (0.21, struck), (0.5, c)]
 
 
@@ -110,6 +111,13 @@ def braced():
     return 6.0, [(0.0, low()), (1.2, low(breath=1)), (2.3, low(turn=-16)), (3.5, low(turn=-20, breath=0.8, dip=1)), (4.5, low(turn=14)), (5.3, low(turn=12, breath=0.8)), (6.0, low())]
 
 
+def levelled():
+    """Against horse in a long coat, in which nobody can set a pike against his foot: deep in the knees, the shaft level at the hip, the point as high as a horse's chest"""
+    def low(breath=0.0, turn=0.0, dip=0.0):
+        return charged(0.45, breath=breath, dip=-0.045 + 0.02 * dip, turn=0.3 * turn, look=(-4, turn, 0), high=-0.02).plus(sink=0.075 - 0.006 * breath, trunk=(4, 0, 0), look=(-4, 0, 0))
+    return 6.0, [(0.0, low()), (1.2, low(breath=1)), (2.3, low(turn=-14)), (3.5, low(turn=-18, breath=0.8, dip=1)), (4.5, low(turn=12)), (5.3, low(turn=10, breath=0.8)), (6.0, low())]
+
+
 def resting():
     """On the ground, the pike against his shoulder"""
     def sit(breath=0.0, nod=0.0):
@@ -120,4 +128,4 @@ def resting():
 
 def actions(poser, drop, high=True):
     HOLD['high'] = high
-    return all_actions(Drill(poser, drop), {**idles(), 'walk': march(0), 'walk2': march(1), 'walk3': march(2), 'attack': thrust(), 'hit': flinch(), 'guard': braced(), 'rest': resting(), 'die': fall()})
+    return all_actions(Drill(poser, drop), {**idles(), 'walk': march(0), 'walk2': march(1), 'walk3': march(2), 'attack': thrust(), 'hit': flinch(), 'guard': braced() if high else levelled(), 'rest': resting(), 'die': fall()})

@@ -305,6 +305,7 @@ Files: `tools/models3d/studio` (`armoury.py`, `drills.py`, `later.py`, `evidence
 - **Give the weapon a bone and solve both hands onto it in every frame.** Hands that are posed on their own drift off within a second.
 - **Keep weapons out of bodies by arithmetic, not by eye.** Each person's clothes, hat and pack become a shape around the bones (how far it reaches at each height and angle); the weapon is pushed out of that, and drawn back as far as the arms are short. Of nine units, each had between 2 and 12 cm of weapon inside a trunk before, none but a few transitions after.
 - **Let a solver find the aim.** Butt on the coat, cheek on the comb, eye behind the sights, both arms long enough: eight numbers, four conditions, one minute. By hand all nine aims were 12 to 35 cm wrong, and none looked it from the front.
+- **Collars end a finger below the chin,** and the neck beneath them is pulled in: a thinned neck spans the hollow under the chin and comes through.
 - **When a weapon changes sides, it needs a pose of its own in between,** before the body. Blending from hip to ground took rifles through the belt.
 - **The thing on his back decides how he carries.** A man with a standing shield cannot shoulder a crossbow: give shield and clip to different men.
 
@@ -316,5 +317,14 @@ Files: `tools/models3d/studio` (`armoury.py`, `drills.py`, `later.py`, `evidence
 
 **Bakes**
 - **Margins of a bake overwrite the islands beside them.** Bake with margin 0 on a colour nobody uses and grow the edges once at the end.
+- **Bake four places for each pixel of the game and shrink the picture.** A bake asks one ray a pixel: rings of mail, studs, weave and stubble become dots and blotches. At 1,024 for 512 mail is mail again.
+- **Gloss wears like colour.** Mud, rust, rubbed edges and sweat drive the roughness by the same masks. Since then steel does not look like wax, and no render has one broad highlight.
+- **Look at the low mesh in clay before baking,** every garment in a colour of its own, inner sides red (40 seconds a person instead of four minutes). It showed shoes, scabbards and shirts that were inside out,
+  plates that stood off the shoulder blades, holes at armpits: all of them hidden by textures for two days, as odd shading that nobody could name.
+- **A face is covered only by what is broad and stays there.** Cutting away what lies under straps, lapels, visors and sleeves leaves holes that one sees from the side, or as soon as an arm is lifted.
+
+**Hair**
+- **Hair shorter than 3 cm is no body of its own on a phone.** Modelled as locks it looks like wood shavings. Painted onto the skin in the colour of hair, thinning out at its edges, with a rough relief, it looks
+  like a beard; thousands of real strands on top serve large renders. Moustache, chin, whiskers and full beards are one function of the place each (`Soldier.beard(style=)`).
 - **A mask in the alpha of the colour picture** lets brass, leather and braid keep their colour on cloth that takes the nation's: no further texture, no further reading.
 

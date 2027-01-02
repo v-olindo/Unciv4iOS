@@ -26,6 +26,9 @@ def load(name):
         wear.lived(*made[:3], seed=k + len(name), mud=(0.55, 0.45, 0.60)[k % 3])
         return made
     module.build = build
+    import json
+    places = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'places.json')))
+    if name in places: module.SLOTS = [tuple(p) for p in places[name]]  # where they stand so that nobody meets a neighbour's weapon, found by `better`
     module.__dict__.setdefault('SIDE', 1024)  # four places of it for each pixel of the game: a ray a pixel makes dots of rings, studs and weaves
     sys.modules[name] = module
     return module
@@ -105,10 +108,29 @@ def with_own():
     maps.pictures, maps.bake, maps.filled = marked, both, remembered
 
 
+def facing_out(path):
+    """What is seen cannot face away. Where a tall mesh was inside out, or a ray began within it, its normal is turned round"""
+    import numpy as np
+    d = dict(np.load(path))
+    n = d['normal'] * 2 - 1
+    back = n[:, :, 2] < 0
+    if back.sum() < 50: return
+    print('normals turned round:', int(back.sum()))
+    n[back] *= -1
+    d['normal'] = (n + 1) / 2
+    np.savez_compressed(path, **d)
+
+
 def main(name, what):
     import numpy as np
     load(name)
     import unit, export
+    if what in ('together', 'better'):  # do the three meet each other? and where they would have to stand not to
+        import together
+        people, u = [together.swept(name, k) for k in range(3)], unit.load(name)
+        together.told(name, people, u.SLOTS, together.LOOSE)
+        if what == 'better': together.told(name, people, together.better(people, u.SLOTS, together.LOOSE), together.LOOSE)
+        return
     if what in ('clash', 'layers'):  # the tests of everybody in the studio
         import clash, layers
         for k in range(3): dict(clash=clash, layers=layers)[what].check(name, k)
@@ -135,6 +157,7 @@ def main(name, what):
     unit.open_file = open_file
     if what in ('join', 'edited'):
         # What keeps its own colour is see-through in the picture, see MODEL_FRAGMENT in Map3DShaders.kt
+        for k in range(unit.load(name).COUNT): facing_out(f'{unit.WORK}/{name}{k}.npz')
         people = [np.load(f'{unit.WORK}/{name}{k}.npz') for k in range(unit.load(name).COUNT)]
         ktx = export.ktx
         def masked(path, picture):
@@ -155,6 +178,7 @@ def main(name, what):
         own = maps.filled(maps.pixels(kept['pictures']['own']), *kept['known'])[:, :, 0]
         d['own'] = own.astype(np.float16)
         np.savez_compressed(path, **d)
+        facing_out(path)
 
 
 if __name__ == '__main__': main(sys.argv[1], sys.argv[2])

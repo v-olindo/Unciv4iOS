@@ -102,9 +102,12 @@ class Musketeer:
         r = self.ramming
         # Between its rest and his left side he carries it around before himself
         clear = first.but(at=(-0.080, 1.060, 0.330), way=(0.0, 0.78, 0.62), top=(0, 0.6, -0.8), right=On(**WRIST, pole=(-0.62, -0.30, -0.25)), left=On(self.gun.hand, off=(0, 0.040), pole=(0.55, -0.55, -0.10)))
-        return 15.0, [(0.0, first), (1.0, first.but(right=flask)), (1.7, first.but(right=pan, look=(20, 10, 0))), (2.4, first.but(right=pan, look=(22, 10, 0))), (2.9, clear), (3.5, box), (4.0, box), (4.7, over), (5.3, pour), (5.9, over),
+        # ...around to his left side, or the butt would swing through him
+        round_ = clear.but(at=(0.180, 1.070, 0.480), way=(-0.06, 0.75, 0.65), top=(0.1, 0.7, -0.6), right=box.right, parts=self.parts(fork_to((0.25, 1.25, 0.72), (0.42, 0.02, 0.45)) if self.fork else None))
+        beside = box.but(at=(0.400, 0.950, 0.130), way=(-0.14, 0.66, 0.74), parts=self.parts(fork_to((0.38, 1.22, 0.40), (0.48, 0.0, -0.40)) if self.fork else None))
+        return 15.0, [(0.0, first), (1.0, first.but(right=flask)), (1.7, first.but(right=pan, look=(20, 10, 0))), (2.4, first.but(right=pan, look=(22, 10, 0))), (2.75, clear), (3.0, round_), (3.3, beside), (3.7, box), (4.1, box), (4.7, over), (5.3, pour), (5.9, over),
                       (6.5, r(0.0, False, 0.06)), (7.0, r(0.32, False, 0.10)), (7.35, r(0.34, True, 0.22)), (7.8, r(0.0, True, 0.10, low=1.0)), (8.15, r(0.28, True, 0.16)), (8.5, r(0.0, True, 0.10, low=1.0)), (8.85, r(0.28, True, 0.16)), (9.2, r(0.0, True, 0.10, low=1.0)),
-                      (9.7, r(0.32, True, 0.20)), (10.0, r(0.30, False, 0.18)), (10.5, r(0.0, False, 0.06)), (11.0, clear), (11.6, first), (12.3, self.ready(blow=1.0) if self.fork else self.ported(look=(12, 0, 0))), (12.9, self.ready(blow=0.9, breath=1) if self.fork else self.ported(look=(14, 0, 0), breath=1)), (13.8, first), (15.0, first)]
+                      (9.7, r(0.32, True, 0.20)), (10.0, r(0.30, False, 0.18)), (10.3, r(0.0, False, 0.06)), (10.65, beside), (10.95, round_), (11.2, clear), (11.6, first), (12.3, self.ready(blow=1.0) if self.fork else self.ported(look=(12, 0, 0))), (12.9, self.ready(blow=0.9, breath=1) if self.fork else self.ported(look=(14, 0, 0), breath=1)), (13.8, first), (15.0, first)]
 
     def idles(self):
         g, s = (self.ready if self.fork else self.ported), self.shouldered

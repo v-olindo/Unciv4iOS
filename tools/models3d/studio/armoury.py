@@ -243,9 +243,9 @@ class Soldier(Somebody):
             if not push: break
             for i, (far, out) in push.items(): mesh.vertices[i].co += out * min(far, 0.02)
 
-    def _outwards(self, low, made_of):
-        """Turns a low mesh that is inside out. Most things bulge away from their middle, or from the line through it if they are long; of the rest the skin beneath says where out is."""
-        mesh = low.data
+    def _outwards(self, thing, made_of):
+        """Turns a mesh that is inside out. Most things bulge away from their middle, or from the line through it if they are long; of the rest the skin beneath says where out is."""
+        mesh = thing.data
         if not mesh.polygons: return
         middle = sum((v.co for v in mesh.vertices), Vector()) / len(mesh.vertices)
         spread = np.array([v.co[:] for v in mesh.vertices]) - np.array(middle[:])
@@ -265,7 +265,7 @@ class Soldier(Somebody):
         out = ratio(from_middle)
         if abs(out) < 0.30: out = ratio(from_skin)
         if out < -0.20:
-            print('turned outside in:', low.name, round(out, 2))
+            print('turned outside in:', thing.name, round(out, 2))
             mesh.flip_normals()
 
     # --- Hair that lies close
@@ -575,7 +575,10 @@ class Soldier(Somebody):
             if parts[0].startswith('leg'): out[first + i].legs = True
             if parts[0].startswith('arm'): out[first + i].arm = True
             else: out[first + i].on_arm = self._on_arm
-        for p in out[first:]: self._outwards(p.low, p.made_of)
+        for p in out[first:]:
+            self._outwards(p.low, p.made_of)
+            for t in p.tall:
+                if p.made_of != 'fur' and 60 < len(t.data.polygons) < 60000: self._outwards(t, p.made_of)
         for p in out[first:]:
             if p.low.name.split('.')[0] in ('low hood collar', 'low cape', 'low aventail', 'low mail', 'low livery collar', 'low band', 'low fold collar'): self._over_shoulders(p.low)
         # Thinned skin spans the hollow between chin and chest, and would come through a collar there
