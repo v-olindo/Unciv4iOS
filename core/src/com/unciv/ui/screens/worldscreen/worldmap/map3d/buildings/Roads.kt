@@ -22,6 +22,8 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
 
     /** Who keeps the roads of another tile, by era. Null if nothing is known about it. */
     var eraOf: (tile: Int) -> Int? = { null }
+    /** The same for the culture of its owner */
+    var cultureOf: (tile: Int) -> String? = { null }
 
     fun add(tile: Int) {
         val strands = ways.strands(tile)
@@ -77,6 +79,7 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
         val strands = if (plan == null) ways.strands(tile) else (0 until 6).filter { ways.isRail(tile, it) || ways.isRoad(tile, it) }.flatMap { side ->
             ways.intoCity(tile, side, startOf(ring, plan, side)).filter { it.isRail || !ways.isRail(tile, side) }
         }
+        for (strand in strands) { strand.isFirstDeckFirm = isDeckFirm(tile, strand.from, strand.isRail); strand.isLastDeckFirm = isDeckFirm(tile, strand.to, strand.isRail) }
         val tracks = strands.filter { it.isRail }
         val roads = strands.filter { !it.isRail }
         if (plan == null && tracks.isNotEmpty()) for (step in model.rails(tracks) { strand, isLast -> (if (isLast) strand.to else strand.from).let { it >= 0 && ways.isOneLine(tile, it) } }) yield(step)
@@ -112,6 +115,16 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
         else for (road in roads) isLeftover(road).let { isTrack ->
             for (step in model.road(road, kindOf(surface(false, isTrack, tile).first), if (isTrack && era >= 4) 0.62f else 1f, ::isFree)) yield(step)
         }
+    }
+
+    /** Whether modelled stones and rails can go on over the bridge on a side of the tile: if it is paved with the same, and not of boards or open girders */
+    private fun isDeckFirm(tile: Int, side: Int, isRail: Boolean): Boolean {
+        if (side < 0 || ways.bridge(tile, side) == null) return false
+        val beside = grid.neighbors[tile * 6 + side]
+        val era = max(era, eraOf(beside) ?: era)
+        // One of them has built it, see [bridge]
+        val culture = if (beside < tile) cultureOf(beside) ?: culture else culture
+        return Bridges.surfaceOf(Bridges.typeOf(isRail, era, culture), era) == "deck-" + surface(isRail, false, tile).first && (isRail || era < 5)
     }
 
     private fun linesOf(strand: Ways.Strand) = lines.getOrPut(strand) { List(strand.size) { floatArrayOf(strand.x(it), strand.z(it)) } }
@@ -715,14 +728,11 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
         val dx = NEIGHBOR_X[side] / HexGrid3D.SQRT3
         val dz = NEIGHBOR_Z[side] / HexGrid3D.SQRT3
         val turn = atan2(-dz, dx)
-        // The deck is the road: in whatever paving that has here
-        val way = if (isRail) "rails" else if (era >= 5) "asphalt" else if (era in 1..3) "stoneroad" else "road"
-        val cover = BuildingBatch.Cover(Prefabs.strip(way), stripOf(way, era))
         for (it in Bridges.pieces(bridge, Bridges.typeOf(isRail, era, culture), era)) {
             var prefab = Prefabs["works/${it.name}"] ?: Prefabs[Works.MODELS.find(it.name, culture, era) ?: continue] ?: continue
             if (Materials.isOn) for (way in SURFACES) if (it.name.startsWith("deck-$way")) prefab = prefab.resurfaced(Prefabs.strip(way), stripOf(way, era))
             buildings.add(prefab, grid.x[tile] + NEIGHBOR_X[side] / 2 + dx * it.at, it.y, grid.z[tile] + NEIGHBOR_Z[side] / 2 + dz * it.at,
-                if (it.turned) turn + PI.toFloat() else turn, Tints.PLAIN, it.stretch, it.stretchY, it.stretchZ, isCasting = false, slope = it.slope, cover = if (it.name.startsWith("deck") && cover.to !== cover.from) cover else null)
+                if (it.turned) turn + PI.toFloat() else turn, Tints.PLAIN, it.stretch, it.stretchY, it.stretchZ, isCasting = false, slope = it.slope)
         }
         val posts = max(1, ((bridge.waterTo - bridge.waterFrom) / 0.09f).toInt())
         for (i in 0..posts) {

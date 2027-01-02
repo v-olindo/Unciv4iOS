@@ -289,7 +289,7 @@ More in [PBR-materials.md](PBR-materials.md).
 **Where things meet water and ways** (`tools/ways3d`, second continuity session)
 - **Measure, then assemble.** One long quay or bridge never fits a real shore. Measure where the land and the water are, smooth that line, and lay short pieces (0.10) along it, each stretched by a few per cent. No seams are seen, and one piece serves every shore.
 - **Mirror the piece instead of modelling two:** a negative `scaleZ` in `BuildingBatch.add` gives the other end or the other side.
-- **Let what is walked on carry the road's own texture** and be swapped at run time (`BuildingBatch.Cover`). A deck with its own paint looked like another road as soon as the materials changed.
+- **Let what is walked on carry the road's own texture** and be swapped at run time (`Prefab.resurfaced`). A deck with its own paint looked like another road as soon as the materials changed.
 - **The far version has to be whole.** Leaving out every second post is fine; leaving out a wall shows holes as soon as the camera moves back.
 - **Say at the end of everything what it turns into.** Ends were the worst part each time: taper the pavement, lead a return wall into the land, sink it into the bank.
 - **Look at a sheet before the game:** `tools/ways3d/build.py --preview sheet.png quay@1 mole@1` renders pieces in Cycles in a few seconds.
