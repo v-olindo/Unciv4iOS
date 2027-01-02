@@ -193,9 +193,23 @@ CROSSBOW_BONES = {'string': ((0, -0.011, 0.013), (0, -0.011, 0.113)), 'bolt': ((
 
 # --- Guns
 
+def aims(name):
+    """How the people of a unit hold this weapon to the eye, standing and kneeling, as aims.py found it for their clothes and faces"""
+    import json
+    import os
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'aims.json')
+    return json.load(open(path)).get(name, {}) if os.path.exists(path) else {}
+
+
 class Gun:
     """What the drills have to know of one: where its muzzle is, where the left hand and the fork are"""
-    def __init__(self, muzzle, fork=0.34, hand=0.30, butt=-0.40): self.muzzle, self.fork, self.hand, self.butt = muzzle, fork, hand, butt
+    def __init__(self, muzzle, fork=0.34, hand=0.30, butt=-0.40, aim=None, kneel=None):
+        """[aim], [kneel]: (at, look, trunk) of the drills, found so that the butt lies on the shoulder, the cheek on the comb and the eye behind the sights, see aim.py"""
+        self.muzzle, self.fork, self.hand, self.butt, self.aim, self.kneel = muzzle, fork, hand, butt, aim, kneel
+
+    def like(self, more):
+        """The same with its aims"""
+        return Gun(self.muzzle, self.fork, self.hand, self.butt, **more)
 
 
 STOCKS = {
@@ -238,9 +252,18 @@ def musket(p, style='europe', wood=(0.20, 0.10, 0.045), fork=True, trim=None, la
     plate = box(0.0245, -0.018, 0.005, (0.004, 0.036, 0.19 if style == 'europe' else 0.12), 'lock plate', dark if style != 'east' else brass)
     pan = box(0.030, 0.006, 0.052, (0.016, 0.014, 0.030), 'pan', dark)
     hemp = M.plain('match', (0.52, 0.45, 0.33), 0.9)
-    cock = craft.rope([at(0.030, -0.030, -0.035), at(0.036, 0.004, -0.050), at(0.036, 0.040, -0.030), at(0.034, 0.046, 0.004), at(0.033, 0.030, 0.014)], [0.0042, 0.0042, 0.0040, 0.0040, 0.0052], 'serpentine', dark if style != 'east' else brass, sides=2)
-    ember = craft.rope([at(0.033, 0.040, 0.004), at(0.033, 0.016, 0.026)], 0.0045, 'match', hemp, sides=1)
-    glow = craft.rope([at(0.033, 0.017, 0.025), at(0.033, 0.010, 0.031)], 0.0050, 'ember', M.plain('ember', (0.95, 0.25, 0.04), 1.0), sides=1)
+    # Europe: in front of the pan, its head bent back, it sinks towards who shoots. East: behind the pan, a tall hook of brass that snaps forward. Near East: the same out of a slot in the stock, without a lock plate
+    hook = {'europe': [(0.030, -0.030, 0.128), (0.036, 0.004, 0.142), (0.036, 0.040, 0.124), (0.034, 0.047, 0.094), (0.033, 0.031, 0.082)],
+            'east': [(0.030, -0.030, -0.035), (0.036, 0.010, -0.052), (0.037, 0.052, -0.034), (0.035, 0.056, 0.002), (0.033, 0.034, 0.016)],
+            'near': [(0.006, 0.000, -0.045), (0.010, 0.034, -0.056), (0.018, 0.058, -0.034), (0.026, 0.056, 0.000), (0.031, 0.034, 0.016)]}[style]
+    cock = craft.rope([at(*q) for q in hook], [0.0042, 0.0042, 0.0040, 0.0040, 0.0052], 'serpentine', dark if style != 'east' else brass, sides=2)
+    back = -1 if style == 'europe' else 1
+    x, y, z = hook[3]
+    ember = craft.rope([at(0.033, y - 0.006, z), at(0.033, 0.016, z + back * 0.022)], 0.0045, 'match', hemp, sides=1)
+    glow = craft.rope([at(0.033, 0.017, z + back * 0.021), at(0.033, 0.010, z + back * 0.027)], 0.0050, 'ember', M.plain('ember', (0.95, 0.25, 0.04), 1.0), sides=1)
+    # The rest of the cord hangs in a loop to the left hand, its other end alight too
+    loop = craft.rope([at(0.034, y - 0.002, z - back * 0.006), at(0.050, -0.05, z - back * 0.03), at(0.062, -0.17, z + 0.01), at(0.055, -0.235, 0.16), at(0.045, -0.190, 0.245), at(0.036, -0.075, 0.285), at(0.045, -0.045, 0.335)], 0.0042, 'match cord', hemp, sides=1)
+    tip = craft.rope([at(0.045, -0.045, 0.335), at(0.046, -0.042, 0.345)], 0.0046, 'ember', M.plain('ember', (0.95, 0.25, 0.04), 1.0), sides=1)
     trigger = craft.rope([at(0, -0.046, 0.02), at(0, -0.066, -0.03), at(0, -0.072, -0.11), at(0, -0.068, -0.17)], 0.0045, 'trigger', dark, sides=1) if style == 'europe' else craft.rope([at(0, -0.045, 0.0), at(0, -0.070, -0.006), at(0, -0.082, 0.006)], 0.0040, 'trigger', dark, sides=1)
     sight = box(0, 0.032, 0.05, (0.005, 0.012, 0.018), 'sight', iron)
     bands = []
@@ -251,11 +274,13 @@ def musket(p, style='europe', wood=(0.20, 0.10, 0.045), fork=True, trim=None, la
     if style == 'near':  # plates of bone let into the butt
         bone = M.plain('bone', (0.66, 0.58, 0.44), 0.4)
         bands += [box(s * 0.0305, -0.050, -0.36, (0.002, 0.050, 0.07), 'inlay', bone) for s in (-1, 1)] + [box(s * 0.027, -0.043, -0.27, (0.002, 0.030, 0.05), 'inlay', brass) for s in (-1, 1)]
-    w.tall(stock, barrel, rod, plate, pan, cock, ember, glow, trigger, sight, *bands)
-    small = [plate, pan, cock, ember, glow, trigger, sight]
+    w.tall(stock, barrel, rod, pan, cock, ember, glow, loop, tip, trigger, sight, *([plate] if style != 'near' else []), *bands)
+    if style == 'near': bpy.data.objects.remove(plate)
+    small = [pan, cock, ember, glow, trigger, sight, *([plate] if style != 'near' else [])]
+    w.thinned([loop, tip], 30, 'linen', reach=0.006, small=0.6)
     places = [shape[0][0], shape[2][0], shape[3][0], shape[4][0], shape[5][0], shape[6][0], shape[7][0] if len(shape) > 7 else shape[6][0]]
     places = sorted(set(places))
-    w.piece(lambda: loft(shape, 'low stock', None, 8, square=square, rows_at=places), [stock, *bands, plate, trigger], 'wood', away=lambda: loft([(z, x * 1.3, m, h * 1.2) for z, x, m, h in shape] + [(muzzle, 0.015, 0.004, 0.015)], 'far stock', None, 4, square=2, rows_at=[shape[0][0], shape[3][0], shape[6][0], muzzle]), reach=0.010)
+    w.piece(lambda: loft(shape, 'low stock', None, 8, square=square, rows_at=places), [stock, *bands, trigger, *([plate] if style != 'near' else [])], 'wood', away=lambda: loft([(z, x * 1.3, m, h * 1.2) for z, x, m, h in shape] + [(muzzle, 0.015, 0.004, 0.015)], 'far stock', None, 4, square=2, rows_at=[shape[0][0], shape[3][0], shape[6][0], muzzle]), reach=0.010)
     def low_barrel():
         out = grid(lambda u, v: at((r1 + (r0 - r1) * v) * 1.06 * math.sin(2 * math.pi * u), 0.012 + (r1 + (r0 - r1) * v) * 1.06 * math.cos(2 * math.pi * u), muzzle + (0.015 - muzzle) * v), 7, 1, 'low barrel', None, True)
         return out

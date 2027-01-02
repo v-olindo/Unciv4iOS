@@ -348,7 +348,7 @@ def pavise(p, face, high=0.86, wide=0.50, team=0.5, cross=None, at=(0.0, 0.0), l
         for path in cross:
             ribbon = craft.strap([place(u, v, 0.004) for u, v in path], [Vector((0, 1, 0))] * len(path), 0.060, 0.003, 'device', M.plain('paint', (0.92, 0.90, 0.84), 0.5))
             things.append(ribbon)
-    planks = grid(lambda u, v: place(u, v, -0.012), 30, 20, 'pavise boards', M.wood('poplar', (0.36, 0.25, 0.14), 0.7, stretch=(10, 10, 0.8)))
+    planks = A.flipped(grid(lambda u, v: place(u, v, -0.012), 30, 20, 'pavise boards', M.wood('poplar', (0.36, 0.25, 0.14), 0.7, stretch=(10, 10, 0.8))))
     p.put('shield', *things, planks)
     p.piece(lambda: grid(lambda u, v: place(u, v, 0.004), 10, 4, 'low pavise'), things, 'paint', 'torso', team=team, reach=0.018)
     p.piece(lambda: A.flipped(grid(lambda u, v: place(u, v, -0.014), 6, 3, 'low pavise back')), [planks, rim], 'wood', 'torso', reach=0.010, small=0.5)

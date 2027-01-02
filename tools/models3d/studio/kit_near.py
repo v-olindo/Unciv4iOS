@@ -92,10 +92,10 @@ def turban(p, look, team=1.0, turns=7, fat=0.040, high=0.085, tail=0.22, tail_te
     return body
 
 
-def mail_helmet(p, look, mail, tall=0.055, trim=None, nose=True, fluted=0, form='cone', reach=0.10, face=False):
+def mail_helmet(p, look, mail, tall=0.055, trim=None, nose=True, fluted=0, form='cone', high=0.022, pad=0.014, open_=34):
     """An iron bowl drawn up to a point, a brow band, a nasal, mail from ear to ear. [fluted]: so many ribs, as Ottoman ones have"""
     ribs = (lambda a, v: 0.0035 * abs(math.sin(math.radians(a * fluted / 2))) * smoothly(0.06, 0.2, v) * smoothly(0.52, 0.42, v)) if fluted else None
-    at = p.helmet('helmet', look, high=0.022, pad=0.014, drop=0.016, flare=lambda a, s: 0.002, peak=tall, top=0.86 if form == 'cone' else 1.0, fine=ribs, columns=max(72, fluted * 6), bowl=0.62, few=(16, 8), rolled='bottom', roll=0.0032)
+    at = p.helmet('helmet', look, high=high, pad=pad, drop=0.016, flare=lambda a, s: 0.002, peak=tall, top=0.86 if form == 'cone' else 1.0, fine=ribs, columns=max(72, fluted * 6), bowl=0.62, few=(16, 8), rolled='bottom', roll=0.0032)
     brass = trim or M.metal('brass', (0.62, 0.45, 0.20))
     things = [craft.strap([at(a, 0.66, 0.003) for a in range(-180, 180, 8)], [Vector((sin(a), -cos(a), 0)) for a in range(-180, 180, 8)], 0.026, 0.003, 'brow band', brass, closed=True)]
     top = at(0, 0.0)
@@ -112,7 +112,6 @@ def mail_helmet(p, look, mail, tall=0.055, trim=None, nose=True, fluted=0, form=
     if mail:
         lie = Around(p.under_head(), p.neck + Vector((0, 0.0, 0.170)), p.neck + Vector((0, 0.012, -0.045)), reach=0.26, rows=20, bridge=70, smooth=24)
         Z = lie.height
-        open_ = 34
         on = lambda q, w: {'head': max(0.1, smoothly(p.neck.z - 0.01, p.neck.z + 0.10, q.z)), 'torso': 1.0 - smoothly(p.neck.z - 0.01, p.neck.z + 0.10, q.z) + 1e-3}
         brow = at(0, 1.0).z
         def high(a): return Z(brow - 0.004)
@@ -130,15 +129,7 @@ def quilted_coat(p, look, team=0.5, long=0.44, sleeve=1.05, wide=0.040, edge=Non
     body = p.parts['cloth'][-1]
     if sleeve: p.fitted_sleeves(body_cloth, to=sleeve, off=0.040, detail=d, team=team, made_of='silk', thick=0.006)
     if collar: p.collar(look, high=collar, off=0.012, team=team, thick=0.009, made_of='silk', fine=lambda a, t, s: 0.003 * abs(math.sin(a * 0.12)), rolled='top' if edge else '', front=0.014)
-    if frogs:
-        at = chest(p)
-        bars = []
-        for i in range(7):
-            z = p.neck.z - 0.035 - i * 0.052
-            path = [at(a, z, 0.002) for a in (-16, -10, -4, 0, 4, 10, 16)]
-            bars.append(craft.rope([e[0] + e[1] * 0.002 for e in path], [0.0035, 0.0028, 0.0030, 0.0055, 0.0030, 0.0028, 0.0035], 'frog', frogs, sides=1))
-        p.put('cloth', *bars)
-        p.bake_with(body, *bars)
+    if frogs: globals()['frogs'](p, frogs, count=7, half=16, start=0.035, step=0.052)
     if long:
         if mail: p.tails(mail, long=long + 0.045, top=-0.014, flare=0.30, folds=8, deep=0.02, made_of='mail', few=(18, 2), stiff=6, span=(-176, 176), name='mail hem', small=0.6)
         skirt = p.tails(look, long=long, top=-0.006, flare=0.42, folds=9, deep=0.018, team=team, made_of='silk', few=(20, 4), span=(-174, 174), stiff=22, thick=0.008, off=0.018, trim=[(0.91, 1.0, edge, edge_team)] if edge else None)
@@ -241,3 +232,193 @@ def round_shield(p, look, boss, radius=0.27, team=0.5, where='back', angle=180, 
     p.piece(low, things, 'silk', on, team=team, reach=0.016)
     p.piece(lambda: grid(lambda u, v: place(u, max(0.01, v), -0.012), 10, 1, 'low shield back', None, True), [back, rim], 'leather', on, reach=0.012, small=0.5)
     if where == 'back': p.taut(S.leather('belt', (0.085, 0.045, 0.025)), 'R', wide=0.026)
+
+
+def mail_and_plates(p, mail, steel, trim=None, long=0.36, sleeve=1.05, columns=4, rows=7, disc=False, body_mail=None, disc_behind=True):
+    """A shirt of mail in which columns of small oblong plates are linked before breast, belly and back; or a great [disc] there with smaller plates around it, as Ottoman horse and guards wore"""
+    inner = body_mail or S.mail('mail on body', (0.40, 0.39, 0.38), scale=S.BODY)
+    p.bodice(inner, bottom=-0.04, off=0.018, smooth=14, sleeve=0.085, made_of='mail', triangles=640, name='mail shirt', thick=0.005)
+    p.fitted_sleeves(inner, to=sleeve, off=0.022, made_of='mail', thick=0.005)
+    p.tails(mail, long=long, top=-0.012, flare=0.42, folds=6, deep=0.02, made_of='mail', few=(20, 3), stiff=9, span=(-176, 176), off=0.026, gap=0.022)
+    lie = p.trunk(bridge=40, smooth=16)
+    Z = lie.height
+    brass = trim or M.metal('brass', (0.62, 0.45, 0.20))
+    for middle, wide in ((0, 58), (180, 62)):
+        round_ = disc and (middle == 0 or disc_behind)
+        up, low = Z(p.neck.z - 0.075), Z(p.waist.z + 0.030)
+        span = (middle - wide, middle + wide)
+        def place(u, v, more=0.0, up=up, low=low, span=span): return lie.at(span[0] + (span[1] - span[0]) * u, up + (low - up) * v, 0.008 + more)
+        things = [laced_plates(place, rows, columns, steel)]
+        if round_:
+            c = lie.at(middle, Z(p.neck.z - 0.235), 0.014)
+            out = lie.out(middle, 0.5)
+            shape = [(0.0, 0.020), (0.018, 0.019), (0.024, 0.014), (0.060, 0.012), (0.066, 0.015), (0.092, 0.007), (0.098, 0.009), (0.103, 0.004), (0.103, 0.0), (0.0, 0.0)]
+            plate = craft.lathe(shape, 'great disc', steel, 48)
+            for v in plate.data.vertices:  # rays around its boss
+                r = math.hypot(v.co.x, v.co.y)
+                if 0.026 < r < 0.060: v.co.z += 0.0035 * abs(math.sin(math.atan2(v.co.x, v.co.y) * 12))
+            m = Matrix.Translation(c) @ out.to_track_quat('Z', 'Y').to_matrix().to_4x4() @ Matrix.Diagonal((1.40, 1.40, 1.15, 1.0))
+            plate.data.transform(m)
+            ring = craft.rope([m @ Vector((0.063 * math.sin(a), 0.063 * math.cos(a), 0.0155)) for a in [2 * math.pi * i / 32 for i in range(32)]], 0.0026, 'ring', brass, closed=True, sides=1)
+            things += [plate, ring]
+        p.put('armour', *things)
+        low_columns = 6
+        def coarse(place=place, disc=disc, middle=middle, n=low_columns):
+            t = grid(lambda u, v: place(u, v, 0.004), n, 4, 'low plates')
+            return t
+        p.piece(coarse, things[:1], 'steel', 'torso', reach=0.014)
+        if round_: p.piece(lambda m=m: _disc(m), things[1:], 'steel', 'torso', reach=0.012)
+
+
+def laced_plates(place, rows, columns, steel):
+    """Oblong plates side by side, each a little over the next one below"""
+    return kit_east.laced(place, rows, columns, steel, None, 'mail plates', cover=1.10, wide=0.90, up=True, round_=0.10, thick=0.0020, bulge=0.0018)
+
+
+def _disc(m):
+    t = craft.lathe([(0.0, 0.021), (0.026, 0.015), (0.066, 0.015), (0.104, 0.006)], 'low disc', None, 12)
+    t.data.transform(m)
+    return t
+
+
+def kaftan(p, look, short_sleeves=None, long=0.56, team=0.5, front=None, front_team=0.0, buttons=None, button_team=1.0, **how):
+    """Opens down the front; [front]: the lining that shows at its edges, [short_sleeves]: cloth of an outer coat with sleeves to the elbow over this one"""
+    kit_east.robe(p, look, long=long, team=team, cross=False, **{'folds': 9, 'sleeve': 1.93, 'ease': 0.040, 'outer': True, **how})
+    body = [t for t in p.parts['cloth'] if t.name.startswith('robe')][-1]
+    at = chest(p)
+    if buttons: frogs(p, buttons, team=button_team)
+    if front:
+        for k in (-1, 1):
+            line = [at(k * (30 - 24 * smoothly(0, 5, i)), p.neck.z + 0.002 - 0.036 * i, 0.003) for i in range(11)]
+            q, outs = lying(p, [e[0] for e in line], [e[1] for e in line], 0.030)
+            band = craft.strap(q, outs, 0.030, 0.004, 'facing', front)
+            p.put('cloth', band)
+            p.simple([band], 30, 'silk', 'torso', team=front_team, reach=0.010)
+
+
+def fur_cap(p, look, brim=None, crown=0.040, up=0.120, team=1.0, brim_team=1.0, plume=None, plume_team=0.0):
+    """The Persian hat of 1640 to 1690: a crown of felt or brocade, a brim lined with fur, turned up in front and behind to two points"""
+    at = p.helmet('persian hat', look, high=crown, pad=0.012, drop=lambda a: 0.020, flare=0.002, top=0.55, square=0.5, bowl=0.62, few=(16, 8), made_of='wool', thick=0.004, kind='hat', team=team, rolled='')
+    def flap(u, v, more=0.0):
+        a = -180 + 360 * u
+        tall = up * (0.34 + 0.66 * abs(cos(a)) ** 2.2)
+        q = at(a, 0.94, 0.006 + more + (0.016 + 0.052 * abs(cos(a)) ** 2) * v)
+        return q + Vector((0, 0, tall * v + 0.008 * math.sin(math.pi * v)))
+    edge = brim or look
+    cloth = p._solid(grid(flap, 64, 10, 'turned brim', edge, True), 0.007, 1)
+    p.put('hat', cloth)
+    p.piece(lambda: grid(lambda u, v: flap(u, v, 0.006), 16, 2, 'low brim', None, True), [cloth], 'wool', 'head', team=brim_team, reach=0.014)
+    p.piece(lambda: A.flipped(grid(lambda u, v: flap(u, v, -0.002), 12, 1, 'low brim within', None, True)), [cloth], 'wool', 'head', team=brim_team, reach=0.012, small=0.5, far=False)
+    if plume:
+        from kit_europe import feathers
+        feathers(p, plume, flap(0.60, 0.8), (0.25, 0.25, 0.95), team=plume_team, count=2, long=0.16, bend=1.3)
+    return at
+
+
+def striped_wraps(p, look, cord, turns=9, top=0.05):
+    """Cloth wound tightly around the shins, bound with cord that winds the same way"""
+    p.legwraps(look, top=top, turns=3, bottom=-0.01)
+    for s in 'LR':
+        sock = [t for t in p.parts['wraps'] if t.name.startswith('wrap')][-2 if s == 'L' else -1]
+        a, c = p.at('lowerleg01.' + s), p.at('foot.' + s)
+        way = (a - c).normalized()
+        long = a.z - top - c.z - 0.02
+        points, _ = craft.around(craft.tree_of(sock), c + way * 0.02, way, turns, long, turns * 24, 0.010, 0.2, 0.4)
+        line = craft.rope(points, 0.0045, 'binding cord', cord, sides=1)
+        p.put('wraps', line)
+        p.bake_with(sock, line)
+
+
+def arm_guards(p, steel, hide=None, trim=None, sides='RL'):
+    """The kolluk: a tube of steel from the wrist to a point over the elbow, closed on the inside by straps"""
+    for s, k in (('R', -1), ('L', 1)):
+        if s not in sides: continue
+        a, e, w = p.at('upperarm01.' + s), p.at('lowerarm01.' + s), p.at('wrist.' + s)
+        back = ((e - a).normalized() - (w - e).normalized()).normalized()
+        lie = p.limb('lowerarm01', 'wrist', s, front=back * 0.7 + Vector((k * 0.7, 0, 0)), bridge=50, smooth=24)
+        straps_ = [craft.strap([lie.at(x, t, 0.014) for x in range(105, 256, 15)], [lie.out(x, t) for x in range(105, 256, 15)], 0.018, 0.003, 'strap', hide) for t in (0.30, 0.78)] if hide else []
+        p.sheet_on(lie, 'arm guard', steel, high=lambda x: 0.10 - 0.40 * max(0, cos(x)) ** 2.2, low=0.98, span=(-125, 125), off=0.012, form=lambda x, t, v: 0.0025 * bell(x, 8) + 0.010 * smoothly(0.15, -0.25, t), columns=44, rows=30, few=(8, 4), rolled='top bottom left right', roll=0.003, roll_look=trim, on=lambda q, w_, s=s: {'fore' + s: 1.0}, over='arm' + s, extra=straps_)
+
+
+def knees_and_shins(p, steel, mail, trim=None):
+    """Dizcek and budluk: a round cup over the knee with small plates in mail above it, a long shell over the shin"""
+    for s, k in (('R', -1), ('L', 1)):
+        n = p.at('lowerleg01.' + s)
+        lie = p.limb('upperleg01', 'lowerleg01', s, front=(k * 0.25, -1, 0), bridge=50, smooth=26, rows=40)
+        place = lambda u, v, more=0.0, lie=lie: lie.at(-78 + 156 * u, 0.42 + 0.44 * v, 0.014 + more)
+        plates = kit_east.laced(place, 11, 7, steel, None, 'thigh plates', cover=1.05, wide=0.92, up=True, round_=0.08, thick=0.0016, bulge=0.0015)
+        p.sheet_on(lie, 'thigh mail', mail, high=0.36, low=0.90, span=(-100, 100), off=0.010, columns=40, rows=24, few=(8, 3), thick=0.004, made_of='mail', on='leg' + s, over='leg' + s, layer='leg' + s, extra=[plates], lift=0.004)
+        p.knob('knee cup ' + s, steel, n + Vector((0, 0.006, 0.0)), (0, -1, 0.06), (k, 0, 0), 'leg' + s, spread=58, off=0.015, form=lambda x, t: 0.020 * (1 - t) ** 1.2, few=(9, 3), on=lambda q, w, s=s: {'leg' + s: 0.5, 'shin' + s: 0.5}, least=0.052, most=0.100)
+        lie = p.limb('lowerleg01', 'foot', s, bridge=40, smooth=18, rows=40)
+        p.sheet_on(lie, 'shin guard', steel, high=lambda x: 0.14 + 0.05 * (1 - cos(x)) / 2, low=0.90, span=(-108, 108), off=0.012, form=lambda x, t, v: 0.006 * bell(x, 10), columns=44, rows=30, few=(8, 4), rolled='top bottom left right', roll=0.003, roll_look=trim, on='shin' + s, over='leg' + s, layer='leg' + s)
+
+
+def mace(p, steel, side='R'):
+    """Six flanges on a short staff, in the belt"""
+    k = -1 if side == 'R' else 1
+    top = p.waist + Vector((k * 0.195, -0.045, 0.085))
+    m = Matrix.Translation(top) @ Matrix.Rotation(math.radians(16), 4, 'X') @ Matrix.Rotation(math.radians(-k * 6), 4, 'Y')
+    staff = craft.lathe([(0.0, -0.46), (0.010, -0.455), (0.0095, -0.30), (0.0085, -0.02), (0.011, 0.0), (0.011, 0.075), (0.005, 0.086), (0.0, 0.092)], 'staff', steel, 12)
+    vanes = []
+    for i in range(7):
+        a = 2 * math.pi * i / 7
+        out = Vector((math.cos(a), math.sin(a), 0))
+        vanes.append(p._solid(grid(lambda u, v: out * (0.008 + 0.034 * u * math.sin(math.pi * v) ** 0.7) + Vector((0, 0, 0.004 + 0.070 * v)), 4, 8, 'flange', steel), 0.004, 0))
+    for t in (staff, *vanes): t.data.transform(m)
+    p.put('belt', staff, *vanes)
+    p.simple([staff, *vanes], 110, 'steel', 'hips', reach=0.008)
+
+
+def lapels(p, look, shirt=None, low=0.20):
+    """A coat worn open at the breast, its dark lining turned out on both sides; the shirt shows between"""
+    at = chest(p)
+    for k in (-1, 1):
+        def place(u, v, more=0.0, k=k):
+            z = p.neck.z + 0.004 - (low + 0.03) * v
+            inner = 24 * (1 - v) ** 1.1 + 2
+            wide = 20 * math.sin(math.pi * min(1, 0.22 + 0.78 * (1 - v))) ** 0.6 + 2
+            q, out = at(k * (inner + wide * u), z, 0.005 + 0.006 * math.sin(math.pi * u))
+            return q + out * more
+        t = p._solid(grid(place, 10, 16, 'lapel', look), 0.004, 1)
+        p.put('cloth', t)
+        def low_one(place=place, k=k):
+            g = grid(lambda u, v: place(u, v, 0.005), 2, 4, 'low lapel')
+            return g if k < 0 else A.flipped(g)
+        p.piece(low_one, [t], 'silk', 'torso', reach=0.014)
+    if shirt:
+        t = p._solid(grid(lambda u, v: at(-24 * (1 - v) + 48 * (1 - v) * u, p.neck.z + 0.004 - low * v, 0.002)[0], 12, 10, 'shirt front', shirt), 0.002, 1)
+        p.put('cloth', t)
+        p.piece(lambda: grid(lambda u, v: at(-24 * (1 - v) + 48 * (1 - v) * u, p.neck.z + 0.004 - low * min(0.98, v), 0.0055)[0], 3, 3, 'low shirt'), [t], 'linen', 'torso', reach=0.010, small=0.7)
+
+
+def braids(p, paths, look, thick=0.0032, knot=0.0055, team=1.0, made_of='silk'):
+    """Cords sewn across breast or coat with a knot in the middle: a colour of their own, so a piece of their own. [paths]: lists of (place, way out)"""
+    tall = []
+    for path in paths:
+        n = len(path)
+        tall.append(craft.rope([e[0] + e[1] * 0.002 for e in path], [knot if i == n // 2 and n % 2 else thick for i in range(n)], 'braid', look, sides=1))
+    p.put('cloth', *tall)
+    def low():
+        b = bmesh.new()
+        uv = b.loops.layers.uv.new('atlas')
+        for i, path in enumerate(paths):
+            for (q, o), (r, u), k in ((path[0], path[len(path) // 2], 0), (path[len(path) // 2], path[-1], 1)):
+                h = Vector((0, 0, thick * 1.5))
+                f = b.faces.new([b.verts.new(c) for c in (q + o * 0.0055 + h, q + o * 0.0055 - h, r + u * 0.0055 - h, r + u * 0.0055 + h)])
+                if f.normal.dot(o) == 0: f.normal_update()
+                l = (r - q).length
+                flip = f.normal.dot(o) < 0
+                if flip: f.normal_flip()
+                for loop in f.loops:
+                    c = loop.vert.co
+                    loop[uv].uv = (k * 0.06 + (c - q).dot((r - q).normalized()), i * 0.014 + (c.z - q.z) * 1.0)
+        return craft.from_bmesh(b, 'low braids')
+    p.piece(low, tall, made_of, 'torso', team=team, reach=0.010, far=False)
+
+
+def frogs(p, look, team=1.0, count=8, half=9, start=0.030, step=0.050, pair=0.0):
+    at = chest(p)
+    paths = []
+    for i in range(count):
+        for dz in ((0.0, pair) if pair else (0.0,)): paths.append([at(a * half, p.neck.z - start - i * step - dz, 0.002) for a in (-1, -0.5, 0, 0.5, 1)])
+    braids(p, paths, look, team=team)

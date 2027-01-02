@@ -206,6 +206,9 @@ class Soldier(Somebody):
         b = bmesh.new()
         skin = part_of(self.body, lambda i, c: self.bone_of[i] in bones, 'skin')
         for t in (skin, *(t for w in worn for t in self.layers[w])): b.from_mesh(t.data)
+        if part in ('legR', 'legL'):  # trousers are one piece: only the half around this leg
+            side = 1 if part == 'legL' else -1
+            bmesh.ops.delete(b, geom=[f for f in b.faces if f.calc_center_median().x * side < -0.004], context='FACES')
         whole = craft.from_bmesh(b, 'under')
         tree = craft.tree_of(whole)
         for t in (skin, whole): bpy.data.objects.remove(t)
@@ -624,6 +627,26 @@ class Soldier(Somebody):
                         cuts=[(end, (w - e).normalized(), lambda c: c.z < e.z + 0.05 and c.x * sign > e.x * sign - 0.07)], off=off, smooth=5, falls=dict(pins=pins, slack=slack, frames=24), triangles=triangles, thick=thick,
                         layers=('arm' + s,), team=teams[i] if teams else team, made_of=made_of, detail=detail)
         self.covers.append(({'armR', 'armL', 'foreR', 'foreL'}, to))
+        if near < 0.010: self._tuck(self.parts['cloth'][-2:])
+
+    def _tuck(self, sleeves):
+        """What of a sleeve lies over chest and shoulder goes under the body of the garment"""
+        if not self.layers['trunk']: return
+        over = maps.duplicate([self.layers['trunk'][-1]], 'over')
+        tree = craft.tree_of(over)
+        bpy.data.objects.remove(over)
+        for s, sleeve in zip('RL', sleeves):
+            a, e = self.at('upperarm01.' + s), self.at('lowerarm01.' + s)
+            sleeve.data.update()
+            for v, n in [(v, v.normal.copy()) for v in sleeve.data.vertices]:
+                along = (v.co - a).dot(e - a) / (e - a).length_squared
+                skin, way, face = self.tree.find_nearest(v.co)[:3]
+                if along > 0.07 and self.bone_of[face] != 'torso': continue
+                hit, normal, _, far = tree.find_nearest(v.co, 0.05)
+                if hit is None: continue
+                normal = normal if normal.dot(way) > 0 else -normal  # cloth has an inner side too
+                if (v.co - hit).dot(normal) > -0.009: v.co = skin + way * min(0.006 if n.dot(way) > 0 else 0.003, max(0.002, (hit - skin).dot(way) - 0.006))
+            sleeve.data.update()
 
     def bodice(self, look, bottom=-0.02, off=0.012, smooth=12, detail=None, team=1.0, made_of='wool', triangles=760, sleeve=0.10, neck=0.010, thick=0.004, lean=0.35, name='bodice', hide=True, falls=None, lid=False):
         """What covers the trunk, from the neck to below the belt"""

@@ -42,6 +42,7 @@ def plate(name, color=(0.56, 0.55, 0.53), rough=0.28, age=0.22, rust=0.0):
     if rust: base = _blend(tree, base, (0.16, 0.085, 0.045), _ramp(tree, _noise(tree, place, 17, 8, 0.7), (0.62 - 0.1 * rust, (0, 0, 0)), (0.78 - 0.1 * rust, (0.8 * rust,) * 3)))
     tree.links.new(base, shader.inputs['Base Color'])
     _bump(tree, shader, clouds, 0.002, 0.35)
+    m['tone'] = [float(c) for c in color]
     return m
 
 
@@ -59,6 +60,7 @@ def mail(name, color=(0.42, 0.41, 0.40), ring=0.017, scale=SHEET):
     ring_ = do('SUBTRACT', 1.0, do('MINIMUM', do('MULTIPLY', do('ABSOLUTE', do('SUBTRACT', r, 0.36)), 5.0), 1.0))
     tree.links.new(_ramp(tree, ring_, (0.05, tuple(c * 0.20 for c in color)), (0.75, tuple(min(1, c * 1.35) for c in color))), shader.inputs['Base Color'])
     _bump(tree, shader, ring_, 0.004, 1.0)
+    m['tone'] = [float(c) for c in color]
     return m
 
 
@@ -72,6 +74,7 @@ def cloth(name, color=(0.80, 0.80, 0.80), rough=0.9, worn=0.25, threads=700):
     tint = _mixed(tree, patches, _ramp(tree, fine, (0.30, (0.86, 0.86, 0.86)), (0.62, (1, 1, 1))))
     tree.links.new(_mixed(tree, tint, tuple(color)), shader.inputs['Base Color'])
     _bump(tree, shader, _noise(tree, place, 30, 4), 0.0025, 0.35)
+    m['tone'] = [float(c) for c in color]
     return m
 
 
@@ -84,6 +87,7 @@ def striped(name, one, two, wide=0.030, across=False, scale=SHEET, rough=0.85):
     k = do('GREATER_THAN', do('FRACT', y if across else x), 0.5)
     base = _blend(tree, _mixed(tree, (1, 1, 1), tuple(one)), two, k)
     tree.links.new(_mixed(tree, base, _ramp(tree, _noise(tree, _place(tree), 5, 6), (0.30, (0.80, 0.78, 0.74)), (0.60, (1, 1, 1)))), shader.inputs['Base Color'])
+    m['tone'] = [float(c) for c in one]
     return m
 
 
@@ -102,6 +106,7 @@ def brocade(name, ground=(0.80, 0.80, 0.80), figure=(0.55, 0.40, 0.14), size=0.0
     dot = do('LESS_THAN', r, 0.09)
     base = _blend(tree, _mixed(tree, (1, 1, 1), tuple(ground)), figure, do('MAXIMUM', inside, dot))
     tree.links.new(_mixed(tree, base, _ramp(tree, _noise(tree, _place(tree), 5, 6), (0.30, (0.82, 0.80, 0.78)), (0.60, (1, 1, 1)))), shader.inputs['Base Color'])
+    m['tone'] = [float(c) for c in ground]
     return m
 
 
@@ -113,6 +118,7 @@ def leather(name, color=(0.10, 0.055, 0.03), rough=0.5, worn=0.35):
     base = _ramp(tree, _noise(tree, place, 10, 6), (0.30, tuple(c * (1 - worn) for c in color)), (0.62, color), (0.80, tuple(min(1, c * (1 + worn)) for c in color)))
     tree.links.new(base, shader.inputs['Base Color'])
     _bump(tree, shader, _noise(tree, place, 55, 5), 0.0025, 0.45)
+    m['tone'] = [float(c) for c in color]
     return m
 
 
@@ -123,4 +129,5 @@ def felt(name, color, rough=0.95):
     place = _place(tree)
     tree.links.new(_ramp(tree, _noise(tree, place, 14, 8, 0.7), (0.30, tuple(c * 0.72 for c in color)), (0.66, tuple(min(1, c * 1.10) for c in color))), shader.inputs['Base Color'])
     _bump(tree, shader, _noise(tree, place, 120, 4, 0.8), 0.0012, 0.5)
+    m['tone'] = [float(c) for c in color]
     return m

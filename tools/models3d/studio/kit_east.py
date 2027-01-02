@@ -163,7 +163,7 @@ def neck_plates(p, iron, lace, edge, rows=4, reach=0.13, top=0.055, open_=28, wi
 
 # --- Cloth
 
-def robe(p, look, long=0.50, team=0.5, sleeve=1.93, collar=None, collar_team=1.0, cross=True, loose=0.03, ease=0.030, hem=None, hem_team=1.0, folds=9, slit=True, wide_cuff=None, flare=0.30, stiff=8, made_of='wool', neck=0.004, top=True, off=0.014, few=(20, 4), gathered=True):
+def robe(p, look, long=0.50, team=0.5, sleeve=1.93, collar=None, collar_team=1.0, cross=True, loose=0.03, ease=0.030, hem=None, hem_team=1.0, folds=9, slit=True, wide_cuff=None, flare=0.30, stiff=8, made_of='wool', neck=0.004, top=True, off=0.014, few=(20, 4), gathered=True, stiff_top=False, outer=False):
     """
     A coat that closes on the right side of the chest, its skirt open at the sides. [collar]: cloth of the band that runs around the neck and crosses the breast, [cross]: or else a round collar with a seam to the right shoulder;
     [hem]: a border below; [top]: False if armour hides the upper part
@@ -173,8 +173,8 @@ def robe(p, look, long=0.50, team=0.5, sleeve=1.93, collar=None, collar_team=1.0
         line = -8 - 46 * smoothly(p.neck.z - 0.05, p.waist.z + 0.10, c.z)
         return -0.003 * bell(a - line, 2.0) if cross else 0.0
     if top:
-        p.bodice(look, bottom=-0.04, off=off, smooth=12, detail=seam, team=team, sleeve=0.085, neck=neck, triangles=760, name='robe', falls=dict(pins=lambda c: 1.0 if c.z > p.neck.z - 0.05 or c.z < p.waist.z + 0.0 else 0, slack=0.03 + loose, frames=18), made_of=made_of)
-    if long: p.tails(look, long=long, top=-0.014, flare=flare, folds=folds, deep=0.045, team=team, few=few, stiff=stiff, span=(-176, 176) if slit else (-180, 180), made_of=made_of, trim=[(0.90, 1.0, hem, hem_team)] if hem else None)
+        p.bodice(look, bottom=-0.04, off=off, smooth=12, detail=seam, team=team, sleeve=0.085, neck=neck, triangles=760, name='robe', falls=None if stiff_top else dict(pins=lambda c: 1.0 if c.z > p.neck.z - 0.05 or c.z < p.waist.z + 0.0 else 0, slack=0.03 + loose, frames=18), made_of=made_of)
+    if long: p.tails(look, long=long, top=-0.014, flare=flare, folds=folds, deep=0.045, team=team, few=few, stiff=stiff, span=(-176, 176) if slit else (-180, 180), made_of=made_of, off=0.026 if outer else 0.010, gap=0.021 if outer else 0.011, trim=[(0.90, 1.0, hem, hem_team)] if hem else None)
     if sleeve: p.sleeves(look, to=sleeve, ease=ease, slack=0.12 if top else 0.05, team=team, gathered=gathered, made_of=made_of, near=off + 0.006 if top else 0.006, start=0.062)
     if collar and top: collar_band(p, collar, team=collar_team) if cross else round_collar(p, collar, collar_team)
 
@@ -267,10 +267,10 @@ def studs_on(p, thing, nail, across=0.050, down=0.050, size=(0.0060, 0.0045), lo
     return heads
 
 
-def studded_coat(p, look, nail, long=0.44, team=0.5, sleeve=1.30, edge=None, edge_team=1.0, collar=True, across=0.052, button=None):
+def studded_coat(p, look, nail, long=0.44, team=0.5, sleeve=1.30, edge=None, edge_team=1.0, collar=True, across=0.052, button=None, off=0.020, flare=0.26):
     """A coat of cloth with iron plates riveted inside: China's dingjia, Korea's dujeonggap. Opens down the front, its skirt slit before and behind"""
     def front(c, n): return -0.0035 * bell(math.degrees(math.atan2(c.x, -(c.y - p.waist.y))), 2.0)
-    body = p.bodice(look, bottom=-0.04, off=0.020, smooth=16, detail=front, team=team, sleeve=0.085, neck=-0.004, triangles=780, name='studded coat', lid=True, thick=0.006)
+    body = p.bodice(look, bottom=-0.04, off=off, smooth=16, detail=front, team=team, sleeve=0.085, neck=-0.004, triangles=780, name='studded coat', lid=True, thick=0.006)
     heads = studs_on(p, body, nail, across, high=p.neck.z - 0.055, low=p.waist.z + 0.03)
     p.bake_with(body, heads)
     if sleeve:
@@ -279,7 +279,7 @@ def studded_coat(p, look, nail, long=0.44, team=0.5, sleeve=1.30, edge=None, edg
             lie = p.whole_limb('arm', s, bridge=30, smooth=14)
             heads = studs_on(p, thing, nail, across, across, limb=(lie, 0.10, (sleeve - 1) * 0.5 + 0.42 if sleeve > 1 else sleeve * 0.5))
             p.bake_with(thing, heads)
-    skirt = p.tails(look, long=long, top=-0.012, flare=0.26, folds=5, deep=0.018, team=team, few=(20, 4), span=(-177, 177), stiff=24, thick=0.007, trim=[(0.90, 1.0, edge, edge_team)] if edge else None)
+    skirt = p.tails(look, long=long, top=-0.012, flare=flare, folds=5, deep=0.018, team=team, few=(20, 4), span=(-177, 177), stiff=24, thick=0.007, off=off - 0.008, trim=[(0.90, 1.0, edge, edge_team)] if edge else None)
     heads = studs_on(p, skirt, nail, across * 1.1, across, high=p.waist.z - 0.055, low=p.waist.z - long + 0.055)
     p.bake_with(skirt, heads)
     if collar: p.collar(look, high=0.034, off=0.012, flare=0.006, team=team, thick=0.006)
@@ -287,9 +287,9 @@ def studded_coat(p, look, nail, long=0.44, team=0.5, sleeve=1.30, edge=None, edg
 
 # --- On the head
 
-def brim_hat(p, iron, edge=None, **how):
-    """A bowl of iron with a flat brim that droops a little: the relief of Pengshan"""
-    return p.helmet('brimmed hat', iron, high=0.022, pad=0.016, drop=0.026, shift=(0, 0.006, 0.012), flare=lambda a, s: 0.072 * s ** 0.7, fine=lambda a, v: 0.0035 * bell(v - 0.585, 0.02), top=0.92, bowl=0.60, few=(18, 9), rolled='bottom', roll=0.0042, rivets=[(a, 0.56) for a in range(-172, 181, 20)], roll_look=edge, **how)
+def brim_hat(p, iron, edge=None, brim=0.072, droop=0.026, **how):
+    """A bowl of iron with a flat brim that droops a little: the relief of Pengshan; or with a small one, lacquered red, as the spearmen of the Departure Herald wear it"""
+    return p.helmet('brimmed hat', iron, high=0.022, pad=0.016, drop=droop, shift=(0, 0.006, 0.012), flare=lambda a, s: brim * s ** 0.7, fine=lambda a, v: 0.0035 * bell(v - 0.585, 0.02), top=0.92, bowl=0.60, few=(18, 9), rolled='bottom', roll=0.0042, rivets=[(a, 0.56) for a in range(-172, 181, 20)], roll_look=edge, **how)
 
 
 def spired_helmet(p, iron, trim, plume=None, plume_team=0.5, peak=True, segments=8, tall=0.030, feather=None, feather_team=0.5):
@@ -336,8 +336,8 @@ def tassel(p, look, top, team=0.5, long=0.085, wide=0.042, count=60):
 def felt_hat(p, look, brim=0.115, crown=0.050, band=None, plume=None, plume_team=0.5, cord=None, flat=0.95):
     """A round crown on a wide flat brim, a tassel on its top, a string under the chin"""
     import kit_shot
-    at = kit_shot.hat(p, look, crown=crown, brim=brim, flat=flat, ribbon=band, droop=0.012)
-    if plume: tassel(p, plume, at(0, 0.0) + Vector((0, 0, 0.010)), team=plume_team, long=0.070, wide=0.050)
+    at = kit_shot.hat(p, look, crown=crown, brim=brim, flat=flat, ribbon=band, droop=0.012, shift=(0, 0.006, 0.014))
+    if plume: tassel_on(p, plume, at, plume_team)
     if cord:
         c = p.skull()[0]
         strings = [craft.rope([at(k * 88, 0.60, 0.0), p.head + Vector((k * 0.074, -0.020, 0.020)), p.at('jaw') + Vector((k * 0.022, -0.085, -0.045))], 0.0024, 'chin cord', cord, sides=0) for k in (-1, 1)]
@@ -391,3 +391,161 @@ def leg_cloths(p, look, cord=None, turns=9, top=0.07): p.legwraps(look, top=top,
 
 
 def straw_shoes(p): p.footwear(M.wood('straw', (0.42, 0.33, 0.18), 0.85, stretch=(30, 30, 2)), high=0.0, toe=0.004, sole=0.008, shaft=0.002, off=0.003)
+
+
+def banded_arms(p, look, edge=None, top=0.16, end=0.97, rows=15, team=1.0):
+    """Ming arm guards: strips of iron or hide riveted to leathers, each over the one below, from shoulder to wrist"""
+    for s, k in (('R', -1), ('L', 1)):
+        lie = p.whole_limb('arm', s, front=(k, -0.2, 0.1), bridge=40, smooth=16)
+        saw = lambda a, t, v: 0.0045 * (1 - (v * rows) % 1.0) + 0.0015
+        p.sheet_on(lie, 'arm strips', look, high=top, low=end, span=(-128, 128), off=0.010, fine=saw, columns=36, rows=rows * 6, few=(7, 8), thick=0.002, made_of='steel', on=lambda q, w: w, team=team, layer='arm' + s, lining=False, rolled='left right' if edge else '', roll_look=edge, roll=0.004)
+
+
+def breast_plates(p, steel, hide, brass=None):
+    """Two plates on a red leather, over the breast and below it, hung from the shoulders: worn over cloth"""
+    lie = p.trunk(bridge=50, smooth=18)
+    Z = lie.height
+    base = lambda a: 0.0
+    up, low = Z(p.neck.z - 0.080), Z(p.waist.z + 0.055)
+    mid = Z(p.neck.z - 0.245)
+    span = lambda v: (-60 + 14 * smoothly(0.25, 0.0, v), 60 - 14 * smoothly(0.25, 0.0, v))
+    plates = []
+    for a, e, wide in ((up + 0.055, mid, 50), (mid + 0.075, low - 0.045, 48)):
+        swell = lambda x, t, a=a, e=e: 0.010 * math.sin(math.pi * min(1, max(0, (t - a) / (e - a)))) * cos(x) - (0.006 * bell(x, 7) if e == mid else 0)
+        t = grid(lambda u, v, a=a, e=e, wide=wide, swell=swell: lie.at(-wide + 2 * wide * u, a + (e - a) * v, 0.018 + swell(-wide + 2 * wide * u, a + (e - a) * v)), 40, 18, 'breast plate', steel)
+        plates.append(p._solid(t, 0.0025))
+        rim = edge_loop(t, 40, 18)
+        plates.append(craft.rope(rim, 0.0034, 'plate rim', brass or steel, closed=True, sides=1))
+    p.sheet_on(lie, 'breast leather', hide, high=lambda a: up + 0.030 * bell(a, 26), low=low, span=span, off=0.012, columns=48, rows=24, few=(10, 5), thick=0.004, made_of='steel', on='torso', layer='trunk', extra=plates, rolled='all', roll=0.004, reach=0.022, lift=0.006)
+    from kit_line import over_shoulder
+    for k in (-1, 1):
+        at = chest(p)
+        path = [at(k * 34, p.neck.z - 0.078 + 0.020 * i, 0.005) for i in range(3)] + over_shoulder(p, k, (34, -60), back=(0.62, 0.40), steps=8) + [at(180 - k * (26 - 60 * i / 7), p.neck.z - 0.08 - 0.045 * i, 0.004) for i in range(8)]
+        q, outs = lying(p, [e[0] for e in path], [e[1] for e in path], 0.032)
+        band = craft.strap(q, outs, 0.032, 0.005, 'breast strap', hide)
+        p.put('armour', band)
+        p.simple([band], 60, 'leather', 'torso', reach=0.012)
+
+
+def edge_loop(sheet, columns, rows):
+    return [q for q in A.edge_of(sheet, columns, rows, False, 'all')[0]]
+
+
+def head_band(p, look, team=1.0, ends=0.16):
+    """A band of white cloth around a cap, its ends hanging behind"""
+    c, wide, long_, crown = p.skull()
+    base = c + Vector((0, 0.004, 0.010))
+    ring = [base + Vector((math.sin(a) * (wide + 0.017), -math.cos(a) * (long_ + 0.018), 0.004 * math.cos(a))) for a in [2 * math.pi * i / 40 for i in range(40)]]
+    band = craft.strap(ring, [Vector(((q - base).x, (q - base).y, 0)).normalized() for q in ring], 0.036, 0.003, 'head band', look, closed=True)
+    knot = base + Vector((0, long_ + 0.022, 0))
+    tails_ = [craft.strap([knot + Vector((k * (0.006 + 0.022 * i / 6), 0.006 + 0.020 * i / 6, -ends * i / 6)) for i in range(7)], [Vector((0, 1, 0.1))] * 7, 0.026, 0.0025, 'end', look) for k in (-1, 1)]
+    p.put('hat', band, *tails_)
+    p.piece(lambda: grid(lambda u, v: base + Vector((math.sin(2 * math.pi * u) * (wide + 0.022), -math.cos(2 * math.pi * u) * (long_ + 0.023), 0.019 - 0.038 * v)), 14, 1, 'low band', None, True), [band], 'linen', 'head', team=team, reach=0.010, small=0.8)
+    p.simple(tails_, 40, 'linen', lambda q, w: {'head': 0.6, 'hair': 0.4} if q.z < knot.z - 0.04 else {'head': 1.0}, team=team, reach=0.008)
+
+
+def cheek_cloth(p, look, nail=None, team=0.5, edge=None, open_=36, reach=0.05):
+    """Flaps of studded cloth that hang from a helmet over ears and nape"""
+    lie = Around(p.under_head(), p.neck + Vector((0, 0.0, 0.170)), p.neck + Vector((0, 0.012, -0.045)), reach=0.26, rows=20, bridge=70, smooth=24)
+    Z = lie.height
+    on = lambda q, w: {'head': max(0.1, smoothly(p.neck.z - 0.01, p.neck.z + 0.10, q.z)), 'torso': 1.0 - smoothly(p.neck.z - 0.01, p.neck.z + 0.10, q.z) + 1e-3}
+    c = p.skull()[0].z
+    spots = []
+    form = lambda a, t, v: 0.006 + 0.026 * v ** 1.6 * (0.5 + 0.5 * abs(sin(a)))
+    high, low = Z(c - 0.012), lambda a: Z(p.neck.z + 0.020 - reach * bell((a % 360) - 180, 60))
+    rivets = [(a, high + (A.value(low, a) - high) * v) for v in (0.30, 0.62, 0.90) for a in range(open_ + 10, 360 - open_ - 5, 22)] if nail else None
+    p.sheet_on(lie, 'neck cloth', look, high=high, low=low, span=(open_, 360 - open_), off=0.008, form=form, columns=54, rows=18, few=(12, 2), made_of='wool', thick=0.005, on=on, kind='mail', lining=True, team=team, rivets=rivets, rivet_look=nail, rolled='bottom left right', roll_look=edge, roll=0.0035)
+
+
+def belly_cloth(p, look, edge=None, team=1.0, edge_team=1.0, deep=0.15):
+    """Felt or silk around hips and belly under the belt, with two round lobes at the sides"""
+    lie = p.trunk(top=p.waist.z + 0.14, bottom=p.waist.z - 0.24, seat=True, bridge=60, smooth=18)
+    Z = lie.height
+    low = lambda a: Z(p.waist.z - 0.035 - deep * bell(abs(a) - 78, 46))
+    p.sheet_on(lie, 'belly cloth', look, high=lambda a: Z(p.waist.z + 0.055 + 0.02 * bell(abs(a) - 90, 50)), low=low, off=0.020, form=lambda a, t, v: 0.030 * max(0, v - 0.4), columns=72, rows=16, few=(18, 2), thick=0.006, made_of='silk', on=p.hang(), team=team, kind='belt', rolled='bottom top', roll_look=edge, roll=0.006)
+
+
+def ear_wings(p, at, metal):
+    """Beaten metal at the ears of an officer's helmet: three feathers fanned out and back"""
+    things = []
+    for k in (-1, 1):
+        root = at(k * 88, 0.66, 0.006)
+        for j, (lift, long) in enumerate(((68, 0.135), (42, 0.115), (16, 0.090))):
+            up = Vector((k * 0.30, cos(lift), sin(lift))).normalized()
+            side = up.cross(Vector((k, 0, 0))).normalized()
+            vane = grid(lambda u, v: root + up * long * v + side * (u - 0.5) * 0.036 * math.sin(math.pi * min(1, 0.18 + 0.80 * v)) ** 0.7 + Vector((k * (0.010 * math.sin(math.pi * v) + 0.003 * j), 0, 0)), 8, 14, 'wing', metal)
+            things.append(p._solid(vane, 0.0025, 0))
+    p.put('helmet', *things)
+    p.simple(things, 120, 'brass', 'head', reach=0.008, far=False)
+
+
+def helmet_on_back(p, iron, trim, plume=None):
+    """Hung by its cords behind the neck"""
+    at = chest(p)
+    q, out = at(180, p.neck.z - 0.10, 0.075)
+    m = Matrix.Translation(q) @ out.to_track_quat('Z', 'Y').to_matrix().to_4x4() @ Matrix.Rotation(math.radians(-22), 4, 'X')
+    bowl = craft.lathe([(0.0, 0.150), (0.022, 0.148), (0.055, 0.135), (0.082, 0.112), (0.100, 0.080), (0.110, 0.040), (0.112, 0.0), (0.118, -0.004), (0.110, -0.006), (0.104, 0.002), (0.0, 0.010)], 'bowl', iron, 32)
+    knob_ = craft.lathe([(0.0, 0.205), (0.010, 0.200), (0.020, 0.180), (0.010, 0.160), (0.014, 0.148), (0.0, 0.146)], 'knob', trim, 14)
+    band = craft.lathe([(0.1135, 0.030), (0.1155, 0.028), (0.1160, 0.006), (0.1135, 0.004)], 'band', trim, 32)
+    for t in (bowl, knob_, band): t.data.transform(Matrix.Translation((0, 0, -0.06)) @ Matrix.Identity(4))
+    for t in (bowl, knob_, band): t.data.transform(m)
+    p.put('pack', bowl, knob_, band)
+    def low():
+        t = craft.lathe([(0.0, 0.150), (0.060, 0.135), (0.104, 0.080), (0.118, -0.004), (0.0, 0.004)], 'low bowl', None, 12)
+        t.data.transform(m @ Matrix.Translation((0, 0, -0.06)))
+        return t
+    p.piece(low, [bowl, band], 'steel', 'torso', reach=0.014)
+    cords = []
+    for k in (-1, 1):
+        cords.append(craft.rope([q + Vector((k * 0.10, -0.02, 0.05)), p.neck + Vector((k * 0.080, 0.03, 0.020)), p.neck + Vector((k * 0.050, -0.065, -0.010)), p.neck + Vector((0, -0.100, -0.050))], 0.0045, 'cord', S.cloth('cord', (0.34, 0.055, 0.035)), sides=1))
+    p.put('pack', *cords)
+    p.simple(cords, 40, 'linen', 'torso', reach=0.008, far=False)
+
+
+def powder_tubes(p, wood, hide, count=12, shoulder='L'):
+    """Bamboo measures of powder on a belt over the shoulder"""
+    import kit_shot
+    kit_shot.bandolier(p, hide, wood, shoulder=shoulder, count=count, wide=0.030)
+
+
+def horse_plume(p, look, top, team=0.5, rise=0.055, long=0.20, count=70):
+    """Dyed horsehair in a tube: it stands up a little and falls backwards"""
+    hairs = []
+    for i in range(count):
+        a = i * 2.39996
+        r = math.sqrt((i + 0.5) / count)
+        out = Vector((math.cos(a) * r, math.sin(a) * r, 0))
+        l = long * (0.78 + 0.22 * math.sin(i * 1.7))
+        pts = [top + out * 0.006]
+        for t in (0.25, 0.5, 0.75, 1.0):
+            pts.append(top + Vector((out.x * (0.016 + 0.030 * t), out.y * (0.014 + 0.020 * t) + 0.010 + 0.085 * t ** 1.3, rise * math.sin(math.pi * min(1, t * 1.25)) * (1.0 + 0.3 * r) - l * max(0, t - 0.28) ** 1.25)))
+        hairs.append(craft.rope(pts, [0.0026, 0.0034, 0.0034, 0.0030, 0.0012], 'plume hair', look, sides=0))
+    p.put('helmet', *hairs)
+    def low():
+        b = []
+        rings = [(0.0, 0.010, 0.0, 0.010), (0.25, 0.030, 0.026, 0.024), (0.5, 0.040, 0.032, 0.030), (0.75, 0.046, 0.034, 0.032), (1.0, 0.040, 0.026, 0.020)]
+        def place(u, v):
+            t, wide, _, deep = rings[round(v * 4)]
+            a = 2 * math.pi * u
+            c = top + Vector((0, 0.010 * (t > 0) + 0.085 * t ** 1.3, rise * math.sin(math.pi * min(1, t * 1.25)) * 1.1 - long * 0.9 * max(0, t - 0.28) ** 1.25))
+            return c + Vector((math.sin(a) * wide, -math.cos(a) * deep * 0.6, math.cos(a) * deep * 0.7))
+        return grid(place, 7, 4, 'low plume', None, True)
+    p.piece(low, hairs, 'silk', lambda q, w: {'head': 1.0} if q.y < top.y + 0.045 else {'head': 0.55, 'hair': 0.45}, team=team, reach=0.022)
+
+
+def tassel_on(p, look, at, team=0.5, reach=0.40, count=72):
+    """Dyed hair tied at the crown of a hat and lying on it. [at]: place(angle, v, further out) of the hat"""
+    threads = []
+    for i in range(count):
+        a = i * 137.508
+        end = reach * (0.75 + 0.25 * math.sin(i * 2.3))
+        pts = [at(a, 0.012, 0.014)] + [at(a + 6 * math.sin(i + 3 * t), end * t, 0.010 + 0.006 * math.sin(i * 1.3) * t) for t in (0.3, 0.6, 1.0)]
+        threads.append(craft.rope(pts, [0.0036, 0.0042, 0.0040, 0.0014], 'thread', look, sides=0))
+    knot_ = craft.move(craft.lathe([(0.0, 0.016), (0.010, 0.012), (0.012, 0.004), (0.006, -0.004), (0.0, -0.004)], 'knot', look, 12), at=at(0, 0.0, 0.010))
+    p.put('hat', *threads, knot_)
+    p.piece(lambda: craft_weld(grid(lambda u, v: at(-180 + 360 * u, max(0.004, reach * 0.95 * v), 0.017 - 0.006 * v), 12, 3, 'low tassel', None, True)), [*threads, knot_], 'silk', 'head', team=team, reach=0.020)
+
+
+def craft_weld(thing, near=0.004):
+    craft.modify(thing, 'WELD', merge_threshold=near)
+    return craft.settle(thing)

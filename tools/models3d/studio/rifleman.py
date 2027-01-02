@@ -172,5 +172,5 @@ def version(people):
     def rigged(poser, done): state['poser'] = poser
     bones = {'flash': ((0, 0, muzzle), (0, 0, muzzle + 0.2))}
     if not breech: bones['rod'] = ((0, 0.022, 0.30), (0, 0.022, 0.60))
-    return dict(MODEL=model, ALSO=also, COUNT=3, SLOTS=[(0.0, 0, 0.24), (-0.46, 0, -0.14), (0.46, 0, -0.10)], BONES=drills.bones(DROP, bones), LARGER={}, build=build, pieces=lambda body, rig, parts, k: state['p'].pieces(3300),
-                held=held, rigged=rigged, actions=lambda rig: rifle_drill.actions(state['poser'], DROP, gun, breech))
+    return dict(MODEL=model, ALSO=also, COUNT=3, SLOTS=[(0.0, 0, 0.38), (-0.56, 0, -0.26), (0.56, 0, -0.2)], BONES=drills.bones(DROP, bones), LARGER={}, build=build, pieces=lambda body, rig, parts, k: state['p'].pieces(3300),
+                held=held, rigged=rigged, actions=lambda rig: rifle_drill.actions(state['poser'], DROP, gun.like(longarms.aims('rifleman.' + people)), breech))

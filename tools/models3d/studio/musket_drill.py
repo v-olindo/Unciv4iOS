@@ -3,9 +3,9 @@ The drill of musketeers, after Jacob de Gheyn's Wapenhandelinghe (1607): plate 1
 23 and 29 charging and ramming with the musket trailed at the left side. References: docs/ios-port/units/refs/Musketman.md. The origin of the gun is its trigger, that of the fork where the gun lies in it.
 """
 import math
-from drills import GONE, Drill, Free, On, Pose, all_actions, falling, going, sitting, struck
+from drills import GONE, Drill, Free, On, Pose, all_actions, falling, going, sitting, struck, to_the_eye
 
-WRIST = dict(along=-0.095, off=(0.0, 0.020))
+WRIST = dict(along=-0.095, off=(0.0, 0.020), slide=0)
 
 
 def fork_to(top, foot):
@@ -70,7 +70,13 @@ class Musketeer:
         return self.trailed(On(m + out - grip, off=(0, -0.012 if barrel else 0.035), pole=(-0.60, -0.35, -0.20)), rod=((0.0, -0.047 * barrel, out), (0, 0, 0)), **how)
 
     # Giving fire (12): a long step ahead, the weight on the bent left knee, the right elbow high
-    def aimed(self, kick=0.0, late=0.0, fire=False, low=0.0, breath=0.0, turn=0.0):
+    def aimed(self, **how): return to_the_eye(self._aimed(**how), self._aimed(), self.gun.aim)
+
+    def knelt(self, **how):
+        def plain(**how): return self._aimed(low=0.285 if self.fork else 0.365, **how).but(hips=(4, -34, 0), trunk=(10, -16, -3), look=(-4, 48, -11), ahead=-0.02, R=(0.120, -0.395, 24, 0.080, 54), L=(0.115, 0.235, 8, 0, 0))
+        return to_the_eye(plain(**how), plain(), self.gun.kneel)
+
+    def _aimed(self, kick=0.0, late=0.0, fire=False, low=0.0, breath=0.0, turn=0.0):
         if self.fork: at, way, sink, reach = (-0.095 + 0.004 * turn, 1.285 + 0.006 * breath, 0.455 - 0.060 * kick), (0.02 + 0.004 * turn, 0.02 + 0.07 * kick, 1), 0.155, 1.0
         else: at, way, sink, reach = (-0.105 + 0.004 * turn, 1.425 + 0.006 * breath, 0.335 - 0.050 * kick), (0.02 + 0.004 * turn, 0.02 + 0.08 * kick, 1), 0.075, 0.55
         if low: at, sink = (at[0], at[1] - low, at[2] - 0.05), sink + low
@@ -78,7 +84,7 @@ class Musketeer:
         if bird: at = (at[0] + 0.02, at[1] + 0.085, at[2] - 0.02)
         feet = dict(R=(0.130, -0.420 * reach, 48, 0.030 * reach, 20 * reach), L=(0.115, 0.400 * reach, 6, 0, 0))
         return Pose(hips=(5 * reach, -34, 0), trunk=(13 * reach + 3 - 9 * kick, -16 + turn * 0.5, -3), look=(-10 * reach + 5 * kick, 48 - turn * 0.5, -11), sink=sink, aside=0.0, ahead=0.060 * reach - 0.030 * kick, at=at, way=way, top=(-0.04, 1, 0),
-                    right=On(**WRIST, pole=(-0.80, -0.02, -0.30)), left=On(self.gun.hand if self.fork else self.gun.hand - 0.02, off=(0, 0.040), pole=(0.30, -0.75, -0.10)), parts=self.parts(on_fork(at, way, self.gun.fork, (0.0, 0.0, 1.10)) if self.fork else None, fire=fire), **feet)
+                    right=On(**WRIST, pole=(-0.70, -0.42, -0.15)), left=On(self.gun.hand if self.fork else self.gun.hand - 0.02, off=(0, 0.040), pole=(0.30, -0.75, -0.10)), parts=self.parts(on_fork(at, way, self.gun.fork, (0.0, 0.0, 1.10)) if self.fork else None, fire=fire), **feet)
 
     def give_fire(self, start):
         a = self.aimed
@@ -94,9 +100,11 @@ class Musketeer:
         pour = self.trailed(On(m + 0.045, off=(0.0, -0.035), pole=(-0.62, 0.05, -0.25)), look=(18, 2, 0), low=0.5)
         box = self.trailed(Free((-0.075, 1.130, 0.215), (0.3, 0.7, 0.6), pole=(-0.60, -0.25, -0.35)), look=(16, 2, 0))
         r = self.ramming
-        return 15.0, [(0.0, first), (1.0, first.but(right=flask)), (1.7, first.but(right=pan, look=(20, 10, 0))), (2.4, first.but(right=pan, look=(22, 10, 0))), (3.4, box), (4.0, box), (4.7, over), (5.3, pour), (5.9, over),
+        # Between its rest and his left side he carries it around before himself
+        clear = first.but(at=(-0.080, 1.060, 0.330), way=(0.0, 0.78, 0.62), top=(0, 0.6, -0.8), right=On(**WRIST, pole=(-0.62, -0.30, -0.25)), left=On(self.gun.hand, off=(0, 0.040), pole=(0.55, -0.55, -0.10)))
+        return 15.0, [(0.0, first), (1.0, first.but(right=flask)), (1.7, first.but(right=pan, look=(20, 10, 0))), (2.4, first.but(right=pan, look=(22, 10, 0))), (2.9, clear), (3.5, box), (4.0, box), (4.7, over), (5.3, pour), (5.9, over),
                       (6.5, r(0.0, False, 0.06)), (7.0, r(0.32, False, 0.10)), (7.35, r(0.34, True, 0.22)), (7.8, r(0.0, True, 0.10, low=1.0)), (8.15, r(0.28, True, 0.16)), (8.5, r(0.0, True, 0.10, low=1.0)), (8.85, r(0.28, True, 0.16)), (9.2, r(0.0, True, 0.10, low=1.0)),
-                      (9.7, r(0.32, True, 0.20)), (10.0, r(0.30, False, 0.18)), (10.5, r(0.0, False, 0.06)), (11.5, first), (12.3, self.ready(blow=1.0) if self.fork else self.ported(look=(12, 0, 0))), (12.9, self.ready(blow=0.9, breath=1) if self.fork else self.ported(look=(14, 0, 0), breath=1)), (13.8, first), (15.0, first)]
+                      (9.7, r(0.32, True, 0.20)), (10.0, r(0.30, False, 0.18)), (10.5, r(0.0, False, 0.06)), (11.0, clear), (11.6, first), (12.3, self.ready(blow=1.0) if self.fork else self.ported(look=(12, 0, 0))), (12.9, self.ready(blow=0.9, breath=1) if self.fork else self.ported(look=(14, 0, 0), breath=1)), (13.8, first), (15.0, first)]
 
     def idles(self):
         g, s = (self.ready if self.fork else self.ported), self.shouldered
@@ -122,8 +130,7 @@ class Musketeer:
 
     def clips(self):
         start = self.ready() if self.fork else self.ported()
-        a = self.aimed
-        kneel = lambda **k: a(low=0.285 if self.fork else 0.365, **k).but(hips=(4, -34, 0), trunk=(10, -16, -3), look=(-4, 48, -11), ahead=-0.02, R=(0.120, -0.395, 24, 0.080, 54), L=(0.115, 0.235, 8, 0, 0))
+        kneel = self.knelt
         guard = 6.0, [(0.0, kneel()), (1.2, kneel(breath=1)), (2.3, kneel(turn=-10)), (3.5, kneel(turn=-13, breath=0.8)), (4.5, kneel(turn=9)), (5.3, kneel(turn=8, breath=0.8)), (6.0, kneel())]
         lay = (fork_to((0.30, 0.055, 0.55), (-0.55, 0.02, 1.45)) if self.fork else None)
         def sat(**k): return sitting(at=(-0.235, 0.475, 0.265), way=(0.10, 1, -0.235), top=(0.2, 0.1, 1), right=On(0.30, off=(0, 0.02), pole=(-0.55, -0.15, -0.30)), left=Free((0.290, 0.440, 0.330), (-0.9, 0.1, 0.35), pole=(0.5, -0.05, -0.4)), parts=self.parts(lay), **k)

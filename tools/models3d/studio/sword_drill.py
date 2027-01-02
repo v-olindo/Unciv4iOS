@@ -9,13 +9,16 @@ TIP = 0.93 * 1.08      # of the blade, from the cross
 FRONT, BACK = -0.062, -0.185  # right hand behind the cross, left hand at the pommel
 
 
-def hands(right=(-0.55, -0.45, -0.35), left=(0.50, -0.55, -0.20), back=BACK): return dict(right=On(FRONT, pole=right), left=On(back, pole=left))
+GRIP = {"back": BACK, "tip": TIP, "plant": (-0.145, -0.205)}  # of the sword in use, see actions()
+
+
+def hands(right=(-0.55, -0.45, -0.35), left=(0.50, -0.55, -0.20)): return dict(right=On(FRONT, pole=right, slide=0.02), left=On(GRIP["back"], pole=left, slide=0.02))
 
 
 def planted(breath=0.0, look=(2, 0, 0), sway=0.0, low=0.0):
     """The point on the ground between his feet, both hands on the pommel"""
     return Pose(hips=(0, sway * 4, sway), trunk=(5 - 2.2 * breath + 2 * low, sway * 8, 0), look=(look[0] - 2, look[1], look[2]), sink=0.030, aside=sway * 0.025, ahead=0.0, R=(0.150, -0.010, 26, 0, 0), L=(0.155, 0.030, 24, 0, 0),
-                at=(0.0, TIP + 0.010, 0.345), way=(0.0, -1, 0.055), top=(0, 0, 1), right=On(-0.145, flip=True, pole=(-0.62, -0.28, -0.20)), left=On(-0.205, flip=True, pole=(0.62, -0.26, -0.20)))
+                at=(0.0, min(GRIP["tip"] + 0.010, 1.13), 0.345), way=(0.0, -1, 0.055), top=(0, 0, 1), right=On(GRIP["plant"][0], flip=True, pole=(-0.62, -0.28, -0.20)), left=On(GRIP["plant"][1], flip=True, pole=(0.62, -0.26, -0.20)))
 
 
 def shouldered(breath=0.0, look=(0, 8, 0), sway=0.0, arm=None, nod=0.0):
@@ -74,16 +77,19 @@ def stroke():
     return 0.9, [(0.0, plough()), (0.15, roof()), (0.23, roof(more=1.0)), (0.33, out(0.0)), (0.42, hit), (0.50, through), (0.60, through.plus(at=(0.01, -0.02, 0))), (0.76, back), (0.9, plough())]
 
 
-def half_sword():
-    """Dug in: on his right knee, the left hand on the blade, ready to turn aside whatever comes"""
+def knelt():
+    """Dug in: on his right knee, the sword planted before him, both hands on its hilt; he looks out past it and raises it a little when something stirs"""
     def low(breath=0.0, turn=0.0, up=0.0):
-        return Pose(hips=(6, -22, 0), trunk=(10 - 2 * breath, -8 + turn * 0.4, 0), look=(-8, 30 + turn, 0), sink=0.435 - 0.006 * breath, aside=0.0, ahead=-0.02, R=(0.125, -0.395, 24, 0.080, 54), L=(0.120, 0.225, 8, 0, 0),
-                    at=(-0.240, 0.805 + 0.05 * up + 0.006 * breath, 0.250), way=(0.72, 0.36, 0.60), top=(-0.3, 0.9, -0.1), right=On(FRONT, pole=(-0.60, -0.25, -0.30)), left=On(0.44, off=(0.0, 0.006), pole=(0.55, -0.50, -0.15)))
-    return 6.0, [(0.0, low()), (1.2, low(breath=1)), (2.2, low(turn=-22)), (3.4, low(turn=-26, breath=0.8, up=0.4)), (4.4, low(turn=18)), (5.2, low(turn=16, breath=0.8)), (6.0, low())]
+        high = min(GRIP["tip"] + 0.010, 1.06)
+        return Pose(hips=(4, -10, 0), trunk=(8 - 2 * breath, -4 + turn * 0.4, 0), look=(-4, 12 + turn, 0), sink=0.435 - 0.006 * breath, aside=0.0, ahead=-0.04, R=(0.125, -0.395, 24, 0.080, 54), L=(0.140, 0.225, 12, 0, 0),
+                    at=(-0.020, high + 0.05 * up, 0.400 - 0.02 * up), way=(0.0, -1, 0.05 + 0.10 * up), top=(0, 0, 1), right=On(FRONT, flip=True, pole=(-0.62, -0.28, -0.10)), left=On(GRIP["plant"][0], flip=True, pole=(0.62, -0.26, -0.10)))
+    return 6.0, [(0.0, low()), (1.2, low(breath=1)), (2.2, low(turn=-22)), (3.4, low(turn=-26, breath=0.8, up=0.5)), (4.4, low(turn=18)), (5.2, low(turn=16, breath=0.8)), (6.0, low())]
 
 
-def actions(poser, drop):
+def actions(poser, drop, back=BACK, tip=TIP, plant=(-0.145, -0.205)):
+    """[back]: where the left hand is, [tip]: of the blade, [plant]: both hands when the point is on the ground"""
+    GRIP.update(back=back, tip=tip, plant=plant)
     d = Drill(poser, drop)
-    k = lambda **a: sitting(at=(-0.215, 0.545, 0.300), way=(0.93, -0.03, 0.34), top=(0, 0.3, 1), right=On(FRONT, pole=(-0.5, -0.15, -0.4)), left=On(0.43, off=(0.0, 0.006), pole=(0.5, -0.05, -0.4)), **a)
+    k = lambda **a: sitting(at=(-0.020, GRIP["tip"] * 0.93, 0.100), way=(0.0, -0.93, 0.37), top=(0, 0.37, 0.93), right=On(FRONT, flip=True, pole=(-0.55, -0.25, -0.2)), left=On(GRIP["plant"][0], flip=True, pole=(0.55, -0.25, -0.2)), **a)
     rest = 7.0, [(0.0, k()), (1.5, k(breath=1)), (3.0, k(nod=0.7)), (4.2, k(nod=1, breath=0.6)), (5.0, k(nod=0.1)), (6.0, k(breath=1)), (7.0, k())]
-    return all_actions(d, {**idles(), 'walk': march(0), 'walk2': march(1), 'walk3': march(2), 'attack': stroke(), 'hit': struck(plough()), 'die': falling(plough()), 'guard': half_sword(), 'rest': rest})
+    return all_actions(d, {**idles(), 'walk': march(0), 'walk2': march(1), 'walk3': march(2), 'attack': stroke(), 'hit': struck(plough()), 'die': falling(plough()), 'guard': knelt(), 'rest': rest})

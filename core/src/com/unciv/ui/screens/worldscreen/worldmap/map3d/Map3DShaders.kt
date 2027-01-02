@@ -1380,11 +1380,15 @@ void main() {
     float relief = dot(is, slopes * vec4(0.50, 1.00, 0.45, 0.80));
     vec3 normal = normalize(v_normal);
     float hollow = 1.0;
+    vec3 dye = v_color;
 #ifndef CROWD
     vec3 picture = vec3(1.0);
     // The same way for a whole unit, so mipmaps are chosen as they should be, and all others read nothing
     if (u_pictured > 0.0) {
-        picture = texture2D(u_picture, v_surface.xy, -0.5).rgb;
+        vec4 seen = texture2D(u_picture, v_surface.xy, -0.5);
+        picture = seen.rgb;
+        // Where it is see-through, a rivet or a braid keeps its own colour on cloth in the nation's
+        dye = mix(vec3(1.0), dye, mix(1.0, seen.a, u_pictured));
         vec3 carved = texture2D(u_relief, v_surface.xy, -0.5).rgb;
         // All patterns are in the picture already. Hollows are never quite black: light gets between hairs
         patterns = vec4(0.5);
@@ -1401,7 +1405,7 @@ void main() {
     float sunlit = u_sunlit;
 #endif
     float worn = dot(is, (patches - 0.5) * vec4(0.62, 0.80, 0.55, 0.60)) + isPaint * (patches.g - 0.5) * 0.22;
-    vec3 base = v_color * max(1.0 + grain * dot(is, vec4(0.20, 0.50, 0.30, 0.65)) + worn + relief, 0.15);
+    vec3 base = dye * max(1.0 + grain * dot(is, vec4(0.20, 0.50, 0.30, 0.65)) + worn + relief, 0.15);
     // Where cloth is worn thin, its colour goes first
     float grey = dot(base, vec3(0.30, 0.59, 0.11));
     base = mix(base, vec3(1.06, 1.00, 0.90) * grey, clamp(is.x * worn * 1.1, 0.0, 0.5) + is.y * 0.22);

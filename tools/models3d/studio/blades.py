@@ -11,7 +11,7 @@ from armoury import grid
 from longarms import Weapon, at, box
 
 
-def blade(long, wide, look, curve=0.0, taper=0.55, thick=0.0042, fuller=0.45, single=False, tip=0.10, widen=0.0):
+def blade(long, wide, look, curve=0.0, taper=0.55, thick=0.0042, fuller=0.45, single=False, tip=0.10, widen=0.0, late=2.0):
     """[curve]: how far the point is off the line, backwards; [fuller]: how far a groove runs; [single]: sharp on one side; [widen]: how much broader before the point"""
     b = bmesh.new()
     rows, rings = 40, []
@@ -20,7 +20,7 @@ def blade(long, wide, look, curve=0.0, taper=0.55, thick=0.0042, fuller=0.45, si
         w = wide / 2 * (1 - (1 - taper) * t) * (1 + widen * math.exp(-((t - 0.78) / 0.13) ** 2))
         if t > 1 - tip: w *= max(0.02, 1 - ((t - 1 + tip) / tip) ** (1.6 if not single else 2.2))
         f = thick * (1 - 0.55 * t) * max(0.15, min(1, (1 - t) / 0.04))
-        off = curve * t ** 2
+        off = curve * t ** late
         g = f * (0.45 if t < fuller else 1.0)
         z = long * t
         edge, back = -w, w  # up is the edge that strikes
@@ -35,13 +35,13 @@ def blade(long, wide, look, curve=0.0, taper=0.55, thick=0.0042, fuller=0.45, si
     return craft.from_bmesh(b, 'blade', look)
 
 
-def low_blade(long, wide, curve=0.0, taper=0.55, thick=0.006, rows=5, tip=0.10):
+def low_blade(long, wide, curve=0.0, taper=0.55, thick=0.006, rows=5, tip=0.10, late=2.0):
     """A flat diamond: two faces to a side"""
     def place(u, v):
         t = 1 - v
         w = wide / 2 * (1 - (1 - taper) * t) * (1.0 if t < 1 - tip else max(0.05, 1 - (t - 1 + tip) / tip))
         a = 2 * math.pi * u
-        return Vector((math.sin(a) * thick, -math.cos(a) * w + curve * t ** 2, long * t))
+        return Vector((math.sin(a) * thick, -math.cos(a) * w + curve * t ** late, long * t))
     return grid(place, 4, rows, 'low blade', None, True)
 
 
@@ -61,12 +61,12 @@ def longsword(p, style='XVIa', long=0.93, wide=0.050, grip=0.215, guard=0.105, s
     w.done()
 
 
-def sabre(p, long=0.92, wide=0.046, grip=0.34, curve=0.075, disc=0.040, steel=None, hilt=None, cover=None, widen=0.0, taper=0.86, larger=1.08, cross=None, pommel=True):
-    """One edge, a long grip: the sabres of China and Korea with a round guard, or those of the Near East with a [cross]"""
+def sabre(p, long=0.92, wide=0.046, grip=0.34, curve=0.075, disc=0.040, steel=None, hilt=None, cover=None, widen=0.0, taper=0.86, larger=1.08, cross=None, pommel=True, ring=None, straight=2.0, collar=0.0, slabs=None):
+    """One edge, a long grip: the sabres of China and Korea with a round guard, or those of the Near East with a [cross]. [ring]: the pommel is an open ring with a strip of that cloth tied to it, [straight]: how late the blade begins to curve, [collar]: length of a brass sleeve around its root, [slabs]: grips of bone or ivory with rivets"""
     w = Weapon(p, larger)
     steel, hilt = steel or S.plate('blade', (0.60, 0.595, 0.585), rough=0.22, age=0.10), hilt or M.metal('brass', (0.62, 0.45, 0.20))
     hide = cover or S.leather('grip cord', (0.10, 0.03, 0.022))
-    b = blade(long, wide, steel, curve=curve, taper=taper, fuller=0.6, single=True, widen=widen, thick=0.0050)
+    b = blade(long, wide, steel, curve=curve, taper=taper, fuller=0.6, single=True, widen=widen, thick=0.0050, late=straight)
     bow = -curve * 0.25
     path = [(0, bow * (i / 8) ** 2 * 0.6, -0.008 - (grip - 0.008) * i / 8) for i in range(9)]
     handle = craft.rope(path, [0.0150, 0.0155, 0.0150, 0.0145, 0.0145, 0.0140, 0.0140, 0.0145, 0.0150], 'grip', hide, sides=3)
@@ -78,7 +78,16 @@ def sabre(p, long=0.92, wide=0.046, grip=0.34, curve=0.075, disc=0.040, steel=No
     if cross: things.append(craft.rope([(0, -cross, 0.020), (0, -cross * 0.9, 0.010), (0, 0, 0), (0, cross * 0.9, -0.004), (0, cross, -0.012)], [0.0060, 0.0055, 0.0085, 0.0055, 0.0060], 'cross', hilt, sides=2))
     else: things.append(craft.lathe([(0.0, 0.004), (disc * 0.9, 0.0045), (disc, 0.001), (disc, -0.002), (disc * 0.9, -0.004), (0.0, -0.004)], 'disc', hilt, 24))
     if pommel: things.append(craft.move(craft.lathe([(0.0, 0.010), (0.017, 0.008), (0.018, -0.006), (0.012, -0.016), (0.0, -0.018)], 'pommel', hilt, 16), at=path[-1]))
+    if collar: things.append(grid(lambda u, v: Vector((0.0062 * math.sin(2 * math.pi * u), -math.cos(2 * math.pi * u) * wide * 0.56, 0.002 + collar * v)), 16, 4, 'collar', hilt, True))
+    if ring:
+        c = Vector(path[-1]) + Vector((0, 0, -0.040))
+        iron = S.plate('ring iron', (0.33, 0.325, 0.32), rough=0.45)
+        things.append(craft.rope([c + Vector((0, 0.036 * math.cos(a), 0.036 * math.sin(a))) for a in [2 * math.pi * i / 20 for i in range(20)]], 0.0065, 'ring', iron, closed=True, sides=2))
+        for s_ in (-1, 1):
+            strip = craft.strap([c + Vector((0.006 * s_, 0.004 * s_, -0.034 - 0.004 * i)) + Vector((0.010 * s_ * i / 6, 0.016 * s_ * i / 6, -0.030 * i)) for i in range(7)], [Vector((1, 0.2, 0))] * 7, 0.026, 0.0025, 'strip', ring[0])
+            w.tall(strip)
+            w.thinned([strip], 16, 'silk', reach=0.008, team=ring[1])
     w.tall(*things)
-    w.piece(lambda: low_blade(long, wide * 1.04, curve, taper, rows=5), [b], 'steel', away=lambda: low_blade(long, wide * 1.6, curve, 0.9, thick=0.012, rows=2), reach=0.010)
+    w.piece(lambda: low_blade(long, wide * (1.04 + widen * 0.5), curve, taper, rows=6, late=straight), [b], 'steel', away=lambda: low_blade(long, wide * 1.6, curve, 0.9, thick=0.012, rows=2, late=straight), reach=0.010)
     w.thinned(things[1:], 210, 'leather', reach=0.008)
     w.done()

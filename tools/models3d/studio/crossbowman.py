@@ -87,7 +87,7 @@ def europe(k):
         p.beard(0.012, triangles=300, count=1500)
         p.hose((S.cloth('nation hose'),) * 2, teams=(0.0, 0.0))
         E.doublet(p, S.cloth('green wool', (0.055, 0.085, 0.050)), body=False)
-        E.brigandine(p, S.cloth('velvet', (0.50, 0.50, 0.50)), M.plain('white studs', (0.98, 0.98, 0.98), 0.4), team=0.5)
+        E.brigandine(p, S.cloth('velvet'), M.metal('gilt studs', (0.72, 0.55, 0.26)), team=0.5)
         p.girdle(hide, buckle=brass, strap=0.08)
         E.sallet(p, steel, visor=True)
         p.footwear(shoe, high=0.045, laces=hide)
@@ -185,7 +185,7 @@ def near_east(k):
         K.mail_helmet(p, iron, mail, tall=0.030, nose=False)
         K.turban(p, S.cloth('helmet cloth'), team=0.0, turns=4, fat=0.026, high=0.045, tail=0.20, low=0.004)
     else: K.cap(p, S.cloth('red cap', (0.38, 0.055, 0.035)), high=0.075, point=0.85, pad=0.017)
-    if k == 1: K.standing_shield(p, S.cloth('painted hide', rough=0.5), squares=(4, 9), out=0.085)
+    if k == 0: K.standing_shield(p, S.cloth('painted hide', rough=0.5), squares=(4, 9), out=0.085)
     belt_hook(p, iron, hide)
     bolts(p, S.leather('quiver', ((0.22, 0.10, 0.045), (0.14, 0.07, 0.035), (0.26, 0.15, 0.07))[k]))
     longarms.crossbow(p, 'near', wood=((0.28, 0.16, 0.075), (0.20, 0.105, 0.05), (0.32, 0.19, 0.09))[k])
@@ -203,5 +203,5 @@ def version(people):
         p = state['p'] = dress(k)
         return p.body, p.rig, p.parts
     def rigged(poser, done): state['poser'] = poser
-    return dict(MODEL=model, ALSO=also, COUNT=3, SLOTS=[(0.0, 0, 0.30), (-0.44, 0, -0.14), (0.44, 0, -0.12)], BONES=drills.bones(DROP, longarms.CROSSBOW_BONES), LARGER={}, build=build, pieces=lambda body, rig, parts, k: state['p'].pieces(3300),
-                held=held, rigged=rigged, actions=lambda rig: crossbow_drill.actions(state['poser'], DROP))
+    return dict(MODEL=model, ALSO=also, COUNT=3, SLOTS=[(0.0, 0, 0.46), (-0.60, 0, -0.3), (0.60, 0, -0.26)], BONES=drills.bones(DROP, longarms.CROSSBOW_BONES), LARGER={}, build=build, pieces=lambda body, rig, parts, k: state['p'].pieces(3300),
+                held=held, rigged=rigged, actions=lambda rig: crossbow_drill.actions(state['poser'], DROP, **longarms.aims('crossbowman.' + people)))

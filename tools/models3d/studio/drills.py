@@ -14,6 +14,7 @@ from rig import spot
 from wardrobe import held
 
 WEAPON = 'gun'
+UNIT = None  # its name, if weapons are to be kept out of its people's bodies
 
 
 def frame(at, way, top):
@@ -64,12 +65,112 @@ class On:
     A hand on the weapon: [along] metres from its origin towards the point, [off]: of its middle from the axis (x, y of the weapon), [flip]: thumb towards the butt,
     [way]: another axis, as of a pistol grip; [of]: on another part, such as the fork of a musket
     """
-    def __init__(self, along, off=(0, 0), flip=False, way=None, pole=None, of=WEAPON): self.along, self.off, self.flip, self.way, self.pole, self.of = along, off, flip, way, pole, of
+    def __init__(self, along, off=(0, 0), flip=False, way=None, pole=None, of=WEAPON, slide=0.14):
+        """[slide]: how far it may go along a shaft if the arm is too short; 0 for a grip or a trigger"""
+        self.along, self.off, self.flip, self.way, self.pole, self.of, self.slide = along, off, flip, way, pole, of, slide
 
 
 class Free:
     """A hand elsewhere: where its middle is, and which way what it could hold would point. [fist]: nothing to do with the weapon"""
     def __init__(self, at, shaft=(0.1, 0.35, 1), pole=None, knuckles=None): self.at, self.shaft, self.pole, self.knuckles = at, shaft, pole, knuckles
+
+
+class Solid:
+    """
+    Everything of the people of a unit that belongs to one bone, clothes, hats and packs with it, as a shape around that bone: for each step along it and each angle how far it reaches.
+    What a weapon must not go into.
+    """
+    STEP, TURNS = 0.012, 72
+
+    def __init__(self, points, a, b):
+        import numpy as np
+        self.np = np
+        a, b = np.array(a), np.array(b)
+        self.axis = (b - a) / np.linalg.norm(b - a)
+        side = np.array((1.0, 0, 0)) if abs(self.axis[0]) < 0.9 else np.array((0, 1.0, 0))
+        self.x = side - self.axis * side.dot(self.axis)
+        self.x /= np.linalg.norm(self.x)
+        self.y = np.cross(self.axis, self.x)
+        t, r, k = self._seen(points, a)
+        self.low = t.min()
+        rows = int((t.max() - self.low) / self.STEP) + 2
+        self.far = np.zeros((rows, self.TURNS))
+        np.maximum.at(self.far, (((t - self.low) / self.STEP).astype(int), k), r)
+        for _ in range(2):  # between the places that were looked at
+            near = np.max([np.roll(self.far, s, 1) for s in (-1, 1)], 0)
+            self.far = np.where(self.far == 0, near * 0.98, self.far)
+        self.a = a
+
+    def _seen(self, p, a):
+        np = self.np
+        d = p - a
+        t = d @ self.axis
+        flat = d - t[:, None] * self.axis
+        u, v = flat @ self.x, flat @ self.y
+        return t, np.hypot(u, v), ((np.arctan2(v, u) / (2 * np.pi) + 1) % 1 * self.TURNS).astype(int) % self.TURNS
+
+    def out(self, p, over=True):
+        """For points at rest: the shortest way out of it, sidewards or, if [over], past its upper end; zeros outside"""
+        np = self.np
+        t, r, k = self._seen(p, self.a)
+        row = ((t - self.low) / self.STEP).astype(int)
+        within = (row >= 0) & (row < len(self.far))
+        reach = np.where(within, self.far[np.clip(row, 0, len(self.far) - 1), k], 0)
+        deep = np.maximum(0, reach - r)
+        flat = p - self.a - t[:, None] * self.axis
+        way = flat / np.maximum(r, 1e-4)[:, None] * deep[:, None]
+        if over and deep.max() > 0:
+            for i in np.flatnonzero(deep > 0):
+                free = np.flatnonzero(self.far[row[i]:, k[i]] < r[i])
+                up = (free[0] if len(free) else 99) * self.STEP
+                if up < deep[i]: way[i] = self.axis * up
+        return way
+
+
+def solids(name):
+    """{clips: {bone: Solid}} and the points of the weapon, from what unit.py wrote of the people of [name]; nothing if they are not built yet"""
+    import os
+    import numpy as np
+    from unit import WORK
+    files = [f'{WORK}/{name}{k}.npz' for k in range(3)]
+    if not all(os.path.exists(f) for f in files): return None
+    people = [np.load(f) for f in files]
+    common, names = people[0]['joints'], list(rigging.BONES)
+    ends = dict(hips=('hips', 'torso'), torso=('torso', 'head'), head=('head', None), legR=('legR', 'shinR'), legL=('legL', 'shinL'), shinR=('shinR', 'footR'), shinL=('shinL', 'footL'))
+    out, weapon = [], None
+    for d in people:
+        w = d['near_bones'] / d['near_bones'].sum(1, keepdims=True)
+        places, main = d['near_places'] + w @ (common - d['joints']), w.argmax(1)
+        tri = d['near_triangles']
+        of = main[tri]
+        mine = {}
+        def spread(t, far):
+            """Points all over triangles, no further apart than [far]"""
+            p = places[t]
+            n = np.clip(np.ceil(np.linalg.norm(p - np.roll(p, 1, 1), axis=2).max(1) / far).astype(int), 1, 60)
+            rows = []
+            for i, c in enumerate(n):
+                u, v = np.meshgrid(np.arange(c + 1), np.arange(c + 1))
+                keep = u + v <= c
+                u, v = u[keep] / c, v[keep] / c
+                rows.append(p[i][0] * (1 - u - v)[:, None] + p[i][1] * u[:, None] + p[i][2] * v[:, None])
+            return np.concatenate(rows)
+        for bone, (a, b) in ends.items():
+            t = tri[(of == names.index(bone)).all(1)]
+            if not len(t): continue
+            points = spread(t, 0.010)
+            if bone == 'torso':  # and the shoulders, which hardly move however the arm is turned
+                for arm in ('armR', 'armL'):
+                    cap = spread(tri[(of == names.index(arm)).all(1)], 0.010)
+                    points = np.concatenate((points, cap[np.linalg.norm(cap - common[names.index(arm)], axis=1) < 0.105]))
+            start = common[names.index(a)]
+            mine[bone] = Solid(points, start, common[names.index(b)] if b else start + np.array((0, 0, 0.2)))
+        out.append(mine)
+        if weapon is None:
+            p = spread(tri[(of == names.index(WEAPON)).all(1)], 0.030)
+            _, one = np.unique(np.round(p / 0.022).astype(int), axis=0, return_index=True)
+            weapon = p[one]
+    return out, weapon
 
 
 POLES = {'R': (-0.55, -0.45, -0.35), 'L': (0.55, -0.45, -0.25)}
@@ -117,6 +218,7 @@ class Drill:
         self.lower = {s: (data['hand' + s].head_local - data['fore' + s].head_local) for s in 'RL'}
         self.turn, self.first = {}, {}
         self.worst = {}
+        self.solid = solids(UNIT) if UNIT else None
 
     def reset(self): self.turn, self.first = {}, {}
 
@@ -205,6 +307,7 @@ class Drill:
         p.reset()
         mixed = a if b is None else k
         pose = mixed
+        pose['loose'] = {'R': pose.get('loose R', False), 'L': pose.get('loose L', False)}
         p.body(hips=pose['hips'], trunk=pose['trunk'], look=pose['look'], sink=pose['sink'], aside=pose['aside'], ahead=pose['ahead'])
         for s in 'RL':
             x, ahead, out, lift, pitch = pose[s]
@@ -231,10 +334,76 @@ class Drill:
             places[name_] = m
         for s in 'RL':
             point, shaft, pole, knuckles = pose['hand ' + s](places)
+            if pose['loose'][s]:  # nothing it has to touch: no further than the arm reaches
+                bone = self.rig.pose.bones['arm' + s]
+                shoulder = bone.parent.matrix @ bone.parent.bone.matrix_local.inverted() @ bone.bone.head_local
+                most = (self.upper[s].length + self.lower[s].length) * 0.93
+                if (point - shoulder).length > most: point = shoulder + (point - shoulder).normalized() * most
+            elif pose.get('slide ' + s, 0):
+                shoulder, most = self._shoulder(s), self._reach(s) - 0.02
+                d = point - shoulder
+                if d.length > most:  # towards the place on the shaft that is nearest to the shoulder
+                    near = -d.dot(shaft)
+                    inside = math.sqrt(max(0.0, most ** 2 - (d + shaft * near).length_squared))
+                    go = near - math.copysign(min(abs(near), inside), near)
+                    point = point + shaft * math.copysign(min(abs(go), pose['slide ' + s]), go)
+            self.touching = not pose['loose'][s]
             short, miss = self.hand(s, point, shaft, pole, knuckles)
-            if miss > 0.02 or short > 20:
+            if self.touching and (miss > 0.02 or short > 20):
                 old = self.worst.get((name, s), (0, 0))
                 self.worst[name, s] = max(old[0], miss), max(old[1], short)
+
+    def _body(self, pose):
+        self.p.reset()
+        self.p.body(hips=pose['hips'], trunk=pose['trunk'], look=pose['look'], sink=pose['sink'], aside=pose['aside'], ahead=pose['ahead'])
+        for s in 'RL':
+            x, ahead, out, lift, pitch = pose[s]
+            self.p.foot(s, x, ahead, out=out, lift=lift, pitch=pitch)
+        bpy.context.view_layer.update()
+
+    def _shoulder(self, side):
+        bone = self.rig.pose.bones['arm' + side]
+        return bone.parent.matrix @ bone.parent.bone.matrix_local.inverted() @ bone.bone.head_local
+
+    def _reach(self, side): return (self.upper[side].length + self.lower[side].length) * 0.975 + 0.015
+
+    def clear(self, pose, people, grips=()):
+        """By how much the weapon has to be shifted, so that it lies on body and clothes instead of in them. [grips]: (side, where on the weapon): those hands must still reach it"""
+        import numpy as np
+        self._body(pose)
+        bodies, weapon = self.solid
+        m = np.array(frame(pose['at'], pose['way'], pose['top']) @ resting(self.drop).inverted())
+        points = weapon @ m[:3, :3].T + m[:3, 3]
+        moved = np.zeros(3)
+        planted = points[:, 2].min() < 0.06
+        turns = {}
+        for bone in bodies[0]:
+            b = self.rig.pose.bones[bone]
+            turns[bone] = np.array(b.matrix @ b.bone.matrix_local.inverted())
+        m_ = frame(pose['at'], pose['way'], pose['top'])
+        arms = [(np.array(self._shoulder(s)), self._reach(s), np.array(m_ @ Vector(p))) for s, p in grips]
+        for turn in range(44):
+            for shoulder, most, p in arms if turn < 26 else ():
+                d = p + moved - shoulder
+                far = np.linalg.norm(d)
+                if far > most:
+                    pull = -d * (1 - most / far) * 0.7
+                    if planted: pull[2] = 0
+                    moved += pull
+            worst, way = 0.002, None
+            for k in people:
+                for bone, solid in bodies[k].items():
+                    t = turns[bone]
+                    ways = solid.out((points + moved - t[:3, 3]) @ t[:3, :3], over=not planted and bone == 'torso')
+                    deep = np.linalg.norm(ways, axis=1)
+                    i = deep.argmax()
+                    if deep[i] > worst: worst, way = deep[i], t[:3, :3] @ ways[i]
+            if way is None:
+                if all(np.linalg.norm(p + moved - a) <= most * 1.004 for a, most, p in arms): break
+                continue
+            if planted: way[2] = 0
+            moved += way * 1.02
+        return moved
 
     def _put(self, bone, whole):
         """[whole]: how the scene at rest is moved"""
@@ -265,7 +434,9 @@ class Drill:
         times = [t for t, _ in keys]
         last = round(seconds * fps)
         turns = {}
-        for f in [*range(0, last, step), last]:
+        frames = [*range(0, last, step), last]
+        shifts = self._shifts(name, seconds, keys, cyclic, fps, frames, late) if self.solid else None
+        for f in frames:
             t = f / fps
             pose = {}
             for what in Pose.NUMBERS:
@@ -293,6 +464,21 @@ class Drill:
                     n = None if a[3] is None or b[3] is None else a[3].lerp(b[3], k)
                     return a[0].lerp(b[0], k), a[1].lerp(b[1], k).normalized() if a[1].dot(b[1]) > -0.95 else (a if k < 0.5 else b)[1], a[2].lerp(b[2], k), n
                 pose['hand ' + s] = hand
+                both = [getattr(keys[j][1], which) for j in (i, i + 1)]
+                pose['slide ' + s] = min(h.slide for h in both) if all(isinstance(h, On) for h in both) else 0
+                pose['loose ' + s] = not isinstance(getattr(keys[i][1], which), On) and not isinstance(getattr(keys[i + 1][1], which), On)
+            if shifts is not None:
+                by = shifts[frames.index(f)]
+                for part in self.apart:  # a fork goes along if the gun lies in it, its spike stays where it is
+                    top, way = pose['parts'][part]
+                    d = [a - b for a, b in zip(top, pose['at'])]
+                    w = [a / math.sqrt(sum(x * x for x in pose['way'])) for a in pose['way']]
+                    along = sum(a * b for a, b in zip(d, w))
+                    if math.sqrt(max(0.0, sum(x * x for x in d) - along * along)) < 0.08:
+                        n = math.sqrt(sum(x * x for x in way))
+                        new = tuple(a + b for a, b in zip(top, by))
+                        pose['parts'][part] = new, tuple(a - (t - 1.27 * x / n) for a, t, x in zip(new, top, way))
+                pose['at'] = tuple(a + b for a, b in zip(pose['at'], by))
             if f == last and cyclic: self.turn = dict(self.first)
             self.shown(pose, None, 0, name)
             for b in rig.pose.bones:
@@ -313,7 +499,49 @@ class Drill:
         return act
 
 
+    def _shifts(self, name, seconds, keys, cyclic, fps, frames, late):
+        """For each frame, how the weapon is moved out of bodies (aside, up, ahead), without jerks"""
+        import numpy as np
+        people = {'2': (1,), '3': (2,)}.get(name[-1], (0,)) if name.startswith(('idle', 'walk')) else (0, 1, 2)
+        times, out = [t for t, _ in keys], []
+        def needed(f, by=(0, 0, 0)):
+            pose = {}
+            for what in Pose.NUMBERS:
+                x = f / fps - late.get(what, 0)
+                if cyclic: x %= seconds
+                elif x < 0: x = 0
+                values = [getattr(p, what) for _, p in keys]
+                if isinstance(values[0], (tuple, list)): pose[what] = tuple(curve(times, [v[i] for v in values], x) for i in range(len(values[0])))
+                else: pose[what] = curve(times, values, x)
+            x = f / fps
+            i = max(j for j in range(len(times) - 1) if times[j] <= x + 1e-9) if x < times[-1] else len(times) - 2
+            k = (x - times[i]) / (times[i + 1] - times[i])
+            k = k * k * (3 - 2 * k)
+            grips = []
+            for s, which in (('R', 'right'), ('L', 'left')):
+                one, two = (getattr(keys[j][1], which) for j in (i, i + 1))
+                if isinstance(one, On) and isinstance(two, On) and one.of == two.of == WEAPON:
+                    grips.append((s, tuple(a + (b - a) * k for a, b in zip((*one.off, one.along), (*two.off, two.along)))))
+            pose['at'] = tuple(a + b for a, b in zip(pose['at'], by))
+            d = self.clear(pose, people, grips)
+            return d[0], d[2], -d[1]
+        out = np.array([needed(f) for f in frames])
+        n = len(out)
+        def near(i): return i % (n - 1) if cyclic else min(n - 1, max(0, i))
+        # What one frame needs its neighbours have in part already
+        wide = np.array([[max((out[near(i + d)][a] * k for d, k in ((0, 1), (-1, 0.8), (1, 0.8), (-2, 0.45), (2, 0.45), (-3, 0.15), (3, 0.15))), key=abs) for a in range(3)] for i in range(n)])
+        if np.abs(out).max() > 0.004: wide = wide + np.array([needed(f, w) for f, w in zip(frames, wide)])
+        if np.abs(out).max() > 0.004: print(f'{name}: weapon moved out of bodies by up to {np.linalg.norm(out, axis=1).max() * 100:.0f} cm')
+        return wide
+
+
 # --- Ways of going that all share
+
+def to_the_eye(pose, plain, aim):
+    """[pose] is [plain] with something added, such as breath or a kick: the same added to [aim] = (at, look, trunk), which aims.py found"""
+    if not aim: return pose
+    return pose.but(**{what: tuple(a + p - q for a, p, q in zip(new, getattr(pose, what), getattr(plain, what))) for what, new in zip(('at', 'look', 'trunk'), aim)})
+
 
 def stride(t, pose, step=0.50, lift=0.11, sink=0.045, sway=4.0, bob=0.016, lean=3.0, width=0.085, hold=1.0):
     """One moment of a march on the spot: at 0 the right foot comes down ahead, at 0.5 the left. In the game feet are placed anew (Gaits.kt); trunk, arms and weapon are taken from here."""
@@ -351,7 +579,7 @@ def struck(ready, seconds=0.5, **more):
     return seconds, [(0.0, ready), (0.11, back), (0.21, back), (seconds, ready)]
 
 
-def falling(ready, parts=None, end=((0.42, 0.040, 0.88), (0.62, 0.0, 0.78), (0.3, 1, 0)), reel=((0.02, 1.25, 0.42), (0.25, 0.35, 0.85)), knees=((0.26, 0.55, 0.72), (0.45, -0.05, 0.85))):
+def falling(ready, parts=None, end=((0.06, 0.040, 0.98), (0.24, 0.0, 0.97), (0.3, 1, 0)), reel=((0.02, 1.25, 0.42), (0.25, 0.35, 0.85)), knees=((0.26, 0.55, 0.72), (0.45, -0.05, 0.85))):
     """Hit, a step back that does not hold him, on his knees, over onto his side; what he held slips out of his hands and lies before him. For clips that do not go round"""
     how = dict(parts=parts) if parts else {}
     a = Pose(hips=(-10, -14, 3), trunk=(-15, -14, 8), look=(20, 18, -12), sink=0.10, aside=-0.02, ahead=-0.13, R=(0.150, -0.330, 40, 0, 0), L=(0.120, 0.130, 10, 0.02, -10), at=reel[0], way=reel[1], top=(0, 1, 0),

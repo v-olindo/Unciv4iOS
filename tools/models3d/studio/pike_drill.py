@@ -3,9 +3,10 @@ How pikemen stand, march, charge, brace against horse, sit and fall. References:
 The pike's origin is [BUTT] metres from its foot; hands are measured from there.
 """
 import math
-from drills import Drill, Free, On, Pose, going
+from drills import Drill, Free, On, Pose, all_actions, going
 
 BUTT = 1.25
+HOLD = {'high': True}  # level with the shoulder, as in Europe, or at the hip
 
 
 def through(a, b, hand, from_butt):
@@ -40,14 +41,18 @@ def sloped(breath=0.0, look=(0, 0, 0), sway=0.0, nod=0.0, arm=None, steep=0.0):
 
 
 def charged(push=0.0, breath=0.0, dip=0.0, look=(0, 0, 0), high=0.0, turn=0.0):
-    """Level at the height of the chest, side on: the right hand behind at the shoulder, the left one ahead under the shaft. [push]: 0 drawn back, 1 thrust home"""
+    """Level below the shoulder, side on: the right hand behind at the shoulder, the left one ahead under the shaft. [push]: 0 drawn back, 1 thrust home"""
     p = push
-    back = (-0.255 + 0.055 * p, 1.405 - 0.055 * p + high, -0.185 + 0.300 * p)
-    front = (0.050, 1.345 + 0.01 * p + high - dip, 0.430 + 0.150 * p)
+    if HOLD['high']:  # the heel of the right hand on the butt, its arm stretched back, the left fist in front of the chin with its elbow at the body, 88 cm between them (de Gheyn, plates 14 and 19)
+        back = (-0.290 + 0.045 * p, 1.375 - 0.045 * p + high, -0.270 + 0.330 * p)
+        front = (-0.215 + 0.030 * p, 1.335 + 0.005 * p + high - dip, 0.560 + 0.060 * p)
+    else:  # the rear hand at the right hip, the front one loose as a ring (Ji xiao xin shu)
+        back = (-0.285 + 0.030 * p, 1.030 + 0.010 * p + high, -0.170 + 0.300 * p)
+        front = (-0.150 + 0.020 * p, 1.070 + 0.030 * p + high - dip, 0.640 + 0.060 * p)
     at, way = through(back, front, 0.0, 0.34)
     return Pose(hips=(4 + 7 * p, -46 + 20 * p + turn, 0), trunk=(6 + 7 * p - 2 * breath, -16 + 16 * p, 2), look=(-6 - 8 * p + look[0], 60 - 34 * p + look[1] - turn, -2 + look[2]), sink=0.095 + 0.065 * p, aside=0.010, ahead=-0.050 + 0.155 * p,
                 R=(0.135, -0.300, 62 - 14 * p, 0.045 * max(0, p - 0.4), 26 * max(0, p - 0.4)), L=(0.100, 0.215 + 0.135 * p, 4, 0, 0), at=at, way=way, top=(0, 1, 0), right=On(0.34 - BUTT, pole=(-0.45, 0.10 - 0.3 * p, -0.50)),
-                left=On(0.34 - BUTT + 0.665, pole=(0.42, -0.72, -0.05)))
+                left=On(0.34 - BUTT + 0.80 - 0.20 * p, pole=(0.42, -0.72, -0.05)))
 
 
 def idles():
@@ -88,9 +93,9 @@ def fall():
     c = charged(0.30)
     reel = Pose(hips=(-10, -18, 3), trunk=(-15, -16, 8), look=(20, 20, -12), sink=0.10, aside=-0.02, ahead=-0.13, R=(0.150, -0.330, 40, 0, 0), L=(0.120, 0.130, 10, 0.02, -10), at=(0.06, 1.50, 0.62), way=(0.16, 0.42, 0.88), top=(0, 1, 0),
                 right=Free((-0.400, 1.240, 0.100), (0.1, 0.5, 0.8)), left=On(-0.27, pole=(0.5, -0.6, -0.1)))
-    knees = Pose(hips=(16, 6, 4), trunk=(28, 6, 6), look=(20, 0, -8), sink=0.465, aside=-0.01, ahead=-0.140, R=(0.120, -0.440, 8, 0.055, 62), L=(0.120, -0.380, 10, 0.055, 60), at=(0.38, 0.62, 0.92), way=(0.42, 0.16, 0.90), top=(0, 1, 0),
+    knees = Pose(hips=(16, 6, 4), trunk=(28, 6, 6), look=(20, 0, -8), sink=0.465, aside=-0.01, ahead=-0.140, R=(0.120, -0.440, 8, 0.055, 62), L=(0.120, -0.380, 10, 0.055, 60), at=(0.12, 0.62, 1.35), way=(0.20, 0.12, 0.97), top=(0, 1, 0),
                  right=Free((-0.330, 0.560, 0.240), (0.1, 0.2, 1)), left=Free((0.340, 0.560, 0.260), (0, 0.3, 1)))
-    lying = Pose(hips=(64, 22, -46), trunk=(8, 10, -14), look=(12, 14, -16), sink=0.800, aside=-0.10, ahead=0.07, R=(0.140, -0.560, 20, -0.010, 70), L=(-0.020, -0.480, 10, 0.015, 66), at=(0.62, 0.030, 1.02), way=(0.55, 0.0, 0.84), top=(0, 1, 0),
+    lying = Pose(hips=(64, 22, -46), trunk=(8, 10, -14), look=(12, 14, -16), sink=0.800, aside=-0.10, ahead=0.07, R=(0.140, -0.560, 20, -0.010, 70), L=(-0.020, -0.480, 10, 0.015, 66), at=(0.10, 0.030, 1.75), way=(0.20, 0.0, 0.98), top=(0, 1, 0),
                  right=Free((-0.470, 0.090, 0.560), (0.3, 0.1, 1), pole=(-0.4, 0.5, 0.2)), left=Free((0.300, 0.200, 0.600), (0.2, 0.2, 1), pole=(0.5, 0.4, -0.2)))
     return 1.2, [(0.0, c), (0.16, reel), (0.50, knees), (0.62, knees), (0.90, lying), (1.02, lying.plus(sink=0.012)), (1.2, lying.plus(sink=0.012))]
 
@@ -113,12 +118,6 @@ def resting():
     return 7.0, [(0.0, sit()), (1.5, sit(breath=1)), (3.0, sit(nod=0.7)), (4.2, sit(nod=1, breath=0.6)), (5.0, sit(nod=0.1)), (6.0, sit(breath=1)), (7.0, sit())]
 
 
-def actions(poser, drop):
-    d, out = Drill(poser, drop), {}
-    slow = {'trunk': 0.04, 'look': -0.08}
-    for name, (seconds, keys) in idles().items(): out[name] = d.action(name, seconds, keys, late=slow)
-    for k, name in enumerate(('walk', 'walk2', 'walk3')): out[name] = d.action(name, *march(k))
-    for name, clip in (('attack', thrust), ('hit', flinch), ('guard', braced), ('rest', resting)): out[name] = d.action(name, *clip())
-    seconds, keys = fall()
-    out['die'] = d.action('die', seconds, keys, cyclic=False)
-    return out
+def actions(poser, drop, high=True):
+    HOLD['high'] = high
+    return all_actions(Drill(poser, drop), {**idles(), 'walk': march(0), 'walk2': march(1), 'walk3': march(2), 'attack': thrust(), 'hit': flinch(), 'guard': braced(), 'rest': resting(), 'die': fall()})
