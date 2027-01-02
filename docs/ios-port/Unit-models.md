@@ -205,11 +205,11 @@ State before stage 1. No unit has a texture of its own; all share `Surface.png` 
 | Khan | Ancient | Mongolia |  | 12,341 / 2,949 |
 | Missionary | Ancient |  | Missionary-Mediterranean | 6,441 / 2,987 |
 | Inquisitor | Ancient |  |  | 5,141 / 2,982 |
-| Work Boats | Ancient |  |  | 9,604 / 3,041 |
-| Trireme | Ancient |  |  | 17,579 / 3,037 |
+| [Work Boats](units/naval/Work-Boats.md), Blender | Ancient |  |  | 8,948 / 3,374 |
+| [Trireme](units/naval/Trireme.md), Blender | Ancient |  |  | 29,789 / 4,101 |
 | Quinquereme | Ancient | Carthage |  | 28,801 / 2,990 |
 | Dromon | Ancient | Byzantium |  | 21,825 / 3,040 |
-| Galley | Ancient | Barbarians |  | 27,550 / 3,031 |
+| [Galley](units/naval/Galley.md), Blender | Ancient | Barbarians |  | 17,736 / 4,229 |
 | Great Admiral | Ancient |  |  | 16,766 / 2,980 |
 | Horseman | Classical |  | Horseman-Mediterranean | 24,638 / 4,480 |
 | Companion Cavalry | Classical | Greece |  | 23,764 / 4,460 |
@@ -247,11 +247,11 @@ State before stage 1. No unit has a texture of its own; all share `Surface.png` 
 | Sipahi | Renaissance | The Ottomans |  | 25,052 / 4,444 |
 | Hakkapeliitta | Renaissance | Sweden |  | 22,636 / 4,400 |
 | Cannon | Renaissance |  |  | 16,807 / 2,932 |
-| Caravel | Renaissance |  |  | 16,640 / 3,031 |
+| [Caravel](units/naval/Caravel.md), Blender | Renaissance |  |  | 10,228 / 2,044 |
 | Turtle Ship | Renaissance | Korea |  | 5,812 / 3,060 |
 | Privateer | Renaissance |  |  | 21,437 / 3,022 |
 | Sea Beggar | Renaissance | The Netherlands |  | 16,526 / 3,028 |
-| Frigate | Renaissance |  |  | 24,286 / 3,037 |
+| [Frigate](units/naval/Frigate.md), Blender | Renaissance |  |  | 21,958 / 4,303 |
 | Ship of the Line | Renaissance | England |  | 24,753 / 3,032 |
 | Gatling Gun | Industrial |  |  | 15,180 / 2,939 |
 | Rifleman | Industrial |  | Rifleman-Mediterranean | 26,433 / 4,380 |

@@ -4,6 +4,7 @@ import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.g2d.TextureRegion
 import com.badlogic.gdx.math.MathUtils
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.UnitModel
+import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.hypot
@@ -104,27 +105,43 @@ internal class Froth(
         /** As steep as the waves of every ship lie behind her, whatever her speed: Kelvin's 19.5 degrees */
         private const val ASIDE = 0.354f
 
+        /** From 0 to 1, always the same for the same two */
+        private fun random(number: Int, what: Int): Float {
+            val wave = MathUtils.sin(number * 12.99f + what * 78.23f) * 437.585f
+            return wave - MathUtils.floor(wave)
+        }
+
+        /** Where the wash of a ship comes from, ahead of her middle in lengths of the model */
+        fun sternOf(line: Waterline) = line.stern + line.length * 0.06f
+
         /**
          *  What she leaves on a stretch of her way.
-         *  @param number counts up, so that no patch lies as the last one did
+         *  @param number counts up, so that no patch lies as the last one did: each has its own size, turn and place, or the eye finds the pattern in them
+         *  @param x of her stern on its way, which swings out as she turns, and [z]
+         *  @param alongX where her stern goes
          *  @param speed of the ship over the map
          */
         fun behind(put: (Effect) -> Unit, effects: GeneratedTextures.Effects, line: Waterline, x: Float, z: Float, alongX: Float, alongZ: Float, headX: Float, headZ: Float, scale: Float, number: Int, speed: Float) {
             val beam = line.half * 2 * scale
-            val flip = if (number % 2 == 0) 1f else -1f
-            val side = if (number / 2 % 2 == 0) 1f else -1f
-            val out = line.aside * scale
-            val stern = (line.stern + line.length * 0.06f) * scale
-            put(Froth(effects.froth, x + headX * stern + headZ * out, z + headZ * stern - headX * out, alongX * flip, alongZ * flip, beam * 2.4f, beam * 1.25f * side, 0.60f, 2.4f, 0.9f))
+            val turn = 1.1f * (random(number, 0) - 0.5f) + if (random(number, 1) < 0.5f) PI.toFloat() else 0f
+            val cos = MathUtils.cos(turn)
+            val sin = MathUtils.sin(turn)
+            val out = (random(number, 2) - 0.5f) * 0.45f * beam
+            val side = if (random(number, 3) < 0.5f) 1f else -1f
+            val large = 0.75f + 0.65f * random(number, 4)
+            put(Froth(effects.froth, x + alongZ * out, z - alongX * out, alongX * cos - alongZ * sin, alongZ * cos + alongX * sin, beam * 1.9f * large, beam * 1.15f * large * side,
+                0.42f + 0.28f * random(number, 5), 1.9f + 1.1f * random(number, 6), 0.9f))
             // The bow wave runs off to both sides
-            val bow = (line.bow - line.length * 0.08f) * scale
+            val bow = (line.bow - line.length * 0.08f - sternOf(line)) * scale
             val run = (speed * ASIDE).coerceAtMost(1.1f)
             for (to in -1..1 step 2) {
-                val crestX = alongX - to * alongZ * 0.26f
-                val crestZ = alongZ + to * alongX * 0.26f
+                val lean = 0.20f + 0.14f * random(number, 7 + to)
+                val crestX = headX - to * headZ * lean
+                val crestZ = headZ + to * headX * lean
                 val size = hypot(crestX, crestZ)
-                put(Froth(effects.froth, x + headX * bow + headZ * (out + to * beam * 0.42f), z + headZ * bow - headX * (out + to * beam * 0.42f), crestX / size, crestZ / size, beam * 2.2f, beam * 0.42f * flip, 0.50f, 1.5f, 0.8f,
-                    alongZ * to * run, -alongX * to * run))
+                val long = 0.8f + 0.5f * random(number, 9 + to)
+                put(Froth(effects.froth, x + headX * bow + headZ * to * beam * 0.42f, z + headZ * bow - headX * to * beam * 0.42f, crestX / size, crestZ / size, beam * 2.2f * long, beam * 0.42f * side, 0.50f, 1.5f, 0.8f,
+                    headZ * to * run, -headX * to * run))
             }
         }
 
@@ -134,8 +151,12 @@ internal class Froth(
             for (to in -1..1 step 2) for (i in 0 until SWIRLS) {
                 val out = (line.aside + to * reach) * scale
                 val on = (line.middle + (i - (SWIRLS - 1) / 2f) * each) * scale
-                val flip = if ((number + i) % 2 == 0) 1f else -1f
-                put(Froth(effects.froth, x + headX * on + headZ * out, z + headZ * on - headX * out, headX * flip, headZ * flip, each * 0.95f * scale, abs(reach - line.half) * 0.62f * scale, 0.55f, 1.5f, 0.6f))
+                val mine = number * SWIRLS * 2 + i * 2 + (to + 1) / 2
+                val turn = 1.4f * (random(mine, 0) - 0.5f) + if (random(mine, 1) < 0.5f) PI.toFloat() else 0f
+                val cos = MathUtils.cos(turn)
+                val sin = MathUtils.sin(turn)
+                val large = 0.75f + 0.5f * random(mine, 2)
+                put(Froth(effects.froth, x + headX * on + headZ * out, z + headZ * on - headX * out, headX * cos - headZ * sin, headZ * cos + headX * sin, each * 0.90f * large * scale, abs(reach - line.half) * 0.70f * large * scale, 0.55f, 1.5f, 0.6f))
             }
         }
     }

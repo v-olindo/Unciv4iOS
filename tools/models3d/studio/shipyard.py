@@ -399,6 +399,8 @@ def make(name, draft=False, only_look=False, only_check=False):
     covered = maps.coverage(whole, side)
     known = maps.found(maps.pixels(pictures['colour']), covered)
     colour, normal, hollow, rough = (maps.filled(maps.pixels(pictures[p]), known, covered) for p in maps.PASSES)
+    # Where the baking looked into a fold from behind it met the wrong side of the cloth
+    normal[normal[:, :, 2] < 0.58] = (0.5, 0.5, 1.0)
     for k, s in enumerate(swatches):
         layer = parts[len(pieces) + k].data.uv_layers['atlas'].data
         m = parts[len(pieces) + k].data
@@ -479,7 +481,9 @@ def make(name, draft=False, only_look=False, only_check=False):
     size = (ship.hull_of or (max(ys) - min(ys)))
     scale = ship.length / export.METRE / size  # metres of a figure for each of the ship's
     def scaled(v): return tuple(c * scale for c in v)
-    if only_check: return open_file(name, rig, near, ship, colour, normal, pieces, f'{WORK}/check')
+    if only_check:
+        open_file(name, rig, near, ship, colour, normal, pieces, f'{WORK}/check')
+        return open_file(f'{name} far', rig, away, ship, colour, normal, pieces, f'{WORK}/check')
     small = {n: [(t, {b: (q, None if s is None else scaled(s)) for b, (q, s) in row.items()}) for t, row in rows] for n, rows in clips.items()}
     head = export.skeleton({b: Vector(scaled(at)) for b, (_, at) in ship.bones.items()}, [(0, 0, 0)], small, broadside=True)
     def rows(a, pictured):

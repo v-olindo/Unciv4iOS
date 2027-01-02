@@ -67,6 +67,14 @@ class ShipGait private constructor(private val skeleton: GaitSkeleton, private v
     }
 
     companion object {
+        /**
+         *  Where along a ship one of several guns stands that share a bone, which is where the middle one is. Bones are as far apart as [each] guns and one more, so that the shots come out of ports and not
+         *  out of the wood between them: see `ports` in tools/models3d/studio/sailing.py.
+         *  @param apart from one bone to the next
+         *  @param number from 0, at the bow
+         */
+        fun gunAlong(bone: Float, apart: Float, each: Int, number: Int) = bone + apart * ((each - 1) / 2f - number) / (each + 1)
+
         private const val MOMENTS = 24
         /** The clip that only those of the Blender studio have */
         const val SLACK = "slack"

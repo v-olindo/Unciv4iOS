@@ -1012,6 +1012,11 @@ The people of units made in `tools/models3d/studio` (so far `Warrior`) start fro
 by Data Collection AB, Joel Palmius and Jonas Hauquier, released under CC0 1.0, as packed by Joshua Olatunde in [ara3d-data](https://www.npmjs.com/package/ara3d-data) 1.4.0 (CC0 1.0).
 Faces, builds, hair, dress, weapons, poses and movement are original to this project.
 
+The ships of `tools/models3d/studio` (`Trireme`, `Galley`, `Work Boats`, `Caravel`, `Frigate`) are original to this project: modelled after photographs, plans and museum models that were only looked at and measured.
+Those sources, with authors and licences, are listed for each ship in `docs/ios-port/units/naval/`. Ten of the photographs are shown beside the models on the sheets `docs/ios-port/screenshots/units-naval/*-sheet.jpg`, with the
+name of their author and their licence on the picture, and are not part of the game: George E. Koronaios (CC BY-SA 4.0), Templar52 (attribution), Gts-tg (CC BY-SA 4.0), Deror avi (CC BY-SA 3.0), Pedro from Lisboa (CC BY 2.0),
+Norbert Nagel (CC BY-SA 4.0), Travellers & Tinkers (CC BY-SA 4.0), Xopolino (CC BY-SA 4.0), Jp.sembely (CC BY-SA 4.0), Jebulon (CC0). All were made smaller, some cropped.
+
 `android/assets/Models3D/Landmarks/*.bin` are original to this project and computed by `tools/landmarks3d/`. Photographs and texts were only looked at
 for form and colour, see the links in `docs/ios-port/Natural-wonders.md`; none is included.
 

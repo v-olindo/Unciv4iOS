@@ -49,7 +49,7 @@ All 730 models, by skeleton; `GaitsTest.everyModelKnowsHowToMove` fails if one h
 | Chariot | War Chariot, Chariot Archer | Team as above, wheels by distance, the car rattles, not the horses |
 | Crew | Catapult, Ballista, Trebuchet, Hwach'a, Battering Ram, Cannon, Gatling Gun, Artillery, Anti-Tank Gun, Anti-Aircraft Gun, Machine Gun | See below |
 | Tracked | Landship, Tank, Panzer, Modern Armor, Mechanized Infantry, Mobile SAM, Rocket Artillery, spaceship parts on their transporter | Tracks and wheels by distance, hull sits back at the start and dips at the halt, turret kept steady, exhaust, more of it uphill |
-| Ship | All ships, Great Admiral, Work Boats, everybody embarked | Swell, bow up under way, heels in turns, oars stroke by distance, helm, sail; wash stays on the water |
+| Ship | All ships, Great Admiral, Work Boats, everybody embarked | Swell, bow up under way, heels in turns, oars stroke by distance, helm, sail; wash stays on the water. Those from Blender ([units/naval](units/naval/README.md)) also row with their crews, hands on the handles, fill their sails as they gather way and let them hang as they lose it (`ShipGait`) |
 | Aircraft | Fighters, bombers, helicopter, missiles | Curved way out of one circle and into the next, banking by the rate of turn, propellers and rotors |
 
 **Crews** push from behind with their hands on the gun wherever their shoulders go. Uphill they get their hips and feet far back, lower their heads, take short steps and move the gun from heave to heave; downhill they hang back on stretched arms. The machine gun has no wheels and is carried.

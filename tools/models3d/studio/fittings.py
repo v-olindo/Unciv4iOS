@@ -314,8 +314,8 @@ class Build:
         self.add('hauled rope', S.line(full, r, 'hauled rope'), None, 'rope', on=on, swatch=self.hemp, sharp=0)
         return men
 
-    def climb(self, kind, feet, head, t, seed, flip=False, **k):
-        """Up the shrouds between two of them, [feet] on the channel, that meet at [head]; [t]: how far up, chosen so that the two are as far apart as his hands"""
+    def climb(self, kind, feet, head, t, seed, aside=0.0, **k):
+        """Up the shrouds between two of them, [feet] on the channel, that meet at [head]; [t]: how far up, chosen so that the two are as far apart as his hands; [aside]: to his left, as the ropes do not quite meet"""
         a, b, head = (Vector(p) for p in (*feet, head))
         p, up = ((a + b) / 2).lerp(head, t), (head - (a + b) / 2).normalized()
         inward = Vector((-1 if p.x > 0 else 1, 0, 0))
@@ -323,7 +323,7 @@ class Build:
         if ahead.dot(inward) < 0: ahead = -ahead
         beside = (-ahead).cross(up)
         at = Matrix((beside, -ahead, up)).transposed().to_4x4()
-        at.translation = p - ahead * 0.565
+        at.translation = p - ahead * 0.565 + beside * aside
         men = self.people(kind, 'climbing', [(0, 0, 0, 0)], seed=seed, **k)
         men.places = [(at, 'hull')]
         return men

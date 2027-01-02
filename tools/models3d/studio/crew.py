@@ -59,7 +59,7 @@ def hauling(p, low=0.0, side=1, aside=0.0):
     p.body((-14, 0, 0), (-6 + 46 * low, 0, 0), (10, 0, 0), sink=0.16 + 0.12 * low, ahead=-0.14)
     p.foot('L', 0.13, 0.34, out=6)
     p.foot('R', 0.15, -0.20, out=24)
-    p.hand('L', (0.06 * side - aside, 1.14 - 0.45 * low, 0.46 - 0.25 * aside), (-0.4, 1, 0), (0, 0, 1), (0.5, -0.3, -0.3))
+    p.hand('L', (0.06 * side - aside, 1.15 - 0.45 * low, 0.36 - 0.25 * aside + 0.10 * low), (-0.4, 1, 0), (0, 0, 1), (0.5, -0.3, -0.3))
     p.hand('R', (-0.05 * side - aside, 1.05 - 0.45 * low, 0.22 - 0.35 * aside), (0.4, 1, 0), (0, 0, 1), (-0.5, -0.3, -0.3))
 
 
@@ -390,7 +390,17 @@ class Man:
         craft.settle(low)
         maps.thin(low, triangles)
         trees = [(BVHTree.FromObject(t, bpy.context.evaluated_depsgraph_get()), kind, team) for kind, team, t, _ in self.parts if id(t) not in gear]
-        self._mark(low, lambda f: min(((tree.find_nearest(f.center)[3] or 9), i) for i, (tree, _, _) in enumerate(trees))[1], [(k, t) for _, k, t in trees])
+        # What a face is made of is what most of it will be painted with: seen from as far outside as the baking looks from
+        def worn(f):
+            votes = {}
+            for w in ((1, 1, 1), (4, 1, 1), (1, 4, 1), (1, 1, 4)):
+                corners = [low.data.vertices[i].co for i in list(f.vertices)[:3]]
+                at = sum((c * k for c, k in zip(corners, w)), Vector()) / sum(w) + f.normal * 0.05
+                hits = [(hit[3], i) for i, (tree, _, _) in enumerate(trees) for hit in [tree.ray_cast(at, -f.normal, 0.12)] if hit[0]]
+                i = min(hits)[1] if hits else min(((tree.find_nearest(f.center)[3] or 9), i) for i, (tree, _, _) in enumerate(trees))[1]
+                votes[i] = votes.get(i, 0) + 1
+            return max(votes, key=votes.get)
+        self._mark(low, worn, [(k, t) for _, k, t in trees])
         # Out to the cloth that lies on the body
         around = BVHTree.FromPolygons([v.co.copy() for t in talls if id(t) not in gear for v in t.data.vertices], self._polygons([t for t in talls if id(t) not in gear]))
         for v in low.data.vertices:

@@ -3,6 +3,7 @@ package com.unciv.ui.screens.worldscreen.worldmap.map3d
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.g2d.TextureRegion
 import com.badlogic.gdx.math.MathUtils
+import kotlin.math.abs
 import kotlin.math.PI
 import kotlin.math.exp
 import kotlin.math.max
@@ -20,33 +21,44 @@ internal interface Effect {
     fun draw(sprites: BillboardBatch, ground: BillboardBatch, dot: TextureRegion, puff: TextureRegion, isEconomical: Boolean, far: Float)
 }
 
-/** Fire from the mouth of a big gun and the cloud that rolls out behind it, in the direction ([alongX], [alongZ]). [delay]: seconds until it goes off. */
+/**
+ *  Fire from the mouth of a big gun and the cloud that rolls out behind it, in the direction ([alongX], [alongZ]).
+ *  @param delay seconds until it goes off
+ *  @param seed of guns that fire together, each has another: no two clouds are alike, and side by side they become one bank
+ *  @param seconds that it is seen. Black powder hangs over the water for longer than what came after it.
+ */
 internal class MuzzleBlast(
-    private val x: Float, private val y: Float, private val z: Float, private val alongX: Float, private val alongZ: Float, private val usualSize: Float, private val delay: Float
+    private val x: Float, private val y: Float, private val z: Float, private val alongX: Float, private val alongZ: Float, private val usualSize: Float, private val delay: Float,
+    private val seed: Int = 0, private val seconds: Float = SECONDS
 ) : Effect {
     private var time = 0f
     private val color = Color()
 
     override fun advance(delta: Float): Boolean {
         time += delta
-        return time < delay + SECONDS
+        return time < delay + seconds
     }
 
     override fun draw(sprites: BillboardBatch, ground: BillboardBatch, dot: TextureRegion, puff: TextureRegion, isEconomical: Boolean, far: Float) {
         val t = time - delay
         if (t < 0f) return
         val size = usualSize * far
-        val fade = smoothStep(SECONDS, SECONDS * 0.2f, t)
-        val spread = 1 - exp(-4f * t)
         val puffs = if (isEconomical) 3 else 6
         for (i in 0 until puffs) {
-            val share = i / (puffs - 1f)
-            val out = size * (0.08f + 0.75f * spread * share)
-            val aside = size * 0.12f * MathUtils.sin(i * 2.7f) * spread
-            val wide = size * (0.18f + 0.38f * spread * (1.1f - 0.4f * share) + 0.10f * t)
+            val share = ((i + 0.8f * (random(i, 0) - 0.5f)) / (puffs - 1f)).coerceIn(0f, 1f)
+            val spread = 1 - exp(-(2.6f + 2.8f * random(i, 1)) * t)
+            val out = size * (0.08f + (0.50f + 0.45f * random(i, 2)) * spread * share)
+            val aside = size * 0.60f * (random(i, 3) - 0.5f) * spread
+            val wide = size * (0.16f + (0.24f + 0.42f * random(i, 4)) * spread + 0.12f * t)
+            val tall = wide * (0.72f + 0.40f * random(i, 5))
+            val rise = size * ((0.05f + 0.30f * random(i, 6)) * spread + (0.05f + 0.12f * random(i, 7)) * t)
+            // The wind takes all of it the same way
+            val drift = size * 0.07f * t * t
+            val fade = smoothStep(seconds * (0.62f + 0.38f * random(i, 8)), seconds * 0.12f, t)
+            val shade = 0.90f + 0.10f * random(i, 9)
             sprites.add(
-                puff, x + alongX * out - alongZ * aside, y + size * (0.05f * i * spread + 0.16f * t), z + alongZ * out + alongX * aside, wide, wide, 0f, 0f, 1.6f,
-                color.set(0.96f, 0.94f, 0.90f, 0.75f * fade)
+                puff, x + alongX * out - alongZ * aside + drift, y + rise, z + alongZ * out + alongX * aside, if (random(i, 10) < 0.5f) wide else -wide, tall, 0f, 0f, 1.6f,
+                color.set(shade, shade * 0.985f, shade * 0.95f, (0.50f + 0.35f * random(i, 11)) * fade)
             )
         }
         val heat = 1 - t / 0.16f
@@ -56,12 +68,75 @@ internal class MuzzleBlast(
                 val wide = size * (0.42f - 0.09f * i)
                 sprites.add(dot, x + alongX * out, y, z + alongZ * out, wide, wide, 0f, 0f, 2.2f, color.set(1f, 0.80f - 0.12f * i, 0.36f, heat))
             }
-            sprites.add(dot, x, y, z, size * 1.3f, size * 1.3f, 0f, 0f, 2.3f, color.set(1f, 0.93f, 0.70f, heat * 0.8f))
+            sprites.add(dot, x, y, z, size * 1.3f, size * 1.3f, 0f, 0f, 2.3f, color.set(1f, 0.93f, 0.70f, heat * if (seed == 0) 0.8f else 0.35f))
+        }
+    }
+
+    private fun random(puff: Int, what: Int): Float {
+        val wave = MathUtils.sin(seed * 12.99f + puff * 78.23f + what * 37.72f) * 437.585f
+        return wave - MathUtils.floor(wave)
+    }
+
+    companion object {
+        const val SECONDS = 1.7f
+    }
+}
+
+/**
+ *  Solid iron that goes into the side of a wooden ship: no fire, but splinters, the dust of old timber, and the sea thrown up under those that hit low.
+ *  Along ([alongX], [alongZ]) her side, where [half] is half of it, one after the other.
+ */
+internal class SolidShotHit(
+    private val x: Float, private val y: Float, private val z: Float, private val alongX: Float, private val alongZ: Float, private val half: Float, private val scale: Float, private val balls: Int, private val haste: Float = 1f
+) : Effect {
+    private var time = 0f
+    private val color = Color()
+
+    override fun advance(delta: Float): Boolean {
+        time += delta * haste
+        return time < SECONDS + balls * APART
+    }
+
+    override fun draw(sprites: BillboardBatch, ground: BillboardBatch, dot: TextureRegion, puff: TextureRegion, isEconomical: Boolean, far: Float) {
+        val size = scale * far
+        for (ball in 0 until balls) {
+            val t = time - ball * APART
+            if (t < 0f || t > SECONDS) continue
+            val at = ((ball * 0.618f + 0.2f) % 1f * 2 - 1) * 0.72f * half
+            val atX = x + alongX * at
+            val atZ = z + alongZ * at
+            val isLow = ball % 3 == 2
+            val atY = y + (if (isLow) 0.05f else 0.16f + 0.05f * (ball % 2)) * scale
+            val spread = 1 - exp(-5f * t)
+            val fade = smoothStep(SECONDS, 0.1f, t)
+            if (isLow) {
+                val up = t / 0.9f
+                if (up < 1f) {
+                    val tall = size * 0.75f * (1 - (2 * up - 1) * (2 * up - 1)).coerceAtLeast(0f)
+                    sprites.add(puff, atX, atY + tall * 0.45f, atZ, size * (0.14f + 0.16f * up), tall, 0f, 0f, 1.4f, color.set(0.95f, 0.98f, 1f, 0.9f * (1 - up * up)))
+                }
+            } else for (i in 0 until if (isEconomical) 1 else 3) {
+                val wide = size * (0.10f + (0.16f + 0.07f * i) * spread)
+                sprites.add(puff, atX + size * 0.10f * (i - 1) * spread, atY + size * (0.03f + 0.07f * i) * spread, atZ, if ((i + ball) % 2 == 0) wide else -wide, wide * 0.8f, 0f, 0f, 1.4f, color.set(0.74f, 0.66f, 0.55f, 0.62f * fade))
+            }
+            val flash = 1 - t / 0.07f
+            if (flash > 0f) sprites.add(dot, atX, atY, atZ, size * 0.22f, size * 0.22f, 0f, 0f, 1.8f, color.set(1f, 0.90f, 0.66f, flash))
+            // Splinters, long and light, which turn as they fly
+            for (i in 0 until if (isEconomical) 3 else 7) {
+                val angle = i * 2.4f + ball * 1.3f
+                val speed = size * (0.50f + 0.35f * MathUtils.sin(i * 3.7f + ball))
+                val height = size * (1.15f + 0.45f * MathUtils.sin(i * 5.1f + ball)) * t - 2.4f * t * t
+                if (height < -0.12f * scale) continue
+                val turned = abs(MathUtils.sin(t * 9f + i * 1.7f))
+                sprites.add(dot, atX + MathUtils.cos(angle) * speed * t, atY + height, atZ + MathUtils.sin(angle) * speed * t * 0.7f, size * (0.035f + 0.13f * turned), size * (0.155f - 0.11f * turned), 0f, 0f, 1.6f,
+                    if (i % 2 == 0) color.set(0.30f, 0.19f, 0.11f, 1f) else color.set(0.62f, 0.46f, 0.28f, 1f))
+            }
         }
     }
 
     private companion object {
-        const val SECONDS = 1.7f
+        const val SECONDS = 1.5f
+        const val APART = 0.085f
     }
 }
 

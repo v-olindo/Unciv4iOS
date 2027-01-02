@@ -295,3 +295,20 @@ More in [PBR-materials.md](PBR-materials.md).
 - **Look at a sheet before the game:** `tools/ways3d/build.py --preview sheet.png quay@1 mole@1` renders pieces in Cycles in a few seconds.
 - **After every merge, test that the packs can be read.** One was merged in the old format, and no bridge was drawn; nothing failed until `CoastsTest` asked for every piece in every age.
 - **Same map, same nations on both sides of a pair,** or the picture proves nothing.
+
+### Ships
+
+[Method, checks, costs](units/naval/README.md). Files: `tools/models3d/studio/shipyard.py` and what it calls.
+
+- **Measure a photograph with a camera, not with a ruler.** `measure.py` fits a camera to six or eight points whose place on the ship is known, and then reads any other off the picture. The masts of the frigate had to grow after that, and the yard of a caravel is longer than her hull.
+- **Place the thing first and the hand on it.** All faults of hands (1.3 m beside the oar, rope through the belt) came from posing people and adding the thing afterwards. Now an oar says where its handle is, and the rower is moved there.
+- **Two bones for eighty oars.** A pole that turns about a point is a straight mixture of where its two ends go. Bones at handle and blade that only move, and weights by distance, are exact. So are the hands that hold it, if they take the weights of the handle.
+- **Simulate a sail twice and blend.** Once in wind, once in hardly any: two shapes and one bone fill and empty it. Stop the simulation before small folds come, and pass once over what is left, or the cloth looks like paper.
+- **A light cloth needs light from behind.** Linen looked like grey card until the sun went through it and the shade of the mast on it was made soft.
+- **Count stripes by the cloth, not by where it is.** Colours that asked for the place of a face broke up as soon as the sail was blown out or got another grid.
+- **The same pattern, set down at even steps, is a pattern.** Wake, oar swirls and the smoke of a broadside looked like honeycomb, beads and a brick wall. Another size, turn, place and age for each, from a hash of its number, cured all three, at no cost.
+- **Ask where the thing comes from.** The wake starts at the stern, and the stern swings out when she turns: laid along the way of her middle it had a gap at each corner.
+- **Check what stands for the thing from afar as well, and every frame.** The far rowers held nothing, as every second oar had been saved, and rails thinned to straight lines went through people. Nobody had seen either.
+- **An allowance hides a fault.** Three triangles were allowed to cross, and the royal yards stood inside their masts. Allow nothing for things that never touch. In the same way a helmsman passed who had nothing to hold, as the check had nothing to compare him with, and a hand that hung 10 cm above its rope, as its nearest corner was close enough. Measure from the middle of the fist, and let a hand without a thing fail.
+- **Render every hand from near, once.** `shipsheet.py` looks for a side from which both hands can be seen. Five minutes a ship, and it showed four faults that all checks had passed.
+- **Look at films frame by frame at full size before you believe them.** The caravel fired a shell with a flame behind it, and no test and no strip of small pictures had told.

@@ -244,8 +244,10 @@ class UnitModel internal constructor(private val file: FileHandle, private val c
 
     /** Of ships: where the sea is on their hull. They lie in it, so models have the surface at a height of 0. */
     val waterline: Waterline? = if (isTracked) null else waterlineOf(body!!)
-    /** Of the larger modelled ones: where their guns are in the model, by threes from the bow to the stern on either side. Empty for others. */
-    val battery: List<Vector3> = body!!.part.invBoneBindTransforms.keys().toList().filter { it.id.startsWith("gunL") || it.id.startsWith("gunR") }.map { it.globalTransform.getTranslation(Vector3()) }
+    /** Of the larger modelled ones: where their guns are in the model, by threes from the bow to the stern on either side, or one by one if they stand on the rail ([hasSwivels]). Empty for others. */
+    val battery: List<Vector3> = body!!.part.invBoneBindTransforms.keys().toList().filter { it.id.startsWith("gunL") || it.id.startsWith("gunR") || it.id.startsWith("swivel") }.map { it.globalTransform.getTranslation(Vector3()) }
+    /** Small guns on forks that stand in the rail, which stay where they are when they go off */
+    val hasSwivels = body!!.part.invBoneBindTransforms.keys().any { it.id.startsWith("swivel") }
     /** How far out the blades of her oars dip, or 0 */
     val oarReach: Float = body!!.part.invBoneBindTransforms.keys().toList().firstOrNull { it.id == "bladeL" }?.let { if (hasClip(ShipGait.SLACK, body!!)) abs(it.translation.x) else 0f } ?: 0f
 

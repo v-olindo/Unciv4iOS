@@ -456,6 +456,16 @@ Illustrious, submarines Gato, B1, T class and the Soviet S class). Length and be
 much again. Wires, railings and halyards thinner than a pixel come out as a row of dots, so railings are covered with canvas and the rest is left out. Material 5 is smooth paint, because the
 stains of tanks would be as large as a gun turret here. Foam lies round every ship and a wake behind her when she is under way (`addFoam`). `warships-in-game.jpg`, `machines-in-game.jpg`.
 
+**Ships from Blender** ([units/naval](units/naval/README.md)) say more about themselves, and the sea goes by that:
+- `Waterline` (`SeaFoam.kt`) is measured from the mesh when a model is made: where triangles of the hull (bones `hull…`, wood or paint) cross the surface. Bow, stern, beam and how far she lies aside all follow from it. `SeaFoam.around` lays a torn white
+  line along the hull, a bow wave that grows with her speed and churned water under the counter; `Froth` is what stays behind: patches along the way of her *stern*, which swings out as she turns, each of another size, turn and age, and two crests that run off
+  the bow at 19.5 degrees. Oars leave a swirl for every other stroke. All of it goes into the batch of ground shadows, with no draw call of its own. Three pictures of foam were added to the effects texture, which is 512 x 512 now (0.67 MB more).
+- Sails have two shapes that were simulated as cloth, blown and hanging; clip `slack` holds the second, and `ShipGait` blends by the way she makes, with a flutter in between. The shader knows sailcloth by its roughness (`canvas`): light comes through it, the
+  shade that one sail throws on another is soft.
+- Guns hang on bones `gunL0`… or, if they stand in the rail, `swivelL0`…, and `UnitModel.battery` says where they are. `Map3DView.fireBroadside` lets them go off from the bow to the stern; flash, smoke, ball and recoil of each come from the same moment and place
+  (`forEachGun`; `ShipsTest` compares it with the mesh). Until the Industrial era ships fire solid shot (`hasSolidShot`): dark balls, one in four short of the target, and where they strike splinters and water (`SolidShotHit`) instead of fire. Ships of that
+  time without such bones yet get three guns a side where theirs would be.
+
 **Flags** (`models/FlagTexture`, material 6). Every ship from the galley to the submarine, every admiral and general and one man of each company from the Great War to the marines carries the flag of its owner: the emblem of the
 nation's icon in the inner colour on a field of the outer one, with a border, as on the plates of its cities. The flags of all nations in the game are drawn side by side into one texture (1024 wide, 128 high for up to
 ten nations, texture unit 7, with mipmaps) when the first units appear, by the lookup the rest of the game uses, so nations of mods have theirs as well. The points of a flag say in their colour how far from the pole and how far down they
@@ -476,7 +486,7 @@ arrows raise dust. A city that has lost more than a quarter of its health smokes
 (`GeneratedTextures.createPuff`), fewer in Economy. Damage numbers have a dark outline and stand over whoever took the damage. When the attacker moves in, the dead are
 gone first (1.35 s) and so is their flag. Aircraft circle their base 1.75 tiles out and well above the roofs, leave for a raid from there and rejoin the circle; what a raid cost them is told on the way
 home. Before and after, side by side: `gif/fights/`.
-Big guns belch fire and a rolling cloud (`MuzzleBlast`); a battleship fires three of them in a ripple; a machine gun fires eight rounds. Numbers for a city stand above its banner, clear of the smoke.
+Big guns belch fire and a rolling cloud (`MuzzleBlast`; those of a broadside have a seed each, or the smoke would look like a wall of bricks); a battleship fires three of them in a ripple; a machine gun fires eight rounds. Numbers for a city stand above its banner, clear of the smoke.
 
 **Fire** (`Hit.flames`) is two painted sets of tongues (`GeneratedTextures.drawFlame`), shown in turns and mirrored, three to a fire, with sparks and a faint glow. Shelled, razed and rebelling cities
 and damaged machines share it.

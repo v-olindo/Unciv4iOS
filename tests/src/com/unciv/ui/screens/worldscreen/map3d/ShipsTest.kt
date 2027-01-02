@@ -4,6 +4,7 @@ import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.files.FileHandle
 import com.badlogic.gdx.graphics.g3d.model.data.ModelData
 import com.badlogic.gdx.graphics.g3d.model.data.ModelMesh
+import com.badlogic.gdx.graphics.g3d.model.data.ModelNode
 import com.unciv.testing.GdxTestRunner
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.Waterline
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.PackedModel
@@ -14,6 +15,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import kotlin.math.abs
+import kotlin.math.hypot
 
 /** Of the ships that were modelled in Blender, see docs/ios-port/units/naval */
 @RunWith(GdxTestRunner::class)
@@ -77,6 +79,43 @@ class ShipsTest {
         val guns = bonesOf(frigate).filter { it.startsWith("gun") }
         assertEquals(3, guns.count { it.startsWith("gunL") })
         assertEquals(3, guns.count { it.startsWith("gunR") })
+    }
+
+    /** Where the game lets smoke and balls come from (Map3DView.forEachGun) against what is modelled there */
+    @Test
+    fun `shots leave the mouths of guns`() {
+        fun placeOf(nodes: Iterable<ModelNode>, bone: String, x: Float, y: Float, z: Float): FloatArray? {
+            for (node in nodes) {
+                val at = floatArrayOf(x + (node.translation?.x ?: 0f), y + (node.translation?.y ?: 0f), z + (node.translation?.z ?: 0f))
+                if (node.id == bone) return at
+                node.children?.let { children -> placeOf(children.asIterable(), bone, at[0], at[1], at[2]) }?.let { return it }
+            }
+            return null
+        }
+        var shots = 0
+        for ((file, data) in ships()) {
+            val detail = PackedModel.loadDetail(file)
+            val guns = bonesOf(data).withIndex().filter { it.value.startsWith("gun") || it.value.startsWith("swivel") }
+                .map { (i, bone) -> Triple(i, bone, placeOf(data.nodes.toList(), bone, 0f, 0f, 0f)!!) }
+            for ((i, bone, at) in guns) {
+                val isPort = at[0] > 0
+                assertEquals("${file.name()}: $bone is on the side its name says", 'L' in bone, isPort)
+                val barrels = bounds(detail, i)
+                val mouth = if (isPort) barrels[3] else -barrels[0]
+                assertEquals("${file.name()}: $bone, out", mouth, abs(at[0]) + 0.10f, 0.11f)
+                val side = guns.filter { it.third[0] > 0 == isPort }.map { it.third[2] }.sortedDescending()
+                val each = if (bone.startsWith("swivel")) 1 else 3
+                for (k in 0 until each) {
+                    val along = ShipGait.gunAlong(at[2], side[0] - side[1], each, k)
+                    // The nearest corner of a barrel, near its mouth
+                    val off = detail.vertices.indices.step(stride).filter { PackedModel.boneOf(detail.vertices, it) == i && abs(detail.vertices[it]) > mouth - 0.06f }
+                        .minOf { hypot(detail.vertices[it + 1] - at[1], detail.vertices[it + 2] - along) }
+                    assertTrue("${file.name()}: shot $k of $bone leaves $off beside a gun", off < 0.03f)
+                    shots++
+                }
+            }
+        }
+        assertEquals("Nine a side on the frigate, two on the caravel", 2 * (9 + 2), shots)
     }
 
     @Test

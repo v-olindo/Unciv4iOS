@@ -199,10 +199,16 @@ def caravel():
     b.bones['steer'] = ('hull', (0, 10.4, 0.0))
     # Falconets on the rail
     iron = b.swatch('iron', (0.075, 0.075, 0.08), 'black iron', 0.6, True)
-    for y in (6.2, 8.4):
+    tail = {}
+    for k, y in enumerate((6.2, 8.4)):
         p = side(y, edge_of(y))
         gun = S.spar((p.x - 0.55, y, p.z + 0.30), (p.x + 0.75, y, p.z + 0.26), (0.10, 0.085, 0.07, 0.085), 'falconet', None, 6)
-        b.add('falconet', gun, None, 'black iron', swatch=iron, mirror=True)
+        # Each on a bone of its own, which tells the game where shots come from
+        # The bar at its tail by which it is pointed
+        tail[k] = Vector((p.x - 0.62, y, p.z + 0.305)), Vector((p.x - 1.00, y, p.z + 0.34))
+        gun = craft.join([gun, S.spar(Vector((p.x - 0.50, y, p.z + 0.297)), tail[k][1], (0.03, 0.03), 'tail', None, 4)], 'falconet')
+        b.add('falconet', gun, None, 'black iron', swatch=iron, far=0.5, places=[(Matrix.Identity(4), f'swivelL{k}'), (Matrix.Scale(-1, 4, (1, 0, 0)), f'swivelR{k}')])
+        for s_, name in ((1, 'L'), (-1, 'R')): b.bones[f'swivel{name}{k}'] = ('hull', (s_ * (p.x + 0.75), y, p.z + 0.26))
         b.add('swivel', S.box((p.x, y, p.z + 0.14), (0.09, 0.09, 0.30), 'swivel', tall=False), None, 'black iron', swatch=iron, mirror=True)
     # Anchors at the bow
     shank = S.beam([(0, 0, 0), (0, 0, -2.1)], 'shank', None, 0.13, 0.13, (0, 1, 0), tall=False)
@@ -246,7 +252,10 @@ def caravel():
     b.rope((0, -3.4, 17.3), (0, -11.9, 4.4), 0.055, 0.01, tarred=True)
 
     # --- People
-    b.people('mariner', 'steering', [(8.4, 0.15, poop(8.4), 0)], seed=41, how=dict(side=1))
+    # The tiller of these ships worked under the castle, so nobody steers on top of it. This one has the after gun by its tail.
+    a_, b_ = tail[1]
+    gunner = (8.4, b_.x - 0.26, poop(8.4), 90)
+    b.people('mariner', 'steering', [gunner], seed=41, how=dict(side=-1, at=spot_on(gunner, a_.lerp(b_, 0.30), a_.lerp(b_, 0.85))), holds={'L': 'hull', 'R': 'hull'})
     b.people('captain', 'pointing', [(6.0, -1.0, poop(6.0), 14)], seed=42)
     b.haul('mariner', [(-1.0, 1.42, waist(-1.0), 0), (0.25, 1.47, waist(0.25), 0)], [(0.12, -3.1, 16.4), (1.42, -2.9, waist(-2.9) + 1.0)], seed=43, dress=dict(shirt=(0.50, 0.15, 0.10)))
     b.people('mariner', 'standing', [(-9.0, -1.25, fore(-9.0), 30), (3.0, 1.3, waist(3), 160)], seed=44, dress=dict(shirt=(0.20, 0.26, 0.36)))
@@ -521,7 +530,8 @@ def frigate():
     rim = [S.beam([Vector((0.78 * math.cos(2 * math.pi * i / 10), 0, 0.78 * math.sin(2 * math.pi * i / 10))) for i in range(10)], 'rim', None, 0.12, 0.12, [Vector((math.cos(2 * math.pi * i / 10), 0, math.sin(2 * math.pi * i / 10))) for i in range(10)], closed=True, tall=False)]
     rim += [S.beam([(-0.98 * math.cos(a), 0, -0.98 * math.sin(a)), (0.98 * math.cos(a), 0, 0.98 * math.sin(a))], 'spoke', None, 0.06, 0.06, (0, 1, 0), tall=False) for a in [math.pi * i / 4 for i in range(4)]]
     bpy.data.objects.remove(wheel)
-    b.add('wheel', craft.join(rim, 'wheel low'), None, swatch=b.pine, places=[Matrix.Translation((0, 12.6, spar(12.6) + 1.25)), Matrix.Translation((0, 13.4, spar(13.4) + 1.25))])
+    few = [Vector((math.cos(math.pi * i / 3), 0, math.sin(math.pi * i / 3))) for i in range(6)]
+    b.add('wheel', craft.join(rim, 'wheel low'), None, swatch=b.pine, far=[S.beam([v * 0.84 for v in few], 'wheel far', None, 0.20, 0.16, few, closed=True, tall=False)], places=[Matrix.Translation((0, 13.4, spar(13.4) + 1.25)), Matrix.Translation((0, 12.6, spar(12.6) + 1.25))])
     capstan = craft.lathe([(0.0, 0.0), (0.72, 0.0), (0.50, 0.25), (0.46, 0.85), (0.80, 1.0), (0.80, 1.25), (0.0, 1.3)], 'capstan', None, steps=10)
     b.add('capstan', capstan, None, swatch=b.oak, places=[spun(7.2, 0, spar(7.2))], far=None)
     b.add('galley funnel', S.box((0, -14.6, spar(-14.6) + 0.55), (0.55, 0.55, 1.2), 'funnel', tall=False), None, 'black iron', swatch=iron)
@@ -540,8 +550,8 @@ def frigate():
     for name, bone, y, caps, sails, r in rigs:
         rake = 0.02 * (1 if name != 'fore' else 0)
         b.spar(name + ' lower mast', (0, y, 3.0), (0, y + rake * caps[0], caps[0]), (r, r * 0.95, r * 0.75), sides=8)
-        b.spar(name + ' topmast', (0, y - 0.35, caps[0] - 2.2), (0, y - 0.3 + rake * caps[1], caps[1]), (r * 0.62, r * 0.45), sides=6)
-        b.spar(name + ' topgallant mast', (0, y - 0.6, caps[1] - 1.6), (0, y - 0.5 + rake * caps[2], caps[2]), (r * 0.36, r * 0.18), sides=5)
+        b.spar(name + ' topmast', (0, y - 0.35 + rake * (caps[0] - 2.2), caps[0] - 2.2), (0, y - 0.3 + rake * caps[1], caps[1]), (r * 0.62, r * 0.45), sides=6)
+        b.spar(name + ' topgallant mast', (0, y - 0.6 + rake * (caps[1] - 1.6), caps[1] - 1.6), (0, y - 0.5 + rake * caps[2], caps[2]), (r * 0.36, r * 0.18), sides=5)
         top = S.sheet(lambda yy: 1.0, lambda x, yy: 0.0, 'top', (1.1, -1.1), 1, 1)
         platform = S.box((0, y - 0.25, caps[0] - 2.1), (r * 9.5, r * 6.2, 0.20), name + ' top', tall=False)
         bpy.data.objects.remove(top)
@@ -553,7 +563,7 @@ def frigate():
             label = f"{name} {('course', 'topsail', 'topgallant', 'royal')[k]}"
             look = reefed(f'canvas with {"two" if k == 0 else "three"} reefs', (1.3, 2.5) if k == 0 else (1.2, 2.3, 3.4)) if k < 2 else plain
             # The nation's colour: one broad band down the middle of the largest topsail
-            cloth, ends = b.square(label, bone, y + rake * z, z, head, foot, deep, look, brace=brace, ahead=0.80 if k == 0 else 0.72, r=(0.30, 0.24, 0.17, 0.12)[k] * (r / 0.46), low=cells[k], far=((4, 2), (4, 2), (3, 2), (2, 1))[k], full=0.085, wind=wind, larger=0.72,
+            cloth, ends = b.square(label, bone, y + rake * z, z, head, foot, deep, look, brace=brace, ahead=(0.80, 0.92, 0.95, 0.86)[k], r=(0.30, 0.24, 0.17, 0.12)[k] * (r / 0.46), low=cells[k], far=((4, 2), (4, 2), (3, 2), (2, 2))[k], full=0.085, wind=wind, larger=0.72,
                                    back=0.35)
             for s, e in ((1, ends[0]), (-1, ends[1])):
                 b.rope(e, (s * 0.5, y + 6.0 if name != 'mizzen' else y - 6, max(7.5, z - 9)), 0.05 * thick, 0.015, 3)
@@ -576,7 +586,7 @@ def frigate():
     b.spar('boom', (0.1, 15.5, 7.75), (1.35, 26.3, 8.3), (0.22, 0.14), sides=5)
     b.fore_and_aft('spanker', 'belly3', (0, 15.5, 12.77), peak, clew, tack, plain, low=(6, 6), far=(2, 2), wind=(1, -0.45, 0.05), larger=0.72)
     b.staysail('jib', 'belly4', tuple(boom1 + Vector((0, 0.5, 0.1))), (0, -15.3, 31.64), (2.3, -23.0, 12.4), plain, low=(8, 4), far=(3, 1), wind=(1, -0.35, 0), larger=0.72)
-    b.staysail('fore topmast staysail', 'belly4', (0, -30.9, 13.0), (0, -18.9, 23.57), (0.8, -20.6, 10.4), plain, low=(6, 4), far=(3, 1), wind=(1, -0.35, 0), larger=0.72)
+    b.staysail('fore topmast staysail', 'belly4', (0, -30.9, 13.0), (0, -20.0, 22.60), (0.8, -21.4, 10.4), plain, low=(6, 4), far=(3, 1), wind=(1, -0.35, 0), larger=0.72)
 
     # --- People
     d = spar
@@ -590,11 +600,11 @@ def frigate():
     b.people('tar', 'standing', [(-18.9, 0.7, d(-19), 20), (4.1, 3.2, d(4), -120), (-9.9, -2.9, d(-10), 70)], seed=56, people='north')
     b.people('tar', 'bending', [(8.3, 3.0, d(8), 60), (-13.4, -2.6, d(-13), -70)], seed=57, people='north', dress=dict(jacket=(0.46, 0.13, 0.10), hat=None))
     # Two on their way up the shrouds
-    for s_, name, j in ((1, 'main', 2), (-1, 'fore', 3)):
+    for s_, name, j, aside in ((1, 'main', 2, 0.0), (-1, 'fore', 3, 0.06)):
         (pa, pc), top, n = ladders[name]
         flip = Matrix.Scale(-1, 4, (1, 0, 0)) if s_ < 0 else Matrix.Identity(4)
         two = [flip @ pa.lerp(pc, i / (n - 1)) for i in (j, j + 1)]
-        b.climb('tar', two, flip @ Vector(top), 1 - 0.34 / (two[0] - two[1]).length, 58, people='north', dress=dict(jacket=(0.62, 0.58, 0.48)))
+        b.climb('tar', two, flip @ Vector(top), 1 - 0.34 / (two[0] - two[1]).length, 58, aside, people='north', dress=dict(jacket=(0.62, 0.58, 0.48)))
     b.people('tar', 'pointing', [(-13.5, 0.9, 15.65, 30)], seed=59, people='north')
     b.rigging()
     b.add('ensign staff', S.spar((0, 23.4, 7.6), (0, 24.9, 13.2), (0.12, 0.08), 'staff', None, 4), None, swatch=b.pine, far=1.0)

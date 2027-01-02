@@ -18,6 +18,8 @@ numpy only measures and packs. Units that are not here yet still come from the o
 - `mounted.py`: rider and horse on one skeleton of 24 bones: saddle cloth, girth, breast strap, bridle and reins; a rider sits, and is dressed sitting
 - `machine.py`: engines and ships: parts that turn as wholes, and a crew that is dressed like everybody else and then put aboard. Hands reach for the thing they hold, as the oars and the bar of the catapult do
 - `warrior.py`, `archer.py`, `scout.py`, `spearman.py`, `swordsman.py`, `settler.py`, `worker.py`, `horseman.py`, `catapult.py`, `trireme.py`: a unit: its people, kit and low pieces. One file for each family of units
+- `shipyard.py` and `reference.py`, `measure.py`, `shipwright.py`, `crew.py`, `fittings.py`, `galleys.py`, `sailing.py`, `boats.py`, `shiplook.py`, `shipsheet.py`, `shipcheck.py`: ships with their crews, see [docs/ios-port/units/naval](../../../docs/ios-port/units/naval/README.md).
+  `build.py` leaves the files of those ships alone, `trireme.py` too: the one in the game comes from `galleys.py`
 - `rig.py`: the game's bones as an armature with IK for hands and feet, poles for elbows and knees. `Wrist` knows how far a real one goes: 50 degrees back and forth, 16 towards the thumb and
   32 away from it, 75 either way round, of which the forearm takes two thirds. What a pose asks beyond that is refused and printed
 - `fighters.py`, `archers.py`, `spearmen.py`, `swordsmen.py`, `farmers.py`, `riders.py`: poses and actions

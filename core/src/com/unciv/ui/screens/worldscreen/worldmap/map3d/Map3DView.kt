@@ -50,6 +50,7 @@ import com.unciv.ui.screens.worldscreen.ReplayOrder
 import com.unciv.ui.screens.worldscreen.ReplayOverflow
 import com.unciv.ui.screens.worldscreen.bottombar.BattleTableHelpers
 import com.unciv.ui.screens.worldscreen.worldmap.WorldMapHolder
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.ShipGait
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.FlagColors
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.FlagTexture
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.Bearing
@@ -1838,7 +1839,7 @@ internal class Map3DView(
             if (outcome.attackerDies) fight.attacker?.let(::dropFlag) else fight.attacker?.let(::releaseFlag)
             if (outcome.attackerDies) fight.attacker?.let { founder(it, fight, isAttacker = true) }
             if (!outcome.isRanged) addPowderSmoke(fight.defender, fight)
-            if (fight.isAnswering) fight.attacker?.let { if (outcome.attackerDies && it.isAfloat) addFatalHit(outcome.answer, it, fight) else hits.add(Hit(outcome.answer, it.x, it.y, it.z, isCity = false, isAtSea = isShip(it))) }
+            if (fight.isAnswering) fight.attacker?.let { if (it.isAfloat && outcome.answer == Weapon.Shell && hasSolidShot(fight.defender)) hits.add(solidShotHit(it, fight.defender!!, fight)) else if (outcome.attackerDies && it.isAfloat) addFatalHit(outcome.answer, it, fight) else hits.add(Hit(outcome.answer, it.x, it.y, it.z, isCity = false, isAtSea = isShip(it))) }
             // That a missile is used up is no blow by the other side
             if (!fight.isMissile) announce(outcome.answeredDamage, fight.attacker, fight.attackFrom)
             if (outcome.attackerDies) fight.attacker?.let(::markLoss)
@@ -1973,8 +1974,8 @@ internal class Map3DView(
         val isShip = shooter.unit.getBaseUnit().isWaterUnit
         val halfLength = (shooter.model?.outline(tmp2)?.x ?: 1f) * 0.5f * scale
         val height = shooter.y + (if (isShip) 0.38f else 0.62f) * scale
-        val battery = shooter.model?.battery.orEmpty()
-        if (isShip && battery.isNotEmpty()) return fireBroadside(shooter, battery, towards, scale)
+        val battery = if (isShip) batteryOf(shooter) else emptyList()
+        if (battery.isNotEmpty()) return fireBroadside(shooter, battery, towards, scale)
         if (isShip) for (i in 0..2) {
             val along = (1 - i) * 0.62f * halfLength
             hits.add(MuzzleBlast(shooter.x + MathUtils.sinDeg(shooter.facing) * along, height, shooter.z + MathUtils.cosDeg(shooter.facing) * along, towards.x, towards.y, scale, i * SALVO_SECONDS))
@@ -1985,12 +1986,27 @@ internal class Map3DView(
     private class Broadside(val unit: Int, val model: UnitModel, val isPort: Boolean, val since: Float)
     private val broadsides = ArrayList<Broadside>()
 
+    /** Of the age of sail: iron balls that do not explode, and no shells with fire behind them */
+    private fun hasSolidShot(figure: Figure?) = figure != null && figure.unit.getBaseUnit().isWaterUnit && (figure.model?.battery?.isNotEmpty() == true || eraOf(figure.unit) < FIRST_ERA_OF_SHELLS)
+
+    /** Where the guns of a ship are in her model, or about where they would be if the model of an old one does not say so. Empty for those that fire shells from turrets. */
+    private fun batteryOf(shooter: Figure): List<Vector3> {
+        val model = shooter.model ?: return emptyList()
+        if (model.battery.isNotEmpty() || !hasSolidShot(shooter)) return model.battery
+        model.outline(tmp2)
+        return List(6) { Vector3((if (it < 3) 0.42f else -0.42f) * tmp2.y, 0.24f, (1 - it % 3) * 0.24f * tmp2.x) }
+    }
+
+    /** How many of them stand around each of these places */
+    private fun gunsTogether(model: UnitModel?) = if (isEconomy || model == null || model.hasSwivels || model.battery.isEmpty()) 1 else GUNS_TOGETHER
+
     /** Gun after gun from the bow to the stern, out of the side that looks at the enemy. The bones say where each third of a side is; its guns stand side by side there. */
     private fun fireBroadside(shooter: Figure, battery: List<Vector3>, towards: Vector2, scale: Float) {
         broadsides.removeAll { time - it.since > BROADSIDE_SECONDS || it.unit == shooter.unit.id }
         broadsides.add(Broadside(shooter.unit.id, shooter.model!!, sideTowards(shooter, towards.x, towards.y) > 0f, time))
-        forEachGun(shooter, battery, towards.x, towards.y, scale, if (isEconomy) 1 else GUNS_TOGETHER) { x, y, z, outX, outZ, _, delay ->
-            hits.add(MuzzleBlast(x, y, z, outX, outZ, scale * 0.85f, delay))
+        val size = scale * if (shooter.model?.hasSwivels == true) 0.45f else 0.80f
+        forEachGun(shooter, battery, towards.x, towards.y, scale, gunsTogether(shooter.model)) { x, y, z, outX, outZ, index, delay ->
+            hits.add(MuzzleBlast(x, y, z, outX, outZ, size, delay, seed = index + 1, seconds = 3.2f))
         }
     }
 
@@ -2004,7 +2020,7 @@ internal class Map3DView(
         val guns = battery.filter { it.x * side > 0f }.sortedByDescending { it.z }
         val apart = if (guns.size > 1) abs(guns[0].z - guns[1].z) else 0.4f
         for ((i, gun) in guns.withIndex()) for (k in 0 until each) {
-            val along = (gun.z + apart * ((each - 1) / 2f - k) / each) * scale
+            val along = ShipGait.gunAlong(gun.z, apart, each, k) * scale
             val out = (abs(gun.x) + 0.10f) * side * scale
             action(shooter.x + headX * along + headZ * out, shooter.y + gun.y * scale, shooter.z + headZ * along - headX * out, headZ * side, -headX * side, i * each + k, (i * each + k) * RIPPLE_SECONDS / each)
         }
@@ -2016,7 +2032,7 @@ internal class Map3DView(
         val offX = grid.wrapNear(shooter.x, toX) - shooter.x
         val spanX = MathUtils.sinDeg(shooter.facing)
         val spanZ = MathUtils.cosDeg(shooter.facing)
-        forEachGun(shooter, battery, toX - offX - shooter.x, toZ - shooter.z, scale, if (isEconomy) 1 else GUNS_TOGETHER) { x, y, z, _, _, index, delay ->
+        forEachGun(shooter, battery, toX - offX - shooter.x, toZ - shooter.z, scale, gunsTogether(shooter.model)) { x, y, z, _, _, index, delay ->
             val t = progress(delay)
             val fallsShort = index % 4 == 2
             val reach = if (fallsShort) 0.84f else 1f
@@ -2033,8 +2049,9 @@ internal class Map3DView(
                 val height = mix(y, if (fallsShort) toY else toY + 0.16f * scale, t / reach) + 0.10f * t * (reach - t)
                 scene.sprites.addBand(scene.softSpot, camera.gdxCamera.up, mix(startX, endX, before), height, mix(z, endZ, before), atX, height, atZ,
                     0.02f * effectScale, 0.055f * effectScale, tone.set(0.25f, 0.25f, 0.25f, 0f), tone2.set(0.12f, 0.12f, 0.13f, 0.55f), 1.2f)
-                val wide = 0.085f * effectScale
-                scene.sprites.add(scene.puff, atX, height, atZ, wide, wide, 0f, 0f, 1.3f, tone.set(0.05f, 0.05f, 0.055f, 1f))
+                // Twice, or so soft a spot would not look like iron
+                val wide = 0.075f * effectScale
+                for (i in 0..1) scene.sprites.add(scene.softSpot, atX, height, atZ, wide, wide, 0f, 0f, 1.3f, tone.set(0.05f, 0.05f, 0.055f, 1f))
             } else if (fallsShort) {
                 val age = (t - reach) / 0.25f
                 val tall = 0.34f * scale * (1 - (2 * age - 1).pow(2)).coerceAtLeast(0f)
@@ -2049,11 +2066,21 @@ internal class Map3DView(
         if (fight.isTorpedo && outcome.damageToDefender > 0) fight.defender?.let { hits.add(Splash(it.x, it.y, it.z, 1.15f * unitScale, 0f)) }
         // In close combat with a city it is the walls that are seen to suffer, people have their dust
         if (outcome.damageToDefender == 0 || outcome.weapon == Weapon.Blade || fight.cityHealth == null && outcome.weapon != Weapon.Shell && outcome.weapon != Weapon.Bomb) return
+        val isSolid = outcome.weapon == Weapon.Shell && hasSolidShot(fight.attacker)
+        if (isSolid) fight.defender?.takeIf { it.isAfloat }?.let { return hits.add(solidShotHit(it, fight.attacker!!, fight)).let {} }
         fight.defender?.takeIf { it.isAfloat && outcome.defenderDies }?.let { return addFatalHit(outcome.weapon, it, fight) }
         val x = fight.defender?.x ?: grid.wrapNear(grid.x[fight.target], camera.targetX)
         val z = fight.defender?.z ?: grid.z[fight.target]
-        hits.add(Hit(outcome.weapon, x, groundAt(fight.target, x, z), z, isCity = fight.cityHealth != null, isAtSea = fight.cityHealth == null && scene.field.isWater(fight.target),
+        hits.add(Hit(if (isSolid) Weapon.Stone else outcome.weapon, x, groundAt(fight.target, x, z), z, isCity = fight.cityHealth != null, isAtSea = fight.cityHealth == null && scene.field.isWater(fight.target),
             clearHeight = if (fight.cityHealth != null) heightOfBanner(fight.target) else 0f, isMissile = fight.isMissile))
+    }
+
+    /** Into the side of [figure] */
+    private fun solidShotHit(figure: Figure, shooter: Figure, fight: Fight3D): SolidShotHit {
+        val scale = unitScale * figure.size
+        val half = (figure.model?.outline(tmp2)?.x ?: 1f) * 0.5f * scale
+        val balls = (batteryOf(shooter).size / 2 * gunsTogether(shooter.model)).coerceIn(2, 9)
+        return SolidShotHit(figure.x, figure.y, figure.z, MathUtils.sinDeg(figure.facing), MathUtils.cosDeg(figure.facing), half, scale, balls, max(1f, fight.pace))
     }
 
     /** At the end of a ship that is going down first, and over soon: the other end is to be seen as it rises */
@@ -3429,14 +3456,24 @@ internal class Map3DView(
             val scale = unitScale * figure.size
             val headX = MathUtils.sinDeg(figure.facing)
             val headZ = MathUtils.cosDeg(figure.facing)
-            // Overlapping by more than half, or the trail would be a row of beads
-            val step = (line.half * 1.9f * scale).coerceIn(0.05f, 0.30f)
-            var at = march.untilTrack
-            while (at < length) {
-                if (hits.size < MAX_SEA_MARKS) Froth.behind(hits::add, scene.effects, line, fromX + alongX * at, fromZ + alongZ * at, alongX, alongZ, headX, headZ, scale, march.marks++, USUAL_SHIP_SPEED)
-                at += step
+            val stern = Froth.sternOf(line) * scale
+            val lastX = march.sternX
+            val lastZ = march.sternZ
+            march.sternX = figure.x + headX * stern + headZ * line.aside * scale
+            march.sternZ = figure.z + headZ * stern - headX * line.aside * scale
+            val goneX = march.sternX - lastX
+            val goneZ = march.sternZ - lastZ
+            val gone = Vector2.len(goneX, goneZ)
+            if (!gone.isNaN() && gone > 0.0005f && gone < 1.5f) {
+                // Overlapping by more than half, or the trail would be a row of beads
+                val step = (line.half * 1.5f * scale).coerceIn(0.05f, 0.30f)
+                var at = march.untilTrack
+                while (at < gone) {
+                    if (hits.size < MAX_SEA_MARKS) Froth.behind(hits::add, scene.effects, line, lastX + goneX * at / gone, lastZ + goneZ * at / gone, goneX / gone, goneZ / gone, headX, headZ, scale, march.marks++, USUAL_SHIP_SPEED)
+                    at += step
+                }
+                march.untilTrack = at - gone
             }
-            march.untilTrack = at - length
             val strokes = figure.motion?.stepsOf(0) ?: 0
             if (model.oarReach > 0f && strokes != march.strokes) {
                 march.strokes = strokes
@@ -3865,7 +3902,7 @@ internal class Map3DView(
         // One gun with its crew fires bursts, unless it is a shell
         val isShell = weapon == Weapon.Shell
         val isSalvo = isShell && shooter?.unit?.getBaseUnit()?.isWaterUnit == true
-        val battery = if (isSalvo) shooter?.model?.battery.orEmpty() else emptyList()
+        val battery = if (isSalvo) batteryOf(shooter!!) else emptyList()
         if (shooter != null && battery.isNotEmpty()) return addRoundShot(shooter, battery, toX, toY, toZ, progress)
         val shots = if (isSalvo) 3 else if (slots.size == 1 && weapon == Weapon.Bullet) BURST_SHOTS else 1
         val isBurst = shots == BURST_SHOTS
@@ -5156,6 +5193,8 @@ internal class Map3DView(
         private const val SALVO_SECONDS = 0.13f
         /** Of a broadside under sail: blasts for each third of her guns, and how long after the one before the next third fires */
         private const val GUNS_TOGETHER = 3
+        /** The Industrial one: until then it was balls */
+        private const val FIRST_ERA_OF_SHELLS = 4
         private const val RIPPLE_SECONDS = 0.13f
         private const val BROADSIDE_SECONDS = 2.2f
         /** Of a machine gun */

@@ -40,6 +40,9 @@ internal class March(
     var untilTrack = 0f
     var lastX = Float.NaN
     var lastZ = 0f
+    /** Of a ship: where her stern was, which draws the wake */
+    var sternX = Float.NaN
+    var sternZ = 0f
     var puffs = 0
     /** Patches of white water, and strokes of the oars, that a ship has left behind */
     var marks = 0
