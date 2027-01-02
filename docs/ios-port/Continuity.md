@@ -47,7 +47,7 @@ Left to the second part below: walls at the coast, bridges, tunnels and cuttings
 2. Where a rail crosses the groove in which flanges run, it has a gap. That makes frogs and diamond crossings.
 3. Opposite each flat frog lies a check rail; sleepers under a switch are as long as both tracks are wide, until the tracks are far enough apart for two sets.
 
-Curves are arcs, as wide as the tile allows: radius 25 gauges between sides two apart, 8.3 between neighbours. Real branch lines have some 60 and trams 7 to 10, so this is as tight as a toy, but even. On hills routes go through the same place on the flank as before, and the corners are arcs.
+Curves: see stage 2. On hills routes go through the same place on the flank as before, and the corners are arcs.
 
 **Forks** (`RoadFork.kt`). Arms end at mouths; between two mouths the kerb is a curve towards the place where both edges would meet.
 
@@ -56,7 +56,7 @@ Tests: `ContinuityTest` (all 57 combinations of two to six arms; 720 walled town
 ## Made in Blender, and laid by rule
 
 - **Modelled with bpy**, `tools/tracks3d`: switch stand and motor, two buffer stops, two level crossings, semaphore and colour light. Curves with the profile of a rail, bevel, array, displace and boolean modifiers; occlusion baked by Cycles; decimated for far away. 64 KB, `Tracks.bin`.
-- **Assembled while the game runs, in Kotlin:** rails, sleepers, ballast, kerbs, forecourts, paths. They have to follow hills, rivers and 57 shapes. They are flat strips with textures of the existing atlas, which is *not* made in Blender.
+- Track, roads and stations: see stage 2. What is seen from farther away is flat: patches baked from Blender models with PBR materials on, else strips of the old atlas.
 - With PBR materials on, track, ballast and roads are patches baked from Blender models. Sleepers and rails of a junction are cut out of the patch of the track itself, so that both have one colour; where they are in it is in `Roads.trackWork`. Whoever changes the pattern `rail_track` has to keep sleepers 0.65 m apart and the rails where they are.
 
 ## Sources
@@ -96,11 +96,77 @@ Made to be hard, Full quality: 26 junctions side by side, and seven walled towns
 
 No new texture or shader, and no new draw call. 64 KB more in the app. All within the budgets; `turn-281` and `turn-282` in Full are over the warning level for Java's heap (189 MB), and it was not measured in Full before. Times on a phone are not known.
 
-## What is left
+# Stage 2: modelled track, curves, stations, grounds of wonders
+
+| | |
+|---|---|
+| Films | [over the junctions at zoom 7](screenshots/continuity/stage2-flight.gif) ([before](screenshots/continuity/stage2-flight-before.gif)), [a late game](screenshots/continuity/stage2-late-flight.gif), [a train at a station on the curve](screenshots/continuity/stage2-train.gif) |
+| Before and after | [curves](screenshots/continuity/stage2-curves.jpg), [junctions at zoom 7](screenshots/continuity/stage2-junctions-zoom7.jpg), [roads at zoom 7](screenshots/continuity/stage2-roads-zoom7.jpg), [towns with a railway from every side](screenshots/continuity/stage2-towns.jpg) |
+| True pixels of an iPhone 16 Pro, zoom 7, in a trial merge with `claude/pbr-foundation` and `claude/unit-models` | [a late game](screenshots/continuity/stage2-zoom7-true-late-materials.jpg), [a junction](screenshots/continuity/stage2-zoom7-true-junction-materials.jpg) |
+| New | [stations, rendered in Blender](screenshots/continuity/stage2-stations-blender.jpg), [roads around the ground of a wonder](screenshots/continuity/stage2-wonder-ground.jpg) |
+
+All but the trial merge: this branch, without materials, and with today's camera moved in to zoom 7 by the camera tool.
+
+## Modelled track and roads
+
+`tools/tracks3d/track.py` models each piece with bpy, straight and short: rail with foot, web and head, blade planed to a point, check rail with its blocks, fishplates, frog, three timber sleepers with splits, a concrete one, chairs and clips, two lengths of ballast with a shoulder and single stones, point rods; kerbstones, slabs, a road of earth with ruts, its banks, the edge of asphalt, milestone and posts. Modifiers and bmesh operators make the shapes, Cycles bakes the occlusion. Python draws lots for where a stone lies.
+
+`TrackModel.kt` bends them along what `TrackWork` and `RoadFork` have laid out, so there is still no list of junctions. `CloseWays.kt` keeps them for the few tiles near enough (from zoom 2.3 on, in Balanced and Full), makes them in what time a frame has to spare, and fades them in over the flat ways, which stay below as they were. Two versions: simple ones, and from zoom 4.2 in Full those with bevels and bolts. Before the triangles run out tiles become simpler, never flat beside a modelled one.
+
+In curves of a single line the outer rail lies up to 5 degrees higher.
+
+**Materials.** Each part names its role (`rail_steel`, `rail_sleeper`, `rail_ballast`, `road_plain`), so there is one set for near and far. Slabs and kerbs are of one stone for all cultures, as `road_paved` is another one in each: where a culture's road is darker, as in the east, near and far differ.
+
+## Curves
+
+`Easing.kt`. A curve begins on the tile before and ends on the one behind it. It crosses the edge in its middle as ever, where bridges and gates are, but slanting, by up to 0.55 radians. In between it is the line of the fifth degree that is bent least, so it eases in and out. Radii in gauges:
+
+| | Before | Now |
+|---|---|---|
+| Between neighbouring sides, straight tracks before and behind | 8.3 | 13.6 |
+| Between sides two apart | 25 | 35 |
+| Zigzag and S | as above | flatter, as both bends use the same edge |
+| Between neighbouring sides at a three-way junction | 8.3 | 7.5 to 8.6 |
+| At the worst junctions | 8.3 | 7.2 |
+| Two sharp bends in a row to the same side; beside a town, a bridge or a hill | 8.3 | 7.6 to 8.3 |
+
+So lone curves are much wider; junctions flow better but are *not* wider, as there is no room on their neighbours that all arms could use.
+
+## Railways into towns
+
+`TownRails.kt`. Two that come in over sides next to each other are one line through an open town, with a station and a platform on the curve and a footway across. Every other one ends at buffers by the square with its station beside it, also the one from the front; the garrison takes another post. Within walls all end, as the curve would not go through two gates. Wonders are not built over a railway.
+
+Stations (`tools/tracks3d/stations.py`, bpy): brick of the steam age, stucco with an arcade, a timber hall with curled roofs, stone with a dome, steel and glass from era 6. They replace the older ones by name; the buildings session may replace them in turn.
+
+## Grounds of wonders
+
+`Grounds.kt`. Set `TileDecorator.groundOf` to give a tile a `Ground(x, z, radius, doorX, doorZ)`: nothing grows or is sown there, and roads go around it to its door. Radius 0.42 if a railway may pass, else 0.60. Nobody sets it yet.
+
+## Costs of stage 2
+
+The densest railways of a late game on a *Huge* map (4,902 tiles), which is larger than the Large one that was asked for. Before is eac03d7. Sim, without materials.
+
+| View | Draw calls | Triangles before | after |
+|---|---|---|---|
+| Full, default | 93, 94 | 517,769 | 528,211 |
+| Full, zoom 3.5 | 65, 78 | 601,877 | 767,310 |
+| Full, zoom 7 | 38, 44 | 285,759 | 397,015 |
+| Balanced, default | 93, 94 | 517,769 | 528,211 |
+| Balanced, zoom 3.5 | 65, 74 | 500,358 | 613,237 |
+| Balanced, zoom 7 | 38, 44 | 285,759 | 364,202 |
+
+Units move, so their part differs by some 40,000 between runs. Modelled ways themselves take 104,000 to 178,000 triangles with the flat ones, and 6 to 8 MB within the same 48 MB for all meshes. 222 KB more in the app. Economy has none of it.
+
+# What is left
+
+- Hills: routes there are as before, and do not lean or ease over their edges.
+- Streets within towns, turning places and torn up ways are still flat in close views.
+- Forks of earth roads: where ruts cross, one lies over the other.
+- Decks of stone bridges are flat slabs, where the road before them is modelled. Decks with ballast have flat rails, 0.005 lower than trains run.
+- Bridges, coasts, cuttings and units on ways: the second part below.
 
 - Five and six railways on one tile are a dense star of switches. It is right, and seldom seen, as the map does not join all neighbours.
 - A town's houses move a little when a new road arrives, as its street needs room.
-- A railway that comes in only from the front still has its station there, and the garrison stands beside or on its platform.
 - Signals and switch stands do not move.
 - Not run on a phone.
 

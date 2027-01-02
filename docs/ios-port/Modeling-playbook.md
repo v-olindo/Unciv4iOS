@@ -101,3 +101,16 @@ More in [PBR-materials.md](PBR-materials.md).
 **References**
 
 - `tools/research/pictures.py find "words"` first: it asks nobody. It knows 634 pictures that our sources cite, with author and licence. Then `category`, then `search`. `get` keeps copies, and nothing is fetched twice on a machine.
+
+### Continuity: pieces from Blender, laid by rule
+
+[Before and after](screenshots/continuity/stage2-junctions-zoom7.jpg), [a late game](screenshots/continuity/stage2-zoom7-true-late-materials.jpg). Files: `tools/tracks3d/track.py`, `TrackModel.kt`.
+
+- **Model short straight pieces, let the game bend them.** 0.05 to 0.1 long, no faces at ends that go on, nothing uneven within a hair of them (a vertex group keeps the noise off). Every corner asks the curve for its place, so 57 junctions, hills and slants need no model of their own.
+- **Keep the layout apart from the drawing.** Where rails, sleepers, frogs and kerbs lie is pure geometry with tests over all cases; flat strips and modelled pieces both read it, so they cannot disagree.
+- **Draw close-up models over the flat ones, do not swap.** Nothing is missing while they are made, and no edge shows.
+- **When triangles run out, make things simpler, never leave some out.** A flat tile beside a modelled one was the worst fault of this stage, and the totals did not show it, only a picture of a six-way junction did. Look at the heaviest case at full size.
+- **Blender's y is minus the game's z.** What is at +y lies to the left of the way. Mirrored kerbs looked nearly right.
+- **Draw true widths larger than life where they are under two pixels** (rails, grooves), and say so in the file.
+- **A curve needs its neighbours.** On one tile a sharp bend has a radius of 8 gauges; begun on the tile before, 14.
+- **Packs of all tools have one format.** After a merge run every `build.py`, also those of others: one old pack stops all buildings from loading.

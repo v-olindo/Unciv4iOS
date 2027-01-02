@@ -38,8 +38,14 @@ internal class TrackWork(strands: List<Ways.Strand>) {
             dx = mix(strand.dx(i - 1), strand.dx(i), t)
             dz = mix(strand.dz(i - 1), strand.dz(i), t)
             hypot(dx, dz).coerceAtLeast(1e-6f).let { dx /= it; dz /= it }
-            x = mix(strand.x(i - 1), strand.x(i), t) - dz * aside
-            z = mix(strand.z(i - 1), strand.z(i), t) + dx * aside
+            // Between two points it is as round as everywhere else
+            val pace = lengths[i] - lengths[i - 1]
+            val a = (1 + 2 * t) * (1 - t) * (1 - t)
+            val b = t * (1 - t) * (1 - t) * pace
+            val c = t * t * (t - 1) * pace
+            val isRound = t in 0f..1f
+            x = (if (isRound) a * strand.x(i - 1) + b * strand.dx(i - 1) + (1 - a) * strand.x(i) + c * strand.dx(i) else mix(strand.x(i - 1), strand.x(i), t)) - dz * aside
+            z = (if (isRound) a * strand.z(i - 1) + b * strand.dz(i - 1) + (1 - a) * strand.z(i) + c * strand.dz(i) else mix(strand.z(i - 1), strand.z(i), t)) + dx * aside
             y = mix(strand.y(i - 1), strand.y(i), t)
             isHidden = strand.isOnBridge(i - 1) && strand.isOnBridge(i) || strand.isInTunnel(i - 1) && strand.isInTunnel(i)
         }
@@ -87,7 +93,9 @@ internal class TrackWork(strands: List<Ways.Strand>) {
     /** A piece of rail: x, z and height of its points, and how wide it is there as a share of a whole rail. [route], [side]: -1 left, 1 right; [isGuard] holds wheels instead of carrying them. */
     class Rail internal constructor(val points: FloatArray, val route: Int, val side: Int, val isGuard: Boolean, val from: Float, val to: Float,
         /** On [plain] track */
-        val isPlain: Boolean = false) {
+        val isPlain: Boolean = false,
+        /** Whether it begins or ends against another rail, as the blade of a switch */
+        val isBladeFrom: Boolean = false, val isBladeTo: Boolean = false) {
         val size get() = points.size / 4
     }
 
@@ -98,12 +106,12 @@ internal class TrackWork(strands: List<Ways.Strand>) {
      *  Even rows of sleepers, seven numbers for each of its [size] cross sections: x and z on the line of the track, the direction there, height, and how far it reaches to the left and right.
      *  @param first Number of the sleeper it begins with; there are [PER_SECTION] from one section to the next
      */
-    class Bed internal constructor(val sections: FloatArray, val first: Int) {
+    class Bed internal constructor(val sections: FloatArray, val first: Int, internal val route: Int = 0) {
         val size get() = sections.size / 7
     }
 
     /** Where a rail meets one of another route: the two rails, and where along their routes */
-    class Frog internal constructor(val x: Float, val z: Float, val route: Int, val side: Int, val at: Float, val other: Int, val otherSide: Int, val otherAt: Float, internal val sine: Float)
+    class Frog internal constructor(val x: Float, val z: Float, val route: Int, val side: Int, val at: Float, val other: Int, val otherSide: Int, val otherAt: Float, val sine: Float)
 
     val routes = strands.map { Route(it) }.sortedWith(compareBy({ round(it.straightness * 50f) }, { it.strand.from * 7 + it.strand.to }))
     val rails = ArrayList<Rail>()
@@ -165,7 +173,7 @@ internal class TrackWork(strands: List<Ways.Strand>) {
             numbers[k * 7] = route.x; numbers[k * 7 + 1] = route.z; numbers[k * 7 + 2] = route.dx; numbers[k * 7 + 3] = route.dz; numbers[k * 7 + 4] = route.y
             numbers[k * 7 + 5] = left; numbers[k * 7 + 6] = right
         }
-        return Bed(numbers, first)
+        return Bed(numbers, first, routes.indexOf(route))
     }
 
     /** What is so near to rail [side] of a route at a place: 0 nothing, 1 the same rail, laid before, 2 a groove that has to stay open */
@@ -186,7 +194,8 @@ internal class TrackWork(strands: List<Ways.Strand>) {
                 if (isSameRail && abs(inwards) < SAME && sine < 0.5f && k < i) return 1
                 // The blade of a switch may lie in the groove: it is moved away. So may a rail that has only just left the other one.
                 if (isSameRail && sine < BLADE_SINE) continue
-                if (sine > FLATTEST && inwards > RAIL / 2 - 0.0005f && inwards < RAIL / 2 + GROOVE) found = 2
+                // Two that cross meet in the nose of a frog, where the one laid later begins
+                if (sine > FLATTEST && inwards > (if (k < i) 0f else RAIL / 2) - 0.0005f && inwards < RAIL / 2 + GROOVE) found = 2
             }
         }
         return found
@@ -197,8 +206,9 @@ internal class TrackWork(strands: List<Ways.Strand>) {
         val steps = max(2, (route.length / STEP + 0.5f).toInt())
         val points = ArrayList<Float>()
         var from = 0f
-        fun close(to: Float) {
-            if (points.size >= 8) rails.add(Rail(points.toFloatArray(), i, side, false, from, to))
+        var isBlade = false
+        fun close(to: Float, isAtRail: Boolean = false) {
+            if (points.size >= 8) rails.add(Rail(points.toFloatArray(), i, side, false, from, to, isBladeFrom = isBlade, isBladeTo = isAtRail))
             points.clear()
         }
         var before = 0
@@ -211,10 +221,10 @@ internal class TrackWork(strands: List<Ways.Strand>) {
             // At its own pace, as the curve has fewer points than are needed to find the gaps
             val isGap = met != 0 || route.isHidden
             if (isGap) {
-                if (before == 0) { addPoint(points, route, 1f); close(at) }
+                if (before == 0) { addPoint(points, route, 1f); close(at, met == 1) }
             } else {
                 // The point of a blade lies against the other rail and is thin
-                if (points.isEmpty()) { from = at; sinceKept = 0; addPoint(points, route, if (before == 1) 0.35f else 1f) }
+                if (points.isEmpty()) { from = at; isBlade = before == 1; sinceKept = 0; addPoint(points, route, if (before == 1) 0.35f else 1f) }
                 else if (++sinceKept % KEEP == 0 || n == steps || sinceKept == 1) addPoint(points, route, 1f)
             }
             before = if (route.isHidden) 2 else met
@@ -320,6 +330,14 @@ internal class TrackWork(strands: List<Ways.Strand>) {
                 break
             }
         }
+        // Where the rows of two tracks do not meet evenly, one more that is moved a little
+        for (n in 0 until count) if (laid[n] == null && !isAlone[i][n]) for (shift in MOVED) {
+            route.goTo(((n + FIRST + shift) * route.length / count).coerceIn(0f, route.length))
+            if (route.isHidden) continue
+            val half = MOVED_HALVES.firstOrNull { isRoom(route.x, route.z, route.dx, route.dz, it, it) } ?: continue
+            sleepers.add(Sleeper(route.x, route.z, route.y, route.dx, route.dz, half, half))
+            break
+        }
         // Those that lie in even rows
         fun isEven(n: Int) = n in 0 until count && laid[n].let { it != null && it.left >= HALF_SLEEPER && it.right >= HALF_SLEEPER }
         var n = 0
@@ -334,6 +352,30 @@ internal class TrackWork(strands: List<Ways.Strand>) {
             }
             n = end
         }
+    }
+
+    internal fun distance(route: Int, x: Float, z: Float): Float { beside.find(routes[route], x, z); return beside.distance }
+
+    /** Where sleeper number [n] of a row lies along its route */
+    internal fun placeOf(bed: Bed, n: Int) = routes[bed.route].let { (n + FIRST) * it.length / sleepersOf(it) }
+
+    /** Where rails lie on a sleeper: how far to the right of its middle, and the direction there, three numbers each */
+    internal fun railsOn(sleeper: Sleeper): List<FloatArray> {
+        val found = ArrayList<FloatArray>()
+        for (rail in rails) if (!rail.isGuard) for (i in 1 until rail.size) {
+            val ax = rail.points[i * 4 - 4] - sleeper.x; val az = rail.points[i * 4 - 3] - sleeper.z
+            val bx = rail.points[i * 4] - sleeper.x; val bz = rail.points[i * 4 + 1] - sleeper.z
+            // Along the track, before and behind the sleeper
+            val a = ax * sleeper.dx + az * sleeper.dz
+            val b = bx * sleeper.dx + bz * sleeper.dz
+            if (a * b > 0f || a == b) continue
+            val t = a / (a - b)
+            val aside = mix(-ax * sleeper.dz + az * sleeper.dx, -bx * sleeper.dz + bz * sleeper.dx, t)
+            if (aside < -sleeper.left || aside > sleeper.right || found.any { abs(it[0] - aside) < CHAIR }) continue
+            val length = hypot(bx - ax, bz - az).coerceAtLeast(1e-6f)
+            found.add(floatArrayOf(aside, (bx - ax) / length, (bz - az) / length))
+        }
+        return found
     }
 
     /** Those of the [sleepers] that are in none of the [beds] */
@@ -374,6 +416,8 @@ internal class TrackWork(strands: List<Ways.Strand>) {
         const val HALF_SLEEPER = 0.0580f
         /** To one side: whole, or as much as still holds both rails */
         private val SHORTER = floatArrayOf(1f, HALF_SLEEPER, 0.050f, 0.043f, 0.036f)
+        private val MOVED_HALVES = floatArrayOf(HALF_SLEEPER, 0.050f, 0.043f)
+        private val MOVED = floatArrayOf(0f, 0.25f, -0.25f, 0.45f, -0.45f)
         /** From one sleeper to the next, and where the first one lies, as a share of that */
         const val PITCH = 0.0250f
         private const val FIRST = 0.4375f
@@ -385,7 +429,7 @@ internal class TrackWork(strands: List<Ways.Strand>) {
         private const val SAME = 0.0045f
         private const val BLADE_SINE = 0.42f
         /** Of the angle between two rails that are taken to cross and not to run along each other */
-        private const val FLATTEST = 0.10f
+        private const val FLATTEST = 0.05f
         /** From here on a crossing needs no check rails */
         private const val STEEP = 0.72f
         private const val STEP = 0.0040f
@@ -393,6 +437,8 @@ internal class TrackWork(strands: List<Ways.Strand>) {
         private const val KEEP = 9
         private const val CHECK = 0.15f
         private const val WING = 0.10f
+        /** Two rails closer than this stand in one chair */
+        private const val CHAIR = 0.013f
         /** Cosine of the angle up to which two tracks lie on the same sleepers, and how far apart they may be */
         private const val ALONG = 0.80f
         private const val SHARED = 0.1080f

@@ -24,7 +24,7 @@ internal enum class WayKind { None, Road, Rail, City }
  *
  *  Each tile has its own part, from the middle of one edge to that of another. There every way runs straight across the edge, so parts meet without a bend.
  */
-internal class Ways(private val grid: HexGrid3D, private val field: TerrainField, private val brokenAt: (tile: Int) -> Boolean = { false }, private val isEarlyAt: (tile: Int) -> Boolean = { false }, private val kindOf: (tile: Int) -> WayKind) {
+internal class Ways(private val grid: HexGrid3D, private val field: TerrainField, private val brokenAt: (tile: Int) -> Boolean = { false }, private val isEarlyAt: (tile: Int) -> Boolean = { false }, private val walledAt: (city: Int) -> Boolean = { false }, private val kindOf: (tile: Int) -> WayKind) {
     /**
      *  One curve on a tile. [points]: x and z relative to its middle, the direction there, the height, and [BRIDGED], [TUNNELLED] or 0, six numbers each.
      *  @param from,to Sides of the tile, or -1 where it ends on the tile
@@ -47,6 +47,10 @@ internal class Ways(private val grid: HexGrid3D, private val field: TerrainField
     }
 
     private val sample = TerrainField.Sample()
+
+    /** What stands on a tile with ground of its own, which roads go around */
+    var groundOf: (tile: Int) -> Ground? = { null }
+    private fun groundOn(tile: Int) = if (isHilly(tile)) null else groundOf(tile)
 
     /** Whether enemies have torn up what leads through a tile */
     fun isBroken(tile: Int) = kind(tile) != WayKind.None && kind(tile) != WayKind.City && brokenAt(tile)
@@ -159,6 +163,9 @@ internal class Ways(private val grid: HexGrid3D, private val field: TerrainField
     /** Before anybody has looked at the next tile */
     private fun planned(tile: Int) = if (isHilly(tile)) remember(tile, plans) { findStrands(tile) } else emptyList()
 
+    /** Whether a railway goes on over an edge as a single line, on both sides of it */
+    fun isOneLine(tile: Int, side: Int) = easing.isOneLine(tile, side)
+
     /** Two tunnels that end shortly before and begin again shortly behind the edge of a tile are one */
     private fun join(tile: Int, planned: List<Strand>) = planned.map { strand ->
         var points = strand.points
@@ -214,11 +221,19 @@ internal class Ways(private val grid: HexGrid3D, private val field: TerrainField
     /** Different whenever the ways of a tile would be, and much quicker to find */
     fun keyOf(tile: Int): Long {
         var key = links(tile).toLong() * 4 + kind(tile).ordinal
+        if (kind(tile) == WayKind.City && walledAt(tile)) key = -key
         for (side in 0 until 6) key = key * 4 + kind(beside(tile, side)).ordinal
         // How those beside it go on, for tunnels
         if (isHilly(tile)) for (side in 0 until 6) beside(tile, side).let { key = key * 4099 + if (isHilly(it)) links(it) else 0 }
+        // See [Easing] for how far a curve depends on others
+        for (side in 0 until 6) if (isRail(tile, side)) {
+            val there = beside(tile, side)
+            key = key * 67 + (links(there) and 63)
+            for (next in 0 until 6) if (isRail(there, next)) beside(there, next).let { key = key * 71 + (links(it) and 63) + if (kind(it) == WayKind.City) 64 else 0 }
+        }
         if (field.hasRiver(tile)) for (side in 0 until 6) key = key * 2 + if (isFord(tile, side)) 1 else 0
         if (links(tile) == 0) key = key * 31 + beginning(tile).toRawBits()
+        groundOn(tile)?.let { key = ((((key * 31 + it.x.toRawBits()) * 31 + it.z.toRawBits()) * 31 + it.radius.toRawBits()) * 31 + it.doorX.toRawBits()) * 31 + it.doorZ.toRawBits() }
         return key
     }
 
@@ -243,7 +258,9 @@ internal class Ways(private val grid: HexGrid3D, private val field: TerrainField
         val found = tracks(tile)
         val roads = roadSides(tile)
         if (kind(tile) != WayKind.City && kind(tile) != WayKind.None && links(tile) == 0) found.add(lonely(tile))
-        if (roads.size == 1) {
+        val ground = groundOn(tile)
+        if (ground != null) for (side in roads) found.add(Strand(tile, side, -1, false, ground.road(side)).reversed().also { raise(it) })
+        else if (roads.size == 1) {
             // Up to the forecourt of the station, or to the track, or to the middle of the tile
             val station = if (found.isEmpty()) null else station(tile, found)
             found.add(if (station != null) approach(tile, roads[0], station) else straight(tile, roads[0], false, if (found.isEmpty()) 0f else YARD / HexGrid3D.HALF_ROW))
@@ -258,7 +275,8 @@ internal class Ways(private val grid: HexGrid3D, private val field: TerrainField
         if (isHilly(tile)) return strands(tile).filterTo(found) { it.isRail }
         val rails = railSides(tile)
         // A single track ends a little before the middle
-        if (rails.size == 1) found.add(straight(tile, rails[0], true, RAIL_STOP))
+        if (rails.size == 1) found.add(if (field.hasRiverOn(tile, rails[0])) straight(tile, rails[0], true, RAIL_STOP)
+            else Strand(tile, -1, rails[0], true, easing.stub(tile, rails[0], RAIL_STOP * HexGrid3D.HALF_ROW)).also { raise(it) })
         else for ((a, b) in pairs(rails)) found.add(arc(tile, a, b))
         return found
     }
@@ -277,7 +295,7 @@ internal class Ways(private val grid: HexGrid3D, private val field: TerrainField
     }
 
     private fun findStation(tile: Int, tracks: List<Strand>): Station? {
-        if (tracks.isEmpty()) return null
+        if (tracks.isEmpty() || groundOn(tile) != null) return null
         val rails = railSides(tile)
         val roads = roadSides(tile)
         // Not at every siding where many tracks lie side by side
@@ -348,15 +366,35 @@ internal class Ways(private val grid: HexGrid3D, private val field: TerrainField
         return Strand(tile, -1, side, false, points).also { if (isRaised) raise(it) }
     }
 
-    /** What leads into a city from one side: the last of the rails, up to the station, or a road from [start] on, a length from the middle. */
+    /** What becomes of the railways of a city */
+    fun townRails(city: Int) = TownRails(railSides(city), walledAt(city))
+
+    /** What leads into a city from one side: the last of the rails, up to the station, or a road from [start] on, a length from the middle. A line that runs through belongs to the first of its sides. */
     fun intoCity(tile: Int, side: Int, start: Float): List<Strand> {
         val found = ArrayList<Strand>()
         val isRail = isRail(tile, side)
+        val through = if (isRail) townRails(tile).throughOf(side) else null
+        if (through != null) return if (side == through[0]) listOf(Strand(tile, through[0], through[1], true, TownRails.lineOf(through[0], through[1])).also { raise(it) }) else emptyList()
         if (isRail) found.add(straight(tile, side, true, RAIL_END / HexGrid3D.HALF_ROW))
         val inner = start / HexGrid3D.HALF_ROW
         val outer = if (isRail) (RAIL_END - 0.02f) / HexGrid3D.HALF_ROW else 1f
         if (inner < outer - 0.04f) found.add(straight(tile, side, false, inner, outer))
         return found
+    }
+
+    /** The way of somebody who leaves a city over one side, from where he sets out: by rail from the platform */
+    fun outOfCity(tile: Int, side: Int, isRail: Boolean): Strand? {
+        val through = if (isRail) townRails(tile).throughOf(side) else null
+        if (through == null) return intoCity(tile, side, CITY_EDGE).firstOrNull { it.isRail == isRail && it.to == side }
+        val line = intoCity(tile, through[0], CITY_EDGE)[0].let { if (it.to == side) it else it.reversed() }
+        return Strand(tile, -1, side, true, line.points.copyOfRange(line.size / 2 * STRIDE, line.points.size))
+    }
+
+    /** Whether a place in a city lies on a railway or its platforms */
+    fun isOnRailway(city: Int, x: Float, z: Float, distance: Float): Boolean {
+        if (railSides(city).isEmpty()) return false
+        for (strand in beds(city)) if (strand.isRail) for (i in 0 until strand.size) if (hypot(strand.x(i) - x, strand.z(i) - z) < distance) return true
+        return townRails(city).stations.any { hypot(it.x - x, it.z - z) < distance + 0.07f }
     }
 
     /** From one side to the other, or the other way round. Null if nothing leads there directly. */
@@ -365,7 +403,11 @@ internal class Ways(private val grid: HexGrid3D, private val field: TerrainField
             if (strand.from == from && strand.to == to) return strand
             if (strand.from == to && strand.to == from) return strand.reversed()
         }
-        return null
+        if (isRail || groundOn(tile) == null) return null
+        // By the door of what stands there
+        val first = strands(tile).firstOrNull { !it.isRail && it.to == from } ?: return null
+        val last = strands(tile).firstOrNull { !it.isRail && it.to == to } ?: return null
+        return Strand(tile, from, to, false, first.reversed().points + last.points.copyOfRange(STRIDE, last.points.size))
     }
 
     /** The direction, as an angle, in which somebody has begun a road that is not joined to anything: towards the nearest city if there is one */
@@ -392,8 +434,13 @@ internal class Ways(private val grid: HexGrid3D, private val field: TerrainField
         return Strand(tile, -1, -1, kind(tile) == WayKind.Rail, points).also { raise(it) }
     }
 
-    /** A railway from one side to another: straight over a bridge, and else as wide a curve as there is room for, the same all along. All that leave over one side begin as one track. */
-    private fun arc(tile: Int, from: Int, to: Int) = Strand(tile, from, to, true, arcPoints(tile, from, to)).also { raise(it) }
+    private val easing = Easing({ tile, side -> beside(tile, side) }, ::railSides) { tile, side ->
+        val there = beside(tile, side)
+        there < 0 || kind(there) != WayKind.Rail || kind(tile) != WayKind.Rail || isHilly(tile) || isHilly(there) || field.hasRiverOn(tile, side)
+    }
+
+    /** A railway from one side to another: straight over a bridge, and else as wide a curve as there is room for. All that leave over one side begin as one track. */
+    private fun arc(tile: Int, from: Int, to: Int) = Strand(tile, from, to, true, easing.points(tile, from, to, field.hasRiverOn(tile, from), field.hasRiverOn(tile, to))).also { raise(it) }
 
     private fun arcPoints(tile: Int, from: Int, to: Int) = arcPoints(from, to, field.hasRiverOn(tile, from), field.hasRiverOn(tile, to))
 
@@ -583,6 +630,7 @@ internal class Ways(private val grid: HexGrid3D, private val field: TerrainField
         val x = strand.x(at)
         val z = strand.z(at)
         val station = station(strand.tile)
+        if (groundOn(strand.tile) != null) return false
         return (station == null || hypot(station.x - x, station.z - z) > AT_STATION) &&
             strands(strand.tile).none { it !== strand && (0 until it.size).any { i -> hypot(it.x(i) - x, it.z(i) - z) < MEETING } }
     }
@@ -966,26 +1014,10 @@ internal class Ways(private val grid: HexGrid3D, private val field: TerrainField
         const val RAIL_STOP = 0.14f
         /** Where the rails end in a city, from its middle: at the square before it, with the station beside them */
         const val RAIL_END = 0.56f
-        /** Of a station in a city, along its track */
-        private const val TERMINUS = 0.70f
-
-        /** Which of a city's railways have a station. In front is where the garrison stands, so there is only one if there is no other railway. */
-        fun stations(railSides: List<Int>) = railSides.filter { it != CityPlan.FRONT }.ifEmpty { railSides }
-
-        /** The station at the end of the railway that comes into a city over one side, behind the track as the map is seen. It is at the height of the track. */
-        fun terminus(side: Int, y: Float = 0f): Station {
-            val dx = NEIGHBOR_X[side] / HexGrid3D.SQRT3
-            val dz = NEIGHBOR_Z[side] / HexGrid3D.SQRT3
-            // To the side away from the viewer. Beside a track that runs straight to and fro, to the right.
-            val way = if (dx < 0f) 1f else -1f
-            val awayX = -dz * way
-            val awayZ = dx * way
-            return Station(dx * TERMINUS + awayX * PLATFORM, dz * TERMINUS + awayZ * PLATFORM, y, atan2(-dz * way, dx * way), awayX, awayZ)
-        }
         /** Where a road ends that leads to a track without a station, from the middle of the tile */
         private const val YARD = 0.30f
         /** From the middle of the track to that of the station, and on to that of the road behind it */
-        private const val PLATFORM = 0.15f
+        internal const val PLATFORM = 0.15f
         private const val FORECOURT = 0.12f
         private val PLATFORM_POINTS = floatArrayOf(-0.15f, 0f, 0.15f)
 
@@ -1053,8 +1085,9 @@ internal class Ways(private val grid: HexGrid3D, private val field: TerrainField
             return points
         }
 
-        /** As it lies on a level tile without rivers */
-        internal fun flat(from: Int, to: Int, isRail: Boolean, isFork: Boolean) = if (isRail) arcPoints(from, to, false, false) else bendPoints(from, to, isFork)
+        /** As it lies on a level tile without rivers, beside others where it goes straight on. [sides]: of all ways of its kind there */
+        internal fun flat(from: Int, to: Int, isRail: Boolean, sides: List<Int>) =
+            if (isRail) Easing.alone(sides).points(0, from, to) else bendPoints(from, to, sides.size > 2)
 
         /** Everybody can get from each side to every other, also to the next one */
         fun pairs(sides: List<Int>): List<Pair<Int, Int>> = sides.indices.flatMap { i -> (i + 1 until sides.size).map { sides[i] to sides[it] } }
