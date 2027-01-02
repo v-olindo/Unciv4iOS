@@ -1008,7 +1008,7 @@ leaf by leaf and rendered with Blender (used as a tool only). Nothing is taken f
 
 ## Natural wonders of the 3D map
 
-The people of units made in `tools/models3d/studio` start from the base body, body shapes, skin weights and skin photographs of [MakeHuman](http://www.makehumancommunity.org),
+The people of units made in `tools/models3d/studio` (Settler, Worker, Scout, Warrior, Archer, Spearman, Swordsman, Horseman, the crews of Catapult and Trireme, and Pikeman, Crossbowman, Longswordsman, Musketman and Rifleman) start from the base body, body shapes, skin weights and skin photographs of [MakeHuman](http://www.makehumancommunity.org),
 by Data Collection AB, Joel Palmius and Jonas Hauquier, released under CC0 1.0, as packed by Joshua Olatunde in [ara3d-data](https://www.npmjs.com/package/ara3d-data) 1.4.0 (CC0 1.0).
 Faces, builds, hair, dress, weapons, poses and movement are original to this project.
 
