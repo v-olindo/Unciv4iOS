@@ -9,6 +9,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy  # before bmesh, which it brings along
 import bmesh
 from mathutils import Matrix, Vector
+import armour
 import craft
 import human
 import maps
@@ -121,7 +122,7 @@ def bow(p, k):
     ends = [curve(s * 0.985) for s in (-1, 1)]
     rows = [ends[0].lerp(Vector((0, BRACE, 0.012)), i / 6) for i in range(7)] + [Vector((0, BRACE, 0.012)).lerp(ends[1], i / 6) for i in range(1, 7)]
     string = craft.rope(rows, 0.0036, 'string', M.plain('bowstring', (0.70, 0.62, 0.46), 0.7), sides=1)
-    head = M.metal('bronze', (0.60, 0.40, 0.20))
+    head = armour.bronze()
     shot = arrow(head=head, seed=k)
     way = (REST - Vector((REST.x * 0.3, BRACE, 0.016))).normalized()
     m = Matrix.Translation(Vector((REST.x * 0.3, BRACE, 0.016))) @ (-way).to_track_quat('Z', 'X').to_matrix().to_4x4()
@@ -172,11 +173,13 @@ def quiver(p, k, at, turn, long=0.52, arrows=9, strap=True, on='torso'):
         shafts += more
     m = Matrix.Translation(at) @ Matrix.Rotation(math.radians(turn[2]), 4, 'Z') @ Matrix.Rotation(math.radians(turn[1]), 4, 'Y') @ Matrix.Rotation(math.radians(turn[0]), 4, 'X')
     for t in things + shafts: t.data.transform(m)
+    shift = Matrix.Translation(p.against(things, (0, -1, 0) if on == 'torso' else (1, 0, 0)))  # the strap holds it there
+    for t in shafts: t.data.transform(shift)
     p.put('quiver', *things, *shafts)
     p.simple(things, 420, 'leather', on)
     p.simple([t for t in shafts if t.name.startswith('shaft')], 11 * arrows, 'wood', on, reach=0.006, far=False)
     bunch = craft.lathe([(0.0, 0.175), (0.040, 0.165), (0.032, 0.0), (0.0, -0.01)], 'far fletchings', None, 6)
-    bunch.data.transform(m)
+    bunch.data.transform(shift @ m)
     bunch.data.attributes.new('team', 'FLOAT', 'FACE').data.foreach_set('value', [1.0] * len(bunch.data.polygons))
     bunch.hide_render = True
     p.simple([t for t in shafts if not t.name.startswith('shaft')], 42 * arrows, 'linen', on, reach=0.006, away=bunch)
@@ -190,9 +193,9 @@ def build(k=0):
     dye = M.woven('dyed wool', (0.80, 0.80, 0.80), threads=700, deep=0.88)
     leather = M.hide(f'leather {k}', ((0.15, 0.075, 0.035), (0.10, 0.055, 0.030), (0.20, 0.105, 0.05))[k], rough=0.6)
     cord, hide = M.plain('sinew', (0.42, 0.32, 0.20), 0.8), M.hide(f'shoe {k}', (0.23, 0.115, 0.050))
-    bronze = M.metal('bronze', (0.60, 0.40, 0.20))
+    bronze = armour.bronze()
     if k == 0:  # an undyed tunic with a dyed hem, a short cape in the nation's colour
-        wool = cloth('cream wool', (0.56, 0.47, 0.33))
+        wool = cloth('cream wool', (0.48, 0.39, 0.26))
         p.shirt(wool, sleeve=0.50)
         p.skirt(wool, long=0.36, flare=0.42, folds=10, trim=(0.13, dye), trim_team=0.0)
         p.belt(leather)
@@ -202,7 +205,7 @@ def build(k=0):
     elif k == 1:  # a jerkin of hide over bare arms, a sash, a full beard
         wool = cloth('brown wool', (0.30, 0.19, 0.105))
         p.skirt(wool, long=0.40, flare=0.40, folds=8, trim=(0.10, dye), trim_team=0.5)
-        p.shirt(M.hide('jerkin', (0.24, 0.135, 0.065)), sleeve=0.10, slack=0.02, made_of='leather', stiff=12, thick=0.007, bottom=-0.10)
+        p.shirt(M.hide('jerkin', (0.24, 0.135, 0.065)), sleeve=0.10, slack=0.02, made_of='leather', stiff=12, thick=0.007, bottom=-0.045)
         p.panel(dye, wide=0.13, long=0.36, team=0.5)
         p.belt(leather, wide=0.060, buckle=bronze, knot=False)
         p.legwraps(cloth('ochre wool', (0.42, 0.29, 0.13)), top=0.12, cord=leather)
@@ -213,7 +216,7 @@ def build(k=0):
         p.shirt(wool, sleeve=1.55, slack=0.06)
         p.skirt(wool, long=0.30, flare=0.45, folds=11)
         p.belt(dye, wide=0.075, team=0.5, made_of='wool')
-        p.legwraps(cloth('cream wraps', (0.50, 0.42, 0.30)), top=0.07, cord=leather)
+        p.legwraps(cloth('cream wraps', (0.42, 0.34, 0.23)), top=0.07, cord=leather)
         p.scarf(dye, team=0.0)
         p.hair(long=0.045, lift=0.5, curl=0.5)
     p.brows()
@@ -225,8 +228,9 @@ def build(k=0):
     p.strap(leather, 'L' if k == 2 else 'R', wide=0.030, on='torso')
     chest = p.at('spine02')
     if k == 2: quiver(p, k, (-0.215, p.waist.y + 0.045, p.waist.z + 0.035), (26, -10, 0), long=0.44, arrows=8, on='hips')
-    else: quiver(p, k, (-0.115, chest.y + 0.150, p.neck.z + 0.010), (-6, -24, 12), arrows=(10, 8)[k])
+    else: quiver(p, k, (-0.115, chest.y + 0.150, p.neck.z + 0.010), (-12, -24, 12), arrows=(10, 8)[k])
     bow(p, k)
+    p.finish()
     return p.body, p.rig, p.parts
 
 

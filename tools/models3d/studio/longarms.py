@@ -90,7 +90,7 @@ class Weapon:
             return t
         return done
 
-    def piece(self, make, things, made_of, on=drills.WEAPON, away=None, far=True, small=1.0, reach=0.008, team=1.0, lining=False):
+    def piece(self, make, things, made_of, on=drills.WEAPON, away=None, far=True, small=1.0, reach=0.008, team=1.0):
         """[away]: what makes a simpler one for afar"""
         other = None
         if away:

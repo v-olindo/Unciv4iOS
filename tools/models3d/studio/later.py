@@ -15,12 +15,14 @@ def load(name):
     family, people = name.split('.')
     module = types.ModuleType(name)
     module.__dict__.update(importlib.import_module(family).version(people))
+    import armoury
     import drills
     import wear
     drills.UNIT = name
     plain = module.build
     def build(k=0):
         made = plain(k)
+        armoury.Soldier.last.finish()
         wear.lived(*made[:3], seed=k + len(name), mud=(0.55, 0.45, 0.60)[k % 3])
         return made
     module.build = build
@@ -54,57 +56,28 @@ def only(low, tall, image, reach):
 kept = {}  # the pictures of the person that is being baked
 
 
-def cleanly():
-    """
-    Pieces are baked one after the other into one atlas, and the margin that each bake adds around its islands goes over the edges of those that are there already: dark slits along
-    seams. So nothing gets a margin until all is baked; then whatever no piece has written to takes the colour next to it.
-    """
+def with_own():
+    """Bakes one more picture beside those of maps.py: what keeps its own colour on a piece in the nation's, white there and black elsewhere"""
     import numpy as np
     import bpy
     import maps
-    NOBODY = (1.0, 0.0, 1.0)
-    pictures, pixels, bake = maps.pictures, maps.pixels, maps.bake
-    free = {}
     import wear
+    pictures, bake, filled = maps.pictures, maps.bake, maps.filled
     def marked(size, name):
         out = pictures(size, name)
-        out['colour'].generated_color = (*NOBODY, 1)
         out['own'] = bpy.data.images.new(f'{name} own', size, size, alpha=False)
         out['own'].colorspace_settings.name = 'Non-Color'
         out['own'].generated_color = (0, 0, 0, 1)
         kept['pictures'] = out
         return out
-    def filled(image):
-        a = pixels(image)
-        if image.name.endswith('colour'): free['mask'] = (abs(a - np.array(NOBODY)) < 0.004).all(2) | (a < 0.006).all(2)  # black: a ray that met nothing
-        empty = free['mask'].copy()
-        a = a.copy()
-        for _ in range(12):
-            total, count = np.zeros_like(a), np.zeros(empty.shape)
-            for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0), (1, 1), (1, -1), (-1, 1), (-1, -1)):
-                near, its = np.roll(a, (dy, dx), (0, 1)), ~np.roll(empty, (dy, dx), (0, 1))
-                total += near * its[:, :, None]
-                count += its
-            new = empty & (count > 0)
-            a[new] = total[new] / count[new][:, None]
-            empty &= ~new
-        a[empty] = (0.2, 0.15, 0.1) if image.name.endswith('colour') else (0.5, 0.5, 1) if image.name.endswith('normal') else (1, 1, 1)
-        return a
-    def exact(*args, **how):
-        part, tall, out = args[:3]
-        real = bpy.ops.object.bake
-        class Bare:
-            def __getattr__(self, n): return (lambda **k: real(**{**k, 'margin': 0})) if n == 'bake' else getattr(bpy.ops.object, n)
-        class Ops:
-            object = Bare()
-            def __getattr__(self, n): return getattr(bpy.ops, n)
-        class Blender:
-            ops = Ops()
-            def __getattr__(self, n): return getattr(bpy, n)
-        maps.bpy = Blender()
-        try: bake(*args, **how)
-        finally: maps.bpy = bpy
-        # Once more for what keeps its own colour on a piece in the nation's: white there, black elsewhere
+    def remembered(a, known, owner, *more):
+        kept['known'] = known, owner
+        return filled(a, known, owner, *more)
+    def both(*args, **how):
+        part, tall, out, reach = args[:4]
+        # unit.beneath() has pushed covered layers inwards by up to 14 mm: rays start farther out, or they would begin inside of the cloth and see its back
+        args = (part, tall, out, reach + 0.012 if reach >= 0.010 else reach)
+        bake(*args, **how)
         team = part.data.attributes.get('team')
         if not team or not len(team.data) or min(d.value for d in team.data) > 0.75: return
         mine = {m.name: m for t in tall for m in t.data.materials if m}
@@ -121,19 +94,23 @@ def cleanly():
         for t, all_ in before:
             for i, m in enumerate(all_):
                 if m: t.data.materials[i] = flat[wear.keeps(m)]
-        try: only(part, tall, out['own'], args[3] if len(args) > 3 else how.get('reach', 0.01))
+        try: only(part, tall, out['own'], args[3])
         finally:
             for t, all_ in before:
                 for i, m in enumerate(all_): t.data.materials[i] = m
             for m in flat.values(): bpy.data.materials.remove(m)
-    maps.pictures, maps.pixels, maps.bake = marked, filled, exact
+    maps.pictures, maps.bake, maps.filled = marked, both, remembered
 
 
 def main(name, what):
     import numpy as np
     load(name)
-    cleanly()
     import unit, export
+    if what in ('clash', 'layers'):  # the tests of everybody in the studio
+        import clash, layers
+        for k in range(3): dict(clash=clash, layers=layers)[what].check(name, k)
+        return
+    with_own()
     # Kinds of matter.py that nobody needed before
     export.SORTS.update(silk=0, boots=2, varnish=2, blued=3, paint=5, enamel=5)
     plain = unit.open_file
@@ -168,9 +145,11 @@ def main(name, what):
         unit.join(name, what == 'edited')
     else:
         unit.person(name, int(what))
+        if unit.DRAFT: return
+        import maps
         path = f'{unit.WORK}/{name}{what}.npz'
         d = dict(np.load(path))
-        own = unit.maps.pixels(kept['pictures']['own'])[:, :, 0]
+        own = maps.filled(maps.pixels(kept['pictures']['own']), *kept['known'])[:, :, 0]
         d['own'] = own.astype(np.float16)
         np.savez_compressed(path, **d)
 

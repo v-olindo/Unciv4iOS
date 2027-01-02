@@ -5,6 +5,7 @@ From the scenes of a unit file (warrior.py) to a model of the game. Each person 
   blender/bin/python studio/unit.py warrior edited    the same with the actions as they now are in that file
 The work folder is $STUDIO_WORK or studio/work.
 """
+import copy
 import importlib
 import os
 import sys
@@ -13,34 +14,119 @@ sys.path.insert(0, HERE)
 import bpy
 import bmesh
 import numpy as np
+from mathutils import Vector
 import craft
 import human
 import maps
 import rig as rigging
 
+DRAFT = bool(os.environ.get('STUDIO_DRAFT'))  # no pictures: for clash.py and layers.py
 WORK = os.environ.get('STUDIO_WORK') or os.path.join(HERE, 'work')
 BLENDS = os.path.join(HERE, 'blend')
 SIDE = int(os.environ.get('STUDIO_SIDE', 640))  # pixels of one person's part of the atlas
 FAR = 1380  # triangles of one person, seen from afar
 PICTURED = not os.environ.get('STUDIO_PLAIN')  # or colours in the corners, without pictures
 SWATCH_LARGER = 2.6
-PICTURE = 512  # pixels of one person's part of the colours in the game; the relief has half of that
+PICTURE, RELIEF = 512, 384  # pixels of one person's part in the game: of the colours, and of normals, hollows and gloss. A unit may name others, and a SIDE and FAR of its own
 
 
 class Piece:
     """A part of the low mesh: [tall] is baked onto [low], [made_of] says of what, [on]: a bone, a function from place to weights, or None to follow the body"""
-    def __init__(self, low, tall, made_of, on=None, team=1.0, far=True, alone=False, reach=0.022, hair=None, away=None, small=1.0, calm=False):
+    def __init__(self, low, tall, made_of, on=None, team=1.0, far=True, alone=False, reach=0.022, hair=None, away=None, small=1.0, calm=False, margin=0.022, copies=None):
+        self.copies = copies  # [(matrix, bone)]: where else it stands, all with one place on the pictures. It is then gone from where it was made
+        self.margin = margin  # how far inside its edge what it covers is gone for good
+        self.moves = low.name.startswith(('low skirt', 'low kilt', 'low apron')) or getattr(on, 'hangs', False)  # legs go their own way beneath
+        self.legs = False  # trousers and hose, which do as legs do
         self.calm = calm  # unwrapped as if its folds were ironed, so that it stays in few pieces
         self.small = small  # of its place on the picture
         self.away = away  # a simpler one made for afar, with its own 'team', where thinning would lose what matters
         self.low, self.tall, self.made_of, self.on, self.team, self.far, self.alone, self.reach, self.hair = low, tall, made_of, on, team, far, alone, reach, hair  # [hair]: the material of the swatch it lies on
 
 
+def finished(name, k, draft=False):
+    """The file of a finished person; with [draft] the newer one of that and a draft without pictures"""
+    files = [f'{WORK}/{name}{k}.npz'] + [f'{WORK}/{name}{k}-draft.npz'] * draft
+    return max((f for f in files if os.path.exists(f)), key=os.path.getmtime)
+
+
 def load(name):
     """The module of a unit, with the bones only it has"""
     unit = importlib.import_module(name)
+    if hasattr(unit, 'RIGID'):
+        import machine
+        machine.use(unit.RIGID, getattr(unit, 'REACHING', {}))
+    if getattr(unit, 'RIDES', False):
+        import mounted
+        mounted.use()
     rigging.extend(getattr(unit, 'BONES', {}))
     return unit
+
+
+def beneath(pieces, room=0.007):
+    """
+    Thinned out, two layers that lie close come through each other between their corners, and more so when somebody bends. Wherever one is hidden by another it gives way inwards, so that
+    there is [room] between them. Which of two is the upper one: the one that lies over the other at more places.
+    """
+    able = [not p.alone and not p.low.name.startswith('low eyes') for p in pieces]
+    trees = [craft.tree_of(p.low) if ok else None for p, ok in zip(pieces, able)]
+    above = {}
+    for i, p in enumerate(pieces):
+        if not able[i]: continue
+        for v in p.low.data.vertices:
+            n = v.normal
+            for j, tree in enumerate(trees):
+                if tree is None or j == i: continue
+                hit = tree.ray_cast(v.co - n * 0.010, n, 0.045)
+                if hit[0] is not None and hit[1].dot(n) > 0.2: above.setdefault((i, j), []).append((v.index, hit[3] - 0.010))
+    for i, p in enumerate(pieces):
+        if not able[i]: continue
+        push = {}
+        for j in range(len(pieces)):
+            mine = above.get((i, j), [])
+            over, under = sum(d > 0.001 for _, d in mine), sum(d > 0.001 for _, d in above.get((j, i), []))
+            clear = over / max(1, len(p.low.data.vertices)) > 3 * under / max(1, len(pieces[j].low.data.vertices))
+            for v, d in mine:
+                if d > 0.0 or clear: push[v] = max(push.get(v, 0), room - d)
+        if not push: continue
+        mesh = p.low.data
+        normals = [v.normal.copy() for v in mesh.vertices]
+        for v, far in push.items():
+            if far > 0: mesh.vertices[v].co -= normals[v] * min(far, 0.014)
+
+
+def covered(pieces):
+    """
+    What other things cover for good is taken out of the low meshes: it cannot be seen, and when somebody moves it would be the first to look through. A face is covered if it, and everything
+    around it as far as the margin of what covers it, lies within 6 cm behind the inner side of something.
+    """
+    trees = [None if p.alone or p.low.name.startswith('low eyes') else craft.tree_of(p.low) for p in pieces]
+    for i, p in enumerate(pieces):
+        if p.alone: continue
+        legs = i == 0 or p.legs
+        gone = []
+        b = bmesh.new()
+        b.from_mesh(p.low.data)
+        b.faces.ensure_lookup_table()
+        def over(q, n):
+            best = None
+            for j, tree in enumerate(trees):
+                if tree is None or j == i or pieces[j].moves and legs: continue
+                hit = tree.ray_cast(q + n * 0.0005, n, 0.06)
+                if hit[0] is not None and hit[1].dot(n) > 0.15 and (best is None or hit[3] < best[1]): best = (j, hit[3])
+            return best
+        for f in b.faces:
+            c, n = f.calc_center_median(), f.normal
+            first = over(c, n)
+            if not first: continue
+            m = max(pieces[first[0]].margin, 0.045 if legs else 0.07 if p.low.name.startswith('low horse') else 0)  # one may look into sleeves and cuffs
+            x = n.orthogonal().normalized()
+            y = n.cross(x)
+            if all(over(c + (x * u + y * v) * m, n) for u, v in ((1, 0), (-1, 0), (0, 1), (0, -1), (0.7, 0.7), (-0.7, 0.7), (0.7, -0.7), (-0.7, -0.7))) and all(over(c.lerp(v.co, 0.95), n) for v in f.verts): gone.append(f)
+        if gone and len(gone) < len(b.faces):
+            print('covered:', p.low.name, len(gone), 'of', len(b.faces))
+            bmesh.ops.delete(b, geom=gone, context='FACES')
+            b.to_mesh(p.low.data)
+        b.free()
 
 
 def thin_each(thing, triangles, weight):
@@ -77,7 +163,9 @@ def thin_each(thing, triangles, weight):
 
 
 def person(name, k):
+    global SIDE
     unit = load(name)
+    SIDE = getattr(unit, 'SIDE', SIDE)
     bpy.ops.wm.read_factory_settings(use_empty=True)
     body, full, parts = unit.build(k)
     os.makedirs(WORK, exist_ok=True)
@@ -86,6 +174,9 @@ def person(name, k):
     pieces = unit.pieces(body, full, parts, k)
     tall_all = [t for things in parts.values() for t in things]
 
+    beneath(pieces)
+    covered(pieces)
+    named = [type('P', (), dict(low=type('L', (), dict(name=p.low.name)), alone=p.alone)) for p in pieces]  # joining takes the meshes away
     # One mesh with an attribute that says which piece a face is of
     hairs = {}
     for look in dict.fromkeys(p.hair for p in pieces if p.hair):
@@ -107,13 +198,14 @@ def person(name, k):
     whole = craft.join(meshes, 'low')
     owner = np.array([d.value for d in whole.data.attributes['piece'].data])
     team = np.array([d.value for d in whole.data.attributes['team'].data])
-    head, hands = human.at(full, 'head'), [human.at(full, 'finger3-1.' + s) for s in 'RL']
+    head, hands = (human.at(full, 'head'), [human.at(full, 'finger3-1.' + s) for s in 'RL']) if full else (Vector((0, 0, 99)), [Vector((0, 0, 99))])
     def larger(f):
         if f.center.z < -1: return SWATCH_LARGER
         if pieces[owner[f.index]].small != 1: return pieces[owner[f.index]].small
-        if owner[f.index] == 0: return 1.9 if f.center.z > head.z - 0.03 else 1.25 if min((f.center - h).length for h in hands) < 0.12 else 1.0
+        if owner[f.index] == 0 and full: return 1.9 if f.center.z > head.z - 0.03 else 1.25 if min((f.center - h).length for h in hands) < 0.12 else 1.0
         return unit.LARGER.get(pieces[owner[f.index]].made_of, 1.0) if hasattr(unit, 'LARGER') else 1.0
     maps.pack(whole, larger)
+    maps.widen(whole, SIDE)
     for look, swatch in hairs.items():
         i = pieces.index(swatch)
         face = next(f for f in whole.data.polygons if owner[f.index] == i)
@@ -134,7 +226,7 @@ def person(name, k):
     scene.world.light_settings.distance = 0.30
     whole.hide_render = True
     for i, p in enumerate(pieces):
-        if p.hair: continue
+        if p.hair or DRAFT: continue
         b = bmesh.new()
         b.from_mesh(whole.data)
         layer = b.faces.layers.int['piece']
@@ -149,9 +241,24 @@ def person(name, k):
     b = bmesh.new()
     b.from_mesh(whole.data)
     bmesh.ops.delete(b, geom=[f for f in b.faces if f[b.faces.layers.int['piece']] >= len(drawn)], context='FACES')
+    pieces = drawn
+    layer = b.faces.layers.int['piece']
+    for i, p in enumerate(list(drawn)):
+        if not p.copies: continue
+        mine = [f for f in b.faces if f[layer] == i]
+        for m, bone in p.copies:
+            new = bmesh.ops.duplicate(b, geom=mine)['geom']
+            bmesh.ops.transform(b, matrix=m, verts=[v for v in new if isinstance(v, bmesh.types.BMVert)])
+            if bone != p.on:
+                twin = copy.copy(p)
+                twin.on = bone
+                pieces = pieces + [twin]
+                named.append(named[i])
+                for f in new:
+                    if isinstance(f, bmesh.types.BMFace): f[layer] = len(pieces) - 1
+        bmesh.ops.delete(b, geom=mine, context='FACES')
     b.to_mesh(whole.data)
     b.free()
-    pieces = drawn
     owner = np.array([d.value for d in whole.data.attributes['piece'].data])
     team = np.array([d.value for d in whole.data.attributes['team'].data])
 
@@ -161,15 +268,20 @@ def person(name, k):
     for f in mesh.polygons:
         for v in f.vertices: piece_of[v] = owner[f.index]
     near = maps.given_weights(whole, body, rows)
+    sleeve = mesh.attributes['sleeve'].data if 'sleeve' in mesh.attributes else None
     for v in mesh.vertices:
         on = pieces[piece_of[v.index]].on
-        if on: near[v.index] = {on: 1.0} if isinstance(on, str) else on(v.co, near[v.index])
+        if on: near[v.index] = {on: 1.0} if isinstance(on, str) else on(v.co, near[v.index], sleeve[v.index].value) if sleeve and getattr(on, 'sleeves', False) else on(v.co, near[v.index])
+    near = [rigging.carried(w) for w in near]
     joints = {b: np.array(p) for b, p in rigging.joints(full).items()}
-    grips = {s: [np.array(v) for v in unit.held(full, s)[1:]] for s in 'RL'}
+    grips = {s: [np.array(v) for v in unit.held(full, s)[1:]] if full else [np.array((0, 0, 1.0)), np.array((0, 1.0, 0))] for s in 'RL'}
     kinds = [pieces[i].made_of for i in owner]
 
     import export
-    colour, normal, hollow = (maps.pixels(pictures[p]) for p in maps.PASSES)
+    covered_ = maps.coverage(whole, SIDE)
+    known = maps.found(maps.pixels(pictures['colour']), covered_)
+    print('pixels without anything:', int(((covered_ >= 0) & ~known).sum()), 'of', int((covered_ >= 0).sum()))
+    colour, normal, hollow, rough = (maps.filled(maps.pixels(pictures[p]), known, covered_) for p in maps.PASSES)
     # Already encoded for the eye, which is what vertices take too (square roots of light)
     lit = colour * np.sqrt(0.30 + 0.70 * hollow[:, :, :1])
 
@@ -180,6 +292,13 @@ def person(name, k):
                     loops=np.array([t.loops[:] for t in m.loop_triangles]), faces=np.array([t.polygon_index for t in m.loop_triangles]), kinds=np.array(kinds), team=np.array(team),
                     bones=np.array([[w.get(b, 0.0) for b in rigging.BONES] for w in weights]), uv=np.array([l.uv[:] for l in m.uv_layers['atlas'].data]), **({} if colors is None else {'colors': colors}))
     out = {'near_' + key: value for key, value in data(whole, kinds, team, near).items()}
+    out.update(near_owner=owner, names=np.array([p.low.name if p.low.name else '' for p in named]), alone=np.array([p.alone for p in named]))
+
+    if DRAFT:
+        out.update(joints=np.array([joints[b] for b in rigging.BONES]), grips=np.array([[grips[s][0], grips[s][1]] for s in 'RL']))
+        np.savez_compressed(f'{WORK}/{name}{k}-draft.npz', **out)
+        print(name, k, 'draft', maps.count(whole))
+        return
 
     # For afar: the same mesh thinned out, its colours taken from the pictures around the middle of each corner's faces
     away = whole.copy()
@@ -192,7 +311,7 @@ def person(name, k):
     b.to_mesh(away.data)
     b.free()
     simple = [(i, p.away) for i, p in enumerate(pieces) if p.away]
-    thin_each(away, FAR - sum(maps.count(t) for _, t in simple), {i: 1.5 if p.made_of == 'skin' else 1.15 if p.alone else 1.0 for i, p in enumerate(pieces)})
+    thin_each(away, getattr(unit, 'FAR', FAR) - sum(maps.count(t) for _, t in simple), {i: 1.5 if p.made_of == 'skin' else 1.15 if p.alone else 1.0 for i, p in enumerate(pieces)})
     for i, t in simple:
         t.data.attributes.new('piece', 'INT', 'FACE').data.foreach_set('value', [i] * len(t.data.polygons))
         t.data.uv_layers.new(name='atlas')
@@ -225,7 +344,7 @@ def person(name, k):
             for bone, x in near[j].items(): w[bone] = w.get(bone, 0) + x / (d + 0.002)
         low_weights.append(w)
     out.update({'far_' + key: value for key, value in data(away, [pieces[i].made_of for i in owner2], [d.value for d in away.data.attributes['team'].data], low_weights, np.clip(corner, 0, 1)).items()})
-    out.update(colour=colour, normal=normal, hollow=hollow, joints=np.array([joints[b] for b in rigging.BONES]), grips=np.array([[grips[s][0], grips[s][1]] for s in 'RL']))
+    out.update(colour=colour, normal=normal, hollow=hollow, rough=rough[:, :, :1], joints=np.array([joints[b] for b in rigging.BONES]), grips=np.array([[grips[s][0], grips[s][1]] for s in 'RL']))
     np.savez_compressed(f'{WORK}/{name}{k}.npz', **out)
     bpy.ops.wm.save_as_mainfile(filepath=f'{WORK}/{name}{k}-low.blend', compress=True)
     print(name, k, 'near', maps.count(whole), 'far', maps.count(away), {p.made_of + str(i): int(sum(1 for o in owner if o == i)) for i, p in enumerate(pieces)})
@@ -318,11 +437,12 @@ def join(name, edited=False):
     people = [np.load(f'{WORK}/{name}{k}.npz') for k in range(unit.COUNT)]
     bones = list(rigging.BONES)
     common = people[0]['joints']
+    scale = getattr(unit, 'SCALE', 1.0)
     meshes = {'near': ([], []), 'far': ([], [])}
     for k, d in enumerate(people):
         for kind, (rows, order) in meshes.items():
             w = d[kind + '_bones']
-            places = d[kind + '_places'] + (w / w.sum(1, keepdims=True)) @ (common - d['joints'])
+            places = (d[kind + '_places'] + (w / w.sum(1, keepdims=True)) @ (common - d['joints'])) * scale
             weights = [{b: x for b, x in zip(bones, row) if x > 0} for row in w]
             uv = (d['near_uv'] * (1 / len(people), 1) + (k / len(people), 0)) if kind == 'near' else None
             colors = d.get(kind + '_colors')
@@ -337,7 +457,6 @@ def join(name, edited=False):
             r = [(*moved[row[:3]], *row[3:]) for row in r]
             order.extend(len(rows) + i for i in o)
             rows.extend(r)
-    from mathutils import Vector
     grips = {s: tuple(Vector(v) for v in people[0]['grips'][i]) for i, s in enumerate('RL')}
     if edited:
         # What somebody changed by hand in Blender counts, not what the script would make
@@ -348,21 +467,22 @@ def join(name, edited=False):
         actions = {a.name: a for a in bpy.data.actions if 'seconds' in a}
     else:
         bpy.ops.wm.open_mainfile(filepath=f'{WORK}/{name}0.blend')
-        full = next(o for o in bpy.data.objects if o.type == 'ARMATURE')
+        full = next((o for o in bpy.data.objects if o.type == 'ARMATURE'), None)
         armature = rigging.build(full)
         rigging.action.poser = rigging.Poser(armature, grips)
         if hasattr(unit, 'rigged'): unit.rigged(rigging.action.poser, False)
         actions = unit.actions(armature)
         open_file(name, armature, people, common)
     clips = {n: rigging.sampled(armature, a) for n, a in sorted(actions.items())}
-    head = export.skeleton({b: common[i] for i, b in enumerate(bones)}, unit.SLOTS, clips)
+    clips = {n: [(second, {b: (q, tuple(c * scale for c in shift) if shift else None) for b, (q, shift) in row.items()}) for second, row in samples] for n, samples in clips.items()}
+    head = export.skeleton({b: common[i] * scale for i, b in enumerate(bones)}, unit.SLOTS, clips, getattr(unit, 'BROADSIDE', False))
     path = export.write(unit.MODEL, head, meshes['far'], meshes['near'], PICTURED)
     export.same(unit.MODEL, unit.ALSO)
     colour = np.concatenate([d['colour'] for d in people], 1)[::-1]
-    relief = np.concatenate([np.concatenate((d['normal'][:, :, :2], d['hollow'][:, :, :1]), 2) for d in people], 1)[::-1]
-    for picture, suffix, shrink in ((colour, '', 1), (relief, '-relief', 2)):
+    relief = np.concatenate([np.concatenate((d['normal'][:, :, :2], d['hollow'][:, :, :1], d['rough']), 2) for d in people], 1)[::-1]
+    for picture, suffix, side in ((colour, '', getattr(unit, 'PICTURE', PICTURE)), (relief, '-relief', getattr(unit, 'RELIEF', RELIEF))):
         image = Image.fromarray((np.clip(picture, 0, 1) * 255 + 0.5).astype(np.uint8))
-        image = image.resize((PICTURE * len(people) // shrink, PICTURE // shrink), Image.LANCZOS)
+        image = image.resize((side * len(people), side), Image.LANCZOS)
         export.ktx(path[:-4] + suffix + '.ktx', image)
     for n in ('.u3d', '.ktx', '-relief.ktx'): print(unit.MODEL + n, os.path.getsize(path[:-4] + n) // 1024, 'KB')
     print({k: (len(o) // 3, len(r)) for k, (r, o) in meshes.items()}, 'triangles and corners;', len(head), 'bytes of bones and clips')

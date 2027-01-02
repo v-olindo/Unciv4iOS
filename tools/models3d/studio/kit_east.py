@@ -77,7 +77,7 @@ def laced(place, rows, columns, look, lace=None, name='plates', cover=1.45, wide
     return out
 
 
-def plated(p, lie, name, look, backing, high, low, rows, across=0.024, span=(-180, 180), off=0.012, form=None, lace=None, edge=None, edge_team=1.0, edges='all', few=(12, 4), on=None, team=1.0, layer=None, lining=False, up=True, made_of='steel', kind='armour', **how):
+def plated(p, lie, name, look, backing, high, low, rows, across=0.024, span=(-180, 180), off=0.012, form=None, lace=None, edge=None, edge_team=1.0, edges='all', few=(12, 4), on=None, team=1.0, layer=None, up=True, made_of='steel', kind='armour', **how):
     """Armour of laced plates around a part of the body: [lie] as for sheet_on(); bound at its border with cloth"""
     closed = span[1] - span[0] >= 359.9
     def place(u, v, more=0.0):
@@ -97,7 +97,7 @@ def plated(p, lie, name, look, backing, high, low, rows, across=0.024, span=(-18
             pts = [place(u, v, 0.005) for u, v in line]
             outs = [(place(u, v, 0.02) - place(u, v)).normalized() for u, v in line]
             extra.append(craft.strap(pts, outs, 0.020, 0.005, 'binding', edge))
-    return p.sheet_on(lie, name, backing, high=high, low=low, span=span, off=off - 0.003, form=form, columns=48, rows=20, few=few, thick=0.003, made_of=made_of, on=on, team=team, layer=layer, lining=lining, extra=extra, kind=kind, lift=0.007, reach=0.018)
+    return p.sheet_on(lie, name, backing, high=high, low=low, span=span, off=off - 0.003, form=form, columns=48, rows=20, few=few, thick=0.003, made_of=made_of, on=on, team=team, layer=layer, extra=extra, kind=kind, lift=0.007, reach=0.018)
 
 
 def lamellar(p, iron, lace, edge, skirts=0.52, shoulders=True, team=1.0, rows=7):
@@ -119,7 +119,7 @@ def lamellar(p, iron, lace, edge, skirts=0.52, shoulders=True, team=1.0, rows=7)
     if shoulders:
         for s, k in (('R', -1), ('L', 1)):
             arm = p.limb('upperarm01', 'lowerarm01', s, front=(k, 0, 0.1), bridge=40, smooth=16)
-            plated(p, arm, 'shoulder plates', iron, back, lambda a: -0.06 + 0.16 * (1 - cos(a)) / 2, lambda a: 0.84 - 0.10 * (1 - cos(a)) / 2, 5, span=(-118, 118), off=0.016, form=lambda a, t, v: 0.016 * v, lace=lace, edge=edge, few=(6, 3), on='arm' + s, layer='arm' + s, lining=True)
+            plated(p, arm, 'shoulder plates', iron, back, lambda a: -0.06 + 0.16 * (1 - cos(a)) / 2, lambda a: 0.84 - 0.10 * (1 - cos(a)) / 2, 5, span=(-118, 118), off=0.016, form=lambda a, t, v: 0.016 * v, lace=lace, edge=edge, few=(6, 3), on='arm' + s, layer='arm' + s)
     if skirts: thigh_plates(p, iron, lace, edge, back, skirts)
 
 
@@ -138,7 +138,7 @@ def thigh_plates(p, iron, lace, edge, back, long=0.52, rows=9, off=0.018, flare=
         around = sum((place((i + 1) / 24, 0.5) - place(i / 24, 0.5)).length for i in range(24))
         plates = laced(place, rows, round(around / 0.026), iron, lace, name, up=up)
         sheet = grid(lambda u, v: place(u, v, -0.003), 30, 24, 'panel', back)
-        p._solid(sheet, 0.003)
+        p._thicken(sheet, 0.003)
         binds = []
         for line in ([(i / 24, 1) for i in range(25)], [(0.006, i / 24) for i in range(25)], [(0.994, i / 24) for i in range(25)]):
             pts = [place(u, v, 0.005) for u, v in line]
@@ -158,7 +158,7 @@ def neck_plates(p, iron, lace, edge, rows=4, reach=0.13, top=0.055, open_=28, wi
     Z = lie.height
     flare = lambda a, t, v: 0.030 * v + 0.055 * v * abs(sin(a)) ** 2
     on = lambda q, w: {'head': max(0.1, smoothly(p.neck.z - 0.01, p.neck.z + 0.09, q.z)), 'torso': 1.0 - smoothly(p.neck.z - 0.01, p.neck.z + 0.09, q.z) + 1e-3}
-    plated(p, lie, 'neck guard', iron, S.leather('backing', (0.05, 0.035, 0.03)), Z(p.neck.z + top), Z(p.neck.z - 0.035), rows, across=wide, span=(open_, 360 - open_), off=0.016, form=flare, lace=lace, edge=edge, few=(12, 2), on=on, lining=True)
+    plated(p, lie, 'neck guard', iron, S.leather('backing', (0.05, 0.035, 0.03)), Z(p.neck.z + top), Z(p.neck.z - 0.035), rows, across=wide, span=(open_, 360 - open_), off=0.016, form=flare, lace=lace, edge=edge, few=(12, 2), on=on)
 
 
 # --- Cloth
@@ -225,7 +225,7 @@ def sash(p, look, team=1.0, wide=0.060, ends=0.34, side=10, made_of='silk', z=0.
     tails_ = []
     for k in (-1, 1):
         tail = grid(lambda u, v, k=k: knot + Vector((0, 0, -0.008 - (ends + 0.03 * k) * v)) + across * (k * 0.020 + 0.010 * k * v + (u - 0.5) * (0.022 + 0.030 * min(1, v * 2))) + out * (0.006 + 0.016 * v + 0.006 * math.sin(u * 8 + k + v * 3) * min(1, v * 2)), 8, 16, 'end', look)
-        p._solid(tail, 0.003, 0)
+        p._thicken(tail, 0.003, 0)
         tails_.append(tail)
     p.put('belt', lump, *tails_)
     p.simple([lump, *tails_], 110, made_of, p.hang(), team=team, reach=0.012)
@@ -301,7 +301,7 @@ def spired_helmet(p, iron, trim, plume=None, plume_team=0.5, peak=True, segments
     if peak:
         def visor(u, v): return at(-62 + 124 * u, 0.64, 0.004 + 0.040 * v * cos(-62 + 124 * u) ** 0.7) + Vector((0, 0, -0.012 * v))
         brim = grid(visor, 24, 6, 'peak', iron)
-        p._solid(brim, 0.003)
+        p._thicken(brim, 0.003)
         things.append(brim)
         p.piece(lambda: grid(visor, 6, 1, 'low peak'), [brim], 'steel', 'head', reach=0.008, small=0.6)
         p.piece(lambda: A.flipped(grid(visor, 4, 1, 'low peak below')), [brim], 'steel', 'head', reach=0.008, far=False, small=0.4)
@@ -398,7 +398,7 @@ def banded_arms(p, look, edge=None, top=0.16, end=0.97, rows=15, team=1.0):
     for s, k in (('R', -1), ('L', 1)):
         lie = p.whole_limb('arm', s, front=(k, -0.2, 0.1), bridge=40, smooth=16)
         saw = lambda a, t, v: 0.0045 * (1 - (v * rows) % 1.0) + 0.0015
-        p.sheet_on(lie, 'arm strips', look, high=top, low=end, span=(-128, 128), off=0.010, fine=saw, columns=36, rows=rows * 6, few=(7, 8), thick=0.002, made_of='steel', on=lambda q, w: w, team=team, layer='arm' + s, lining=False, rolled='left right' if edge else '', roll_look=edge, roll=0.004)
+        p.sheet_on(lie, 'arm strips', look, high=top, low=end, span=(-128, 128), off=0.010, fine=saw, columns=36, rows=rows * 6, few=(7, 8), thick=0.002, made_of='steel', on=lambda q, w: w, team=team, layer='arm' + s, rolled='left right' if edge else '', roll_look=edge, roll=0.004)
 
 
 def breast_plates(p, steel, hide, brass=None):
@@ -413,7 +413,7 @@ def breast_plates(p, steel, hide, brass=None):
     for a, e, wide in ((up + 0.055, mid, 50), (mid + 0.075, low - 0.045, 48)):
         swell = lambda x, t, a=a, e=e: 0.010 * math.sin(math.pi * min(1, max(0, (t - a) / (e - a)))) * cos(x) - (0.006 * bell(x, 7) if e == mid else 0)
         t = grid(lambda u, v, a=a, e=e, wide=wide, swell=swell: lie.at(-wide + 2 * wide * u, a + (e - a) * v, 0.018 + swell(-wide + 2 * wide * u, a + (e - a) * v)), 40, 18, 'breast plate', steel)
-        plates.append(p._solid(t, 0.0025))
+        plates.append(p._thicken(t, 0.0025))
         rim = edge_loop(t, 40, 18)
         plates.append(craft.rope(rim, 0.0034, 'plate rim', brass or steel, closed=True, sides=1))
     p.sheet_on(lie, 'breast leather', hide, high=lambda a: up + 0.030 * bell(a, 26), low=low, span=span, off=0.012, columns=48, rows=24, few=(10, 5), thick=0.004, made_of='steel', on='torso', layer='trunk', extra=plates, rolled='all', roll=0.004, reach=0.022, lift=0.006)
@@ -454,7 +454,7 @@ def cheek_cloth(p, look, nail=None, team=0.5, edge=None, open_=36, reach=0.05):
     form = lambda a, t, v: 0.006 + 0.026 * v ** 1.6 * (0.5 + 0.5 * abs(sin(a)))
     high, low = Z(c - 0.012), lambda a: Z(p.neck.z + 0.020 - reach * bell((a % 360) - 180, 60))
     rivets = [(a, high + (A.value(low, a) - high) * v) for v in (0.30, 0.62, 0.90) for a in range(open_ + 10, 360 - open_ - 5, 22)] if nail else None
-    p.sheet_on(lie, 'neck cloth', look, high=high, low=low, span=(open_, 360 - open_), off=0.008, form=form, columns=54, rows=18, few=(12, 2), made_of='wool', thick=0.005, on=on, kind='mail', lining=True, team=team, rivets=rivets, rivet_look=nail, rolled='bottom left right', roll_look=edge, roll=0.0035)
+    p.sheet_on(lie, 'neck cloth', look, high=high, low=low, span=(open_, 360 - open_), off=0.008, form=form, columns=54, rows=18, few=(12, 2), made_of='wool', thick=0.005, on=on, kind='mail', team=team, rivets=rivets, rivet_look=nail, rolled='bottom left right', roll_look=edge, roll=0.0035)
 
 
 def belly_cloth(p, look, edge=None, team=1.0, edge_team=1.0, deep=0.15):
@@ -474,7 +474,7 @@ def ear_wings(p, at, metal):
             up = Vector((k * 0.30, cos(lift), sin(lift))).normalized()
             side = up.cross(Vector((k, 0, 0))).normalized()
             vane = grid(lambda u, v: root + up * long * v + side * (u - 0.5) * 0.036 * math.sin(math.pi * min(1, 0.18 + 0.80 * v)) ** 0.7 + Vector((k * (0.010 * math.sin(math.pi * v) + 0.003 * j), 0, 0)), 8, 14, 'wing', metal)
-            things.append(p._solid(vane, 0.0025, 0))
+            things.append(p._thicken(vane, 0.0025, 0))
     p.put('helmet', *things)
     p.simple(things, 120, 'brass', 'head', reach=0.008, far=False)
 

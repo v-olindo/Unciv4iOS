@@ -178,6 +178,10 @@ class Gaits(part: NodePart, clips: Array<Animation>,
         val full = if (foot < 0) reach else thigh + calf
         /** Turn of the thigh at rest against one that hangs straight down */
         val restTurn = atan2(-(bendZ - z), y - bendY) * MathUtils.radiansToDegrees
+        /** Where it stands, ahead or behind */
+        val standZ = if (foot < 0) bendZ else skeleton.z(foot)
+        /** Hocks bend backwards: 1 for knees, -1 for them. Animals without ankles have knees all round. */
+        val way = if (foot >= 0 && bendZ < z + (standZ - z) * (y - bendY) / max(0.01f, y - ankleY) - 0.02f) -1f else 1f
         /** Turn of the shin last time: where the sole touches the ground depends on it */
         var lastTurn = 0f
         /** The same of the thigh, in degrees from where it is at rest: forward is less */
@@ -186,7 +190,8 @@ class Gaits(part: NodePart, clips: Array<Animation>,
 
     private val people = if (bone("legR") >= 0 && bone("shinR") >= 0 && hips >= 0) arrayOf(Leg("legR", "shinR", "footR"), Leg("legL", "shinL", "footL")) else emptyArray()
     /** Fore right, fore left, hind right, hind left */
-    private val animal = if (body >= 0 && bone("foreLegR") >= 0) arrayOf(Leg("foreLegR", "foreShinR"), Leg("foreLegL", "foreShinL"), Leg("hindLegR", "hindShinR"), Leg("hindLegL", "hindShinL")) else emptyArray()
+    private val animal = if (body >= 0 && bone("foreLegR") >= 0) arrayOf(Leg("foreLegR", "foreShinR", "foreFootR"), Leg("foreLegL", "foreShinL", "foreFootL"), Leg("hindLegR", "hindShinR", "hindFootR"), Leg("hindLegL", "hindShinL", "hindFootL")) else emptyArray()
+    private val poll = bone("poll")
 
     /** Kind of thing it is, whatever its name. `null`: no idea, its walk clip has to do. */
     val usual: Bearing? = when {
@@ -313,9 +318,10 @@ class Gaits(part: NodePart, clips: Array<Animation>,
      *  @param hipY,hipZ where it begins now
      *  @param pitch of what it hangs on, in degrees
      *  @param toe,heel how far the sole reaches from under the ankle
+     *  @param folds degrees by which it is bent back in the air, as hooves are
      *  @param rolls how much of the foot's own tilt is made up for: all of it on the ground, none in the air
      */
-    private fun reachFor(leg: Leg, hipY: Float, hipZ: Float, footY: Float, footZ: Float, pitch: Float, toe: Float, heel: Float, rolls: Float, grade: Float = 0f) {
+    private fun reachFor(leg: Leg, hipY: Float, hipZ: Float, footY: Float, footZ: Float, pitch: Float, toe: Float, heel: Float, rolls: Float, grade: Float = 0f, folds: Float = 0f) {
         var thighTurn = 0f
         var shinTurn = leg.lastTurn
         // An ankle keeps the sole down, though not all the way: heels come down first and leave first. In the air toes hang.
@@ -328,8 +334,8 @@ class Gaits(part: NodePart, clips: Array<Animation>,
             val dz = footZ - hipZ
             val far = min(sqrt(dy * dy + dz * dz), leg.full * 0.9995f)
             val towards = atan2(-dz, dy) * MathUtils.radiansToDegrees
-            thighTurn = towards - angle(leg.thigh, far, leg.calf)
-            shinTurn = towards + angle(leg.calf, far, leg.thigh)
+            thighTurn = towards - leg.way * angle(leg.thigh, far, leg.calf)
+            shinTurn = towards + leg.way * angle(leg.calf, far, leg.thigh)
         }
         leg.lastTurn = shinTurn
         leg.thighNow = thighTurn - leg.restTurn - pitch
@@ -339,7 +345,7 @@ class Gaits(part: NodePart, clips: Array<Animation>,
         skeleton.turn(leg.lower, shinTurn - leg.calfTurn - thighTurn + leg.restTurn)
         if (leg.foot >= 0) {
             skeleton.straighten(leg.foot)
-            skeleton.turn(leg.foot, -(shinTurn - leg.calfTurn) * (1 - stiff) - slope)
+            skeleton.turn(leg.foot, -(shinTurn - leg.calfTurn) * (1 - stiff) - slope + folds * (1 - rolls))
         }
     }
 
@@ -388,7 +394,7 @@ class Gaits(part: NodePart, clips: Array<Animation>,
     private fun lifted(thigh: Float): Float {
         val sin = MathUtils.sinDeg(thigh)
         val cos = MathUtils.cosDeg(thigh)
-        return max(0f, atan2(0.26f * sin + 0.105f * cos - 0.125f, 0.10f + 0.26f * cos - 0.105f * sin) * MathUtils.radiansToDegrees)
+        return max(0f, atan2(0.26f * sin + 0.145f * cos - 0.125f, 0.10f + 0.26f * cos - 0.145f * sin) * MathUtils.radiansToDegrees)
     }
 
     /**
@@ -411,8 +417,8 @@ class Gaits(part: NodePart, clips: Array<Animation>,
         for (bone in kilt) skeleton.straighten(bone)
         skeleton.turn(skirtF, -lifted(-min(right, left)))
         skeleton.turn(skirtB, lifted(max(right, left)))
-        skeleton.turn(skirtR, 0.75f * right)
-        skeleton.turn(skirtL, 0.75f * left)
+        skeleton.turn(skirtR, 0.90f * right)
+        skeleton.turn(skirtL, 0.90f * left)
         for (bone in acting) skeleton.act(step.outfit, step.phase, bone, going)
         val swing = MathUtils.cos(MathUtils.PI2 * step.phase) * going
         skeleton.turn(hips, 0f, -5f * swing)
@@ -615,7 +621,7 @@ class Gaits(part: NodePart, clips: Array<Animation>,
             val leg = animal[i]
             val y = bodyY + (leg.y - bodyY) * cos - (leg.z - bodyZ) * sin
             val z = bodyZ + (leg.y - bodyY) * sin + (leg.z - bodyZ) * cos + along
-            val dz = leg.bendZ + footZ - z
+            val dz = leg.standZ + footZ - z
             drop = min(drop, reachable(leg.reach, dz) - y)
         }
         skeleton.setLoose(body)
@@ -628,7 +634,7 @@ class Gaits(part: NodePart, clips: Array<Animation>,
             foot(step.phase - beats[i], duty, onGround, lift)
             val y = bodyY + (leg.y - bodyY) * cos - (leg.z - bodyZ) * sin + drop
             val z = bodyZ + (leg.y - bodyY) * sin + (leg.z - bodyZ) * cos + along
-            reachFor(leg, y, z, footLift, leg.bendZ + footZ, rock, 0.035f, 0.02f, footRoll)
+            reachFor(leg, y, z, footLift, leg.standZ + footZ, rock, 0.035f, 0.02f, footRoll, folds = 42f * going)
         }
 
         // Neck and tail
@@ -637,6 +643,10 @@ class Gaits(part: NodePart, clips: Array<Animation>,
         skeleton.straighten(tail)
         val toss = toss(step)
         skeleton.turn(neck, -rock * 0.8f + nod * going + (7f * cantering + 12f * step.strain + 14f * max(0f, step.grade)) * going + toss, step.turning * 0.05f, 0f)
+        if (poll >= 0) {
+            skeleton.straighten(poll)
+            skeleton.turn(poll, rock * 0.5f - nod * 0.5f * going - 5f * cantering * going - toss * 0.6f)
+        }
         val flying = min(1f, step.speed / 5f)
         skeleton.turn(tail, if (isElephant) 8f * going else 34f * flying + 7f * MathUtils.sin(beat * 2 + 1f) * going, 0f, (if (isElephant) 12f else 9f) * MathUtils.sin(beat + step.chance * 6f) * going + 12f * toss / 16f)
         if (isElephant) {

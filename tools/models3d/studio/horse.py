@@ -145,10 +145,10 @@ def eyes():
     return out
 
 
-def build(coat=(0.20, 0.085, 0.032), hair=(0.020, 0.014, 0.010), points=True, heavy=0.0):
+def build(coat=(0.20, 0.085, 0.032), hair=(0.020, 0.014, 0.010), points=True, heavy=0.0, dapples=0.0):
     """(body, parts by kind). [points]: dark legs and muzzle, as bays have"""
     body = sculpt(heavy)
-    look = M.coat_of('coat %.2f' % coat[0], coat, hair if points else None)
+    look = M.coat_of('coat %.2f' % coat[0], coat, hair if points else None, dapples=dapples)
     body.data.materials.clear()
     body.data.materials.append(look)
     tree = craft.tree_of(body)

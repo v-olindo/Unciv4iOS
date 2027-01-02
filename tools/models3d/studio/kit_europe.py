@@ -76,7 +76,7 @@ def fauld(p, look, lames=3, high=0.042, start=0.025, flare=0.16, span=(-180, 180
         Z = lie.height
         a, e = z - i * high * 0.82, z - i * high * 0.82 - high
         p.sheet_on(lie, f'lame {i}', look, high=Z(a), low=lambda x, e=e: Z(e - 0.012 * (1 - cos(x * 2)) * 0.0 + 0.010 * (i == lames - 1) * cos(x) ** 8), span=span, off=0.012 + 0.003 * i, form=lambda x, t, s, i=i: flare * high * (i + s), columns=64, rows=8, few=(few, 1), rolled='bottom', roll=0.003,
-                   rivets=[(x, Z(a - 0.010)) for x in (-130, -90, -50, 50, 90, 130)], on='hips', layer='trunk' if i == lames - 1 else None, lining=i == lames - 1, small=0.8, roll_look=edge)
+                   rivets=[(x, Z(a - 0.010)) for x in (-130, -90, -50, 50, 90, 130)], on='hips', layer='trunk' if i == lames - 1 else None, small=0.8, roll_look=edge)
     low = z - (lames - 1) * high * 0.82 - high
     if tassets:
         lie = p.trunk(top=low + 0.03, bottom=low - tassets, seat=True, bridge=50, smooth=24)
@@ -85,7 +85,7 @@ def fauld(p, look, lames=3, high=0.042, start=0.025, flare=0.16, span=(-180, 180
                 half = 27 - 13 * smoothly(0.45, 1.0, v)
                 return (s * 40 - half, s * 40 + half)
             p.sheet_on(lie, 'tasset', look, high=lie.height(low + 0.018), low=lie.height(low - tassets), span=span_, off=0.018 + flare * high * lames * 0.9, form=lambda a, t, v, s=s: 0.010 * bell(a - s * 40, 7) + 0.012 * v, columns=24, rows=20, few=(4, 4), rolled='all', roll=0.003,
-                       on=lambda q, w, s=s: {'leg' + ('L' if s > 0 else 'R'): 0.55, 'hips': 0.45}, lining=True, rivets=[(s * 40 - 14, lie.height(low + 0.006)), (s * 40 + 14, lie.height(low + 0.006))])
+                       on=lambda q, w, s=s: {'leg' + ('L' if s > 0 else 'R'): 0.55, 'hips': 0.45}, rivets=[(s * 40 - 14, lie.height(low + 0.006)), (s * 40 + 14, lie.height(low + 0.006))])
 
 
 def brigandine(p, cloth, nail, team=1.0, bottom=-0.13, off=0.013, sleeve=0.02, rows=0.046, across=0.030, skirt=True):
@@ -183,8 +183,8 @@ def aventail(p, look, reach=0.175, lift=0.055):
     lie = Around(p.under_head(), p.neck + Vector((0, -0.016, 0.150)), p.neck + Vector((0, 0.004, -0.045)), reach=0.24, rows=20, bridge=60, smooth=26)
     Z = lie.height
     def high(a): return Z(p.neck.z + 0.052 + 0.060 * smoothly(30, 75, abs(a)))
-    p.sheet_on(lie, 'aventail', look, high=high, low=Z(p.neck.z - 0.030), off=0.012, form=lambda a, t, s: 0.012 * s, columns=48, rows=14, few=(14, 2), made_of='mail', thick=0.004, on=lambda q, w: {'head': max(0.1, smoothly(p.neck.z, p.neck.z + 0.11, q.z)), 'torso': 1.0 - smoothly(p.neck.z, p.neck.z + 0.11, q.z) + 1e-3}, kind='mail', lining=True)
-    p.cape(look, reach=reach, neck=0.090, made_of='mail', few=(16, 3), rows=12, fold=0.006, name='aventail', lining=False, start=0.020, thick=0.005)
+    p.sheet_on(lie, 'aventail', look, high=high, low=Z(p.neck.z - 0.030), off=0.012, form=lambda a, t, s: 0.012 * s, columns=48, rows=14, few=(14, 2), made_of='mail', thick=0.004, on=lambda q, w: {'head': max(0.1, smoothly(p.neck.z, p.neck.z + 0.11, q.z)), 'torso': 1.0 - smoothly(p.neck.z, p.neck.z + 0.11, q.z) + 1e-3}, kind='mail')
+    p.cape(look, reach=reach, neck=0.090, made_of='mail', few=(16, 3), rows=12, fold=0.006, name='aventail', start=0.020, thick=0.005)
 
 
 def bascinet(p, look, visor='hounskull', up=0.0, trim=None, pointed=0.040):
@@ -213,7 +213,7 @@ def bascinet(p, look, visor='hounskull', up=0.0, trim=None, pointed=0.040):
     lips = [craft.rope([at(0.5 + s * (0.06 + 0.21 * i / 6), v, 0.003) for i in range(7)], 0.0022, 'lip', look, sides=1) for s in (-1, 1) for v in (0.20, 0.27)]
     holes = A.many(craft.lathe([(0.0, 0.0012), (0.0032, 0.0010), (0.0034, -0.002)], 'hole', dark, 8), [(at(0.5 + (0.055 + 0.030 * i), 0.55 + 0.055 * j + 0.027 * (i % 2), 0.0015), at(0.5 + (0.055 + 0.030 * i), 0.55 + 0.055 * j, 0.02) - at(0.5 + (0.055 + 0.030 * i), 0.55 + 0.055 * j)) for i in range(6) for j in range(6)], 'breaths')
     bolts = A.many(A.dome(0.012, 0.008, 'bolt', trim or look, 12), [(at(u, 0.25, 0.002), at(u, 0.25, 0.02) - at(u, 0.25)) for u in (0.03, 0.97)], 'bolts')
-    p._solid(plate, 0.0022)
+    p._thicken(plate, 0.0022)
     things = [plate, rim, *slits, *lips, holes, bolts]
     p.put('helmet', *things)
     p.piece(lambda: grid(lambda u, v: at(u, v, 0.003), 14, 8, 'low visor'), things, 'steel', 'head', reach=0.014)
@@ -264,7 +264,7 @@ def feathers(p, look, root, way, team=0.5, count=3, long=0.30, on='head', bend=0
         for q_ in vane.data.vertices:  # its barbs part into locks
             j = q_.index // 11
             if q_.index % 11 in (0, 10): q_.co += (path[min(len(path) - 1, j * (len(path) - 1) // 40)] - q_.co) * (0.30 if j % 3 == 0 else 0.0)
-        p._solid(vane, 0.004, 0)
+        p._thicken(vane, 0.004, 0)
         things += [spine, vane]
         lows.append(face)
     p.put('plume', *things)
@@ -293,7 +293,7 @@ def sallet(p, look, tail=0.105, visor=False, keel=0.006, drop=0.015, **how):
         plate = grid(at, 36, 14, 'visor', look)
         edge = craft.rope(edge_of(plate, 36, 14, False, 'all')[0], 0.0035, 'visor edge', look, closed=True, sides=1)
         slit = craft.rope([at(0.16 + 0.68 * i / 12, 0.42) + Vector((0, -0.001, 0.001)) for i in range(13)], 0.0030, 'sight', S.leather('dark', (0.006, 0.006, 0.006)), sides=1)
-        p._solid(plate, 0.0025)
+        p._thicken(plate, 0.0025)
         p.put('helmet', plate, edge, slit)
         p.piece(lambda: grid(lambda u, v: at(u, v) + (at(u, v) - c).normalized() * 0.003, 9, 2, 'low visor'), [plate, edge, slit], 'steel', 'head', reach=0.012)
     return p.helmet('sallet', look, high=0.026, pad=0.013, drop=low, flare=out, ridge=keel, ridge_wide=8, bowl=0.58, top=0.92, rolled='bottom', roll=0.0045, rivets=[(a, 0.60) for a in range(-170, 181, 34) if abs(a) > 20], few=(18, 9), **how)
@@ -304,7 +304,7 @@ def bevor(p, look, high=0.055, chest=0.12):
     neck = p.neck
     lie = Around(p.under_neck(), neck + Vector((0, -0.030, 0.13)), neck + Vector((0, -0.020, -0.03)), reach=0.24, rows=16, bridge=60, smooth=26)
     Z = lie.height
-    p.sheet_on(lie, 'bevor', look, high=lambda a: Z(neck.z + high - 0.045 * (1 - cos(a))), low=Z(neck.z - 0.035), span=(-104, 104), off=0.016, form=lambda a, t, s: 0.018 * bell(a, 22) + 0.008 * math.sin(math.pi * s), few=(10, 4), rolled='top', roll=0.0035, on='torso', lining=True)
+    p.sheet_on(lie, 'bevor', look, high=lambda a: Z(neck.z + high - 0.045 * (1 - cos(a))), low=Z(neck.z - 0.035), span=(-104, 104), off=0.016, form=lambda a, t, s: 0.018 * bell(a, 22) + 0.008 * math.sin(math.pi * s), few=(10, 4), rolled='top', roll=0.0035, on='torso')
 
 
 def hood(p, look, up=True, team=1.0, reach=0.155, edge=None, lining=None, made_of='wool'):
@@ -321,10 +321,10 @@ def hood(p, look, up=True, team=1.0, reach=0.155, edge=None, lining=None, made_o
         roll = craft.rope(ring, [0.022 + 0.012 * (1 - math.cos(2 * math.pi * i / 28)) / 2 + 0.003 * math.sin(i * 2.7) for i in range(28)], 'hood', look, closed=True, sides=3)
         bag = grid(lambda u, v: p.neck + Vector(((u - 0.5) * (0.20 - 0.10 * v), 0.118 + 0.040 * math.sin(math.pi * min(1, v * 1.2)) * math.cos(math.pi * (u - 0.5)), 0.045 - 0.17 * v)), 16, 14, 'hood bag', look)
         craft.lumps(roll, 0.012, 0.045, p.seed)
-        p._solid(bag, 0.006)
+        p._thicken(bag, 0.006)
         p.put('mantle', roll, bag)
         p.simple([roll, bag], 300, made_of, p.calm, team=team, reach=0.014)
-    p.cape(look, reach=reach, team=team, made_of=made_of, few=(16, 3), rows=12, fold=0.020, folds=9, name='hood collar', trim=[(0.90, 1.0, edge, 1.0)] if edge else None, lining=False, thick=0.005)
+    p.cape(look, reach=reach, team=team, made_of=made_of, few=(16, 3), rows=12, fold=0.020, folds=9, name='hood collar', trim=[(0.90, 1.0, edge, 1.0)] if edge else None, thick=0.005)
 
 
 def pavise(p, face, high=0.86, wide=0.50, team=0.5, cross=None, at=(0.0, 0.0), lean=7):
@@ -340,7 +340,7 @@ def pavise(p, face, high=0.86, wide=0.50, team=0.5, cross=None, at=(0.0, 0.0), l
         bulge = 0.040 * (1 - (2 * u - 1) ** 2)
         return middle + turn @ Vector((x, ridge + bulge * 0.5 + out, high * (0.5 - v) + top))
     board = grid(place, 40, 44, 'pavise', face)
-    p._solid(board, 0.010, -1)
+    p._thicken(board, 0.010, -1)
     rim = craft.rope(edge_of(grid(place, 40, 44, 'edge'), 40, 44, False, 'all')[0], 0.0075, 'pavise rim', S.leather('rawhide', (0.34, 0.25, 0.15)), closed=True, sides=1)
     bpy.data.objects.remove(next(o for o in bpy.data.objects if o.name.startswith('edge')))
     things = [board, rim]
@@ -360,7 +360,7 @@ def pavise(p, face, high=0.86, wide=0.50, team=0.5, cross=None, at=(0.0, 0.0), l
 def standard(p, look, edge=None, high=0.034, reach=0.045):
     """A collar of mail that lies on the shoulders"""
     p.collar(look, high=high, off=0.008, flare=0.006, made_of='mail', thick=0.004, few=(12, 2), name='mail collar', front=0.008)
-    p.cape(look, reach=reach, made_of='mail', few=(14, 2), rows=10, fold=0.004, name='mail', trim=[(0.86, 1.0, edge, 1.0)] if edge else None, lining=False, start=0.012, thick=0.005)
+    p.cape(look, reach=reach, made_of='mail', few=(14, 2), rows=10, fold=0.004, name='mail', trim=[(0.86, 1.0, edge, 1.0)] if edge else None, start=0.012, thick=0.005)
 
 
 def mail_sleeves(p, look, to=1.25, ease=0.014):
@@ -376,7 +376,7 @@ def doublet(p, look, team=1.0, sleeve=1.95, collar=0.028, looks=None, teams=None
     """Padded at the chest, tight at the waist, standing collar, laced in front"""
     if body: p.bodice(look, bottom=-0.045, off=0.013, smooth=13, team=team, sleeve=0.12, triangles=640)
     p.sleeves(look, to=sleeve, ease=ease, slack=0.10, looks=looks, teams=teams, team=team)
-    p.collar(look, high=collar, team=team)
+    p.collar(look, high=collar, team=team, low=-0.006 if body else -0.034)
     if skirt: p.tails(look, long=skirt, top=-0.02, flare=0.30, folds=10, deep=0.05, team=team, few=(18, 2))
 
 

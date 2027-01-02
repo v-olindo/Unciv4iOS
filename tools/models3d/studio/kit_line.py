@@ -66,14 +66,14 @@ def coat(p, look, team=1.0, skirt=0.20, buttons=9, button=None, rows=1, apart=9.
     if skirt: p.tails(look, long=skirt, top=-0.016, flare=flare, folds=6, deep=0.025, team=team, few=(20, 3), span=span, stiff=12, thick=0.005, made_of=made_of, trim=[(0.94, 1.0, piping, 1.0)] if piping and hem else None)
     p.sleeves(look, to=sleeve if not (cuffs and facing) else min(sleeve, 1.84), ease=0.021 + loose * 0.12, slack=0.09, team=team, gathered=False, made_of=made_of, triangles=470, near=0.020 + loose * 0.25, start=0.062)
     if fold:
-        p.cape(look, reach=0.0, open_at=0, gap=16, neck=0.092, team=team, made_of=made_of, few=(14, 1), rows=6, name='fold collar', thick=0.005, start=0.012, lining=False, falls=False, uneven=lambda a, v: 1.0)
+        p.cape(look, reach=0.0, open_at=0, gap=16, neck=0.092, team=team, made_of=made_of, few=(14, 1), rows=6, name='fold collar', thick=0.005, start=0.012, falls=False, uneven=lambda a, v: 1.0)
         p.collar(look, high=0.026, off=0.008, team=team, made_of=made_of)
-    elif collar: p.collar(facing or look, high=collar, off=0.007, flare=0.004, team=facing_team if facing else team, made_of=made_of, front=0.012, rolled='top' if piping else '')
+    elif collar: p.collar(facing or look, high=collar, off=0.004, flare=0.003, team=facing_team if facing else team, made_of=made_of, front=0.012, rolled='top' if piping else '')
     if cuffs and facing:
         for s, k in (('R', -1), ('L', 1)):
             lie = p.limb('lowerarm01', 'wrist', s, front=(k, 0, 0.2), bridge=40, smooth=16)
             top = lambda a, lie=lie: 1.0 - cuffs / lie.long - (0.13 * max(0, 1 - abs(a) / 55) if cuff_points else 0)
-            p.sheet_on(lie, 'cuff', facing, high=top, low=1.0 + 0.02, off=0.013, columns=40, rows=10, few=(10, 1), thick=0.003, made_of=made_of, on='fore' + s, over='arm' + s, lining=True, team=facing_team, kind='cloth', rolled='top' if piping else '', roll_look=piping, roll=0.0028)
+            p.sheet_on(lie, 'cuff', facing, high=top, low=1.0 + 0.02, off=0.013, columns=40, rows=10, few=(10, 1), thick=0.003, made_of=made_of, on='fore' + s, over='arm' + s, team=facing_team, kind='cloth', rolled='top' if piping else '', roll_look=piping, roll=0.0028)
     if straps:
         for s, k in (('R', -1), ('L', 1)):
             tree = p.under('trunk')
@@ -165,7 +165,7 @@ def hems(p, look, team=1.0, made_of='wool', long=0.085, wide=0.012):
             fold = 0.004 * math.sin(v * 9 + 2 * math.sin(math.radians(a) + p.seed)) * smoothly(0.1, 0.5, v)
             return lie.middle(t) + lie.out(a, t) * (top(a) + 0.001 + wide * v + 0.016 * smoothly(0.35, 1.0, v) * max(0, cos(a)) ** 2 + fold + more)
         sheet = grid(place, 48, 14, 'hem', look, True)
-        p._solid(sheet, 0.002, -1)
+        p._thicken(sheet, 0.002, -1)
         p.put('cloth', sheet)
         p.layers['leg' + s].append(sheet)
         def on(q, w, s=s, f=f):
@@ -222,7 +222,7 @@ def cap(p, look, style='forage', team=1.0, band=None, band_team=1.0, top_look=No
         out = 0.050 * v * cos(-66 + 132 * u) ** 0.6
         return base + Vector((math.sin(a) * (wide + 0.014 + out * 0.35), -math.cos(a) * (long_ + 0.014) - out, 0.008 - 0.022 * v - 0.010 * v * (1 - math.cos(a)) + more))
     shade = grid(visor, 28, 8, 'peak', hide)
-    p._solid(shade, 0.003)
+    p._thicken(shade, 0.003)
     things = [body, shade]
     ring = [place(i / 40, 0.05, 0.003) for i in range(40)]
     if strap: things.append(craft.strap([place(0.30 + 0.40 * i / 16, 0.045, 0.004) for i in range(17)], [Vector((place(0.30 + 0.40 * i / 16, 0.045) - base).xy.to_3d()).normalized() for i in range(17)], 0.012, 0.003, 'chin strap', hide))
@@ -349,7 +349,7 @@ def haversack(p, look, angle=78, z=None, size=(0.26, 0.24), strap_side='R', wide
         return craft.from_bmesh(b, name, look_)
     bag = craft.lumps(round_bag(20, 18, 'haversack', look), 0.008, 0.06, p.seed)
     flap = grid(lambda u, v: face(1 - u, v * 0.66, 1, 0.006 + 0.002 * math.sin(u * 11)), 16, 12, 'haversack flap', look)
-    p._solid(flap, 0.003)
+    p._thicken(flap, 0.003)
     things = [bag, flap]
     if button: things += [craft.move(A.dome(0.009, 0.005, 'button', button, 10), turn=(0, 0, 0))]
     if button: things[-1].data.transform(Matrix.Translation(face(0.5, 0.60, 1, 0.010)) @ flat.to_track_quat('Z', 'Y').to_matrix().to_4x4())

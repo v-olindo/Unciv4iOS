@@ -74,7 +74,7 @@ def europe(k):
     cap = p.skull()[0].z + 0.004
     p.brows()
     if k == 0:
-        p.beard(0.022, triangles=420)
+        p.beard(0.022)
         p.hose((S.cloth('black hose', (0.050, 0.046, 0.050)),) * 2)
         E.jack(p, S.cloth('cream jack', (0.56, 0.49, 0.37)), skirt=0.26, wide=0.046, puffed=0.030)
         p.girdle(hide, buckle=brass, strap=0.10)
@@ -83,8 +83,8 @@ def europe(k):
         p.footwear(S.leather('tall boots', (0.20, 0.085, 0.035)), high=0.30, slouch=0.006, flare=0.012)
         E.pavise(p, S.cloth('painted hide', rough=0.5), cross=[[(0.14 + 0.72 * i / 8, 0.14 + 0.72 * i / 8) for i in range(9)], [(0.86 - 0.72 * i / 8, 0.14 + 0.72 * i / 8) for i in range(9)]])
     elif k == 1:
-        p.hair(long=0.06, under=cap, count=1500, triangles=420, few=40)
-        p.beard(0.012, triangles=300, count=1500)
+        p.hair(long=0.06, under=cap)
+        p.beard(0.012)
         p.hose((S.cloth('nation hose'),) * 2, teams=(0.0, 0.0))
         E.doublet(p, S.cloth('green wool', (0.055, 0.085, 0.050)), body=False)
         E.brigandine(p, S.cloth('velvet'), M.metal('gilt studs', (0.72, 0.55, 0.26)), team=0.5)
@@ -119,8 +119,8 @@ def east_asia(k):
     brass, steel = M.metal('bronze', (0.50, 0.36, 0.17)), S.plate('steel')
     cap = p.skull()[0].z + 0.004
     p.brows()
-    p.hair(long=0.030, lift=0.10, under=cap, count=1700, triangles=330, few=40)
-    if k != 1: p.beard((0.030, 0.012)[k > 0], triangles=(300, 200)[k > 0], count=(900, 600)[k > 0])
+    p.hair(long=0.030, lift=0.10, under=cap)
+    if k != 1: p.beard((0.030, 0.012)[k > 0], style=('moustache+chin', 'moustache')[k > 0])
     if k == 0: K.cloth_boots(p, high=0.25)
     elif k == 1: K.straw_shoes(p)
     else: K.straw_shoes(p)
@@ -158,8 +158,8 @@ def near_east(k):
     brass, iron, hide = M.metal('brass', (0.62, 0.45, 0.20)), S.plate('iron', (0.30, 0.295, 0.29), rough=0.45, rust=0.3), S.leather('hook belt', (0.13, 0.070, 0.035))
     cap = p.skull()[0].z + 0.004
     p.brows()
-    p.hair(long=0.022, lift=0.12, under=cap - 0.012, count=1500, triangles=300, few=36)
-    if k != 2: p.beard((0.040, 0.055)[k], triangles=520)
+    p.hair(long=0.022, lift=0.12, under=cap - 0.012)
+    if k != 2: p.beard((0.034, 0.055)[k], triangles=520)
     if k == 1: K.soft_boots(p, brown, high=0.28)
     else: K.slippers(p, brown if k == 0 else S.leather('black shoes', (0.035, 0.028, 0.025)))
     K.sirwal(p, white, full=0.046, end=0.24)

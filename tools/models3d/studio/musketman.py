@@ -32,7 +32,7 @@ def europe(k):
     grey, wood = S.cloth('grey knit', (0.33, 0.31, 0.28)), M.wood('measures', ((0.15, 0.06, 0.03), (0.10, 0.10, 0.07), (0.20, 0.11, 0.05))[k], 0.5)
     if k == 0:
         p.hair(long=0.115, under=cap, count=2400, triangles=620, few=60, swings=True)
-        p.beard(0.016, triangles=300, count=1400)
+        p.beard(0.016, style='moustache+chin')
         K.stockings(p, S.cloth('white knit', (0.60, 0.56, 0.48)))
         K.breeches(p, S.cloth('breeches'), team=0.5)
         K.garters(p, S.cloth('ribbon'), team=0.0)
@@ -43,7 +43,7 @@ def europe(k):
         K.bandolier(p, hide, wood)
         K.hat(p, S.felt('black felt', (0.045, 0.040, 0.038)), crown=0.075, brim=0.110, cock=(62, 0.075), ribbon=S.cloth('hat band'), ribbon_team=0.0, plume=S.cloth('plume'), plume_team=0.5)
     elif k == 1:
-        p.beard(0.030, triangles=480)
+        p.beard(0.030)
         K.stockings(p, grey)
         K.breeches(p, S.cloth('russet breeches', (0.13, 0.085, 0.06)), full=0.050)
         K.garters(p, S.cloth('grey ribbon', (0.33, 0.31, 0.28)), bow=False)
@@ -80,8 +80,8 @@ def east_asia(k):
     hide, brass, bamboo = S.leather('belt', (0.075, 0.045, 0.030)), M.metal('brass', (0.62, 0.45, 0.20)), M.wood('bamboo', (0.42, 0.30, 0.13), 0.45)
     cap = p.skull()[0].z + 0.002
     p.brows()
-    p.hair(long=0.028, lift=0.10, under=cap, count=1600, triangles=320, few=40)
-    p.beard((0.014, 0.008, 0.030)[k], triangles=(220, 180, 300)[k], count=(700, 500, 900)[k])
+    p.hair(long=0.028, lift=0.10, under=cap)
+    p.beard((0.014, 0.008, 0.030)[k], style=('moustache+chin', 'moustache', 'full')[k])
     p.footwear(black, high=0.0 if k != 2 else 0.10, toe=0.006, sole=0.010, shaft=0.004, off=0.004, sole_look=S.cloth('white sole', (0.55, 0.52, 0.46)))
     p.trousers((S.cloth('blue trousers', (0.075, 0.095, 0.15)), white, S.cloth('grey trousers', (0.25, 0.235, 0.21)))[k], ease=(0.012, 0.044), widen=(0.64, 0.50), bottom=0.26 if k != 2 else 0.10, gathered=True, slack=0.12, triangles=900, made_of='linen')
     if k != 2: E.leg_cloths(p, (white, S.cloth('leg cloth', (0.50, 0.47, 0.41)))[k], cord=S.cloth('tie', (0.05, 0.05, 0.07)), turns=7)
@@ -131,8 +131,8 @@ def near_east(k):
     gold = S.cloth('gold braid', (0.62, 0.44, 0.15))
     cap = p.skull()[0].z - 0.006
     p.brows()
-    p.hair(long=(0.050, 0.014, 0.022)[k], lift=0.14, under=cap, count=(1700, 1300, 1400)[k], triangles=300, few=36)
-    if k != 1: p.beard((0.010, 0, 0.046)[k], triangles=(200, 0, 480)[k], count=(700, 0, 1700)[k])
+    p.hair(long=(0.050, 0.014, 0.022)[k], lift=0.14, under=cap)
+    if k != 1: p.beard((0.014, 0, 0.046)[k], style=('moustache', '', 'full')[k], triangles=480)
     if k == 2: K.soft_boots(p, S.leather('yellow boots', (0.42, 0.25, 0.075)), high=0.20)
     else: K.slippers(p, S.leather('pale shoes', (0.56, 0.50, 0.40)))
     if k == 0:

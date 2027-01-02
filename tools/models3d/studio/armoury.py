@@ -179,21 +179,110 @@ def edge_of(thing, columns, rows, closed, which='all'):
 
 
 class Soldier(Somebody):
+    belted = 0.024  # how high above the waist a coat is held
+
     def __init__(self, who, seed=0):
-        super().__init__(who, seed)
+        # Skin in materials.py is tanned, reddened and dirtied on top of the tint, which was mixed for skin without all that: so it is drawn towards grey
+        super().__init__({**who, 'tint': tuple(c ** 0.60 for c in who['tint'])}, seed)
+        Soldier.last = self
         self.layers = {'trunk': [], 'legR': [], 'legL': [], 'armR': [], 'armL': [], 'head': []}
         self.lids = []  # (number of the piece, on which part, what covers others there)
-        self.part_of_piece = {}
+        self.part_of_piece, self.on_head = {}, []
         self.baked_by = {}  # name of a tall mesh: the lists of what is baked with it
 
     def piece(self, low, tall, made_of, on=None, **how):
         tall = tall if isinstance(tall, list) else list(tall)
         for t in tall: self.baked_by.setdefault(t.name, []).append(tall)
+        if made_of != 'fur' and (on == 'head' or tall and 'hood' in tall[0].name): self.on_head += tall
         super().piece(low, tall, made_of, on, **how)
+
+    def finish(self):
+        """Hair comes after all clothes, and nothing of it grows under a hat"""
+        names = {o.name for o in bpy.data.objects}
+        self.hats += [t for t in self.on_head if t.name in names and len(t.data.polygons) > 60 and max(t.dimensions) > 0.12 and not any(n in t.name for n in ('plume', 'tassel', 'hair', 'strand', 'feather'))]
+        super().finish()
 
     def bake_with(self, thing, *more):
         """Studs, badges, borders modelled on a garment that is made already: they are baked onto its low mesh"""
         for tall in self.baked_by.get(thing.name, ()): tall.extend(more)
+
+    # --- Hair that lies close
+
+    SHORT = 0.036  # metres: below that hair is no body of its own on a phone, but a shade and a roughness on the skin
+
+    def _paint(self, density):
+        """Skin turns into hair where there is [density]: its colour, uneven in streaks along the strands, and a rough relief"""
+        data = self.body.data
+        mark = data.attributes.get('cropped')
+        if not mark:
+            mark = data.attributes.new('cropped', 'FLOAT', 'POINT')
+            m = data.materials[0]
+            tree = m.node_tree
+            shader = next(n for n in tree.nodes if n.type == 'BSDF_PRINCIPLED')
+            base, rough = shader.inputs['Base Color'], shader.inputs['Roughness']
+            place = M._place(tree, (1, 1, 0.45))
+            streaks = M._noise(tree, place, 130, 4, 0.65)
+            share = M._times(tree, M._painted(tree, 'cropped'), M._grey(tree, streaks, 0.30, 0.55, 0.62, 1.0))
+            hair = tuple(self.who['hair'])
+            strands = M._ramp(tree, M._noise(tree, M._place(tree, (1, 1, 0.35)), 75, 5, 0.7), (0.32, tuple(c * 0.55 for c in hair)), (0.62, tuple(min(1, c * 1.5 + 0.012) for c in hair)))
+            mix = M._blend(tree, base.links[0].from_socket, hair, share)
+            tree.links.new(strands, mix.node.inputs[7])
+            tree.links.new(mix, base)
+            M._rough(tree, shader, rough.links[0].from_socket if rough.links else rough.default_value, (share, 0.80))
+            M._bump(tree, shader, M._times(tree, streaks, share), 0.0045, 0.9)
+        for v in data.vertices:
+            d = density(v.co)
+            if d > 0: mark.data[v.index].value = max(mark.data[v.index].value, d)
+
+    def cropped(self, density, long, count, flow, lift=0.20, curl=0.12, thick=0.00035, seed=0, name='stubble'):
+        """
+        Painted onto the skin in the colour of hair, with the thickness of many strands in the relief: one strand is a tenth of a pixel on a phone. Large renders get thousands of real ones on top.
+        [density]: 0 to 1 for a place; where it falls, both thin out, so there is no line at which hair begins.
+        """
+        rnd = random.Random(seed + self.seed * 7)
+        self._paint(density)
+        def length(p):
+            d = density(p)
+            return long * (0.45 + 0.55 * d) * rnd.uniform(0.75, 1.1) if rnd.random() < d else 0.0
+        self.put('hair', craft.coat(self.body, count, length, name, self.hair_look, flow=flow, lift=lift, curl=curl, thick=thick, seed=seed + self.seed, steps=3, where=lambda p: density(p) > 0.02))
+
+    def hair(self, long=0.055, under=None, line=0.066, **how):
+        """Cropped, or all that shows below a hat: lies on the skull. Longer hair is that of Somebody."""
+        if long > (self.SHORT if under is None else 0.080): return super().hair(long=long, line=line, **how)
+        eye, head, top = self.at('eye.L'), self.head, self.top
+        whorl = Vector((0, head.y + 0.045, top))
+        def density(p):
+            if p.z < head.z - 0.035: return 0.0
+            back = (p.y - eye.y) / 0.19
+            edge = eye.z + line - max(0, back - 0.18) * 0.30
+            if back > 0.42 and abs(p.x) > 0.060: edge = min(edge, eye.z + 0.01)
+            if back > 0.75: edge = min(edge, head.z - 0.015)
+            return smoothly(-0.004, 0.016, p.z - edge) * smoothly(-0.03, 0.06, back)
+        def comb(p, n):
+            away = p - whorl
+            return (away - n * away.dot(n)).normalized() + Vector((0, 0.1, -0.8))
+        self.cropped(density, min(long, 0.030), 9000, comb, seed=60)
+
+    def beard(self, long=0.05, style='full', **how):
+        """[style]: full, chin, moustache, whiskers, or several with a + between. Shorter than SHORT it lies on the skin, longer ones stand out of such a one, which makes their edge soft"""
+        eye, jaw = self.at('eye.L'), self.at('jaw')
+        mouth = (self.at('oris05') + self.at('oris01')) / 2
+        def full(p, side):
+            over = mouth.z + 0.020 + max(0, side - 0.040) * 0.95
+            return smoothly(0.004, -0.014, p.z - over) * smoothly(eye.y + 0.088, eye.y + 0.070, p.y) * smoothly(jaw.z - 0.120, jaw.z - 0.085, p.z)
+        def moustache(p, side): return smoothly(0.005, 0.010, p.z - mouth.z) * smoothly(0.026, 0.019, p.z - mouth.z + side * 0.25) * smoothly(0.040, 0.028, side) * (p.y < eye.y + 0.03)
+        def chin(p, side): return smoothly(-0.006, -0.015, p.z - mouth.z) * smoothly(0.034, 0.018, side) * (p.y < eye.y + 0.05) * smoothly(mouth.z - 0.085, mouth.z - 0.060, p.z)
+        def whiskers(p, side): return full(p, side) * smoothly(0.038, 0.056, side)
+        kinds = [dict(full=full, moustache=moustache, chin=chin, whiskers=whiskers)[s] for s in style.split('+')]
+        def density(p):
+            side = abs(p.x)
+            lips = math.exp(-(side / 0.027) ** 4 - ((p.z - mouth.z) / 0.0075) ** 2)
+            return max(k(p, side) for k in kinds) * (1 - lips)
+        def grows(p, n):
+            above = p.z > mouth.z + 0.004 and abs(p.x) < 0.045
+            return (math.copysign(1.0, p.x), -0.15, -0.55) if above else (p.x * 2.5, -0.25, -1)
+        self.cropped(density, min(long, 0.014), 7000, grows, lift=0.30, curl=0.18, seed=80)
+        if long > self.SHORT: super().beard(long, **how)
 
     # --- What lies under the next thing
 
@@ -235,7 +324,7 @@ class Soldier(Somebody):
     # --- Sheets
 
     def sheet_on(self, lie, name, look, high=0.0, low=1.0, span=(-180, 180), off=0.008, form=None, fine=None, columns=64, rows=36, few=(8, 4), thick=0.0022, made_of='steel', on=None, team=1.0,
-                 rolled='', roll=0.0035, rivets=None, rivet=(0.006, 0.004), rivet_look=None, layer=None, extra=(), lining=False, kind='armour', far=True, reach=0.014, small=1.0, lift=0.0, roll_look=None, over=None):
+                 rolled='', roll=0.0035, rivets=None, rivet=(0.006, 0.004), rivet_look=None, layer=None, extra=(), kind='armour', far=True, reach=0.014, small=1.0, lift=0.0, roll_look=None, over=None):
         """
         A plate or stiff cloth. [lie]: an Around. [span]: angles from where to where, or a function of 0 above to 1 below. [high], [low]: where it ends above and below, for each angle. [form](angle, t, s): what it stands off further, s from 0 above to 1 below;
         [fine]: the same for what only the tall mesh has. [rolled]: which borders are turned over. [rivets]: [(angle, t)]. [few]: columns and rows of the low mesh. [layer]: what it is part of for the next one.
@@ -269,7 +358,6 @@ class Soldier(Somebody):
         if over or layer: self.lids.append((len(self.low), over or layer, sheet))
         coarse = lambda: grid(lambda u, v: place(u, v, False, thick + lift), *few, 'low ' + name, None, closed)
         self.piece(coarse, things, made_of, on, team=team, far=far, reach=reach, small=small)
-        if lining: self.piece(lambda: flipped(coarse()), things, made_of, on, team=team, far=False, reach=reach, small=0.5)
         return sheet
 
     def fitted(self, name, look, keep, cuts=(), off=0.008, smooth=8, detail=None, triangles=700, made_of='wool', on=None, team=1.0, thick=0.004, layers=(), levels=2, kind='cloth', covers=None, far=True, small=1.0, reach=0.018, falls=None, lid=False):
@@ -347,7 +435,7 @@ class Soldier(Somebody):
             return Vector(part) + Vector(q[j, i % count]) * lift
         return grid(place, *few, name, None, closed)
 
-    def fallen(self, name, look, place, columns, rows, few, closed=False, pins=None, bodies=None, frames=30, stiff=8, gap=0.006, shrink=0.0, thick=0.004, made_of='wool', on=None, team=1.0, kind='cloth', lining=False,
+    def fallen(self, name, look, place, columns, rows, few, closed=False, pins=None, bodies=None, frames=30, stiff=8, gap=0.006, shrink=0.0, thick=0.004, made_of='wool', on=None, team=1.0, kind='cloth',
                layers=(), smooth=1, levels=1, trim=None, far=True, mass=0.3, small=1.0, reach=0.020, detail=None, over=None):
         """Cloth that Blender lets fall. [place](u, v): as it is cut and held, [pins](u, v): share with which it is held. [trim]: [(from v, to v, look, team)] borders of other cloth. [over]: what must not look through it"""
         cloth = grid(place, columns, rows, name, look, closed)
@@ -402,12 +490,14 @@ class Soldier(Somebody):
         teams = [next((m for a, e, _, m in trim or () if a <= (i // few[0] + 0.5) / few[1] <= e), value(team, (i % few[0] + 0.5) / few[0], (i // few[0] + 0.5) / few[1])) for i in range(few[0] * few[1])]
         by = lambda f: teams[f.index]
         self.piece(lambda: low, things, made_of, on, team=by, far=far, reach=reach, small=small)
-        if lining: self.piece(lambda: flipped(maps.duplicate([low], 'lining')), things, made_of, on, team=by, far=False, reach=reach, small=0.45)
         return cloth
 
     def pieces(self, triangles=4100):
         """Without what lies wholly under something else, which would only shine through where low meshes cut across corners. What is half covered is drawn in."""
         out = super().pieces(triangles)
+        first = len(out) - len(self.low)
+        for i, parts in self.part_of_piece.items():
+            if parts[0].startswith('leg'): out[first + i].legs = True
         # For pictures: skin only where it is seen, or feet look through shoes
         shown = part_of(self.body, lambda i, c: not self.hidden(i, c), 'skin shown')
         shown.data.materials.append(self.body.data.materials[0])
@@ -462,7 +552,7 @@ class Soldier(Somebody):
         return front
 
     def knob(self, name, look, center, pole, front, part, spread=70.0, off=0.008, form=None, columns=40, rows=22, few=(8, 3), thick=0.0024, made_of='steel', on=None, team=1.0, rolled=True, roll=0.0035, rivets=None, reach=0.20, smooth=1.0,
-             lining=True, least=0.04, extra=(), small=1.0, kind='armour', over=None, most=0.16, bake=0.014):
+             least=0.04, extra=(), small=1.0, kind='armour', over=None, most=0.16, bake=0.014):
         """
         A plate like a bowl over a shoulder, an elbow or a knee: [pole]: which way its middle looks, [front]: where angle 0 is, [spread](angle): how many degrees from the middle to its edge,
         [form](angle, s): what it stands off further, s from 0 in the middle to 1 at the edge
@@ -507,7 +597,7 @@ class Soldier(Somebody):
         things = [plate]
         if rolled: things.append(craft.rope([place(i / columns, 1) for i in range(columns)], roll, name + ' edge', look, closed=True, sides=2))
         if rivets: things.append(many(dome(0.0055, 0.004, 'rivet', look), [(place(a / 360 + 0.5, s, thick), place(a / 360 + 0.5, s, 0.02) - place(a / 360 + 0.5, s)) for a, s in rivets], name + ' rivets'))
-        self._solid(plate, thick)
+        self._thicken(plate, thick)
         things += list(extra)
         self.put(kind, *things)
         if over: self.lids.append((len(self.low), over, plate))
@@ -516,7 +606,6 @@ class Soldier(Somebody):
             craft.modify(out, 'WELD', merge_threshold=0.004)
             return craft.settle(out)
         self.piece(coarse, things, made_of, on, team=team, reach=bake, small=small)
-        if lining: self.piece(lambda: flipped(coarse()), things, made_of, on, team=team, far=False, reach=bake, small=0.4)
         return place
 
     def taut(self, look, shoulder='R', wide=0.040, made_of='leather', team=1.0, low=-0.03, on='torso', name='sling', off=0.006, few=22, thick=0.005, arms=False, aside=0.52, hip=0.165, kind='belt', fine=None):
@@ -564,7 +653,7 @@ class Soldier(Somebody):
         probe = (place(0.01, 0.5) - place(0, 0.5)).cross(place(0, 0.6) - place(0, 0.4))
         turn = 1 if probe.dot(place(0, 0.5) - c) < 0 else -1
         band = grid(lambda u, v: place(u if turn > 0 else 1 - u, v, fine(u, v) if fine else 0), 96, 4, name, look, True)
-        self._solid(band, thick)
+        self._thicken(band, thick)
         self.put(kind, band)
         self.worn.append(band)
         if made_of != 'leather' or wide > 0.05: self.lids.append((len(self.low), 'trunk', band))
@@ -684,7 +773,7 @@ class Soldier(Somebody):
             return deep * (abs(math.sin(math.pi * x / wide)) ** 0.6 - 0.6)
         return d
 
-    def tails(self, look, long=0.30, top=-0.01, flare=0.25, folds=7, deep=0.05, span=(-180, 180), columns=84, rows=18, few=(18, 4), team=1.0, made_of='wool', lining=True, trim=None, thick=0.004, seat=True,
+    def tails(self, look, long=0.30, top=-0.01, flare=0.25, folds=7, deep=0.05, span=(-180, 180), columns=84, rows=18, few=(18, 4), team=1.0, made_of='wool', trim=None, thick=0.004, seat=True,
               name='tails', stiff=8, back=0.05, off=0.010, on='hang', frames=28, small=1.0, kind='skirt', hem=True, uneven=None, gap=0.011):
         """Skirts of a coat, doublet or mail shirt, from the belt down. [span]: angles; open in front if it does not go all around. [folds]: how many, [deep]: how deep they begin"""
         closed = span[1] - span[0] >= 359.9
@@ -702,20 +791,20 @@ class Soldier(Somebody):
             return p
         # One skin to fall on: two that lie close together would throw cloth back and forth
         trunk = maps.thin(part_of(self.body, lambda i, c: self.bone_of[i] in ('hips', 'legR', 'legL', 'torso') and c.z > z - long - 0.10, 'legs'), 3500)
-        cloth = self.fallen(name, look, place, columns, rows, few, closed, bodies=[trunk], gap=gap, frames=frames, stiff=stiff, thick=thick, made_of=made_of, on=self.hang(z - 0.02) if on == 'hang' else on, team=team, kind=kind, lining=lining,
+        cloth = self.fallen(name, look, place, columns, rows, few, closed, bodies=[trunk], gap=gap, frames=frames, stiff=stiff, thick=thick, made_of=made_of, on=self.hang(z - 0.02) if on == 'hang' else on, team=team, kind=kind,
                             pins=lambda u, v: 1.0 if v <= 1.5 / rows else 0, trim=trim, small=small)
         bpy.data.objects.remove(trunk)
         if hem: self.hem = min(getattr(self, 'hem', 9), z - long)
         return cloth
 
-    def collar(self, look, high=0.030, off=0.005, flare=0.006, span=(-180, 180), team=1.0, made_of='wool', thick=0.004, few=(12, 2), low=-0.006, fine=None, name='collar', on=None, rolled='', front=0.020, lean=0.0):
+    def collar(self, look, high=0.030, off=0.003, flare=0.003, span=(-180, 180), team=1.0, made_of='wool', thick=0.004, few=(12, 2), low=-0.006, fine=None, name='collar', on=None, rolled='', front=0.020, lean=0.0):
         """Stands up around the neck. [front]: how much lower it is there"""
         z0 = self.neck.z + low
         lie = Around(self.under_neck(), self.neck + Vector((0, 0.012 + lean, high + low + 0.02)), self.neck + Vector((0, 0.004, low - 0.02)), reach=0.20, rows=12, bridge=40, smooth=16)
         top = lambda angle: lie.height(z0 + high - front * (1 + math.cos(math.radians(angle))) / 2)
         bottom = lambda angle: lie.height(z0 - 0.016 * (1 + math.cos(math.radians(angle))) / 2)
         return self.sheet_on(lie, name, look, high=top, low=bottom, span=span, off=off, form=lambda a, t, s: flare * (1 - s), fine=fine, columns=48, rows=8, few=few, thick=thick, made_of=made_of, on=on or self._collar_weights,
-                             team=team, rolled=rolled, roll=0.003, kind='cloth', lining=True, small=0.9)
+                             team=team, rolled=rolled, roll=0.003, kind='cloth', small=0.9)
 
     def _collar_weights(self, p, w): return {'torso': 0.72, 'head': 0.28} if p.z > self.neck.z + 0.01 else {'torso': 1.0}
 
@@ -726,7 +815,7 @@ class Soldier(Somebody):
         return tree
 
     def cape(self, look, reach=0.16, open_at=None, gap=10, neck=0.072, lift=0.0, team=1.0, made_of='wool', few=(16, 4), columns=96, rows=16, trim=None, thick=0.005, name='cape', fold=0.02, folds=11, on=None, frames=22, stiff=10,
-             lining=True, uneven=None, back=0.0, small=1.0, kind='mantle', start=0.030, falls=True):
+             uneven=None, back=0.0, small=1.0, kind='mantle', start=0.030, falls=True):
         """Lies over neck and shoulders and falls: hood, aventail, gorget of mail, short cloak. [open_at]: degrees where it opens, [gap] degrees wide. [back]: how much longer behind. [falls]: or else it is stiff, as starched linen"""
         trunk = part_of(self.body, lambda i, c: self.bone_of[i] != 'head', 'trunk')
         worn = [t for l in ('trunk', 'armR', 'armL') for t in self.layers[l]]
@@ -758,7 +847,7 @@ class Soldier(Somebody):
             k = (want - steps[j - 1]) / max(1e-6, steps[j] - steps[j - 1]) if j else 0
             return (line[j - 1].lerp(line[j], k) if j else line[0]) + out * fold * v * (0.5 + 0.5 * math.sin(math.radians(angle) * folds + self.seed))
         solid = maps.thin(under, 8000)
-        cloth = self.fallen(name, look, place, columns, rows, few, open_at is None, bodies=[solid], frames=frames if falls else 0, stiff=stiff, thick=thick, made_of=made_of, on=on or self.calm, team=team, kind=kind, lining=lining, trim=trim,
+        cloth = self.fallen(name, look, place, columns, rows, few, open_at is None, bodies=[solid], frames=frames if falls else 0, stiff=stiff, thick=thick, made_of=made_of, on=on or self.calm, team=team, kind=kind, trim=trim,
                             pins=lambda u, v: 1.0 if v <= 1.5 / rows else 0, small=small, over=[self.body, *worn])
         bpy.data.objects.remove(solid)
         self.layers['trunk'].append(cloth)
@@ -774,7 +863,7 @@ class Soldier(Somebody):
             if cuff:
                 lie = Around(self.under('arm' + s), w + d * (cuff + 0.01), w - d * 0.015, front=(1 if s == 'L' else -1, 0, 0), reach=0.12, rows=10, bridge=60, smooth=30)
                 self.sheet_on(lie, 'cuff ' + s, cuff_look or look, high=0.08, low=1.0, off=0.005, form=lambda a, t, v: flare * (1 - v) ** 1.2, columns=32, rows=12, few=(9, 2), thick=0.0025, made_of=cuff_made_of or made_of, on='fore' + s,
-                              rolled='top', roll=0.003, team=team, lining=True, small=0.8)
+                              rolled='top', roll=0.003, team=team, small=0.8)
         self.covers.append(({f'hand{s}' for s in sides}, None))
 
     def hidden(self, i, c):
@@ -864,14 +953,14 @@ class Soldier(Somebody):
             things.append(tube)
             if turned:
                 cuff_wide, cuff_look = turned
-                things.append(self._solid(grid(lambda u, v: leg.at(-180 + 360 * u, v * cuff_wide / leg.long, shaft + 0.005 + wide(0, 0, 0) + 0.006 * v), 40, 5, 'turned cuff', cuff_look, True), 0.004))
+                things.append(self._thicken(grid(lambda u, v: leg.at(-180 + 360 * u, v * cuff_wide / leg.long, shaft + 0.005 + wide(0, 0, 0) + 0.006 * v), 40, 5, 'turned cuff', cuff_look, True), 0.004))
             if laces:
                 tree = craft.tree_of(upper)
                 for j in range(4):
                     y = ankle.y - 0.045 - 0.020 * j
                     ends = [tree.ray_cast(Vector((ankle.x + d, y - d * 0.3, 0.3)), Vector((0, 0, -1)))[0] for d in (-0.016, 0.0, 0.016)]
                     if all(ends): things.append(craft.rope([ends[0] + Vector((0, 0, 0.001)), ends[1] + Vector((0, 0, 0.004)), ends[2] + Vector((0, 0, 0.001))], 0.0028, 'lace', laces))
-            self._solid(tube, 0.003)
+            self._thicken(tube, 0.003)
             self.put('shoes', *things)
             for t in (upper, tube): self.layers['leg' + s].append(t)
             long_shaft = high > 0.10
@@ -902,7 +991,7 @@ class Soldier(Somebody):
         if high > 0.10: self.covers.append(({'shinR', 'shinL'}, 'below', high))
 
     @staticmethod
-    def _solid(thing, thick, offset=1):
+    def _thicken(thing, thick, offset=1):
         craft.modify(thing, 'SOLIDIFY', thickness=thick, offset=offset)
         return craft.settle(thing)
 
@@ -920,7 +1009,7 @@ class Soldier(Somebody):
         return self._skull
 
     def helmet(self, name, look, high=0.03, pad=0.012, drop=0.02, flare=0.0, top=1.0, ridge=0.0, ridge_wide=8, peak=0.0, form=None, fine=None, bowl=0.60, tilt=0.0, columns=72, rows=40, few=(16, 8), made_of='steel', team=1.0, thick=0.0022,
-               rolled='bottom', roll=0.004, rivets=None, roll_look=None, shift=(0, 0, 0), extra=(), on='head', lining=True, square=1.0, rivet_look=None, kind='helmet', small=1.0, rivet=(0.0055, 0.004)):
+               rolled='bottom', roll=0.004, rivets=None, roll_look=None, shift=(0, 0, 0), extra=(), on='head', square=1.0, rivet_look=None, kind='helmet', small=1.0, rivet=(0.0055, 0.004)):
         """
         A skull with what hangs from it. [high]: above the crown, [pad]: around the head; [drop](angle): how far it reaches below the brow, [flare](angle, s): how far that part stands out, s from 0 at the brow to 1 at its edge;
         [ridge]: of the keel from front to back; [peak]: how far the top is drawn up to a point; [tilt]: degrees, forwards; [top]: roundness, below 1 flatter. Returns place(angle, v), by which to hang on more.
@@ -963,7 +1052,6 @@ class Soldier(Somebody):
             return craft.settle(out)
         self._helmet_things = things
         self.piece(coarse, things, made_of, on, team=team, reach=0.014, small=small)
-        if lining: self.piece(lambda: flipped(coarse()), things, made_of, on, team=team, far=False, reach=0.014, small=0.4)
         return lambda angle, v, more=0.0: place(angle / 360 + 0.5, v, more=more)
 
     def tall_of_helmet(self):

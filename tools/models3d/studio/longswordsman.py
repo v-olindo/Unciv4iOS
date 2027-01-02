@@ -87,9 +87,9 @@ def east_asia(k):
     hemp, white = S.cloth('hemp', (0.44, 0.39, 0.30)), S.cloth('white silk', (0.66, 0.62, 0.54))
     cap = p.skull()[0].z + 0.002
     p.brows()
-    p.hair(long=0.028, lift=0.10, under=cap, count=1600, triangles=320, few=40)
-    if k != 1: p.beard((0.040, 0.024)[k > 0], triangles=(340, 260)[k > 0], count=(1000, 800)[k > 0])
-    else: p.beard(0.006, triangles=160, count=500)
+    p.hair(long=0.028, lift=0.10, under=cap)
+    if k != 1: p.beard((0.034, 0.024)[k > 0], style=('full', 'moustache+chin')[k > 0])
+    else: p.beard(0.006, style='moustache')
     if k == 1: p.footwear(S.cloth('black cloth', (0.035, 0.033, 0.035), rough=0.8), high=0.0, toe=0.006, sole=0.010, shaft=0.003, off=0.004)
     else: K.cloth_boots(p, (S.cloth('blue boots', (0.030, 0.070, 0.26)), None, None)[k], high=0.26, sole=k == 0)
     p.trousers(hemp, ease=(0.010, 0.036), widen=(0.52, 0.42), bottom=0.24 if k == 1 else 0.20, gathered=True, slack=0.10, triangles=820, made_of='linen')
@@ -127,8 +127,8 @@ def near_east(k):
     mail, gilt, hide = S.mail('mail', (0.36, 0.345, 0.33)), M.metal('gilt', (0.66, 0.47, 0.18)), S.leather('belt', (0.20, 0.10, 0.05))
     cap = p.skull()[0].z - 0.008
     p.brows()
-    p.hair(long=0.022, lift=0.12, under=cap, count=1500, triangles=300, few=36)
-    p.beard((0.050, 0.006, 0.026)[k], triangles=(520, 160, 380)[k], count=(2000, 600, 1500)[k])
+    p.hair(long=0.022, lift=0.12, under=cap)
+    p.beard((0.050, 0.006, 0.026)[k], style=('full', 'moustache', 'full')[k], triangles=520)
     K.soft_boots(p, (S.leather('red boots', (0.28, 0.050, 0.032)), S.leather('red boots', (0.28, 0.050, 0.032)), S.leather('yellow boots', (0.42, 0.25, 0.075)))[k], high=(0.16, 0.28, 0.28)[k])
     if k == 0: K.sirwal(p, S.cloth('trousers'), team=0.0, full=0.026, end=0.14, under=0.40, slack=0.08, made_of='wool')
     else: K.sirwal(p, S.cloth('trousers'), team=(0, 0.5, 0.0)[k], full=0.048, end=0.24, under=0.40, made_of='wool')

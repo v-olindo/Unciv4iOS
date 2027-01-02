@@ -69,7 +69,7 @@ def doublet(p, look, team=1.0, teams=None, looks=None, skirt=0.125, collar=True,
     if wings:
         for s, k in (('R', -1), ('L', 1)):
             lie = p.limb('upperarm01', 'lowerarm01', s, front=(k, 0, 0), bridge=30)
-            p.sheet_on(lie, 'wing', look, high=lambda a: -0.02 + 0.10 * (1 - cos(a)) * 0.5, low=lambda a: 0.10 + 0.07 * (1 - cos(a)) * 0.5, span=(-120, 120), off=0.012, form=lambda a, t, v: 0.020 * v, columns=32, rows=6, few=(8, 1), thick=0.006, made_of='wool', on=lambda q, w, s=s: {'torso': 0.5, 'arm' + s: 0.5}, team=team, kind='cloth', lining=True, small=0.7)
+            p.sheet_on(lie, 'wing', look, high=lambda a: -0.02 + 0.10 * (1 - cos(a)) * 0.5, low=lambda a: 0.10 + 0.07 * (1 - cos(a)) * 0.5, span=(-120, 120), off=0.012, form=lambda a, t, v: 0.020 * v, columns=32, rows=6, few=(8, 1), thick=0.006, made_of='wool', on=lambda q, w, s=s: {'torso': 0.5, 'arm' + s: 0.5}, team=team, kind='cloth', small=0.7)
     if collar: p.collar(look, high=0.030, team=team)
 
 
@@ -94,7 +94,7 @@ def buff_coat(p, look, long=0.26, belt=True, sleeveless=True, lace=None):
 def band(p, look=None, reach=0.040, lace=True):
     """The falling band: a wide flat collar of white linen over the shoulders"""
     white = look or S.cloth('linen band', (0.70, 0.67, 0.60), worn=0.12)
-    p.cape(white, reach=reach, open_at=0, gap=14, neck=0.088, made_of='linen', few=(16, 2), rows=10, fold=0.0, name='band', thick=0.003, start=0.012, lining=False, falls=False, uneven=lambda a, v: 1 + 0.15 * bell(((a + 180) % 360 - 180) - 40, 30) + 0.15 * bell(((a + 180) % 360 - 180) + 40, 30))
+    p.cape(white, reach=reach, open_at=0, gap=14, neck=0.088, made_of='linen', few=(16, 2), rows=10, fold=0.0, name='band', thick=0.003, start=0.012, falls=False, uneven=lambda a, v: 1 + 0.15 * bell(((a + 180) % 360 - 180) - 40, 30) + 0.15 * bell(((a + 180) % 360 - 180) + 40, 30))
     p.collar(white, high=0.030, off=0.009, flare=0.004, made_of='linen', thick=0.003, name='band collar', front=0.018)
 
 
@@ -122,7 +122,7 @@ def montero(p, look, flaps=True, team=1.0, edge=None):
     at = p.helmet('montero', look, high=0.030, pad=0.014, drop=0.022, form=lambda a, v: 0.0, fine=lambda a, v: -0.003 * bell((a % 90) - 45, 4) * (v < 0.5), top=0.85, bowl=0.62, few=(14, 6), made_of='wool', thick=0.005, kind='hat', team=team)
     up = lambda a, v: at(a, 0.96 - 0.46 * v * (1 - 0.35 * bell((a + 180) % 360 - 180, 26)), 0.008 + 0.004 * math.sin(math.pi * v))
     flap = grid(lambda u, v: up(-180 + 360 * u, 1 - v), 48, 8, 'flap', edge or look, True)
-    p._solid(flap, 0.006)
+    p._thicken(flap, 0.006)
     p.put('hat', flap)
     p.piece(lambda: grid(lambda u, v: up(-180 + 360 * u, 1 - v) + (up(-180 + 360 * u, 0.5) - p.skull()[0]).normalized() * 0.005, 14, 1, 'low flap', None, True), [flap], 'wool', 'head', team=team, reach=0.010)
 
@@ -226,6 +226,6 @@ def scarf(p, look, around='waist', team=0.5, wide=0.10):
     for k in (-1, 1):
         across = out.cross(Vector((0, 0, 1))).normalized()
         ends.append(grid(lambda u, v, k=k: knot + Vector((0, 0, -0.01 - (0.20 + 0.03 * k) * v)) + across * (k * 0.030 * v + (u - 0.5) * (0.030 + 0.075 * v)) + out * (0.006 + 0.010 * math.sin(u * 9 + k) * v), 10, 14, 'end', look))
-    for e in ends: p._solid(e, 0.004, 0)
+    for e in ends: p._thicken(e, 0.004, 0)
     p.put('belt', lump, *ends)
     p.simple([lump, *ends], 150, 'silk', p.hang(), team=team, reach=0.010)

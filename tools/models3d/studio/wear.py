@@ -42,6 +42,9 @@ def _worn(m, spots, seed, mud, grime):
     shader = next((n for n in t.nodes if n.type == 'BSDF_PRINCIPLED'), None)
     if not shader: return
     metal = any(n in m.name.lower() for n in METAL)
+    # Materials of materials.py have rubbed edges, dark hollows and mud of their own
+    has = any(n.type == 'NEW_GEOMETRY' for n in t.nodes)
+    edges, mud = (0.35, mud * 0.5) if has else (1.0, mud)
     socket = shader.inputs['Base Color']
     def node(kind, **sets):
         n = t.nodes.new(kind)
@@ -96,8 +99,9 @@ def _worn(m, spots, seed, mud, grime):
         color = mixed(color, (1.16, 1.13, 1.06), do('MULTIPLY', do('MULTIPLY', ramp(up.outputs[2], 0.35, 0.95), ramp(z, 1.0, 1.35)), 0.65), 'MULTIPLY')
     # Hollows hold dirt, edges are rubbed
     bend = geometry.outputs['Pointiness']
-    color = mixed(color, (0.36, 0.30, 0.24), do('MULTIPLY', ramp(bend, 0.492, 0.440), do('ADD', 0.60 * grime, do('MULTIPLY', mid, 1.1 * grime))), 'MULTIPLY')
-    color = mixed(color, (1.42, 1.40, 1.36) if metal else (1.26, 1.22, 1.15), do('MULTIPLY', ramp(bend, 0.515, 0.580), ramp(fine, 0.30, 0.62)), 'MULTIPLY')
+    hollow, rubbed = ramp(bend, 0.492, 0.440), ramp(bend, 0.515, 0.580)
+    color = mixed(color, (0.36, 0.30, 0.24), do('MULTIPLY', hollow, do('ADD', 0.60 * grime * edges, do('MULTIPLY', mid, 1.1 * grime * edges))), 'MULTIPLY')
+    color = mixed(color, (1.42, 1.40, 1.36) if metal else (1.26, 1.22, 1.15), do('MULTIPLY', rubbed, do('MULTIPLY', ramp(fine, 0.30, 0.62), edges)), 'MULTIPLY')
     # Knees, elbows, neck, armpits
     for spot, wide, what in spots:
         d = node('ShaderNodeVectorMath', operation='DISTANCE')
@@ -111,5 +115,29 @@ def _worn(m, spots, seed, mud, grime):
     layer = do('MULTIPLY', ramp(edge, 0.46, 0.05), do('ADD', 0.35, do('MULTIPLY', fine, 0.9)), clamp=True)
     splash = do('MULTIPLY', ramp(noise(62, 2, 0.5), 0.655, 0.70), ramp(z, 0.80, 0.30))
     earth = mixed((0.145, 0.102, 0.064), (0.27, 0.205, 0.135), ramp(fine, 0.35, 0.65))
-    color = mixed(color, earth, do('MULTIPLY', do('MAXIMUM', layer, do('MULTIPLY', splash, 0.9)), mud * 1.5, clamp=True))
+    dirt = do('MULTIPLY', do('MAXIMUM', layer, do('MULTIPLY', splash, 0.9)), mud * 1.5, clamp=True)
+    color = mixed(color, earth, dirt)
+    # Rust and tarnish in flecks on what is steel or brass, most of it in hollows and near rivets
+    if metal and not has:
+        bitten = do('MULTIPLY', do('ADD', ramp(noise(33, 7, 0.72), 0.575, 0.70), do('MULTIPLY', hollow, 0.6)), 1.3 * grime, clamp=True)
+        steel = not any(n in m.name.lower() for n in ('brass', 'bronze', 'gilt', 'gold'))
+        color = mixed(color, (0.150, 0.085, 0.048) if steel else (0.17, 0.125, 0.065), do('MULTIPLY', bitten, 0.60))
     t.links.new(color, socket)
+    # Gloss is as uneven as colour: greased and rubbed places shine, dust, mud and rust do not
+    rough = shader.inputs['Roughness']
+    value = rough.links[0].from_socket if rough.links else float(rough.default_value)
+    base = float(rough.default_value) if not rough.links else (0.34 if metal else 0.72)
+    def towards(value, there, k):
+        n = node('ShaderNodeMix')
+        t.links.new(k, n.inputs[0])
+        t.links.new(value, n.inputs[2]) if not isinstance(value, float) else setattr(n.inputs[2], 'default_value', value)
+        n.inputs[3].default_value = there
+        return n.outputs[0]
+    leather = not metal and base < 0.72
+    value = towards(value, min(0.97, base + (0.24 if metal or leather else 0.06)), do('MULTIPLY', ramp(big, 0.40, 0.62), 0.9))
+    value = towards(value, min(0.97, base + 0.16), do('MULTIPLY', ramp(mid, 0.48, 0.66), 0.8))
+    value = towards(value, max(0.16 if metal else 0.38, base - (0.10 if metal else 0.20)), do('MULTIPLY', rubbed, edges))
+    value = towards(value, 0.72 if metal else 0.97, do('MULTIPLY', hollow, 0.9))
+    if metal and not has: value = towards(value, 0.84, bitten)
+    value = towards(value, 0.97, dirt)
+    t.links.new(value, rough)

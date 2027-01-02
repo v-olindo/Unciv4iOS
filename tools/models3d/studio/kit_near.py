@@ -71,7 +71,7 @@ def turban(p, look, team=1.0, turns=7, fat=0.040, high=0.085, tail=0.22, tail_te
             side = o.cross(along)
             pleat = 0.0026 * math.sin(v * 21 + 2.2 * math.sin(u * 2 * math.pi * 2 + i)) + 0.0014 * math.sin(v * 47 + i)
             return q + side * wide_ * (v - 0.5) + o * (0.0085 * tight * math.sin(math.pi * v) + pleat * math.sin(math.pi * v) ** 0.5)
-        coils.append(p._solid(grid(place, 112, 12, 'turn', look, True), 0.0025, 1))
+        coils.append(p._thicken(grid(place, 112, 12, 'turn', look, True), 0.0025, 1))
     core = A.flipped(grid(lambda u, v: body(2 * math.pi * u, min(1, v * 1.25), -0.002) if v < 0.8 else body(2 * math.pi * u, 1.0, -0.002).lerp(base + Vector((0, 0, high * 0.95)), (v - 0.8) * 2.5), 48, 20, 'turban core', look, True))
     coils.append(core)
     things = list(coils)
@@ -81,7 +81,7 @@ def turban(p, look, team=1.0, turns=7, fat=0.040, high=0.085, tail=0.22, tail_te
             z = -tail * v
             back = 0.010 + 0.020 * smoothly(0.0, 0.3, v) + 0.012 * v
             return q + Vector(((u - 0.5) * (0.035 + 0.045 * smoothly(0, 0.4, v)) - 0.02 * v, back + 0.005 * math.sin(u * 9 + v * 2), z))
-        cloth = p._solid(grid(end, 10, 16, 'turban end', look), 0.003, 0)
+        cloth = p._thicken(grid(end, 10, 16, 'turban end', look), 0.003, 0)
         things.append(cloth)
         p.simple([cloth], 30, 'linen', lambda q_, w: {'head': max(0.05, 1 - (q.z - q_.z) / tail * 0.9), 'hair': max(0.0, (q.z - q_.z) / tail * 0.9) + 1e-3}, team=team if tail_team is None else tail_team, reach=0.012, lining=14)
     p.put('hat', *things)
@@ -115,7 +115,7 @@ def mail_helmet(p, look, mail, tall=0.055, trim=None, nose=True, fluted=0, form=
         on = lambda q, w: {'head': max(0.1, smoothly(p.neck.z - 0.01, p.neck.z + 0.10, q.z)), 'torso': 1.0 - smoothly(p.neck.z - 0.01, p.neck.z + 0.10, q.z) + 1e-3}
         brow = at(0, 1.0).z
         def high(a): return Z(brow - 0.004)
-        p.sheet_on(lie, 'aventail', mail, high=high, low=lambda a: Z(p.neck.z - 0.030 - 0.02 * abs(sin(a))), span=(open_, 360 - open_), off=0.010, form=lambda a, t, v: 0.012 * v + (0.030 * v ** 2) * abs(sin(a)) ** 2, fine=lambda a, t, v: 0.005 * v * math.sin(math.radians(a * 9)), columns=54, rows=16, few=(12, 3), made_of='mail', thick=0.004, on=on, kind='mail', lining=True)
+        p.sheet_on(lie, 'aventail', mail, high=high, low=lambda a: Z(p.neck.z - 0.030 - 0.02 * abs(sin(a))), span=(open_, 360 - open_), off=0.010, form=lambda a, t, v: 0.012 * v + (0.030 * v ** 2) * abs(sin(a)) ** 2, fine=lambda a, t, v: 0.005 * v * math.sin(math.radians(a * 9)), columns=54, rows=16, few=(12, 3), made_of='mail', thick=0.004, on=on, kind='mail')
     return at
 
 
@@ -192,7 +192,7 @@ def standing_shield(p, face, high=1.05, wide=0.48, team=0.5, squares=None, lean=
         arch = 0.16 * abs(k) ** 1.7 * (1 - v) ** 2
         x = -k * wide / 2 * (1 - 0.10 * (1 - v) ** 3)
         return middle + turn @ Vector((x, 0.045 * (1 - k * k) + out, high * (0.5 - v) - arch * high * 0.5))
-    board = p._solid(grid(place, 36, 44, 'standing shield', face), 0.009, -1)
+    board = p._thicken(grid(place, 36, 44, 'standing shield', face), 0.009, -1)
     rim = craft.rope(edge_of(grid(place, 36, 44, 'edge'), 36, 44, False, 'all')[0], 0.0075, 'shield rim', edge or S.leather('rawhide', (0.34, 0.25, 0.15)), closed=True, sides=1)
     bpy.data.objects.remove(next(o for o in bpy.data.objects if o.name.startswith('edge')))
     things = [board, rim]
@@ -305,7 +305,7 @@ def fur_cap(p, look, brim=None, crown=0.040, up=0.120, team=1.0, brim_team=1.0, 
         q = at(a, 0.94, 0.006 + more + (0.016 + 0.052 * abs(cos(a)) ** 2) * v)
         return q + Vector((0, 0, tall * v + 0.008 * math.sin(math.pi * v)))
     edge = brim or look
-    cloth = p._solid(grid(flap, 64, 10, 'turned brim', edge, True), 0.007, 1)
+    cloth = p._thicken(grid(flap, 64, 10, 'turned brim', edge, True), 0.007, 1)
     p.put('hat', cloth)
     p.piece(lambda: grid(lambda u, v: flap(u, v, 0.006), 16, 2, 'low brim', None, True), [cloth], 'wool', 'head', team=brim_team, reach=0.014)
     p.piece(lambda: A.flipped(grid(lambda u, v: flap(u, v, -0.002), 12, 1, 'low brim within', None, True)), [cloth], 'wool', 'head', team=brim_team, reach=0.012, small=0.5, far=False)
@@ -363,7 +363,7 @@ def mace(p, steel, side='R'):
     for i in range(7):
         a = 2 * math.pi * i / 7
         out = Vector((math.cos(a), math.sin(a), 0))
-        vanes.append(p._solid(grid(lambda u, v: out * (0.008 + 0.034 * u * math.sin(math.pi * v) ** 0.7) + Vector((0, 0, 0.004 + 0.070 * v)), 4, 8, 'flange', steel), 0.004, 0))
+        vanes.append(p._thicken(grid(lambda u, v: out * (0.008 + 0.034 * u * math.sin(math.pi * v) ** 0.7) + Vector((0, 0, 0.004 + 0.070 * v)), 4, 8, 'flange', steel), 0.004, 0))
     for t in (staff, *vanes): t.data.transform(m)
     p.put('belt', staff, *vanes)
     p.simple([staff, *vanes], 110, 'steel', 'hips', reach=0.008)
@@ -379,14 +379,14 @@ def lapels(p, look, shirt=None, low=0.20):
             wide = 20 * math.sin(math.pi * min(1, 0.22 + 0.78 * (1 - v))) ** 0.6 + 2
             q, out = at(k * (inner + wide * u), z, 0.005 + 0.006 * math.sin(math.pi * u))
             return q + out * more
-        t = p._solid(grid(place, 10, 16, 'lapel', look), 0.004, 1)
+        t = p._thicken(grid(place, 10, 16, 'lapel', look), 0.004, 1)
         p.put('cloth', t)
         def low_one(place=place, k=k):
             g = grid(lambda u, v: place(u, v, 0.005), 2, 4, 'low lapel')
             return g if k < 0 else A.flipped(g)
         p.piece(low_one, [t], 'silk', 'torso', reach=0.014)
     if shirt:
-        t = p._solid(grid(lambda u, v: at(-24 * (1 - v) + 48 * (1 - v) * u, p.neck.z + 0.004 - low * v, 0.002)[0], 12, 10, 'shirt front', shirt), 0.002, 1)
+        t = p._thicken(grid(lambda u, v: at(-24 * (1 - v) + 48 * (1 - v) * u, p.neck.z + 0.004 - low * v, 0.002)[0], 12, 10, 'shirt front', shirt), 0.002, 1)
         p.put('cloth', t)
         p.piece(lambda: grid(lambda u, v: at(-24 * (1 - v) + 48 * (1 - v) * u, p.neck.z + 0.004 - low * min(0.98, v), 0.0055)[0], 3, 3, 'low shirt'), [t], 'linen', 'torso', reach=0.010, small=0.7)
 
