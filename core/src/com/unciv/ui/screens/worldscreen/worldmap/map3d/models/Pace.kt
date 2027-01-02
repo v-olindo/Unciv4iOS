@@ -48,7 +48,8 @@ class Pace {
         speed += (way / delta - speed) * share(delta * 14f)
         acceleration += ((speed - before) / delta / leg - acceleration) * share(delta * 10f)
         strain = (max(0f, grade) * 1.5f + rough * 0.5f).coerceIn(0f, 1f)
-        stride = if (bearing == Bearing.Ship) 0.62f else leg * Gaits.strideAt(abs(speed) / leg, bearing, grade, strain)
+        // Nobody pulls an oar more than some three times in two seconds, however fast ships go on a map
+        stride = if (bearing == Bearing.Ship) max(0.62f, abs(speed) / STROKES_PER_SECOND) else leg * Gaits.strideAt(abs(speed) / leg, bearing, grade, strain)
         val last = phase
         phase += way / stride + round
         steps += abs(MathUtils.floor(phase * 2) - MathUtils.floor(last * 2))
@@ -60,6 +61,7 @@ class Pace {
     val weariness get() = min(1f, climbed / 0.40f)
 
     companion object {
+        private const val STROKES_PER_SECOND = 1.5f
         /** Of the way to a goal that is covered in a time, however many frames that takes. [rate]: time by how quickly */
         fun share(rate: Float) = 1f - exp(-rate)
     }

@@ -842,7 +842,11 @@ class Gaits(part: NodePart, clips: Array<Animation>,
     //endregion
     //region Afloat and in the air
 
+    /** Those of the Blender studio */
+    private val voyage = if (hull >= 0 && lowerRun < 0) ShipGait.of(skeleton, clips) else null
+
     private fun ship(step: Step) {
+        if (voyage != null) return voyage.pose(step)
         val going = smoothStep(0f, 0.5f, step.speed)
         val t = step.time + step.chance * 20f
         // One long swell and a shorter one across it

@@ -22,6 +22,7 @@ from units import UNITS
 
 # Modelled in Blender, see studio/README.md
 STUDIO = {f'{unit}{of}' for unit, peoples in {'Warrior': ('-NorthEurope',), 'Archer': ('-NorthEurope', '-Mediterranean', '-EastEurope')}.items() for of in ('', *peoples)}
+STUDIO |= {'Trireme', 'Galley', 'Work Boats', 'Caravel', 'Frigate'}  # ships, see studio/shipyard.py
 for made in STUDIO: UNITS.pop(made, None)
 
 FLAG_TRIANGLES = 68  # of one flag from afar, both sides, and its staff, see Figure._flag_rows
