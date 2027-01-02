@@ -188,7 +188,11 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
     private fun forecourt(tile: Int, gate: TownRing.Gate) {
         val hasRoad = gate.side >= 0
         val (material, paint) = surface(false, !hasRoad, tile)
-        val (fill, tint) = fillOf(material, paint)
+        // Before there are roads, of the same earth as the path around the walls
+        val isEarth = era == 0 && !hasRoad
+        val (fill, tint) = if (isEarth) Prefabs.strip("dirt") to (if (paint === ON_SAND) paint else EARTHEN) else fillOf(material, paint)
+        val wide = if (hasRoad) 0.150f else 0.105f
+        val deep = if (hasRoad) 0.215f else 0.150f
         if (!ground.hasRoomFor(FORECOURT_STEPS * 30)) return
         fun at(n: Int, more: Float) = forecourtAt(gate, n, more)
         val y = ground.height(tile, gate.x, gate.z)
@@ -202,7 +206,7 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
         for (n in 0..FORECOURT_STEPS) for (c in 0..1) {
             // Over the edge of the stones, as earth is carried onto them
             val place = at(n, if (c == 0) -0.012f else 0.060f)
-            val id = ground.vertex(tile, place[0], place[1], strip, n * 0.05f, 0.3f + 0.2f * c, GRAVEL, if (c == 0) 1f else 0f, 0.0044f)
+            val id = ground.vertex(tile, place[0], place[1], strip, n * 0.05f, 0.3f + 0.2f * c, if (isEarth) tint else GRAVEL, if (c == 0) 1f else 0f, 0.0044f)
             if (first < 0) first = id
         }
         for (n in 0 until FORECOURT_STEPS) {
@@ -773,6 +777,7 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
         private const val ROUND = 18
         private const val PLAIN = 0.42f
         /** Of a place where carts turn */
+        private val EARTHEN = Paint(0.78f, 0.66f, 0.50f)
         private val GRAVEL = Paint(0.80f, 0.77f, 0.72f)
         private val ROAD_ACROSS = floatArrayOf(0f, 0.16f, 0.84f, 1f)
         private val ROAD_PLACES = FloatArray(4) { (ROAD_ACROSS[it] * 2 - 1) * RoadPaths.HALF_WIDTH }
