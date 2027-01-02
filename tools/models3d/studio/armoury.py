@@ -188,6 +188,7 @@ class Soldier(Somebody):
         self.layers = {'trunk': [], 'legR': [], 'legL': [], 'armR': [], 'armL': [], 'head': []}
         self.lids = []  # (number of the piece, on which part, what covers others there)
         self.part_of_piece, self.on_head = {}, []
+        self.share_of = {}  # number of a piece: how much of each place of it goes with the arm
         self.baked_by = {}  # name of a tall mesh: the lists of what is baked with it
 
     def piece(self, low, tall, made_of, on=None, **how):
@@ -216,9 +217,23 @@ class Soldier(Somebody):
         """Studs, badges, borders modelled on a garment that is made already: they are baked onto its low mesh"""
         for tall in self.baked_by.get(thing.name, ()): tall.extend(more)
 
-    def _on_arm(self, c): return self.bone_of[self.tree.find_nearest(c)[2]].startswith(('arm', 'fore'))
+    def _on_arm(self, c): return self.bone_of[self.tree.find_nearest(c)[2]].startswith(('arm', 'fore')) and not self._ribs(c)
 
-    def _over_shoulders(self, low, gap=0.006):
+    def _ribs(self, c):
+        """Skin under the pit that goes more with the arm than with the chest, but belongs to its side: it looks outwards and lies on the inner side of the arm"""
+        side, k = ('R', -1) if c.x < 0 else ('L', 1)
+        a, e = self.at('upperarm01.' + side), self.at('lowerarm01.' + side)
+        if not e.z < c.z < a.z - 0.04: return False
+        axis = a.lerp(e, (a.z - c.z) / (a.z - e.z))
+        return self.tree.find_nearest(c)[1].x * k > 0.15 and c.x * k < axis.x * k - 0.015
+
+    def _pit(self, c):
+        """The arm's side of the pit: skin that goes with the chest as much as with the arm, but looks at the ribs"""
+        side, k = ('R', -1) if c.x < 0 else ('L', 1)
+        a = self.at('upperarm01.' + side)
+        return a.z - 0.20 < c.z < a.z and c.x * k > a.x * k - 0.07 and self.tree.find_nearest(c)[1].x * k < -0.25
+
+    def _over_shoulders(self, low, gap=0.009):
         """What lies over the shoulders has few corners there, and what is beneath would come through between them: lifted until it does not"""
         mine = low.name.split('.')[0][4:]
         below = [t for part in ('trunk', 'armR', 'armL') for t in self.layers[part] if t.name.split('.')[0] != mine]
@@ -432,6 +447,9 @@ class Soldier(Somebody):
         if layer == 'trunk': self.worn.append(sheet)
         if over or layer: self.lids.append((len(self.low), over or layer, sheet))
         coarse = lambda: grid(lambda u, v: place(u, v, False, thick + lift), *few, 'low ' + name, None, closed)
+        if layer == 'trunk' and on is None:  # no plate of the chest goes with an arm
+            belt, bare = self._shirt_weights(), lambda w: {b: x for b, x in w.items() if not b.startswith(('arm', 'fore', 'hand'))} or {'torso': 1.0}
+            on = lambda p, w: belt(p, bare(w))
         self.piece(coarse, things, made_of, on, team=team, far=far, reach=reach, small=small)
         return sheet
 
@@ -443,6 +461,10 @@ class Soldier(Somebody):
         b = bmesh.new()
         b.from_mesh(self.body.data)
         b.faces.ensure_lookup_table()
+        both = layers and layers[0] in ('trunk', 'armR', 'armL')
+        if both:  # how much of each spot goes with the arm, as the skin it is cut from
+            arm_of = b.verts.layers.float.new('arm')
+            for v, w in zip(b.verts, self.rows): v[arm_of] = sum(x for bone, x in w.items() if bone.startswith(('arm', 'fore', 'hand'))) / (sum(w.values()) or 1)
         mine = keep if callable(keep) else lambda bone, c: bone in keep
         bmesh.ops.delete(b, geom=[f for f in b.faces if not mine(self.bone_of[f.index], f.calc_center_median())], context='FACES')
         for place, normal, *which in cuts: cut(b, Vector(place), Vector(normal), which[0] if which else None)
@@ -477,6 +499,7 @@ class Soldier(Somebody):
             craft.settle(thing)
         low = self.sheet(thing, thick * 0.8)
         low.data.uv_layers[0].name = 'atlas'
+        if both: on = self._by_origin(thing, layers[0], on)
         craft.modify(thing, 'SUBSURF', levels=levels - (falls.get('levels', 1) if falls else 0))
         craft.settle(thing)
         if detail:
@@ -490,8 +513,77 @@ class Soldier(Somebody):
         self.last = [thing]
         if layers: self.part_of_piece[len(self.low)] = layers
         if lid: self.lids.append((len(self.low), layers[0], thing))
-        self.piece(lambda: maps.thin(low, triangles), self.last, made_of, on, team=team, far=far, small=small, reach=reach)
+        gusset = '' if not both else layers[0][-1] if layers[0] != 'trunk' and name.startswith('sleeve') else 'RL' if layers[0] == 'trunk' else ''
+        self.piece(lambda: self._closed_at_joint(maps.thin(low, triangles), gusset), self.last, made_of, on, team=team, far=far, small=small, reach=reach)
         return thing
+
+    def _closed_at_joint(self, low, sides):
+        """
+        A gusset: from where a sleeve begins, or from an armhole, to the joint of the shoulder, which stays where it is however the arm is lifted. Else one looks into the coat under a lifted arm.
+        """
+        if not sides: return low
+        b = bmesh.new()
+        b.from_mesh(low.data)
+        layer = b.loops.layers.uv.get('atlas')
+        rest, rims = {e for e in b.edges if e.is_boundary}, []
+        while rest:
+            rim, edge = set(), [rest.pop()]
+            while edge:
+                e = edge.pop()
+                rim.add(e)
+                for v in e.verts:
+                    for f in v.link_edges:
+                        if f in rest: rest.discard(f), edge.append(f)
+            rims.append(rim)
+        for side in sides:
+            joint = self.at('upperarm01.' + side)
+            for rim in rims:
+                places = [v.co for e in rim for v in e.verts]
+                middle = sum(places, Vector()) / len(places)
+                if (middle - joint).length > 0.16 or abs(middle.x) < abs(joint.x) * 0.5 or len(rim) < 5: continue
+                apex = b.verts.new(joint)
+                for e in rim:
+                    l = e.link_loops[0]
+                    one, two = l.vert, l.link_loop_next.vert
+                    uv = (l[layer].uv.copy(), l.link_loop_next[layer].uv.copy()) if layer else None
+                    f = b.faces.new((two, one, apex))
+                    f.material_index = l.face.material_index
+                    if uv:
+                        for c, at in zip(f.loops, (uv[1], uv[0], (uv[0] + uv[1]) / 2)): c[layer].uv = at
+        b.normal_update()
+        b.to_mesh(low.data)
+        b.free()
+        return low
+
+    def _by_origin(self, thing, part, on):
+        """
+        Weights of a garment by the skin that it was cut from. What is nearest to the side of a coat is the arm that hangs there, which would drag it along when it is lifted.
+        A sleeve goes with its arm from the pit on, where skin is shared with the chest.
+        """
+        from mathutils.kdtree import KDTree
+        if 'arm' not in thing.data.attributes: return on
+        shares, kd = [d.value for d in thing.data.attributes['arm'].data], KDTree(len(thing.data.vertices))
+        for v in thing.data.vertices: kd.insert(v.co, v.index)
+        kd.balance()
+        def from_skin(p):
+            near = kd.find_n(p, 3)
+            return sum(shares[i] / (d + 0.002) for _, i, d in near) / sum(1 / (d + 0.002) for _, i, d in near)
+        self.share_of[len(self.low)] = from_skin
+        def own(p, w):
+            share = from_skin(p)
+            side = 'R' if p.x < 0 else 'L'
+            pit = self.at('upperarm01.' + side)
+            if part != 'trunk' and self.tree.find_nearest(p)[1].x * (1 if side == 'L' else -1) < -0.15: share = max(share, smoothly(pit.z - 0.02, pit.z - 0.07, p.z))
+            arms = {b: x for b, x in w.items() if b.startswith(('arm', 'fore', 'hand'))}
+            rest = {b: x for b, x in w.items() if b not in arms}
+            if part == 'trunk' and share < 0.02: arms = {}
+            a, r = sum(arms.values()), sum(rest.values())
+            out = {b: x / r * (1 - share) for b, x in rest.items()} if r else {'torso': 1 - share}
+            for b, x in (arms.items() if a else (('arm' + side, 1.0),)): out[b] = out.get(b, 0) + share * (x / a if a else 1)
+            return {b: x for b, x in out.items() if x > 0}
+        if on is None: return own
+        if not callable(on): return on
+        return lambda p, w, sleeve=None: on(p, own(p, w))
 
     def _coarse(self, thing, columns, rows, few, closed, name, lift):
         """The same sheet after it has fallen, with fewer rows and columns: each corner in the middle of what it stands for"""
@@ -574,6 +666,7 @@ class Soldier(Somebody):
         for i, parts in self.part_of_piece.items():
             if parts[0].startswith('leg'): out[first + i].legs = True
             if parts[0].startswith('arm'): out[first + i].arm = True
+            elif i in self.share_of: out[first + i].on_arm, out[first + i].sides = (lambda c, share=self.share_of[i]: share(c) > 0.5), parts[0] == 'trunk'
             else: out[first + i].on_arm = self._on_arm
         for p in out[first:]:
             self._outwards(p.low, p.made_of)
@@ -618,8 +711,14 @@ class Soldier(Somebody):
             b.from_mesh(low.data)
             b.normal_update()
             under = {}
+            def beside(hit, way):
+                """Behind what was met is the chest: the arm hangs next to it and does not begin beneath it"""
+                q = hit + way * 0.030
+                skin, out_ = self.tree.find_nearest(q)[:2]
+                return skin is not None and (q - skin).dot(out_) < 0
             for v in b.verts:
-                under[v] = any(tree.ray_cast(v.co - v.normal * 0.012, v.normal, far)[0] is not None for tree, far in trees)
+                hits = [tree.ray_cast(v.co - v.normal * 0.012, v.normal, far)[0] for tree, far in trees]
+                under[v] = any(h is not None and not (parts[0].startswith('arm') and beside(h, v.normal)) for h in hits)
             gone = [f for f in b.faces if all(under[v] for v in f.verts) and all(under[v] for w in f.verts for e in w.link_edges for v in e.verts)]
             for v, yes in under.items():
                 if yes: v.co -= v.normal * 0.012
@@ -808,7 +907,7 @@ class Soldier(Somebody):
             def off(c):
                 here = near + (ease - near) * smoothly(0.02, 0.12, (c - a).dot((e - a).normalized()))
                 return here if not gathered else min(here, 0.007 + (ease - 0.007) * smoothly(0.0, 0.06, (c - end).dot((e - w).normalized())))
-            self.fitted('sleeve ' + s, looks[i] if looks else look, lambda b, c: b in ('arm' + s, 'fore' + s, 'hand' + s) or b == 'torso' and c.x * sign > a.x * sign - start and c.z > a.z - 0.19,
+            self.fitted('sleeve ' + s, looks[i] if looks else look, lambda b, c: b in ('arm' + s, 'fore' + s, 'hand' + s) and not self._ribs(c) or b == 'torso' and (c.x * sign > a.x * sign - start and c.z > a.z - 0.03 or self._pit(c)),
                         cuts=[(end, (w - e).normalized(), lambda c: c.z < e.z + 0.05 and c.x * sign > e.x * sign - 0.07)], off=off, smooth=5, falls=dict(pins=pins, slack=slack, frames=24), triangles=triangles, thick=thick,
                         layers=('arm' + s,), team=teams[i] if teams else team, made_of=made_of, detail=detail)
         self.covers.append(({'armR', 'armL', 'foreR', 'foreL'}, to))
@@ -852,7 +951,7 @@ class Soldier(Somebody):
             a, e, w = (self.at(n + s) for n in ('upperarm01.', 'lowerarm01.', 'wrist.'))
             sign = 1 if s == 'L' else -1
             end = e.lerp(w, to - 1)
-            self.fitted('sleeve ' + s, looks[i] if looks else look, lambda b, c: b in ('arm' + s, 'fore' + s, 'hand' + s) or b == 'torso' and c.x * sign > a.x * sign - start and c.z > a.z - 0.02,
+            self.fitted('sleeve ' + s, looks[i] if looks else look, lambda b, c: b in ('arm' + s, 'fore' + s, 'hand' + s) and not self._ribs(c) or b == 'torso' and (c.x * sign > a.x * sign - start and c.z > a.z - 0.02 or self._pit(c)),
                         cuts=[(end, (w - e).normalized(), lambda c: c.z < e.z + 0.05 and c.x * sign > e.x * sign - 0.07)], off=off, smooth=smooth, detail=detail, triangles=triangles, thick=thick, layers=('arm' + s,),
                         team=teams[i] if teams else team, made_of=made_of)
         self.covers.append(({'armR', 'armL', 'foreR', 'foreL'}, to))

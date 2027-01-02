@@ -40,6 +40,7 @@ class Piece:
         self.narrow = False  # straps: nothing beneath one is hidden for good
         self.arm = False  # sleeves and what is worn on them: they hide nothing of the trunk, as arms are lifted from it
         self.on_arm = lambda c: False  # but for the places of a trunk's piece that lie on the arm, as the head of a sleeve
+        self.sides = False  # has sides along which arms hang: those hide nothing of a sleeve either
         self.calm = calm  # unwrapped as if its folds were ironed, so that it stays in few pieces
         self.small = small  # of its place on the picture
         self.away = away  # a simpler one made for afar, with its own 'team', where thinning would lose what matters
@@ -80,6 +81,7 @@ def beneath(pieces, room=0.007):
             for j, tree in enumerate(trees):
                 if tree is None or j == i or pieces[j].arm and not p.arm and not p.on_arm(v.co): continue
                 hit = tree.ray_cast(v.co - n * 0.010, n, 0.045)
+                if hit[0] is not None and p.arm and pieces[j].sides and not pieces[j].on_arm(hit[0]): continue
                 if hit[0] is not None and hit[1].dot(n) > 0.2: above.setdefault((i, j), []).append((v.index, hit[3] - 0.010))
     for i, p in enumerate(pieces):
         if not able[i]: continue
@@ -115,6 +117,7 @@ def covered(pieces):
             for j, tree in enumerate(trees):
                 if tree is None or j == i or pieces[j].narrow or pieces[j].moves and legs or pieces[j].arm and not p.arm and not p.on_arm(q): continue
                 hit = tree.ray_cast(q + n * 0.0005, n, 0.06)
+                if hit[0] is not None and p.arm and pieces[j].sides and not pieces[j].on_arm(hit[0]): continue
                 if hit[0] is not None and hit[1].dot(n) > 0.15 and (best is None or hit[3] < best[1]): best = (j, hit[3])
             return best
         for f in b.faces:

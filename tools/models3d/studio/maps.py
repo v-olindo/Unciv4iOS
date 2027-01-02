@@ -292,8 +292,25 @@ def pixels(image):
     return a.reshape(image.size[1], image.size[0], 4)[:, :, :3]
 
 
+def _islands(mesh, uv):
+    """For each face the number of a face of its island on the picture"""
+    parent, seen = list(range(len(mesh.polygons))), {}
+    def root(i):
+        while parent[i] != i: parent[i] = i = parent[parent[i]]
+        return i
+    for f in mesh.polygons:
+        for i in f.loop_indices:
+            key = (mesh.loops[i].vertex_index, round(float(uv[i][0]), 2), round(float(uv[i][1]), 2))
+            if key in seen: parent[root(f.index)] = root(seen[key])
+            else: seen[key] = f.index
+    return [root(i) for i in range(len(mesh.polygons))]
+
+
 def widen(thing, side, least=1.6):
-    """Triangles that are narrower than a pixel on the picture would show what is next to them there. They take the colour of a neighbour on the thing instead. After packing."""
+    """
+    Slivers that lie alone on the picture, narrower than a pixel, would show what is next to them there. They take the colour of a neighbour on the thing instead. After packing.
+    Narrow triangles within a larger island are left alone: next to them is what is next to them on the thing. Ears, nostrils and chins consist of them.
+    """
     mesh = thing.data
     layer = mesh.uv_layers['atlas'].data
     uv = np.empty(len(mesh.loops) * 2, np.float32)
@@ -301,12 +318,20 @@ def widen(thing, side, least=1.6):
     uv = uv.reshape(-1, 2) * side
     piece = mesh.attributes['piece'].data
     at, wide = {}, np.zeros(len(mesh.polygons))
+    islands = _islands(mesh, uv)
+    size = {}  # of each island: pixels, and its longest side
+    for f in mesh.polygons:
+        p = uv[list(f.loop_indices)]
+        here = size.setdefault(islands[f.index], [0.0, p.min(0), p.max(0)])
+        here[0] += abs(sum(p[i - 1][0] * p[i][1] - p[i][0] * p[i - 1][1] for i in range(len(p)))) / 2
+        here[1], here[2] = np.minimum(here[1], p.min(0)), np.maximum(here[2], p.max(0))
+    alone = [s[0] < least * 2 * max(1e-6, float((s[2] - s[1]).max())) or s[0] < 24 for s in (size[i] for i in islands)]
     for f in mesh.polygons:
         p = uv[list(f.loop_indices)]
         area = abs(sum(p[i - 1][0] * p[i][1] - p[i][0] * p[i - 1][1] for i in range(len(p))))
         wide[f.index] = area / max(1e-6, max(np.linalg.norm(p[i] - p[i - 1]) for i in range(len(p))))
         for v in f.vertices: at.setdefault(v, []).append(f.index)
-    poor = [f.index for f in mesh.polygons if wide[f.index] < least]
+    poor = [f.index for f in mesh.polygons if wide[f.index] < least and alone[f.index]]
     good = {i for i in range(len(mesh.polygons)) if wide[i] >= least * 1.5}
     for i in poor:
         f = mesh.polygons[i]
@@ -324,7 +349,7 @@ def widen(thing, side, least=1.6):
         middle = uv[list(g.loop_indices)].mean(0)
         places = {v: uv[l] for v, l in zip(g.vertices, g.loop_indices)}
         for l, v in zip(f.loop_indices, f.vertices): uv[l] = middle + (places[v] - middle) * 0.5 if v in places else middle
-    print('too narrow for a pixel:', len(poor), 'of', len(mesh.polygons))
+    print('too narrow for a pixel:', len(poor), 'of', len(mesh.polygons), 'within islands:', int((wide < least).sum()) - len(poor))
     layer.foreach_set('uv', (uv / side).astype(np.float32).ravel())
 
 
