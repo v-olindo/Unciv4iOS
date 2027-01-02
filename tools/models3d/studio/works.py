@@ -185,7 +185,7 @@ def bake(works, reach=0.020, samples=10, longest=0.085):
     scene.world = scene.world or bpy.data.worlds.new('sky')
     scene.world.light_settings.distance = 0.25
     pictures = maps.pictures(SIDE, works.name)
-    maps.bake(low, [high], pictures, reach, samples)
+    _look_down(low, high, pictures, *_cage(low, tall, parts, slots, count, reach), samples)
     colour, normal, hollow, rough = (maps.pixels(pictures[k]) for k in maps.PASSES)
 
     # Once more in one piece: what they shade of each other, and the ground of them
@@ -228,6 +228,74 @@ def bake(works, reach=0.020, samples=10, longest=0.085):
     for i in np.unique(near['bits']):
         if shade[near['bits'] == i].mean() < 0.16: print('IN THE DARK:', works.parts[i].bit.low.name, round(float(shade[near['bits'] == i].mean()), 2))
     return near, far(works, low, of, slots, count, colour, hollow), dict(colour=colour, normal=normal, hollow=hollow, rough=rough[:, :, :1])
+
+
+def _cage(low, tall, parts, slots, count, reach, most=0.16, near=0.23):
+    """What the rays set out from. A box that stands further out than they begin would be looked at from inside, and comes out pitch black: there they begin further out.
+    Returns (the cage, how far the longest ray has to go)"""
+    from mathutils.bvhtree import BVHTree
+    from mathutils.kdtree import KDTree
+    here, normals = [v.co.copy() for v in low.data.vertices], [n.vector.copy() for n in low.data.corner_normals]
+    tree = BVHTree.FromPolygons(here, [f.vertices[:] for f in low.data.polygons])
+    proud = []
+    for p, s in zip(parts, slots):
+        shift = Vector(((s - count / 2) * APART, 0, 0))
+        for t in p.bit.tall:
+            vs = t.data.vertices
+            for v in list(vs)[::max(1, len(vs) // 3000)]:
+                c = t.matrix_world @ v.co + shift
+                at, n, _, far = tree.find_nearest(c)
+                if at is not None and reach * 0.8 < far < most and (c - at).dot(n) > 0.75 * far: proud.append((at, far))
+    known = KDTree(max(1, len(proud)))
+    for i, (at, _) in enumerate(proud): known.insert(at, i)
+    known.balance()
+    out = [max([reach] + [proud[i][1] + 0.010 for _, i, _ in known.find_range(c, near)]) if proud else reach for c in here]
+    verts, faces = [], []
+    for f in low.data.polygons:
+        faces.append(tuple(range(len(verts), len(verts) + len(f.vertices))))
+        verts += [here[v] + normals[l] * out[v] for v, l in zip(f.vertices, f.loop_indices)]
+    data = bpy.data.meshes.new('cage')
+    data.from_pydata(verts, [], faces)
+    cage = bpy.data.objects.new('cage', data)
+    bpy.context.scene.collection.objects.link(cage)
+    cage.matrix_world = low.matrix_world
+    cage.hide_render = True
+    print(len(proud), 'places stand proud, rays from up to', round(max(out), 3))
+    return cage, max(out) + 1.2 * reach
+
+
+def _look_down(low, high, pictures, cage, longest, samples):
+    """maps.bake with a cage of our own"""
+    scene = bpy.context.scene
+    scene.render.engine, scene.cycles.device, scene.cycles.use_denoising = 'CYCLES', 'CPU', False
+    m = bpy.data.materials.new('baked')
+    m.use_nodes = True
+    node = m.node_tree.nodes.new('ShaderNodeTexImage')
+    node.name = 'target'
+    m.node_tree.nodes.active = node
+    low.visible_diffuse = low.visible_glossy = low.visible_shadow = low.visible_transmission = low.visible_volume_scatter = False
+    was, slots = list(low.data.materials), [p.material_index for p in low.data.polygons]
+    low.data.materials.clear()
+    low.data.materials.append(m)
+    low.data.uv_layers.active = low.data.uv_layers['atlas']
+    low.data.uv_layers['atlas'].active_render = True
+    bpy.ops.object.select_all(action='DESELECT')
+    high.select_set(True)
+    low.select_set(True)
+    bpy.context.view_layer.objects.active = low
+    common = dict(use_selected_to_active=True, use_cage=True, cage_object=cage.name, max_ray_distance=longest, margin=0, use_clear=False, target='IMAGE_TEXTURES')
+    kinds = dict(colour=dict(type='DIFFUSE', pass_filter={'COLOR'}), normal=dict(type='NORMAL', normal_space='TANGENT'), rough=dict(type='ROUGHNESS'), hollow=dict(type='AO'))
+    others = [o for o in bpy.data.objects if o.type == 'MESH' and not o.hide_render and o not in (low, high, cage)]
+    for name in maps.PASSES:
+        for o in others: o.hide_render = name != 'hollow'  # only shade needs them, and they take long to sort
+        node.image = pictures[name]
+        scene.cycles.samples = samples if name == 'hollow' else 4
+        bpy.ops.object.bake(**kinds[name], **common)
+    for o in others: o.hide_render = False
+    bpy.data.objects.remove(cage)
+    low.data.materials.clear()
+    for x in was: low.data.materials.append(x)
+    low.data.polygons.foreach_set('material_index', slots)
 
 
 def outwards(parts):

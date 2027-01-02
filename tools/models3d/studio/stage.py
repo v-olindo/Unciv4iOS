@@ -476,6 +476,25 @@ def acted(stage, unit, name, wanted):
         with open(f'{WORK}/{name}-clip-{n}.pickle', 'rb') as file: stage.clips[n] = [(t, {b: (Matrix(turn), Vector(at)) for b, (turn, at) in row.items()}) for t, row in pickle.load(file)]
 
 
+def _unspiked(d, kind, names):
+    """A shirt takes its weights from the nearest skin, and at the waist that is now and then the arm that hangs beside it: two or three corners went with the elbow and stood out as thorns.
+    Who hangs on an arm while those around him do not goes with them."""
+    arms = [i for i, b in enumerate(names) if b.startswith(('arm', 'fore', 'hand'))]
+    triangles, weights = d[kind + '_triangles'], np.array(d[kind + '_bones'])
+    d[kind + '_bones'] = weights
+    around = {}
+    for a, b, c in triangles.tolist():
+        for v, *others in ((a, b, c), (b, a, c), (c, a, b)): around.setdefault(v, set()).update(others)
+    count = 0
+    for _ in range(3):
+        share = weights[:, arms].sum(1)
+        odd = [v for v, others in around.items() if share[v] > 0.2 and share[list(others)].mean() < 0.5 * share[v]]
+        fixed = {v: weights[[o for o in around[v] if share[o] <= share[v]] or [v]].mean(0) for v in odd}
+        for v, w in fixed.items(): weights[v] = w / max(1e-6, w.sum())
+        count += len(odd)
+    if count: print(kind, count, 'corners of clothes taken off the arms')
+
+
 def join(name, *wanted):
     """[wanted]: clips to work out anew, the others as they were last time; nothing said: all of them; `none`: none; `open`: all in one go, and <work>/<name>-stage.blend with everybody's actions"""
     import export
@@ -524,6 +543,7 @@ def join(name, *wanted):
     print('machine', len(near[1]) // 3, len(far[1]) // 3)
     for m in stage.men:
         d = dict(np.load(f'{WORK}/{name}_crew{m.k}.npz', allow_pickle=True))
+        for kind in ('near', 'far'): _unspiked(d, kind, of_men)
         paste(d, cells[1 + m.k])
         stands = np.array(m.stands)
         for kind, into in (('near', near), ('far', far)):

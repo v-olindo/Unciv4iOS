@@ -19,9 +19,11 @@ WINCH = Vector((0, 1.36, 0.80))
 FRONT, BACK, WHEEL = -1.16, 1.22, 0.37
 AWAY, DEEP = 2.2, 6.0    # where the hauling rope is as long as nobody needs it: under the machine, far below the ground
 BONES = {'frame': (None, (0, 0, 0.5)), 'axleF': ('frame', (0, FRONT, WHEEL)), 'axleB': ('frame', (0, BACK, WHEEL)), 'arm': ('frame', tuple(SKEIN)), 'sling': ('arm', tuple(TIP)),
-         'shot': ('sling', tuple(TIP + Vector((0, 0.02, -0.62)))), 'winch': ('frame', tuple(WINCH)), 'rope0': (None, (0.30, -1.80 + AWAY, 0.72 - DEEP)), 'rope1': (None, (0.05, -2.9 + AWAY, 1.5 - DEEP)), 'stores': (None, (1.3, 0.3, 0.0)), 'pin': ('arm', tuple(SKEIN + (TIP - SKEIN) * 0.66))}
+         'shot': ('sling', tuple(TIP + Vector((0, 0.02, -0.62)))), 'winch': ('frame', tuple(WINCH)), 'rope0': (None, (0.30, -1.80 + AWAY, 0.72 - DEEP)), 'rope1': (None, (0.14, -3.40 + AWAY, 1.725 - DEEP)), 'stores': (None, (1.3, 0.3, 0.0)), 'pin': ('arm', tuple(SKEIN + (TIP - SKEIN) * 0.66))}
 LINE, LOOP = Vector((-0.416, 2.669, 1.265)), Vector((-0.35, 1.87, 0.800))  # the end of the lanyard: in the hand of the one who pulls it, and hung over the end of the frame
 BONES['line'] = (None, tuple(LINE))
+TOUCH = {('rope1', part): 'the hauling rope lies over his shoulder' for part in ('trunk', 'arms', 'head')}  # contacts that are meant, for mtest.py
+TRACE = ((-0.005, -0.17, -0.030), (-0.025, -0.33, -0.220), (-0.040, -0.37, -0.560))  # from the top of his left shoulder down before his chest
 CROSS, GRIP = 1.19, 0.50  # of the bars the winch is turned with: how far out, and how far from the middle the hands are
 ROPE_AT = SKEIN + (TIP - SKEIN) * 0.66 + Vector((0, 0, -0.07))
 
@@ -177,7 +179,7 @@ def build(w):
     def taut(p, a=a, b=b):
         t = min(1, max(0, (p - a).dot(b - a) / (b - a).length_squared))
         return {'rope1': t, 'rope0': 1 - t}
-    w.add('rope0', cord([tuple(a), tuple(a.lerp(b, 0.5) - Vector((0, 0, 0.03))), tuple(b), tuple(b + Vector((-0.10, 0.10, -0.10))), tuple(b + Vector((-0.10, 0.02, -0.34)))], 0.020, hemp, name='trace', sides=4, low_step=0.3, far=False), weights=taut)
+    w.add('rope0', cord([tuple(a), tuple(a.lerp(b, 0.5) - Vector((0, 0, 0.03))), tuple(b), *(tuple(b + Vector(p)) for p in TRACE)], 0.020, hemp, name='trace', sides=4, low_step=0.16, far=False), weights=taut)
 
     # Axles and wheels of planks with battens, shod with iron
     for bone, y in (('axleF', FRONT), ('axleB', BACK)):
@@ -554,8 +556,9 @@ def clips(stage):
     def rolls(st, t):
         for bone in ('axleF', 'axleB'): st.turn(bone, x=math.degrees(way * t / LAPS / WHEEL))
         st.shift('stores', z=-3.0)
-        for rope in ('rope0', 'rope1'): st.shift(rope, y=-AWAY, z=DEEP)
         u = 2 * math.pi * t / LAPS
+        st.shift('rope0', y=-AWAY, z=DEEP)
+        st.shift('rope1', y=-AWAY, z=DEEP + 0.022 * math.cos(2 * u))  # it lies on his shoulder and rises and falls with it
         st.turn('sling', x=3.0 * math.sin(u), y=2.5 * math.cos(u))
         st.carry('line', LINE, LOOP, (0, 0, 1))
         st.shift('frame', z=0.006 * math.sin(2 * u))
@@ -567,8 +570,12 @@ def clips(stage):
             return g
         return cycle(LAPS, 30, make)
     ahead = -2.9 * k
+    def held(share, knuckles, elbow):
+        """A hand on the rope before his chest"""
+        a, b = (Vector(BONES['rope1'][1]) + Vector(p) for p in TRACE[:2])
+        return On('rope1', tuple(a.lerp(b, share)), tuple(b - a), knuckles, elbow)
     def pulls(u):
-        g = gait((0.02, ahead - 0.20, 0), u + 0.25, STRIDE, lean=30, back=0.16, low=0.08, hips=0.45, R=Free((-0.030, 1.240, 0.300), (-0.6, -0.5, -0.2), (0, 4, 20)), L=Free((0.120, 1.330, 0.240), (0.7, -0.45, -0.1), (0, 4, 20)))
+        g = gait((0.02, ahead - 0.20, 0), u + 0.25, STRIDE, lean=30, back=0.16, low=0.08, hips=0.45, R=held(0.95, (-0.5, -0.9, 0.1), (-0.6, -0.4, -0.7)), L=held(0.30, (0.4, -0.9, 0.3), (0.75, -0.35, -0.5)))
         return g
     stage.clip('walk', LAPS, rolls, (pushes(1, 0.0), pushes(-1, 0.5), cycle(LAPS, 30, pulls)), fps=30)
 

@@ -3869,7 +3869,8 @@ internal class Map3DView(
     /** One dark body, the fire of its tracer right behind it, and smoke that stays in the air for a moment after it has struck */
     private fun addShell(x0: Float, y0: Float, z0: Float, x1: Float, y1: Float, z1: Float, far: Float, t: Float, share: Float, rise: Float) {
         if (t > 1f + SHELL_TRAIL) return
-        val size = effectScale * share
+        // As long as a gun's barrel, to be seen from above. From close by it has to fit the barrel it came from.
+        val size = effectScale * share * (PLAYING_ZOOM / mapHolder.scaleX).coerceAtMost(1f).pow(1.2f)
         fun x(at: Float) = mix(x0, x1, at)
         fun y(at: Float) = mix(y0, y1, at) + rise * far * at * (1 - at)
         fun z(at: Float) = mix(z0, z1, at)

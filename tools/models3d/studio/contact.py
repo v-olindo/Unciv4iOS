@@ -70,20 +70,22 @@ def actions(name, out, part, folder):
     d = dict(np.load(f'{WORK}/{name}-film.npz'))
     clips = [c for c in MOMENTS if 'times_' + c in d]
     pose, shoot = stage_of(d, name)
-    idle = posed(d, 'idle', 0)
-    away = idle[idle[:, 1] > -0.1]
-    lo, hi = away.min(0), away.max(0)
+    # What stands above the ground at any moment but the fall, so that nothing leaves the frame and nothing is lost in it
+    seen = np.concatenate([p[p[:, 1] > -0.1] for p in (posed(d, c, t) for c in clips if c != 'die' for t in moments(d, c))])
+    lo, hi = np.percentile(seen, 0.15, 0), np.percentile(seen, 99.85, 0)
     size = (232, 180)
-    middle = ((lo[0] + hi[0]) / 2, -(lo[2] + hi[2]) / 2, (hi[1] + 0.1) * 0.5)
-    wide = max(np.linalg.norm((hi - lo)[[0, 2]]) * 1.10, (hi[1] + 0.2) * 1.25 * size[0] / size[1])
+    middle = ((lo[0] + hi[0]) / 2, -(lo[2] + hi[2]) / 2, (lo[1] + hi[1]) / 2)
+    across = dict(front=(hi[0] - lo[0], hi[1] - lo[1]), side=(hi[2] - lo[2], hi[1] - lo[1]), above=(hi[2] - lo[2], hi[0] - lo[0]))
+    wides = {v: max(w, h * size[0] / size[1]) * 1.12 + 0.05 for v, (w, h) in across.items()}
     jobs = [(c, i, t, v) for c in clips for i, t in enumerate(moments(d, c)) for v in VIEWS]
     for n, (clip, i, t, (view, yaw, pitch)) in enumerate(jobs):
         if n * 4 // len(jobs) != part: continue
         pose(clip, t)
-        shoot(f'{folder}/{clip}-{view}-{i}.jpg', middle, yaw, pitch, wide, size)
+        shoot(f'{folder}/{clip}-{view}-{i}-{t:.2f}.jpg', middle, yaw, pitch, wides[view], size)
 
 
 def hands(name, out, part, folder):
+    from film import posed
     from works import WORK
     d = dict(np.load(f'{WORK}/{name}-film.npz'))
     names = [str(n) for n in d['names']]
@@ -103,8 +105,20 @@ def hands(name, out, part, folder):
         x, y, z = d['at_' + clip][m][i]
         ahead = d['turns_' + clip][m][j] @ np.array((0, 0, 1.0))  # where his chest faces
         facing = math.degrees(math.atan2(ahead[0], ahead[2]))
-        # From before him, a little to the side of the hand
-        shoot(f'{folder}/hand-{n:03}-{clip}-{hand.replace(" ", "")}-{t:.2f}.jpg', (x, -z, y), -facing * -1 + (-38 if side == 'R' else 38), 24, 0.62, (230, 230))
+        # From before him, a little to the side of the hand, or from wherever else nothing stands in the way
+        from mathutils import Vector
+        from mathutils.bvhtree import BVHTree
+        mesh = posed(d, clip, t)
+        tree = BVHTree.FromPolygons([Vector((a, -c, b)) for a, b, c in mesh], d['near_triangles'].tolist())
+        aim, side_ = Vector((x, -z, y)), -38 if side == 'R' else 38
+        def open_(yaw, pitch):
+            a, b = math.radians(yaw), math.radians(pitch)
+            way = Vector((math.sin(a) * math.cos(b), -math.cos(a) * math.cos(b), math.sin(b)))
+            spots = [Vector((0, 0, 0)), *(Vector(w) * 0.035 for w in ((1, 0, 0), (-1, 0, 0), (0, 0, 1), (0, 1, 0), (0, -1, 0)))]
+            return sum(tree.ray_cast(aim + s + way * 0.075, way, 6.0)[0] is None for s in spots)
+        ways = [(facing + turn, pitch) for pitch in (24, 45, 65) for turn in (side_, 0, side_ * 2.3, -side_, side_ * 3.5, 180)]
+        yaw, pitch = max(ways, key=lambda w: open_(*w) - 0.01 * ways.index(w))
+        shoot(f'{folder}/hand-{n:03}-{clip}-{hand.replace(" ", "")}-{t:.2f}.jpg', tuple(aim), yaw, pitch, 0.62, (230, 230))
 
 
 if __name__ == '__main__':
@@ -119,17 +133,26 @@ if __name__ == '__main__':
             if what == 'hands':
                 subprocess.run(['montage', *sum((['-label', '{1} {2}  {3} s'.format(*f[:-4].split('-')[1:] and ('', *f[:-4].split('-')[2:])), f'{folder}/{f}'] for f in files), []), '-pointsize', '11', '-tile', '8x', '-geometry', '+2+2', f'{out}/{name}-hands.jpg'])
                 continue
-            rows = []
+            # Each clip a block of three rows, the blocks side by side as they fit
+            from PIL import Image, ImageDraw
+            tile, title, wide = (234, 182), 18, 11
+            blocks, lines, used = [], [[]], 0
             for clip in MOMENTS:
-                for view, *_ in VIEWS:
-                    mine = sorted((f for f in files if f.startswith(f'{clip}-{view}-')), key=lambda f: int(f[:-4].split('-')[-1]))
-                    if mine: rows.append((clip, view, mine))
-            widest = 9
-            strips = []
-            for clip, view, mine in rows:
-                for part in range(0, len(mine), widest):
-                    strip = f'{folder}/strip{len(strips):03}.jpg'
-                    subprocess.run(['montage', '-label', f'{clip}, {view}', f'{folder}/{mine[part]}', *sum((['-label', ' ', f'{folder}/{f}'] for f in mine[part + 1:part + widest]), []), '-pointsize', '12', '-tile', f'{widest}x1', '-geometry', '+2+2', strip])
-                    strips.append(strip)
-            subprocess.run(['convert', *strips, '-append', '-quality', '84', f'{out}/{name}-actions.jpg'])
+                n = len([f for f in files if f.startswith(f'{clip}-side-')])
+                if n: blocks.append((clip, n))
+            for clip, n in blocks:
+                if used + n > wide: lines, used = lines + [[]], 0
+                lines[-1].append((clip, n, used))
+                used += n
+            sheet = Image.new('RGB', (wide * tile[0], len(lines) * (3 * tile[1] + title + 6)), 'white')
+            pen = ImageDraw.Draw(sheet)
+            for l, line in enumerate(lines):
+                top = l * (3 * tile[1] + title + 6)
+                for clip, n, left in line:
+                    for r, (view, *_) in enumerate(VIEWS):
+                        for f in (f for f in files if f.startswith(f'{clip}-{view}-')):
+                            i, t = int(f.split('-')[2]), f.split('-')[3][:-4]
+                            sheet.paste(Image.open(f'{folder}/{f}'), ((left + i) * tile[0], top + title + r * tile[1]))
+                            if r == 0: pen.text(((left + i) * tile[0] + 4, top + 4), f'{clip}  {t} s', 'black')
+            sheet.save(f'{out}/{name}-actions.jpg', quality=84)
         print(out, name)

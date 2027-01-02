@@ -18,20 +18,50 @@ Still from the older generator: Tank for Austria, China, France, Japan and the S
 ### Beside the photographs
 
 For each: a photograph, the high mesh from the same side, and the mesh with its pictures as the game gets it.
-@@BESIDE@@
+
+[Catapult](../screenshots/units/machines/onager-beside.jpg) · [Trebuchet](../screenshots/units/machines/trebuchet-beside.jpg) · [Cannon](../screenshots/units/machines/cannon-beside.jpg) · [Cannon, France](../screenshots/units/machines/cannon_france-beside.jpg) · [Cannon, England](../screenshots/units/machines/cannon_england-beside.jpg) · [Artillery](../screenshots/units/machines/fieldgun-beside.jpg) · [Artillery, France](../screenshots/units/machines/fieldgun_france-beside.jpg) · [Artillery, America](../screenshots/units/machines/fieldgun_america-beside.jpg) · [Artillery, Germany](../screenshots/units/machines/fieldgun_germany-beside.jpg) · [Artillery, England](../screenshots/units/machines/fieldgun_england-beside.jpg) · [Artillery, Russia](../screenshots/units/machines/fieldgun_russia-beside.jpg) · [Tank, Russia](../screenshots/units/machines/t34-beside.jpg) · [Tank, America](../screenshots/units/machines/m4-beside.jpg) · [Tank, England](../screenshots/units/machines/cromwell-beside.jpg) · [Panzer](../screenshots/units/machines/panzer4-beside.jpg)
+
 
 ### In the game, at true pixels of an iPhone 16 Pro
 
 Left the old model, right the new one, zoom 7. No lens.
-@@FILMS@@
+
+| Unit | Waiting | Moving (above old, below new) | Fighting |
+|---|---|---|---|
+| Catapult, Rome | [idle](../screenshots/units/machines/Catapult-idle-7.gif) | [move](../screenshots/units/machines/Catapult-move-7.gif) | [fight](../screenshots/units/machines/Catapult-fight-7.gif) |
+| Trebuchet, England | [idle](../screenshots/units/machines/Trebuchet-idle-7.gif) | [move](../screenshots/units/machines/Trebuchet-move-7.gif) | [fight](../screenshots/units/machines/Trebuchet-fight-7.gif) |
+| Cannon, Rome | [idle](../screenshots/units/machines/Cannon-idle-7.gif) | [move](../screenshots/units/machines/Cannon-move-7.gif) | [fight](../screenshots/units/machines/Cannon-fight-7.gif) |
+| Artillery, Germany | [idle](../screenshots/units/machines/Artillery-Germany-idle-7.gif) | [move](../screenshots/units/machines/Artillery-Germany-move-7.gif) | [fight](../screenshots/units/machines/Artillery-Germany-fight-7.gif) |
+| Artillery, France | [idle](../screenshots/units/machines/Artillery-France-idle-7.gif) | [move](../screenshots/units/machines/Artillery-France-move-7.gif) | [fight](../screenshots/units/machines/Artillery-France-fight-7.gif) |
+| Tank, Russia | [idle](../screenshots/units/machines/Tank-Russia-idle-7.gif) | [move](../screenshots/units/machines/Tank-Russia-move-7.gif) | [fight](../screenshots/units/machines/Tank-Russia-fight-7.gif) |
+| Tank, America | [idle](../screenshots/units/machines/Tank-America-idle-7.gif) | [move](../screenshots/units/machines/Tank-America-move-7.gif) | [fight](../screenshots/units/machines/Tank-America-fight-7.gif) |
+| Tank, England | [idle](../screenshots/units/machines/Tank-England-idle-7.gif) | [move](../screenshots/units/machines/Tank-England-move-7.gif) | [fight](../screenshots/units/machines/Tank-England-fight-7.gif) |
+| Panzer, Germany | [idle](../screenshots/units/machines/Panzer-idle-7.gif) | [move](../screenshots/units/machines/Panzer-move-7.gif) | [fight](../screenshots/units/machines/Panzer-fight-7.gif) |
 
 All of them [at today's closest zoom](../screenshots/units/machines/all-3.5.gif) (3.5) and [at the default one](../screenshots/units/machines/all-default.gif), above as it was, below as it is.
 
 ### Every action from three sides, and every hand
 
-@@SHEETS@@
+| Model | Actions: front, side, above | Hands on their grips |
+|---|---|---|
+| Catapult | [sheet](../screenshots/units/machines/onager-actions.jpg) | [sheet](../screenshots/units/machines/onager-hands.jpg) |
+| Trebuchet | [sheet](../screenshots/units/machines/trebuchet-actions.jpg) | [sheet](../screenshots/units/machines/trebuchet-hands.jpg) |
+| Cannon | [sheet](../screenshots/units/machines/cannon-actions.jpg) | [sheet](../screenshots/units/machines/cannon-hands.jpg) |
+| Cannon, France | [sheet](../screenshots/units/machines/cannon_france-actions.jpg) | [sheet](../screenshots/units/machines/cannon_france-hands.jpg) |
+| Cannon, England | [sheet](../screenshots/units/machines/cannon_england-actions.jpg) | [sheet](../screenshots/units/machines/cannon_england-hands.jpg) |
+| Artillery | [sheet](../screenshots/units/machines/fieldgun-actions.jpg) | [sheet](../screenshots/units/machines/fieldgun-hands.jpg) |
+| Artillery, France | [sheet](../screenshots/units/machines/fieldgun_france-actions.jpg) | [sheet](../screenshots/units/machines/fieldgun_france-hands.jpg) |
+| Artillery, America | [sheet](../screenshots/units/machines/fieldgun_america-actions.jpg) | [sheet](../screenshots/units/machines/fieldgun_america-hands.jpg) |
+| Artillery, Germany | [sheet](../screenshots/units/machines/fieldgun_germany-actions.jpg) | [sheet](../screenshots/units/machines/fieldgun_germany-hands.jpg) |
+| Artillery, England | [sheet](../screenshots/units/machines/fieldgun_england-actions.jpg) | [sheet](../screenshots/units/machines/fieldgun_england-hands.jpg) |
+| Artillery, Russia | [sheet](../screenshots/units/machines/fieldgun_russia-actions.jpg) | [sheet](../screenshots/units/machines/fieldgun_russia-hands.jpg) |
+| Tank | [sheet](../screenshots/units/machines/tank_any-actions.jpg) | [sheet](../screenshots/units/machines/tank_any-hands.jpg) |
+| Tank, Russia | [sheet](../screenshots/units/machines/t34-actions.jpg) | [sheet](../screenshots/units/machines/t34-hands.jpg) |
+| Tank, America | [sheet](../screenshots/units/machines/m4-actions.jpg) | [sheet](../screenshots/units/machines/m4-hands.jpg) |
+| Tank, England | [sheet](../screenshots/units/machines/cromwell-actions.jpg) | [sheet](../screenshots/units/machines/cromwell-hands.jpg) |
+| Panzer | [sheet](../screenshots/units/machines/panzer4-actions.jpg) | [sheet](../screenshots/units/machines/panzer4-hands.jpg) |
 
-The wires of the near and the far mesh: @@WIRES@@
+The wires of the near and the far mesh: [Catapult](../screenshots/units/machines/onager-wires.jpg) · [Trebuchet](../screenshots/units/machines/trebuchet-wires.jpg) · [Cannon](../screenshots/units/machines/cannon-wires.jpg) · [Artillery, Germany](../screenshots/units/machines/fieldgun_germany-wires.jpg) · [Tank, Russia](../screenshots/units/machines/t34-wires.jpg) · [Tank, America](../screenshots/units/machines/m4-wires.jpg) · [Tank, England](../screenshots/units/machines/cromwell-wires.jpg) · [Panzer](../screenshots/units/machines/panzer4-wires.jpg)
 
 ### Tests
 

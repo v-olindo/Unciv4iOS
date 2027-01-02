@@ -23,7 +23,7 @@ BREECH = 0.62                                  # behind the trunnions
 SHELL = 0.58                                   # how long a round is
 SPIKE = (Vector((0, 2.32, 0.355)), Vector((0, 3.30, 0.60)))
 TRIGGER, LINE = Vector((-0.135, 0.43, 1.035)), Vector((-0.185, 0.53, 0.790))  # the firing lanyard: where it is made fast, and its end as it hangs
-SEATS = (Vector((0.505, 0.88, 0.60)), Vector((-0.505, 0.88, 0.60)))
+SEATS = (Vector((0.515, 0.97, 0.60)), Vector((-0.515, 0.97, 0.60)))
 BONES = {'frame': (None, (0, 0, WHEEL)), 'gun': ('frame', tuple(PIVOT)), 'tube': ('gun', tuple(PIVOT + Vector((0, 0, BORE0)))), 'breech': ('tube', (0, 0.60, 1.0)),
          'axleL': ('frame', (GAUGE, 0, WHEEL)), 'axleR': ('frame', (-GAUGE, 0, WHEEL)), 'shell': (None, (0, 0, -2.0)), 'case': (None, (0, 0, -2.6)), 'stores': (None, (0, 1.2, 0)), 'line': ('gun', tuple(LINE)),
          'ropeL': (None, (0.5, -0.6 + AWAY, 0.8 - DEEP)), 'ropeR': (None, (-0.5, -0.6 + AWAY, 0.8 - DEEP))}
@@ -172,7 +172,7 @@ def build(w, nation='any'):
     # Axle, its arms, stays from the trail, brakes that reach behind the wheels
     w.add('frame', turned([(0.052, -0.66), (0.052, 0.66)], paint, 'armour', 9, 6, name='axle', bevel=0), along((0, 0, WHEEL), (1, 0, WHEEL)))
     for s in (-1, 1):
-        w.add('frame', rod([(s * 0.60, 0.02, WHEEL - 0.02), (s * 0.34, 0.55, 0.56), (s * 0.13, 1.10, 0.47)], 0.020, paint, 'armour', 6, far=False, name='stay', low_step=0.7))
+        w.add('frame', rod([(s * 0.40, 0.02, WHEEL - 0.04), (s * 0.200, 0.40, 0.575), (s * 0.135, 0.68, 0.53)], 0.020, paint, 'armour', 6, far=False, name='stay', low_step=0.7))
         shoe = beam(0.075, 0.055, 0.24, paint, 'armour', name='brake block', bevel=0.010, rough=0, far=None)
         a = math.radians(64)
         w.add('frame', shoe, T((s * GAUGE, math.sin(a) * (WHEEL + 0.034), WHEEL + math.cos(a) * (WHEEL + 0.034))) @ R(-math.degrees(a) + 0, 'X') @ R(90, 'X') @ T((0, 0, -0.12)))
@@ -183,7 +183,7 @@ def build(w, nation='any'):
         seat = turned([(0.0, 0.000), (0.120, 0.000), (0.155, 0.014), (0.160, 0.034), (0.130, 0.030), (0.0, 0.018)], paint, 'armour', 11, 7, 0.006, 0.02, name='seat')
         for k in range(8): seat[0].tall += put_all(turned([(0.014, 0.0), (0.0, 0.0)], black, far=False, bevel=0)[0].tall, R(45 * k, 'Z') @ T((0.085, 0, 0.0265)))
         w.add('frame', seat, T(at - Vector((0, 0, 0.03))) @ Matrix.Diagonal((1.0, 1.12, 1, 1)))
-        w.add('frame', rod([(s * 0.13, 0.88, 0.52), (s * 0.34, 0.88, 0.52), (at.x, at.y, at.z - 0.03)], 0.018, paint, 'armour', 5, far=False, name='seat arm', low_step=0.25))
+        w.add('frame', rod([(s * 0.12, at.y, 0.50), (s * 0.34, at.y, 0.52), (at.x, at.y, at.z - 0.03)], 0.018, paint, 'armour', 5, far=False, name='seat arm', low_step=0.25))
 
     # --- Shield, with the window for barrel and sight
     top, S = spec['top'], -0.135
@@ -238,7 +238,7 @@ def build(w, nation='any'):
         return case
     w.add('shell', round_(), T((0, 0, -2.0 - SHELL / 2)))
     w.add('case', round_(False), T((0, 0, -2.6 - 0.18)))
-    basket = T((1.30, 1.92, 0)) @ R(-16, 'Z') @ Matrix.Diagonal((0.86, 0.86, 0.86, 1))
+    basket = T((1.36, 1.96, 0)) @ R(-16, 'Z') @ Matrix.Diagonal((0.86, 0.86, 0.86, 1))
     chest = box_of({'a': (-0.27, -0.33, 0.03), 'b': (0.27, -0.33, 0.03), 'c': (0.27, 0.33, 0.03), 'd': (-0.27, 0.33, 0.03), 'e': (-0.27, -0.33, 0.34), 'f': (0.27, -0.33, 0.34), 'g': (0.27, 0.33, 0.34), 'h': (-0.27, 0.33, 0.34)},
                    [('a', 'b', 'f', 'e'), ('b', 'c', 'g', 'f'), ('c', 'd', 'h', 'g'), ('d', 'a', 'e', 'h'), ('e', 'f', 'g', 'h')], crate_wood, 'timber', bevel=0.006, rough=0.003, name='ammunition chest')
     chest[0].tall += put_all(beam(0.48, 0.60, 0.004, black, rough=0, bevel=0.001)[0].tall, T((0, 0, 0.338)))
@@ -251,7 +251,7 @@ def build(w, nation='any'):
     w.add('stores', lid, T((1.62, 2.38, 0.01)) @ R(38, 'Z') @ Matrix.Diagonal((0.86, 0.86, 0.86, 1)))
     empty = round_(False)
     lay = lambda x, y, a, z=0.045, tip=86: T((x, y, z)) @ R(a, 'Z') @ R(tip, 'X')
-    spots = [lay(-0.62, 1.62, 20), lay(-0.78, 1.52, 75), lay(-0.70, 1.84, -40), lay(-0.98, 1.72, 130), lay(-0.74, 1.66, 100, 0.125, 80), lay(-0.52, 1.98, 160)]
+    spots = [lay(-0.62, 1.84, 20), lay(-0.78, 1.74, 75), lay(-0.70, 2.06, -40), lay(-0.98, 1.94, 130), lay(-0.74, 1.88, 100, 0.125, 80), lay(-0.52, 2.20, 160)]
     w.add('stores', empty, spots[0], copies=[(m @ spots[0].inverted(), 'stores') for m in spots[1:]])
     from cannon import loop
     for s, bone in ((1, 'ropeL'), (-1, 'ropeR')):
