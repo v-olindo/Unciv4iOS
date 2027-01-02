@@ -1,5 +1,5 @@
 """Eastern Europe in the first era: Biskupin and old Novgorod: notched logs, roofs of split boards, a rampart of timber boxes. Sources: docs/ios-port/Buildings.md. Run as celtic.py."""
-from craft import L, box, face, grid, lathe, lumps, modify, move, paint, place, pole, settle, slight, speckle
+from craft import L, box, face, grid, lathe, lumps, modify, move, paint, place, pole, settle, slight, speckle, within
 from timber import *
 from masonry import *
 
@@ -145,7 +145,7 @@ def wall():
     out += [box((W, t, 0.12), (0, 0, h), M.silver), box((W, 0.16, 1.05), (0, -t / 2 + 0.10, h + 0.1), M.oak)]
     if L.fine:
         for i in range(5): x = ((i + 0.5) / 5 - 0.5) * W; out += [pole((x, -t / 2 + 0.25, h), (x, -t / 2 + 0.25, h + 2.0), 0.10, M.bark, sides=L(8, 4, 3)), pole((x, t / 2 - 0.5, h), (x, t / 2 - 0.5, h + 1.9), 0.10, M.bark, sides=L(8, 4, 3))]
-    roof = boards(W, 2.2, h + 1.85, 0.75, 0.25, 0.0, 44, painted=False); return out + place(roof, (0, -0.2, 0))
+    roof = boards(W, 2.2, h + 1.85, 0.75, 0.25, 0.0, 44, painted=False); return within(out + place(roof, (0, -0.2, 0)), W / 2)
 
 
 def log_tower(w, h, seed, room=True):
