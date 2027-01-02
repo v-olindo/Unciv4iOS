@@ -299,4 +299,6 @@ More in [PBR-materials.md](PBR-materials.md).
 - **Say at the end of everything what it turns into.** Ends were the worst part each time: taper the pavement, lead a return wall into the land, sink it into the bank.
 - **Look at a sheet before the game:** `tools/ways3d/build.py --preview sheet.png quay@1 mole@1` renders pieces in Cycles in a few seconds.
 - **After every merge, test that the packs can be read.** One was merged in the old format, and no bridge was drawn; nothing failed until `CoastsTest` asked for every piece in every age.
+- **Cells are not water, foam or cracks.** Distances to scattered points give straight edges that everybody reads as broken glass. Trace light for caustics, punch round holes for foam.
+- **Leave out what no camera sees** before packing: undersides, backs of stones in a wall, what stands deep in the sea. A third to five sixths of the triangles of such pieces.
 - **Same map, same nations on both sides of a pair,** or the picture proves nothing.

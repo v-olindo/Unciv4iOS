@@ -460,7 +460,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
 
         if (view.isCityCenter()) {
             val life = CityLife(tile)
-            val city = CityBuilder(site, props, buildings, ground, life, conditionOf(tile), wishOf(tile))
+            val city = CityBuilder(site, props, buildings, ground, life, conditionOf(tile), wishOf(tile), decals)
             // Among burnt land its gardens do not stay green
             val isScorched = field.isBesideFallout(tile)
             if (isScorched) {
@@ -539,14 +539,33 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         fun isFree(x: Float, z: Float, distance: Float) = clearing.isClearOfWalls(x, z, distance) && clearing.fromWays(x, z) > distance && works.taken.none { it.touches(x, z, distance) } && roads.none { CityPlan.laneDistance(it, x, z) < RoadPaths.HALF_WIDTH * 0.8f + distance }
         val builder = CityBuilder(site, props, buildings, ground)
         if (suburbSide != null) builder.suburb(city, grid.neighbors[tile * 6 + citySide], (citySide + 3) % 6, ::isFree) { works.taken.add(it) }
+        if (builder.outskirts.size != (suburbs[tile]?.size ?: 0)) {
+            suburbs[tile] = builder.outskirts
+            val center = grid.neighbors[tile * 6 + citySide]
+            layouts[center] = layoutOf(center) * 31 + builder.outskirts.size + 1
+        }
         yield(null)
         with(builder) { surroundings(city, grid.neighbors[tile * 6 + citySide], (citySide + 3) % 6, ::isFree) { works.taken.add(it) } }
     }
 
     /** By tile, the quays of its city */
     private val waterfronts = HashMap<Int, Waterfront>()
-    /** Whether a place, from the middle of a town, is within its walls or in them. Not known, and so not, before the town has been built. */
-    fun isInWalls(tile: Int, localX: Float, localZ: Float) = towns[tile]?.second?.ring?.let { it.outside(localX, localZ) < 0.065f } ?: false
+    /** Whether a place, from the middle of a town, is within its walls or in them, or among its houses if it has none. Not known, and so not, before the town has been built. */
+    fun isInTown(tile: Int, localX: Float, localZ: Float): Boolean {
+        val town = towns[tile]?.second ?: return false
+        town.ring?.let { return it.outside(localX, localZ) < 0.065f }
+        for (k in -1 until 6) {
+            val there = if (k < 0) tile else grid.neighbors[tile * 6 + k]
+            val houses = suburbs[there] ?: continue
+            val x = localX + grid.x[tile] - grid.wrapNear(grid.x[there], grid.x[tile])
+            val z = localZ + grid.z[tile] - grid.z[there]
+            if (houses.any { kotlin.math.hypot(it[0] - x, it[1] - z) < 0.115f }) return true
+        }
+        return kotlin.math.hypot(localX, localZ) < town.plan.reach(kotlin.math.atan2(localZ, localX)) + 0.02f || town.plan.lots.any { it.box.touches(localX, localZ, 0.05f) }
+    }
+
+    /** How far a town without walls reaches from its middle in a direction, as an angle from x to z. Nothing if it has walls or has not been built. */
+    fun reachOf(tile: Int, angle: Float): Float? = towns[tile]?.second?.let { if (it.isWalled) null else it.plan.reach(angle) }
 
     /** Height of the quay at a place, or no number if there is none. They reach over the edge of the city's own tile. */
     fun quayAt(tile: Int, x: Float, z: Float): Float {
@@ -559,6 +578,12 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         }
         return Float.NaN
     }
+
+    /** By tile, a number that changes whenever its city is laid out anew. Unlike [towns] it is never given up. */
+    private val layouts = HashMap<Int, Int>()
+    /** By tile, houses of a town next to it that stand there, see [CityBuilder.outskirts] */
+    private val suburbs = HashMap<Int, List<FloatArray>>()
+    fun layoutOf(tile: Int) = layouts[tile] ?: 0
 
     /** By tile, how its city is laid out. The one used longest ago comes first. */
     private val towns = LinkedHashMap<Int, Pair<Int, CityBuilder.Town>>(16, 0.75f, true)
@@ -574,6 +599,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         val place = Site(grid, field).also { it.moveTo(center) }
         val town = with(CityBuilder(place, props, buildings, ground, null, conditionOf(center), wishOf(center))) { layOut(city, (0 until 6).filter { ways.isRoad(center, it) || it in railSides }, railSides) }
         towns[center] = key to town
+        layouts[center] = key
         if (towns.size > MOST_TOWNS) towns.remove(towns.keys.first())
         return town
     }

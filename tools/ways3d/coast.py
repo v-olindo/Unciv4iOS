@@ -84,7 +84,6 @@ def sea_wall(wall, wet, top, seed):
 def stone_sea_wall(): sea_wall(STONE(0.92), WET(0.72), COPING(), 31)
 
 
-@piece("seawall-b@1")
 def stone_sea_wall_too():
     """Another heap of stones, or the same would be seen again and again"""
     sea_wall(STONE(0.95), WET(0.70), COPING(), 47)
@@ -160,7 +159,6 @@ def tetrapods(places, seed):
             rod("leg", (x, y, z), (x + d[0] * size, y + d[1] * size, z + d[2] * size), size * 0.40, CONCRETE(0.80 + 0.14 * chance.random()), 5 if far() else 7, size * 0.25)
 
 
-@piece("seawall@5")
 def concrete_sea_wall():
     solid("wall", [(0.050, FOOT), (0.050, -0.004), (0.014, 0.018), (0.000, 0.018), (-0.004, 0.006), (0.000, -0.016), (-0.020, FOOT)], LONG / 2, CONCRETE(0.94), axis="X")
     chance = random.Random(3)
@@ -230,7 +228,6 @@ def stone_head():
     column("paving", [(x * 0.86, y * 0.86) for x, y in ring], 0.0055, 0.0068, paint("paving", (0.80, 0.77, 0.70)))
 
 
-@piece("mole@5")
 def concrete_mole():
     chance = random.Random(9)
     solid("caisson", [(-0.040, FOOT), (-0.040, -0.002), (0.044, -0.002), (0.048, FOOT)], LONG / 2, CONCRETE(0.90), axis="X")

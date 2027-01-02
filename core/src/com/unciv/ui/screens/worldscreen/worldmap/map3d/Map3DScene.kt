@@ -524,7 +524,9 @@ internal class Map3DScene private constructor(
     }
 
     /** Both for a place from the middle of a city's tile */
-    fun isInWalls(tile: Int, localX: Float, localZ: Float) = decorator.isInWalls(tile, localX, localZ)
+    fun isInTown(tile: Int, localX: Float, localZ: Float) = decorator.isInTown(tile, localX, localZ)
+    fun townLayout(tile: Int) = decorator.layoutOf(tile)
+    fun townReach(tile: Int, angle: Float) = decorator.reachOf(tile, angle)
     fun isQuay(tile: Int, localX: Float, localZ: Float) = !decorator.quayAt(tile, grid.x[tile] + localX, grid.z[tile] + localZ).isNaN()
 
     /** Height of the surface of a road, a railway or a quay at a place, or no number if there is none: where the bed has been heaped up, feet have to be on top of it */
@@ -953,7 +955,8 @@ internal class Map3DScene private constructor(
         if (!shaders.isEconomical) {
             if (groundTextures.isEmpty()) groundTextures = loadGround()
             groundTextures[0].bind(7)
-            groundTextures[1].bind(5)
+            // By itself, as decals need it too and the atlas of the buildings takes turns on 5
+            groundTextures[1].bind(8)
             gl.glActiveTexture(GL20.GL_TEXTURE0)
         }
         MapPreloader.forget()
@@ -962,7 +965,7 @@ internal class Map3DScene private constructor(
         fun beginGround(shader: ShaderProgram) = begin(shader, camera, time).also { grounds ->
             grounds.set("u_latitude", (grid.minZ + grid.maxZ) / 2, 2 / max(1f, grid.maxZ - grid.minZ))
             grounds.set("u_ground", 7)
-            grounds.set("u_water", 5)
+            grounds.set("u_water", 8)
             grounds.set("u_detail", 2)
             setTileUniforms(grounds)
             grounds.set("u_detailScale", detailScaleX, GeneratedTextures.DETAIL_SCALE)
@@ -1032,6 +1035,8 @@ internal class Map3DScene private constructor(
         stats.part = Part.Borders
         val decals = begin(shaders.decal, camera, time)
         decals.set("u_shading", 1f)
+        decals.set("u_water", 8)
+        decals.set("u_detailScale", detailScaleX, GeneratedTextures.DETAIL_SCALE)
         val areBordersShown = hasBorders && !hidesBorders && !paint.isBlank
         if (isFarAway && areBordersShown && hasDecals) renderFar(FarMeshes.Layer.Decals, decals)
         else if (hasDecals) forEachVisible(decals) { chunk ->

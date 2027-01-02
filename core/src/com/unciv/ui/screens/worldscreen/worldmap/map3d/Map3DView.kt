@@ -82,7 +82,7 @@ private const val PATROL_SIZE = 0.62f
 
 /** A unit as it stands on the map
  *  @param isInCity It has its post before the town, at the given offset from the middle of the tile */
-class Figure(val unit: ForeignMapUnitView, val tile: Int, val offsetX: Float, val offsetZ: Float, val model: UnitModel?, val isInCity: Boolean = false,
+class Figure(val unit: ForeignMapUnitView, val tile: Int, var offsetX: Float, var offsetZ: Float, val model: UnitModel?, val isInCity: Boolean = false,
              /** Land units on water sit in a boat. While they are on their way it depends on where they have got to, not on where they are in the game. */
              val isAboard: Boolean = unit.isEmbarked()) {
     var x = 0f
@@ -143,6 +143,9 @@ class Figure(val unit: ForeignMapUnitView, val tile: Int, val offsetX: Float, va
     val isDugIn = !isAsleep && (unit.isFortified() || unit.isGuarding())
     /** Far out of view, and its model has not been read yet */
     var isUnread = false
+    /** In a city: how far beside another one, and how the town was laid out when its place was chosen */
+    var aside = 0f
+    var layout = 0
     /** Improves the land it stands on */
     var isWorking = false
     /** Seconds since it has begun to cheer, or negative */
@@ -536,11 +539,19 @@ internal class Map3DView(
         if (!isInCity) return Figure(unit, tile, aside, 0f, model, isAboard = isAboard)
         if (unit.isAirUnit()) return Figure(unit, tile, 0f, 0f, model, isInCity = true)
         val isShip = unit.getBaseUnit().isWaterUnit
+        return Figure(unit, tile, 0f, 0f, model, isInCity = true).also { it.aside = aside; post(it, isShip) }
+    }
+
+    /** Its place before the town. Again as soon as that has been laid out, as nobody knew before where the houses would be. */
+    private fun post(figure: Figure, isShip: Boolean) {
+        val tile = figure.tile
+        figure.layout = scene.townLayout(tile)
         val post = garrisonPost(tile, isShip)
         // Two stand next to each other along the edge of the town, closer if there is no room
         val along = Vector2(post.y, -post.x).nor()
-        val share = floatArrayOf(1f, 0.6f, 0.3f).firstOrNull { isFit(tile, isShip, post.x + along.x * aside * it, post.y + along.y * aside * it) } ?: 0.3f
-        return Figure(unit, tile, post.x + along.x * aside * share, post.y + along.y * aside * share, model, isInCity = true)
+        val share = floatArrayOf(1f, 0.6f, 0.3f).firstOrNull { isFit(tile, isShip, post.x + along.x * figure.aside * it, post.y + along.y * figure.aside * it) } ?: 0.3f
+        figure.offsetX = post.x + along.x * figure.aside * share
+        figure.offsetZ = post.y + along.y * figure.aside * share
     }
 
     /**
@@ -551,6 +562,12 @@ internal class Map3DView(
     private fun garrisonPost(tile: Int, isShip: Boolean): Vector2 {
         val city = tileGroups[tile].tileView.owningCity()
         val out = if (isShip) 1.25f else if (city != null && CityBuilder.isWalled(city)) 1.20f else 1f
+        // Around a town without walls as near to its front as there is room, just outside of its last houses
+        if (!isShip) for (degrees in GARRISON_ANGLES) {
+            val angle = (Math.PI / 2 - Math.toRadians(degrees.toDouble())).toFloat()
+            val reach = scene.townReach(tile, angle) ?: break
+            for (step in 0..14) (reach + 0.17f + step * 0.035f).let { at -> if (at < 1.46f && isRoomForFeet(tile, MathUtils.cos(angle) * at, MathUtils.sin(angle) * at)) return Vector2(MathUtils.cos(angle) * at, MathUtils.sin(angle) * at) }
+        }
         if (!isShip) for (post in GARRISON_POSTS) for (share in GARRISON_REACHES)
             if (isRoomForFeet(tile, post.x * out * share, post.y * out * share)) return Vector2(post).scl(out * share)
         return GARRISON_POSTS.firstOrNull { post ->
@@ -560,7 +577,9 @@ internal class Map3DView(
 
     /** Water for ships, dry land for others, at a place given from the middle of the tile */
     private fun isFit(tile: Int, isShip: Boolean, x: Float, z: Float): Boolean {
-        scene.field.sample(tile, grid.x[tile] + x, grid.z[tile] + z, sample, heightOnly = true)
+        // It may be over the edge, and a tile knows only its own ground
+        val there = grid.tileAt(grid.x[tile] + x, grid.z[tile] + z).let { if (it < 0) tile else it }
+        scene.field.sample(there, grid.wrapNear(grid.x[tile] + x, grid.x[there]), grid.z[tile] + z, sample, heightOnly = true)
         return if (isShip) sample.height < -0.02f else sample.height > 0.03f && sample.river > 0.60f
     }
 
@@ -569,7 +588,7 @@ internal class Map3DView(
         for (i in GARRISON_ROOM.indices step 2) {
             val atX = x + GARRISON_ROOM[i]
             val atZ = z + GARRISON_ROOM[i + 1]
-            if (scene.isInWalls(tile, atX, atZ)) return false
+            if (scene.isInTown(tile, atX, atZ)) return false
             if (!isFit(tile, false, atX, atZ) && !scene.isQuay(tile, atX, atZ)) return false
         }
         return true
@@ -2942,6 +2961,7 @@ internal class Map3DView(
 
     private fun placeFigure(figure: Figure) {
         if (figure.isAircraft) return placeAircraft(figure)
+        if (figure.isInCity && figure.layout != scene.townLayout(figure.tile)) post(figure, figure.unit.getBaseUnit().isWaterUnit)
         val march = if (marches.isEmpty()) null else marches.firstOrNull { it.unitId == figure.unit.id }
         figure.clip = if (march == null) "idle" else "walk"
         var tile = figure.tile
@@ -4993,8 +5013,10 @@ internal class Map3DView(
         private val ALONE = listOf(Vector3())
         /** From the middle of a city, x and z. The gate is at the front; the first that is on dry land is taken. */
         private val GARRISON_POSTS = listOf(Vector2(0f, 0.82f), Vector2(0.45f, 0.74f), Vector2(-0.45f, 0.74f), Vector2(0.78f, 0.40f), Vector2(-0.78f, 0.40f), Vector2(0.85f, -0.05f), Vector2(-0.85f, -0.05f), Vector2(0.55f, -0.70f), Vector2(-0.55f, -0.70f), Vector2(0f, -0.85f))
+        /** From the front, which the player sees, to both sides */
+        private val GARRISON_ANGLES = intArrayOf(0, 12, -12, 24, -24, 36, -36, 48, -48, 60, -60, 72, -72, 84, -84, 96, -96)
         /** How much nearer to the town or further from it than usual, where the usual place is narrow */
-        private val GARRISON_REACHES = floatArrayOf(1f, 1.08f, 0.94f, 1.16f)
+        private val GARRISON_REACHES = floatArrayOf(1f, 1.08f, 0.94f, 1.16f, 1.24f)
         /** Where people of a garrison have their feet, x and z */
         private val GARRISON_ROOM = floatArrayOf(0f, 0f, -0.22f, 0f, 0.22f, 0f, 0f, 0.14f, 0f, -0.10f, -0.15f, 0.09f, 0.15f, 0.09f)
         private val PLANNED_ARROW = Color(0.55f, 0.80f, 1f, 0.9f)

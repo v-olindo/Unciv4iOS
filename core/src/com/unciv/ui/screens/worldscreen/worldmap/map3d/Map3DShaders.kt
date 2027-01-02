@@ -430,6 +430,9 @@ void main() {
     // The same rock seen from the side it leans to the most, or stripes would run along slopes that lie askew
     float askew = smoothstep(-0.12, 0.12, abs(v_shape.x) - abs(v_shape.y));
     float cliff = mix(texture2D(u_ground, vec2(at.x * 2.0, v_world.w * 0.84)).a, texture2D(u_ground, vec2(at.y * 2.0 + 0.37, v_world.w * 0.84)).a, askew);
+    // Cracks and edges of single blocks, or the faces between the large folds would be smooth as cloth
+    float crag = texture2D(u_ground, vec2((askew > 0.5 ? at.y + 0.19 : at.x) * 6.3, v_world.w * 3.1)).a;
+    cliff = clamp(0.5 + (cliff * 0.58 + crag * 0.42 - 0.5) * 1.30, 0.0, 1.0);
 #else
     // Nothing is steep here
     float cliff = height.a;
@@ -565,7 +568,10 @@ void main() {
     float isWall = 0.0;
     if (steep > 0.0) {
         vec3 wall = mix(mix(vec3(0.58, 0.545, 0.49), vec3(0.545, 0.55, 0.56), smoothstep(0.35, 0.65, broad.a)), below * 1.12, 0.10 + 0.50 * material.z) * (0.20 + 1.22 * cliff);
-        isWall = smoothstep(0.42, 0.58, steep + (cliff - 0.5) * 0.9 * smoothstep(0.0, 0.25, steep)) * (1.0 - material.w * 0.6);
+        // Its edge follows the blocks, but is not torn by them: turf hangs over it, and below the turf there is soil
+        float edge = steep + ((cliff - 0.5) * 0.46 + (0.5 - height.r) * 0.16) * smoothstep(0.0, 0.25, steep);
+        isWall = smoothstep(0.43, 0.55, edge) * (1.0 - material.w * 0.6);
+        land = mix(land, earth * 0.86, smoothstep(0.27, 0.42, edge) * (1.0 - material.w) * material.x * 0.72);
         land = mix(land, wall, isWall);
     }
 #endif
@@ -675,7 +681,8 @@ void main() {
         vec3 bottom = mix(v_color.rgb * v_color.rgb * vec3(1.05, 1.05, 0.95), vec3(0.19, 0.145, 0.085) * (0.7 + 0.6 * fine.b), flows);
         // Meadows of seagrass on the sand
         bottom *= mix(vec3(1.0), vec3(0.24, 0.42, 0.34), smoothstep(0.50, 0.66, broad.b * 0.4 + broad.r * 0.6) * smoothstep(0.03, 0.10, depth) * (1.0 - flows) * 0.85);
-        bottom *= 0.85 + 0.8 * waveB.a * smoothstep(0.12, 0.02, depth) * (1.0 - 0.7 * flows);
+        // Two nets that move over each other brighten where they meet, and no line of them stays the same
+        bottom *= 0.90 + 1.1 * sqrt(waveA.a * waveB.a + 0.0004) * smoothstep(0.16, 0.03, depth) * (1.0 - 0.7 * flows);
         vec3 clear = exp(-through * vec3(19.0, 8.0, 6.2));
         vec3 body = mix(vec3(0.016, 0.098, 0.150), vec3(0.006, 0.040, 0.095), deep);
         body = mix(body, vec3(0.030, 0.128, 0.145), flows);
@@ -687,14 +694,17 @@ void main() {
         sea = mix(sea, mix(vec3(0.62, 0.74, 0.86), vec3(0.22, 0.42, 0.76), surface.y * surface.y), clamp(mirror * 1.6, 0.0, 0.7));
         vec3 half_ = normalize(SUN + u_toEye);
         vec3 crest = normalize(vec3(slope.x * 1.5, 1.0, slope.y * 1.5));
-        sea += vec3(1.0, 0.94, 0.82) * pow(max(dot(crest, half_), 0.0), 60.0) * 1.9 * sunlit * wind;
+        sea += vec3(1.0, 0.94, 0.82) * pow(max(dot(crest, half_), 0.0), 60.0) * 0.7 * sunlit * wind * smoothstep(0.40, 1.05, v_color.a * 0.62 + broad.r * 0.55);
         // Lines of foam roll in and break up into lace; a little on the open sea where the wind is strong
         float roll = sin(depth * 60.0 + u_time * 0.9 + broad.a * 9.0);
-        float shore = smoothstep(0.13, 0.0, depth) * smoothstep(-0.2, 1.0, roll) + smoothstep(0.030, 0.0, depth);
-        float foam = smoothstep(0.55, 1.05, shore * 0.95 + waveA.b * 0.62) * (1.0 - flows);
+        float shore = smoothstep(0.11, 0.0, depth) * smoothstep(-0.1, 1.0, roll) * (0.55 + 0.45 * smoothstep(0.06, 0.02, depth)) + smoothstep(0.030, 0.0, depth);
+        float foam = smoothstep(0.55, 1.05, shore * 0.95 + waveA.b * 0.62 * min(1.0, shore * 3.0)) * (1.0 - flows);
         // Here and there a river breaks over stones along its edge
         if (flows > 0.0) foam += flows * smoothstep(0.62, 0.95, waveA.b * 0.7 + smoothstep(0.10, 0.02, depth) * 0.45) * 0.35;
-        foam += smoothstep(0.90, 1.08, v_color.a * 0.45 + waveA.b * waveB.b * 0.95) * smoothstep(0.08, 0.2, depth) * 0.42 * mix(0.35, 1.0, u_near);
+// Whitecaps: only out where it is deep, in the patches that a gust ruffles, torn off the backs of the waves. broad lets some grow large and others not appear at all.
+        float gust = smoothstep(0.48, 0.95, v_color.a * 0.72 + broad.r * 0.42);
+        float cap = waveA.b * waveB.b * (0.60 + 0.45 * broad.b) + (waveA.g - 0.5) * 0.85;
+        foam += smoothstep(0.52, 0.98, cap) * smoothstep(0.50, 0.64, (waveA.g + waveB.g) * 0.5) * gust * smoothstep(0.16, 0.42, depth) * 0.42 * mix(0.25, 1.0, u_near);
         color = mix(landLight, mix(sea, vec3(0.86, 0.90, 0.92) * (0.7 + 1.3 * sunlit), clamp(foam * max(flows, step(0.99, v_shape.z)), 0.0, 0.9)), wet);
 #endif
         // Nothing moves in the dusk: still water, dark over the depths
@@ -974,10 +984,12 @@ uniform float u_offsetX;
 varying vec4 v_color;
 varying vec2 v_fog;
 varying vec3 v_world;
+varying float v_isSurf;      // see DecalBuilder.surf
 void main() {
     v_fog = texture2D(u_fog, fogCoord(a_position)).rg;
     v_world = a_position;
     v_color = vec4(a_color.rgb, a_color.a * u_rise);
+    v_isSurf = step(distance(a_color.rgb, vec3(3.0, 251.0, 9.0) / 255.0), 0.006);
     vec4 at = vec4(a_position.x + u_offsetX, a_position.y * risen(v_fog.r), a_position.z, 1.0);
     gl_Position = u_projView * at;
     // Nudge towards the eye so the ground's coarser triangles do not poke through
@@ -987,13 +999,32 @@ void main() {
 """
         private const val DECAL_FRAGMENT = """
 uniform float u_shading;     // 0 for arrows, which are not part of the world
+uniform sampler2D u_water;
+uniform vec2 u_detailScale;
+uniform float u_time;
 varying vec4 v_color;
 varying vec2 v_fog;
 varying vec3 v_world;
+varying float v_isSurf;
 void main() {
     vec3 up = vec3(0.0, 1.0, 0.0);
     float sunlit = mix(1.0, groundSunlitAt(v_world, up), u_shading);
+#ifndef ECONOMY
+    vec2 at = v_world.xz * u_detailScale;
+    vec4 lather = texture2D(u_water, at * 1.6 + vec2(u_time * 0.010, u_time * 0.006));
+#endif
     if (v_fog.r < 0.60) discard;
+    if (v_isSurf > 0.5) {
+        // The sea heaves against the stones: foam rushes out and is drawn back, torn into lace at its edge
+#ifdef ECONOMY
+        float foam = smoothstep(0.35, 0.9, v_color.a) * 0.6;
+#else
+        float heave = 0.5 + 0.5 * sin(u_time * 1.1 + v_world.x * 3.1 + v_world.z * 2.3 + lather.a * 1.5);
+        float foam = smoothstep(0.62, 1.10, v_color.a * (0.72 + 0.34 * heave) + lather.b * 0.52) * 0.86;
+#endif
+        gl_FragColor = vec4(finished(vec3(0.86, 0.90, 0.92) * (0.7 + 1.3 * sunlit), v_fog), foam * smoothstep(0.0, 0.25, v_color.a));
+        return;
+    }
     gl_FragColor = vec4(finished(lit(v_color.rgb, up, sunlit, 1.0, 0.0, u_toEye), v_fog), v_color.a);
 }
 """

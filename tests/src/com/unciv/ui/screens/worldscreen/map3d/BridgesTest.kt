@@ -108,6 +108,21 @@ class BridgesTest {
     }
 
     @Test
+    fun `paving goes on over a stone deck and lies on top of it, and stops before one of boards`() {
+        val paved = BridgesProbe.laidOver(isRail = false, isFirm = true)
+        assertTrue("Something is left out", paved.none { it == null })
+        for (n in 0..100) {
+            // The deck is 0.0095 higher above the way than a road on the ground, a little beyond the last point on the bridge as well
+            if (n <= 35 || n >= 65) assertEquals("At $n", 0.0095f, paved[n]!!, 0.0001f)
+            if (n in 42..58) assertEquals("On the ground at $n", 0f, paved[n]!!, 0.0001f)
+            if (n > 0) assertEquals("A step at $n", paved[n - 1]!!, paved[n]!!, 0.0025f)
+        }
+        val railed = BridgesProbe.laidOver(isRail = true, isFirm = true)
+        assertTrue("Trains run at one height", railed.all { it == 0f })
+        for (isRail in listOf(false, true)) BridgesProbe.laidOver(isRail, isFirm = false).forEachIndexed { n, it -> if (n !in 29..31 && n !in 69..71) assertEquals("At $n", n < 30 || n > 70, it == null) }
+    }
+
+    @Test
     fun `before there are bridges people wade`() {
         var fords = 0
         var bridges = 0

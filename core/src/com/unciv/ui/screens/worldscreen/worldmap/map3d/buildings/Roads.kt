@@ -17,6 +17,7 @@ import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.round
+import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
 
@@ -32,6 +33,7 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
         val strands = ways.strands(tile)
         val isBroken = ways.isBroken(tile)
         for (strand in strands) embank(strand)
+        if (!isBroken) for (strand in strands) retain(strand, strands)
         val mouths = ArrayList<FloatArray>()
         for (strand in strands) portals(strand, mouths)
         // Rails over roads
@@ -652,6 +654,60 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
         }
     }
 
+    /** On a slope: a wall that carries the way where the land falls away beside it, and one at the foot of the slope where that rises. Nobody built them for the first roads. */
+    private fun retain(strand: Ways.Strand, all: List<Ways.Strand>) {
+        if (era == 0 || isLeftover(strand)) return
+        val route = TrackWork.Route(strand)
+        val count = (route.length / WALL_PIECE).roundToInt()
+        if (count < WALL_RUN) return
+        val beside = if (strand.isRail) 0.092f else 0.108f
+        val length = route.length / count
+        for (side in intArrayOf(-1, 1)) {
+            val places = FloatArray(count) { beside }
+            // By how much the land is higher beside the way, or lower. 0 if it is neither, or something is in the way
+            val rises = FloatArray(count) { n ->
+                route.goTo((n + 0.5f) * length)
+                if (route.isHidden || strand.isOnBridge(min(strand.size - 1, n * strand.size / count)) || strand.isInTunnel(min(strand.size - 1, n * strand.size / count))) return@FloatArray 0f
+                fun rise(out: Float) = ground.height(strand.tile, route.x - route.dz * side * out, route.z + route.dx * side * out) - route.y
+                // Where the slope begins
+                var out = beside
+                while (out < FARTHEST_WALL && abs(rise(out)) < 0.012f) out += 0.01f
+                val x = route.x - route.dz * side * out
+                val z = route.z + route.dx * side * out
+                if (out >= FARTHEST_WALL || all.any { it !== strand && CityPlan.laneDistance(linesOf(it), x, z) < beside + 0.03f }) return@FloatArray 0f
+                places[n] = out
+                // and how much higher or lower it is a step further
+                rise(out + 0.055f).let { if (abs(it) < (if (it < 0f) LEAST_FALL else LEAST_RISE)) 0f else it }
+            }
+            var n = 0
+            while (n < count) {
+                var end = n
+                while (end < count && rises[end] != 0f && (rises[end] > 0f) == (rises[n] > 0f)) end++
+                if (end - n >= WALL_RUN) for (i in n until end) {
+                    val isCut = rises[i] > 0f
+                    val model = Prefabs[Works.MODELS.find(if (isCut) "revetment" else "retaining", culture, era) ?: return] ?: return
+                    route.goTo(i * length)
+                    val before = route.y
+                    route.goTo((i + 1) * length)
+                    val slope = (route.y - before) / length
+                    route.goTo((i + 0.5f) * length)
+                    // In line with those before and after it
+                    val away = (places[max(n, i - 1)] + 2 * places[i] + places[min(end - 1, i + 1)]) / 4
+                    val outX = -route.dz * side
+                    val outZ = route.dx * side
+                    // The open side of the model is its +z: away from the way if that is carried, towards it at the foot of a slope
+                    val facing = if (isCut) -1f else 1f
+                    val high = if (isCut) ((rises[i] + 0.012f) / 0.066f).coerceIn(0.45f, 1.5f) else ((0.035f - rises[i]) / 0.12f).coerceIn(0.45f, 1.7f)
+                    val turn = atan2(outX * facing, outZ * facing)
+                    // Along its own x the way goes up or down, whichever way the model is turned
+                    val along = cos(turn) * route.dx - sin(turn) * route.dz
+                    buildings.add(model, grid.x[strand.tile] + route.x + outX * away, route.y + 0.004f, grid.z[strand.tile] + route.z + outZ * away, turn, Tints.PLAIN, length / WALL_PIECE * 1.04f, high, 1f, isCasting = false, slope = if (along > 0f) slope else -slope)
+                }
+                n = max(end, n + 1)
+            }
+        }
+    }
+
     /** Where a way goes into the hill */
     private fun portals(strand: Ways.Strand, mouths: ArrayList<FloatArray>) {
         for (i in 1 until strand.size) if (strand.isInTunnel(i) != strand.isInTunnel(i - 1)) {
@@ -860,6 +916,12 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
         private val CHURNED = Paint(0.56f, 0.47f, 0.38f)
         /** Less than this above the land needs no bank */
         private const val HEAP = 0.015f
+        /** Length of a piece of retaining wall, how many make one worth building, and how much lower or higher the land has to be */
+        private const val WALL_PIECE = 0.1f
+        private const val WALL_RUN = 3
+        private const val LEAST_FALL = 0.046f
+        private const val FARTHEST_WALL = 0.21f
+        private const val LEAST_RISE = 0.045f
         private const val PATCH = 11
         /** In one repeat of the atlas */
         private const val SLEEPERS = 64f
