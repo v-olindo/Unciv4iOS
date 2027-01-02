@@ -182,12 +182,37 @@ class CityPlan(
     }
 
     /** Whether no train runs or stops in a place */
-    private fun isClearOfRails(x: Float, z: Float, width: Float, depth: Float): Boolean {
+    fun isClearOfRails(x: Float, z: Float, width: Float, depth: Float): Boolean {
         fun isIn(px: Float, pz: Float, room: Float) = abs(px - x) < width / 2 + room && abs(pz - z) < depth / 2 + room
         if (rails.stations.any { isIn(it.x, it.z, 0.10f) }) return false
         for (side in rails.ends) for (i in 0..4) (mix(Ways.RAIL_END, HexGrid3D.HALF_ROW, i / 4f) / HexGrid3D.SQRT3).let { if (isIn(NEIGHBOR_X[side] * it, NEIGHBOR_Z[side] * it, 0.07f)) return false }
         for ((a, b) in rails.through) TownRails.lineOf(a, b).let { line -> for (i in line.indices step Ways.STRIDE) if (isIn(line[i], line[i + 1], 0.07f)) return false }
         return true
+    }
+
+    /** Whether one gets there from the square without crossing a railway, or the yard of a station. Streets have their own crossings, and beyond the line the country begins. */
+    private fun isBeforeRails(x: Float, z: Float): Boolean {
+        if (rails.through.isEmpty() && rails.ends.isEmpty()) return true
+        val from = squareEdge(atan2(z, x))
+        val to = lengthOf(x, z)
+        val steps = max(1, ((to - from) / 0.04f).toInt() + 1)
+        return (0..steps).all { i -> (mix(from, to, i / steps.toFloat()) / to).let { isClearOfRails(x * it, z * it, 0.05f, 0.05f) } }
+    }
+
+    /** As far as it goes before it comes to a railway */
+    private fun stoppedAtRails(street: List<FloatArray>): List<FloatArray> {
+        if (isWalled || rails.through.isEmpty() && rails.ends.isEmpty()) return street
+        val kept = arrayListOf(street[0])
+        for ((a, b) in street.zipWithNext()) {
+            val steps = (lengthOf(b[0] - a[0], b[1] - a[1]) / 0.02f).toInt() + 1
+            for (i in 1..steps) {
+                val x = mix(a[0], b[0], i / steps.toFloat())
+                val z = mix(a[1], b[1], i / steps.toFloat())
+                if (!isClearOfRails(x, z, 0.05f, 0.05f)) return if (i > 1) kept + floatArrayOf(mix(a[0], b[0], (i - 1f) / steps), mix(a[1], b[1], (i - 1f) / steps)) else if (kept.size > 1) kept else kept + b
+            }
+            kept.add(b)
+        }
+        return kept
     }
 
     /** A strip along one of the streets that run away from the viewer, kept free of houses: for a canal
@@ -234,13 +259,51 @@ class CityPlan(
     val isAvenueBent get() = way != turn
 
     /** From the square to the edge of the tile, x and z of each point */
-    val avenue: List<FloatArray> = if (!isAvenueBent) List(9) { mix(frontOfSquare, 0.98f, it / 8f).let { v -> floatArrayOf(v * sin(turn), v * cos(turn)) } } else {
+    val avenue: List<FloatArray> = stoppedAtRails(if (!isAvenueBent) List(9) { mix(frontOfSquare, 0.98f, it / 8f).let { v -> floatArrayOf(v * sin(turn), v * cos(turn)) } } else {
         val x = frontOfSquare * sin(turn)
         val z = frontOfSquare * cos(turn)
         val straight = frontOfSquare + 0.27f
         List(7) { (it / 6f).let { t -> floatArrayOf((1 - t) * (1 - t) * x + 2 * t * (1 - t) * (x + 0.09f * sin(turn)) + t * t * straight * sin(way), (1 - t) * (1 - t) * z + 2 * t * (1 - t) * (z + 0.09f) + t * t * straight * cos(way)) } } +
             List(4) { mix(straight, 0.98f, (it + 1) / 4f).let { at -> floatArrayOf(at * sin(way), at * cos(way)) } }
+    })
+    /** From the middle: the edge of the tile, unless a railway comes before it */
+    val avenueEnd = avenue.last().let { lengthOf(it[0], it[1]) }
+
+    /** @param startShare,endShare How firm it is at both ends: 0 where it is lost in the grass. [isLane]: out into the country, where nobody lays stones */
+    class Street(val points: List<FloatArray>, val halfWidth: Float, val startShare: Float, val endShare: Float, val isLane: Boolean = false)
+
+    /** All streets within the town, for those who pave them and those who lay every stone. To be asked when the town is laid out. */
+    val streetLines: List<Street> by lazy {
+        val found = ArrayList<Street>()
+        // Without a road that goes on from there it is lost in the grass before the houses end, or right behind the gate
+        val gate = if (isWalled) ring.gates.first { it.isMain } else null
+        val to = if (gate != null) lengthOf(gate.x, gate.z) + (if (gate.side >= 0) 0.02f else 0.16f) else min(reach(PI.toFloat() / 2 - turn) + 0.12f, avenueEnd)
+        found.add(Street(avenue.filterIndexed { i, it -> i == 0 || lengthOf(it[0], it[1]) < to }.let { it + listOf(it.last().let { last -> (to / lengthOf(last[0], last[1]).coerceAtLeast(0.01f)).let { far -> floatArrayOf(last[0] * far, last[1] * far) } }) },
+            STREET_HALF, 1f, if (gate != null && gate.side >= 0) 1f else 0f))
+        // From the other gates to the square
+        if (isWalled) for (other in ring.gates) if (!other.isMain && other.side !in railSides) {
+            val length = lengthOf(other.x, other.z)
+            val near = squareEdge(atan2(other.z, other.x)) / length
+            val isRoad = other.side >= 0
+            val far = 1f + (if (isRoad) 0.02f else 0.14f) / length
+            if (near < 0.95f) found.add(Street((0..5).map { mix(near, far, it / 5f).let { at -> floatArrayOf(other.x * at, other.z * at) } }, if (isRoad) STREET_HALF else 0.036f, if (isRoad) 1f else 0f, if (isRoad) 1f else 0f))
+        }
+        // To the stations
+        for (lane in stationStreets) found.add(Street(lane, STREET_HALF, 1f, 1f))
+        for (side in rails.ends) {
+            val near = squareEdge(atan2(NEIGHBOR_Z[side], NEIGHBOR_X[side]))
+            if (near < Ways.RAIL_END - 0.05f) found.add(Street(listOf(near, Ways.RAIL_END - 0.01f).map { floatArrayOf(NEIGHBOR_X[side] / HexGrid3D.SQRT3 * it, NEIGHBOR_Z[side] / HexGrid3D.SQRT3 * it) }, STREET_HALF, 1f, 0.3f))
+        }
+        for (lane in paths) found.add(Street(lane, LANE / 2, 0f, if (lane.size == 9) 0.6f else 0f, isLane = true))
+        found
     }
+
+    /** In the nation's colours, from the palace along the avenue: where it begins and where it ends. Nobody lays stones over it. */
+    var carpet: Pair<FloatArray, FloatArray>? = null
+    fun isOnCarpet(x: Float, z: Float, room: Float) = carpet?.let { (from, to) -> laneDistance(listOf(from, to), x, z) < CARPET + room } ?: false
+
+    /** Whether it lies on the square, which has its own paving */
+    fun isOnSquare(x: Float, z: Float) = centreBox.touches(x, z, 0.004f)
 
     /** How far the square around the landmark reaches in a direction */
     fun squareEdge(angle: Float): Float {
@@ -375,7 +438,7 @@ class CityPlan(
                 val aside = if (k == 0) 0f else sway * sin((at - from) * 5f)
                 val x = alongX * at + alongZ * aside
                 val z = alongZ * at - alongX * aside
-                if (!isLand(x, z) || cost(x, z) >= NOWHERE) break
+                if (!isLand(x, z) || cost(x, z) >= NOWHERE || !isBeforeRails(x, z)) break
                 lane.add(floatArrayOf(x, z))
             }
             if (lane.size > 2 && lanes.none { other -> lane.drop(2).any { laneDistance(other, it[0], it[1]) < 0.12f } }) {
@@ -705,6 +768,9 @@ class CityPlan(
         const val AVENUE = 0.11f
         const val GAP = 0.003f
         private const val MARGIN = 0.05f
+        private const val STREET_HALF = 0.056f
+        /** Half of its width */
+        const val CARPET = 0.036f
         const val LANE = 0.07f
         const val NOWHERE = 10f
         private const val MAX_REACH = 0.79f

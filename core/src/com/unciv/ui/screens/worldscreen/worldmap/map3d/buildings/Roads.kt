@@ -4,7 +4,10 @@ import com.unciv.Constants
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D.Companion.NEIGHBOR_X
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D.Companion.NEIGHBOR_Z
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.Paint
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.CityBuilder
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.mix
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.smoothStep
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.Noise3D
 import kotlin.math.PI
 import kotlin.math.abs
@@ -96,6 +99,7 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
             yield(Unit)
         }
         fun kindOf(material: String) = when (material) { "stoneroad" -> TrackModel.Surface.Slabs; "asphalt" -> TrackModel.Surface.Asphalt; else -> TrackModel.Surface.Dirt }
+        if (plan != null) for (step in streets(tile, model, pieces, plan, roads.map { linesOf(it) }, ::isFree)) yield(step)
         if (roads.isEmpty()) return@sequence
         pieces.paint = surface(false, roads.all { isLeftover(it) }, tile).second
         // Around the ground of something large they come together: there only the first of them is laid
@@ -114,6 +118,52 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
         if (fork != null) for (step in model.fork(fork, roads, kindOf(surface(false, false, tile).first), ::isFree)) yield(step)
         else for (road in roads) isLeftover(road).let { isTrack ->
             for (step in model.road(road, kindOf(surface(false, isTrack, tile).first), if (isTrack && era >= 4) 0.62f else 1f, ::isFree)) yield(step)
+        }
+    }
+
+    /** Every stone of the streets in a town, each up to the one that was laid before it */
+    private fun streets(tile: Int, model: TrackModel, pieces: WayPieces, plan: CityPlan, roads: List<List<FloatArray>>, isFree: (Float, Float) -> Boolean): Sequence<Unit> = sequence {
+        val stations = ways.townRails(tile).stations
+        // Of a platform with what stands on it, and the yard behind it
+        fun isAtStation(x: Float, z: Float) = stations.any { abs((x - it.x) * it.awayZ - (z - it.z) * it.awayX) < 0.19f && abs((x - it.x) * it.awayX + (z - it.z) * it.awayZ) < 0.13f }
+        val lines = plan.streetLines
+        /** Whether a road goes on from there */
+        fun isMet(end: FloatArray) = roads.any { CityPlan.laneDistance(it, end[0], end[1]) < 0.05f }
+        for ((n, street) in lines.withIndex()) {
+            val (surface, paint) = CityBuilder.paving(culture, era, street.isLane) ?: continue
+            val points = ArrayList<Float>()
+            val isEarthen = surface == TrackModel.Surface.Dirt
+            val whole = street.points.zipWithNext { a, b -> hypot(b[0] - a[0], b[1] - a[1]) }.sum()
+            var gone = 0f
+            for ((i, a) in street.points.withIndex()) {
+                val b = street.points.getOrNull(i + 1)
+                val before = street.points[max(0, i - 1)]
+                val after = b ?: a
+                val length = if (b == null) 0f else hypot(b[0] - a[0], b[1] - a[1])
+                val steps = if (b == null) 1 else max(1, (length / 0.03f).toInt())
+                for (k in 0 until steps) {
+                    val t = k / steps.toFloat()
+                    val x = mix(a[0], after[0], t)
+                    val z = mix(a[1], after[1], t)
+                    val fromX = if (k == 0) before[0] else a[0]
+                    val fromZ = if (k == 0) before[1] else a[1]
+                    val reach = hypot(after[0] - fromX, after[1] - fromZ).coerceAtLeast(1e-4f)
+                    // Earth is not cut off at its end, but worn down to what lies around it
+                    val end = min(if (isEarthen && !isMet(street.points.first())) gone + length * t else 1f, if (isEarthen && !isMet(street.points.last())) whole - gone - length * t else 1f)
+                    val sunk = 0.020f * (1f - smoothStep(0f, LOOSE_END, end))
+                    points.addAll(listOf(x, z, (after[0] - fromX) / reach, (after[1] - fromZ) / reach, max(0f, ground.height(tile, x, z)) - sunk, 0f))
+                }
+                gone += length
+            }
+            // Where it is lost in the grass nobody has laid a stone
+            val (first, last) = street.points.first() to street.points.last()
+            fun isAtEnd(x: Float, z: Float) = !isEarthen && (street.startShare < 0.5f && hypot(x - first[0], z - first[1]) < LAST_STONE || street.endShare < 0.5f && hypot(x - last[0], z - last[1]) < LAST_STONE)
+            fun isOpen(x: Float, z: Float) = !plan.isOnSquare(x, z) && !plan.isOnCarpet(x, z, 0.010f) && !isAtEnd(x, z) && !isAtStation(x, z) && isFree(x, z) && lines.subList(0, n).none { CityPlan.laneDistance(it.points, x, z) < it.halfWidth + 0.004f }
+            fun isAtRoad(x: Float, z: Float) = roads.any { CityPlan.laneDistance(it, x, z) < KERB }
+            pieces.paint = paint
+            for (step in model.road(Ways.Strand(tile, -1, -1, false, points.toFloatArray()), surface, street.halfWidth / KERB, { x, z -> isOpen(x, z) && !isAtRoad(x, z) },
+                // No kerb across the mouth of another street
+                { x, z -> isOpen(x, z) && roads.none { CityPlan.laneDistance(it, x, z) < KERB + 0.01f } && lines.none { it !== street && CityPlan.laneDistance(it.points, x, z) < it.halfWidth + 0.01f } }, hasPosts = false)) yield(step)
         }
     }
 
@@ -818,6 +868,9 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
         private const val SIGNAL_BESIDE = 0.125f
         /** Of the rails above the height of a way, as in tools/tracks3d/track.py; and where the ground of furniture modelled for them lies */
         const val RAIL_LEVEL = 0.0225f
+        private const val LOOSE_END = 0.10f
+        /** So far before its end a street of stone stops that leads nowhere: at the gate, if there is one */
+        private const val LAST_STONE = 0.17f
         private const val FURNITURE = 0.0160f
         /** Of all that has to fit the rails */
         const val GAUGE = 1.6f

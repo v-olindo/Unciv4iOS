@@ -15,10 +15,10 @@ import com.unciv.utils.Log
  *  Written by tools/materials3d. While they are not [isOn], everything looks as it did before there were any.
  */
 internal object Materials {
-    private class Material(val strip: Prefabs.Strip, val eras: IntRange) {
+    private class Material(val name: String, val strip: Prefabs.Strip, val eras: IntRange) {
         /** Factors on its colour, of which each house takes one */
         var palette = emptyList<Paint>()
-        fun shaded(factor: Float) = Material(Prefabs.Strip(strip.top, strip.bottom, strip.tint?.shade(factor), strip.matter), eras).also { it.palette = palette }
+        fun shaded(factor: Float) = Material(name, Prefabs.Strip(strip.top, strip.bottom, strip.tint?.shade(factor), strip.matter), eras).also { it.palette = palette }
     }
 
     private var height = 1f
@@ -80,11 +80,15 @@ internal object Materials {
     fun strip(name: String) = strips[name]
 
     /** What people of a [culture] make something of, or `null` to leave it as it is */
-    fun of(culture: String, era: Int, role: String): Prefabs.Strip? {
+    fun of(culture: String, era: Int, role: String): Prefabs.Strip? = find(culture, era, role)?.strip
+    /** As it is called in tools/materials3d/library */
+    fun nameOf(culture: String, era: Int, role: String): String? = find(culture, era, role)?.name
+
+    private fun find(culture: String, era: Int, role: String): Material? {
         if (!isOn) return null
         for (who in arrayOf(culture, "common")) {
             val found = uses["$who $role"]?.lastOrNull { it.first <= era }?.second ?: continue
-            return if (era in found.eras) found.strip else null
+            return if (era in found.eras) found else null
         }
         return null
     }
@@ -113,7 +117,7 @@ internal object Materials {
                 "height" -> height = words[1].toFloat()
                 "strip" -> strips[words[1]] = strip(words[2].toFloat(), words[3].toFloat(), null, 0)
                 "material" -> materials[words[1]] =
-                    Material(strip(words[2].toFloat(), words[3].toFloat(), Paint(words[4].toFloat(), words[5].toFloat(), words[6].toFloat()), words[7].toInt()), words[8].toInt()..words[9].toInt())
+                    Material(words[1], strip(words[2].toFloat(), words[3].toFloat(), Paint(words[4].toFloat(), words[5].toFloat(), words[6].toFloat()), words[7].toInt()), words[8].toInt()..words[9].toInt())
                 "palette" -> materials[words[1]]?.palette = words.drop(2).chunked(3) { (r, g, b) -> Paint(r.toFloat(), g.toFloat(), b.toFloat()) }
                 "use" -> materials[words[4]]?.let {
                     val list = uses.getOrPut("${words[1]} ${words[3]}") { ArrayList() }

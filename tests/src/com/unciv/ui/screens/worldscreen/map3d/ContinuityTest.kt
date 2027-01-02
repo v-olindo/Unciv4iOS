@@ -190,6 +190,27 @@ class ContinuityTest {
     }
 
     @Test
+    fun `no street and no lane runs over a railway or through a station`() {
+        var cut = 0
+        for (seed in 1..24) for (population in intArrayOf(4, 14)) for (rails in listOf(listOf(4), listOf(3, 4), listOf(4, 5), listOf(0, 1), listOf(1, 2, 4), listOf(0, 1, 3, 4))) {
+            val plan = CityPlan(Random(seed), population, CityPlan.Size("centre", 0.5f, 0.48f), -0.12f, sizes.map { CityPlan.Size("house", it.first, it.second) }, 0.05f, (seed % 9) * 0.1f - 0.4f,
+                isWalled = false, roadSides = rails, railSides = rails) { _, _ -> true }.also { it.settle() }
+            val name = "seed $seed, $population people, rails $rails"
+            val tracks = ContinuityProbe.townTracks(rails)
+            // The first is the avenue, those out into the country are lanes. Others are made to lead to a station.
+            for ((n, street) in plan.streetLines.withIndex()) if (n == 0 || street.isLane) {
+                for ((a, b) in street.points.zipWithNext()) for (i in 0..10) {
+                    val x = a[0] + (b[0] - a[0]) * i / 10
+                    val z = a[1] + (b[1] - a[1]) * i / 10
+                    assertTrue("$name: street $n on the rails at $x $z", tracks.minOf { ContinuityProbe.distance(it, x, z) } > 0.06f)
+                }
+                if (hypot(street.points.last()[0], street.points.last()[1]) < 0.6f) cut++
+            }
+        }
+        assertTrue("No street had to stop", cut > 20)
+    }
+
+    @Test
     fun `no wonder is built over a railway while there is room elsewhere`() {
         var overlapping = 0
         for (sides in (1 until 64).map { bits -> (0 until 6).filter { bits and (1 shl it) != 0 } }.filter { it.size < 4 }) for (seed in 1..3) {

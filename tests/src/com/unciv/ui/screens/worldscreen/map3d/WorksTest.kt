@@ -24,6 +24,7 @@ import org.junit.runner.RunWith
 import java.io.File
 import kotlin.math.abs
 import kotlin.math.hypot
+import kotlin.math.max
 import kotlin.math.min
 import kotlin.random.Random
 
@@ -602,11 +603,11 @@ class WorksTest {
                     assertTrue("Seed $seed: ${piece.tile} lies $y, but the land $land", y > land - 0.10f)
                 }
                 for ((side, end, sign) in listOf(Triple(piece.from, piece.points.first(), -1), Triple(piece.to, piece.points.last(), 1))) if (side >= 0) {
-                    // Over the middle of the edge, in the direction and as high as the one on the other side. Only railways slant there.
+                    // Over the middle of the edge, in the direction and as high as the one on the other side. Railways slant there, and roads from hill to hill.
                     val beside = grid.neighbors[piece.tile * 6 + side]
                     val length = hypot(HexGrid3D.NEIGHBOR_X[side], HexGrid3D.NEIGHBOR_Z[side])
                     val across = sign * (HexGrid3D.NEIGHBOR_X[side] * end[2] + HexGrid3D.NEIGHBOR_Z[side] * end[3]) / length
-                    assertTrue("Seed $seed: ${piece.tile} over $side at $across", across > if (piece.isRail) 0.85f else 0.999f)
+                    assertTrue("Seed $seed: ${piece.tile} over $side at $across", across > if (piece.isRail || field.isHill(piece.tile) && field.isHill(beside)) 0.85f else 0.999f)
                     val others = pieces.filter { it.tile == beside && it.isRail == piece.isRail }.flatMap { listOf(it.from to it.points.first(), it.to to it.points.last()) }.filter { it.first == (side + 3) % 6 }
                     // A road stops before a hill where all it could reach is a railway in a tunnel
                     val isLost = !piece.isRail && field.isHill(beside) && pieces.any { it.tile == beside && it.isRail && it.points.any { point -> point[5] == 1f } }
@@ -615,6 +616,32 @@ class WorksTest {
                     for ((_, other) in others) assertEquals("Seed $seed: a step between ${piece.tile} and $beside, rail ${piece.isRail}, cities ${piece.tile in cities} ${beside in cities}, hills ${field.isHill(piece.tile)} ${field.isHill(beside)}, river ${field.hasRiverOn(piece.tile, side)}", end[4], other[4], 0.02f)
                 }
             }
+        }
+    }
+
+    @Test
+    fun `lines swing through the hills instead of turning at every edge`() {
+        for (isRail in listOf(true, false)) {
+            val tightest = ArrayList<Float>()
+            for (seed in 0 until 60) network(seed % 2 == 0, seed, hills = 2, hasRivers = false) { grid, field, cities, roads, rails ->
+                val pieces = WorksProbe.pieces(grid, field, cities, roads, rails).filter { it.isRail == isRail && it.tile !in cities }
+                val single = pieces.groupBy { it.tile }.filterValues { it.size == 1 && it[0].from >= 0 && it[0].to >= 0 }.mapValues { it.value[0] }
+                for (piece in single.values) if (field.isHill(piece.tile)) {
+                    // Where the next tile is a town, or has a junction, there is less room
+                    if (listOf(piece.from, piece.to).any { grid.neighbors[piece.tile * 6 + it] !in single }) continue
+                    var least = 9f
+                    for ((a, b) in piece.points.zipWithNext()) {
+                        val angle = kotlin.math.acos((a[2] * b[2] + a[3] * b[3]).coerceIn(-1f, 1f))
+                        least = minOf(least, hypot(a[0] - b[0], a[1] - b[1]) / max(angle, 1e-4f))
+                    }
+                    tightest.add(least)
+                }
+            }
+            tightest.sort()
+            val (tenth, half) = tightest[tightest.size / 10] to tightest[tightest.size / 2]
+// It was 0.10 and 0.13 while all of them had to go straight across
+            val about = "rail $isRail: ${tightest.size} lines, radius of the tightest tenth $tenth, of half $half"
+            assertTrue(about, tightest.size > 20 && tenth > (if (isRail) 0.15f else 0.11f) && half > if (isRail) 0.28f else 0.22f)
         }
     }
 

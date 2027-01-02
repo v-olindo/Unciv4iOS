@@ -40,7 +40,7 @@ def unwrap(thing):
     shift = (abs(hash((round(middle[0], 2), round(middle[1], 2)))) % 61) / 61
     for f in mesh.polygons:
         m = mesh.materials[f.material_index]
-        height = strips[m["strip"]][1]
+        height = m.get("rows") or strips[m["strip"]][1]
         k = slots.PIXELS / m["scale"]
         n = f.normal
         points = [mesh.vertices[i].co for i in f.vertices]
@@ -61,6 +61,11 @@ def unwrap(thing):
             pairs = [(p.dot(level), p.dot(up)) for p in points]
             if thing.get("turned") and abs(n.z) < 0.5: pairs = [(b, a) for a, b in pairs]        # boards that lie
         for loop, (u, v) in zip(f.loop_indices, pairs): layer.data[loop].uv = (u * k / slots.WIDTH + shift, v * k / height)
+    # Strips are cut where they end: what has room in one is moved into it, where its maker says that nothing goes on from it
+    v = [d.uv[1] for d in layer.data]
+    if thing.get("single") and not fit and max(v) - min(v) < 0.98:
+        down = math.floor(min(v)) + max(0.0, max(v) - math.floor(min(v)) - 1 + 0.005)
+        for d in layer.data: d.uv[1] -= down
     if fit:
         v = np.array([d.uv[1] for d in layer.data]); low, high = v.min(), v.max()
         for d in layer.data: d.uv[1] = 0.03 + (d.uv[1] - low) / max(1e-6, high - low) * 0.94
@@ -168,7 +173,9 @@ def arrays(thing, source=None):
     own = np.array([tuple(of[i]["color"]) for i in w])           # of the material: what is left of a corner's colour is paint, dirt and wear, which materials of tools/materials3d need apart
     tri = back.reshape(-1, 3)
     tri = tri[(tri[:, 0] != tri[:, 1]) & (tri[:, 1] != tri[:, 2]) & (tri[:, 0] != tri[:, 2])]
-    return {"pos": to(f[:, :3]) * slots.METRE, "nor": to(f[:, 3:6]), "uv": f[:, 11:13], "col": f[:, 6:9], "light": f[:, 6:9] / np.maximum(own, 0.02), "strip": np.array([of[i]["strip"] for i in w]), "slot": np.array([of[i]["kind"] for i in w]), "tri": tri.astype(np.int64), "ao": shade,
+    # What a material says itself: one of tools/materials3d instead of what its strip stands for, or "painted" if it is to stay as it is, and a tint for the former
+    role, tint = [m.get("role") for m in of], np.array([tuple(m.get("tint", (1, 1, 1))) for m in of])
+    return {"role": [role[i] for i in w], "pos": to(f[:, :3]) * slots.METRE, "nor": to(f[:, 3:6]), "uv": f[:, 11:13], "col": f[:, 6:9], "light": f[:, 6:9] / np.maximum(own, 0.02) * tint[w], "strip": np.array([of[i]["strip"] for i in w]), "slot": np.array([of[i]["kind"] for i in w]), "tri": tri.astype(np.int64), "ao": shade,
             "matter": shared.matter({"rough": f[:, 9], "metal": f[:, 10] > 0.5})}
 
 

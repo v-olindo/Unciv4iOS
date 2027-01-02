@@ -63,6 +63,9 @@ object ContinuityProbe {
             stations.map { floatArrayOf(it.x, it.z, it.turn) }, platforms)
     }
 
+    /** All railways in a town without walls */
+    fun townTracks(sides: List<Int>) = arrival(sides, false).run { through + ends.map { side -> Line(listOf(Ways.RAIL_END, 0.866f).map { floatArrayOf(NEIGHBOR_X[side] / 1.732f * it, NEIGHBOR_Z[side] / 1.732f * it) }, false) } }
+
     /** What may grow and be sown on the tile next to a walled town, on a grid all over it. [side]: which of the town's neighbours it is */
     fun besideTown(plan: CityPlan, side: Int): Land {
         val clearing = Clearing()

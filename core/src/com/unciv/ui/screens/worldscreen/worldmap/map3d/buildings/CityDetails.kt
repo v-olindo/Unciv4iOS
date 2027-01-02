@@ -107,13 +107,15 @@ internal class CityDetails(
      *  @param width,depth,height Of the finished building, in world units
      *  @param hasCrane For large ones. Around an ordinary house there is only a scaffold.
      */
-    fun buildingSite(x: Float, z: Float, turn: Float, width: Float, depth: Float, height: Float, hasCrane: Boolean) {
+    fun buildingSite(x: Float, z: Float, turn: Float, width: Float, depth: Float, height: Float, hasCrane: Boolean, isClear: (x: Float, z: Float) -> Boolean = { _, _ -> true }) {
         val bay = Prefabs["life/scaffold"]!!
         val c = cos(turn)
         val s = sin(turn)
         fun place(u: Float, v: Float) = floatArrayOf(x + u * c + v * s, z - u * s + v * c)
         // In front, where it is seen: whoever looks at the city shall know at once that something is going on
-        place(-width * 0.10f, depth / 2 + 0.075f).let { add(if (era < 5) "pile" else "stack", it[0], it[1], turn + 0.12f, 1.35f, isCasting = true) }
+        // but not on the rails
+        val beside = width / 2 + 0.10f
+        listOf(place(-width * 0.10f, depth / 2 + 0.075f), place(-beside, depth * 0.1f), place(beside, depth * 0.1f), place(0f, -depth / 2 - 0.075f)).firstOrNull { isClear(it[0], it[1]) }?.let { add(if (era < 5) "pile" else "stack", it[0], it[1], turn + 0.12f, 1.35f, isCasting = true) }
         if (isPeggedOut) {
             if (hasCrane) Prefabs["life/pegs"]!!.let { buildings.add(it, site.x + x, site.ground(x, z), site.z + z, turn, tints, width / it.width, 1.35f, depth / it.depth) }
             return
