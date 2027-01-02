@@ -10,14 +10,14 @@ Made by `tools/buildings3d` (see its README). Pictures: `screenshots/buildings/`
 
 | | Models | Triangles near by, before | State |
 |---|---|---|---|
-| Houses, 6 plans in each of 14 cultures | 181 | 42 to 448 | **first and Classical era done**; later eras not |
-| Walls, towers, gates | 51 | 76 to 954 | **first and Classical era done** |
-| Palaces | 23 | 250 to 3,002 | **first and Classical era done** |
-| Farms, pastures, camps, mines, quarries | part of 384 | 10 to 2,396 | **first and Classical era done**, also forts and building sites; the fields themselves not |
+| Houses, 6 plans in each of 14 cultures | 181 | 42 to 448 | **first era done**, five cultures of it in Blender; later eras not |
+| Walls, towers, gates | 51 | 76 to 954 | **first era done**, five cultures of it in Blender |
+| Palaces | 23 | 250 to 3,002 | **first era done**, five cultures of it in Blender |
+| Farms, pastures, camps, mines, quarries | part of 384 | 10 to 2,396 | **first era done**, generated, also forts and building sites; the fields themselves not |
 | Plantations, lumber mills, trading posts, fishing boats | part of 384 | 10 to 2,143 | of the first era only boats, weirs, carts, logs; rows of plants and the stalls of the trading post are old |
-| Squares, wells, shrines, stalls, towers in the town | 56 | 24 to 2,289 | **first era done** |
+| Squares, wells, shrines, stalls, towers in the town | 56 | 24 to 2,289 | **first era done**, in Blender |
 | Scaffold and supplies | 20 (all that moves or comes and goes in a city) | 20 to 286 | **done for eras 0 to 4** |
-| Temples, markets, libraries, granaries, monuments | 73 | 24 to 1,057 | granary and monument of the first era; market, library, granary and temple of the Classical era; **the rest not** |
+| Temples, markets, libraries, granaries, monuments | 73 | 24 to 1,057 | granary and monument of the first era, a temple in Rome, in Blender; **the rest not** |
 | World and national wonders | 40 | 649 to 5,690 | another session |
 
 The first era is what every game begins with, and most of what the owner has seen close up.
@@ -165,76 +165,52 @@ America/monument@0 1,149 / 489; Andes/monument@0 779 / 65; EastAsia/monument@0 7
 
 The owner asked for models made in Blender, not for generated ones. Everything in this document up to here was written as vertices in Python; it is replaced family by family. How it works: `tools/buildings3d/README.md`, "Modelled in Blender".
 
-| | All models | Made in Blender | Still generated |
+Models by the era they are for ("`what@4`" is used from era 4 on, `@0` in the first alone):
+
+| | All | Made in Blender | Still generated |
 |---|---|---|---|
-| First era (`@0`) | 230 | **55** | 175 |
-| Classical era (`@=1`) | 219 | 0 | 219 |
-| Everything else, older than this work | 877 | 0 | 877 |
+| First era alone (`@0`) | 231 | **78** | 153 |
+| From the first era on, and without an era | 568 | 0 | 568 |
+| From era 1 | 36 | 0 | 36 |
+| From era 2 / 3 / 4 | 42 / 27 / 118 | 0 | 42 / 27 / 118 |
+| From era 5 / 6 / 7 / 8 | 25 / 56 / 3 / 2 | 0 | 25 / 56 / 3 / 2 |
+| **Together** | **1,108** | **78** | **1,030** |
 
-Done: houses, walls, tower, gate, platform and palace of the first era of northern Europe, Rome, Egypt, China and eastern Europe. To do next: the other nine cultures of that era, the yards, squares and the land, then the Classical era.
+Done: 11 models each (six houses, wall, tower, gate, platform, palace) for Rome, northern Europe, Egypt, China and eastern Europe; a temple for Rome; and what stands between the houses in every culture's first era: eleven yards, well, stalls, garden, stage, shrine and watchtower, 22 names. Generated in that era: nine cultures, monuments, the granary, and all of the land.
 
-| | |
-|---|---|
-| The five towns, closest zoom, generated and in Blender | [pairs](screenshots/buildings/blender/five-towns.jpg) |
-| From the usual distance; "before" is the version merged on 1 January | [pairs](screenshots/buildings/blender/five-towns-usual.jpg) |
-| High-poly, game model, its wires, and from afar | [ten models](screenshots/buildings/blender/high-near-wire-far.jpg) |
-| Next to Mount Fuji | [four](screenshots/buildings/blender/next-to-fuji.jpg) |
-
-**How they are made.** Bevels, booleans for doors and windows, solidified roof edges, lathes, crooked trunks, displacement; thatch in courses with cut edges, and single stalks on the high-poly. Corners are painted: rain splashes at the foot of walls, moss, streaks, each board and trunk in its own tone. Cycles bakes the sky that each corner of the game's model sees, from the high-poly.
-
-**What is not done, and why**
-
-- **No normal maps, curvature or colour maps of their own.** Nothing stops Blender from baking them; the game has no place for them. All buildings share one texture, which is full, and a map for each of 1,326 models is out of reach for memory. What Cycles bakes goes into the corners. The relief of thatch, stone and tiles has to come from the shared patches of `claude/pbr-foundation`, which are modelled and baked in Blender; these models keep the names of strips and slots it goes by, and have not been seen together with it yet.
-- **Single stalks are for pictures only.** Baked from, they made roofs nearly black: between stalks it is dark.
-- **The far models** are built by the same functions with fewer parts, not by decimation: at 100 to 700 triangles a decimated roof lost its corners first.
-
-**Next to Fuji.** The outlines now bear comparison: thatch has thickness and courses, walls have soft corners, trunks are single trunks. Three things do not: surfaces close up are as soft as before (48 pixels for a roof); the same six houses come back in every town; the yards, wells and fields between the new houses are old and look it.
-
-**Cost.** Near by, these 55 have about as many triangles as those they replace: a house 1,100 to 5,300, a palace 6,200 to 11,100. All models together now 1,356,947 near and 254,710 far; `Buildings.bin` 9.3 MB, `Works.bin` 3.6 MB, which makes the app larger by 5 MB than before the Classical era. Textures: none added.
-
-## The second era: Classical
+### Rome, the proof
 
 | | |
 |---|---|
-| Capitals with walls, 14 cultures, closest zoom | [1](screenshots/buildings/classical-1.jpg), [2](screenshots/buildings/classical-2.jpg), [3](screenshots/buildings/classical-3.jpg) |
-| From the usual distance (zoom 1) | [pairs](screenshots/buildings/classical-usual-view.jpg) |
-| Towns without walls or palace, with market, library, granary and temple | [eight](screenshots/buildings/classical-towns.jpg) |
-| The land | [pairs](screenshots/buildings/classical-land.jpg) |
-| Turntables | [palaces](screenshots/buildings/classical-palaces.gif), [houses](screenshots/buildings/classical-houses.gif), [temples](screenshots/buildings/classical-temples.gif) |
+| High-poly, game model, its wires, from afar | [ten models](screenshots/buildings/blender/rome-models.jpg) |
+| What Cycles has baked: shade, wear, both on the colour | [ten models](screenshots/buildings/blender/rome-bakes.jpg) |
+| In the game, generated and in Blender, zoom 3.5 and 1 | [pairs](screenshots/buildings/blender/rome-in-game.jpg) |
+| Next to Mount Fuji, and with the materials at zoom 7 | [four](screenshots/buildings/blender/rome-next-to-fuji.jpg) |
+| The other four towns at zoom 7, with the materials | [six](screenshots/buildings/blender/towns-zoom-7.jpg) |
 
-`tools/buildings3d/classical.py`. A `Kit` says how a culture builds (walls, roof, trim, bands, beams, what stands in a yard); plans, walls, halls, farms and forts are made from it, and what makes a culture known is modelled for it alone: atrium house and insula, long house and round house, white tower houses of the Nile, iwan court, watchtower of the Han, town houses with horseshoe gables, houses on stepped feet, compounds around patios, kancha. Palaces and temples are composed one by one. The Steppe, the Haudenosaunee and Oceania keep the houses of the first era and get walls, palace, temple and market.
+| Triangles, near / far | hut | house | tuff wall | tower | gate | temple | palace | platform | smith | fold | well |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Rome | 1,872 / 177 | 1,405 / 224 | 861 / 82 | 1,646 / 134 | 4,244 / 528 | 4,904 / 709 | 7,870 / 1,273 | 2,260 / 263 | 1,885 / 341 | 2,744 / 654 | 2,227 / 324 |
 
-**Names.** `what@=1` is for era 1 alone, so the Middle Ages and everything later look as they did. Looked up first (`CulturalModels`, `WorkModels`).
+**How they are made.** Bevels, booleans for doors and windows, solidified roof edges, lathes, crooked trunks, displacement; thatch in courses with cut edges, and single stalks on the high-poly; animals from a skeleton with Blender's Skin, remeshed and thinned out. Corners are painted: rain splashes at the foot of walls, moss, streaks, each board and trunk in its own tone.
 
-**What goes with it in `CityBuilder`** (`isEarly`, eras 0 and 1): houses closer together, yards, palaces on a ground of their own in place of white podium and carpets. Stones in the streets only in the Mediterranean; grass between the houses where it rains (`GREEN_TOWNS`); no paved avenue and no marble fountain in `SIMPLE_TOWNS`. Ground by culture in `CLASSICAL_GROUND`.
+**What is baked.** From the high-poly to the game model, "selected to active": the sky each corner sees, and Pointiness, which makes edges paler and hollows darker. Where light changes within a large face, as on a roof under a ridge, an edge is cut in two, for at most a fifth more triangles.
 
-**The land.** Farmstead, stable, fort and trading post for eleven cultures. Mine, quarry, camp, folds, stacks and wells of the first era stay in use for one era more (`WorkModels.KEPT`): the work was still done by hand, and the older models that stood there were much poorer.
+**What is not, and why.** No normal or colour maps of their own. Blender bakes them without trouble; the game has no place for them. Buildings share their textures, and a map for each of 1,108 models is out of reach for memory. The relief of tiles, stone and thatch comes from the patches of `claude/pbr-foundation`, themselves modelled and baked in Blender.
 
-### Can it be read
+**With those materials.** Tried in a checkout with `claude/pbr-foundation` and `claude/unit-models` merged in: strips and slots are understood as they are, nothing had to be changed in `materials.py`. This is what the towns lacked most: roofs get real pan tiles, walls real stones.
 
-The rule of `PBR-materials.md` ("Towns that can be read"): roof at least L* 38, street 42, and the two apart by 10 in L* or 15 in CIE76. One patch of 20 x 16 pixels each, closest zoom, Balanced, in the simulator:
+**At zoom 7** (`claude/unit-models` lets one pinch in that far). In those pictures the corners of the near models hardly show, so there is no third, finer level: with one town on the screen it would cost memory and show nothing. What does not hold at 7 are things that are still generated: blurred patches of fields before the walls, and where a wall is squeezed into a short gap beside a gate its stones are narrow.
 
-| | Roof L* | Street L* | Apart, L* | CIE76 |
-|---|---|---|---|---|
-| Rome | 40 | 69 | 29 | 40 |
-| Beijing | 48 (22 in the first draft) | 58 | 11 | 36 |
-| London | 62 | 44 | 18 | 19 |
-| Moscow | 67 | 47 | 21 | 26 |
-| Persepolis | 64 | 54 | 10 | 17 |
-| Thebes | 69 | 58 | 11 | 14 |
+**Next to Fuji.** With the materials, houses and walls bear comparison, in outline and in surface. What does not: six houses come back in every town; people and animals in the yards are simple; the fields around the town.
 
-A patch says little about a whole town, and the patches were chosen by hand on open ground and on a large roof. The other eight were only looked at.
+**Cost.** All models together 964,608 triangles near and 228,285 far; `Buildings.bin` 7.8 MB, `Works.bin` 2.6 MB. The five families have 18% more triangles than at 9f8b6394, for the cuts where light changes. Textures: none added. In the benchmark, landscape and Balanced, the early game draws 318,837 triangles (limit 475,000; 314,076 with the generated Classical era, before the yards were modelled in Blender), the late game at most 1,102,199 (1,104,799).
 
-### Next to Mount Fuji
+**Single stalks are for pictures only.** Baked from, they made roofs nearly black: between stalks it is dark. **The far models** are built by the same functions with fewer parts, not by decimation: at 100 to 700 triangles a decimated roof lost its corners first.
 
-| | Strong | Weak |
-|---|---|---|
-| Towns | Full; each of the 14 known by its plan, roofs, walls and ground, also from afar | Streets still wander: no grid in a Roman or a Chinese town |
-| Houses | Galleries, shops with awnings, atrium with its pool, things lying on flat roofs | Cottage, house and villa share three plans across the cultures with a kit; only materials, roofs and details differ there |
-| Palaces | The best of it: each a place with courts, people and banners | From the usual distance less of the nation's colour than before, when whole roofs and carpets were painted in it: now only banners and hangings. The hall in Beijing is grey as the houses around it, known by size and terraces |
-| Walls | Stones, beams in the stone, putlogs, bands of paint | Towers at equal distance, all of one culture alike |
-| Temples | Thirteen in place of a chapel for four peoples and a mosque in the Classical era | The Mediterranean one is the old model |
-| The land | Forts and trading posts can be told apart by culture | Fields, plantations and the lumber mill are the old ones and now clearly the weakest thing beside a town |
+## The second era: Classical, taken out again
+
+It had been generated, after the owner had asked for Blender. It is not in the game: `SHIPPED = False` in `tools/buildings3d/classical.py`, and era 1 looks as before it, in all 14 cultures (at zoom 3.5 no pixel differs by more than 12 of 255). The file stays as a plan with measures. When a culture gets a `Culture/palace@=1` from Blender, its second era changes by itself (`CulturalModels.hasClassical`): houses closer together, yards, ground by culture (`CLASSICAL_GROUND`), stones in the streets only around the Mediterranean. Names with `@=1` are for that era alone.
 
 ### What they are modelled after
 
@@ -254,31 +230,6 @@ Form, size and colour only, as above. *In italics what no source was found for.*
 - **Oceania.** Hawaiian temples: terraces of stone, tower of poles under white cloth, images of wood, altar. *The row of stone figures before the palace follows Rapa Nui, from general knowledge.* [National Park Service](https://www.nps.gov/parkhistory/online_books/kona/history7q.htm), [Heiau](https://en.wikipedia.org/wiki/Heiau)
 - **America, Haudenosaunee.** *From general knowledge: a colonial town of boards and brick; for the Haudenosaunee a house on a mound and a daubed palisade, which belong to the Mississippi and not to them.* This one is a liberty and should go if it disturbs.
 
-### Triangles, near by / far away
-
-| | cottage | house | courtyard | villa | row | tenement | wall | tower | gate | palace | temple | market | library | granary |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Mediterranean | 418 / 32 | 731 / 72 | 1,266 / 146 | 852 / 136 | 1,336 / 138 | 1,057 / 84 | 1,042 / 20 | 910 / 44 | 2,302 / 142 | 5,534 / 622 | as before | 2,512 / 116 | 932 / 108 | 1,131 / 84 |
-| NorthEurope | 1,083 / 53 | 2,159 / 72 | 2,955 / 145 | 2,340 / 148 | 2,248 / 179 | 1,707 / 42 | 1,422 / 20 | 1,562 / 94 | 3,345 / 246 | 12,325 / 384 | 1,461 / 169 | 3,404 / 124 | 2,038 / 108 | 2,422 / 84 |
-| EastEurope | 686 / 32 | 1,232 / 72 | 2,378 / 410 | 1,489 / 148 | 1,704 / 120 | 834 / 72 | 788 / 24 | 1,606 / 94 | 3,406 / 246 | 5,176 / 666 | 2,899 / 577 | 2,859 / 124 | 1,181 / 116 | 1,700 / 84 |
-| Egypt | 676 / 44 | 954 / 96 | 2,105 / 264 | 1,225 / 166 | 1,618 / 174 | 1,466 / 114 | 330 / 24 | 502 / 52 | 1,411 / 166 | 3,779 / 448 | 939 / 214 | 2,909 / 136 | 1,203 / 120 | 1,562 / 108 |
-| NearEast | 711 / 44 | 998 / 96 | 1,885 / 278 | 769 / 94 | 1,590 / 174 | 1,354 / 106 | 440 / 24 | 640 / 52 | 1,567 / 166 | 7,401 / 988 | 1,402 / 315 | 2,932 / 136 | 1,191 / 128 | 1,627 / 108 |
-| EastAsia | 545 / 32 | 956 / 72 | 1,892 / 239 | 1,185 / 148 | 1,787 / 138 | 1,955 / 161 | 538 / 24 | 639 / 66 | 1,656 / 190 | 4,074 / 406 | 1,817 / 196 | 2,701 / 124 | 1,059 / 108 | 1,389 / 84 |
-| SouthAsia | 779 / 78 | 1,198 / 68 | 2,259 / 233 | 1,380 / 138 | 3,272 / 352 | 1,753 / 174 | 452 / 24 | 871 / 70 | 2,021 / 198 | 7,637 / 699 | 2,613 / 448 | 2,920 / 122 | 1,192 / 114 | 1,634 / 80 |
-| Steppe | as before | as before | as before | as before | as before | as before | 324 / 24 | 545 / 86 | 1,440 / 230 | 6,157 / 579 | 2,383 / 289 | 3,184 / 144 | as before | as before |
-| SubSaharan | 1,721 / 100 | 1,572 / 96 | 2,849 / 275 | 1,031 / 82 | 2,347 / 197 | 2,119 / 106 | 1,041 / 20 | 1,039 / 44 | 2,503 / 142 | 9,202 / 557 | 592 / 140 | 3,187 / 136 | 1,516 / 120 | 2,130 / 108 |
-| America | 564 / 32 | 959 / 72 | 2,042 / 231 | 1,202 / 148 | 1,923 / 130 | 992 / 60 | 1,054 / 20 | 895 / 50 | 2,097 / 154 | 4,149 / 467 | 991 / 123 | 2,711 / 116 | 1,319 / 116 | 1,328 / 84 |
-| NorthAmerica | as before | as before | as before | as before | as before | as before | 1,355 / 54 | 1,122 / 100 | 2,862 / 336 | 4,335 / 430 | 1,127 / 201 | 2,559 / 32 | as before | as before |
-| Mesoamerica | 594 / 62 | 921 / 132 | 2,424 / 480 | 1,010 / 166 | 1,583 / 256 | 1,095 / 126 | 413 / 28 | 428 / 52 | 1,152 / 162 | 4,860 / 610 | 892 / 188 | 2,709 / 154 | 1,093 / 138 | 1,530 / 144 |
-| Andes | 710 / 32 | 1,260 / 72 | 2,612 / 158 | 1,423 / 106 | 2,105 / 130 | 736 / 58 | 409 / 28 | 481 / 52 | 1,265 / 162 | 3,996 / 240 | 1,072 / 108 | 2,881 / 124 | 1,155 / 108 | 1,754 / 84 |
-| Oceania | as before | as before | as before | as before | as before | as before | 1,414 / 46 | 1,131 / 100 | 2,862 / 336 | 7,942 / 1078 | 1,063 / 455 | 2,363 / 72 | as before | as before |
-
-<details><summary>The land</summary>
-
-America/barn@=1 1,450 / 64; America/byre@=1 1,311 / 96; America/fort@=1 3,411 / 416; America/post@=1 2,711 / 116; Andes/barn@=1 1,593 / 64; Andes/byre@=1 1,474 / 96; Andes/fort@=1 4,311 / 364; Andes/post@=1 2,881 / 124; EastAsia/barn@=1 1,377 / 64; EastAsia/byre@=1 1,294 / 96; EastAsia/fort@=1 3,465 / 452; EastAsia/post@=1 2,701 / 124; EastEurope/barn@=1 1,627 / 64; EastEurope/byre@=1 1,473 / 96; EastEurope/fort@=1 5,352 / 564; EastEurope/post@=1 2,859 / 124; Egypt/barn@=1 1,495 / 88; Egypt/byre@=1 1,455 / 108; Egypt/fort@=1 3,426 / 392; Egypt/post@=1 2,909 / 136; Mediterranean/barn@=1 1,121 / 64; Mediterranean/byre@=1 1,133 / 96; Mediterranean/fort@=1 3,071 / 320; Mediterranean/post@=1 2,512 / 116; Mesoamerica/barn@=1 1,314 / 124; Mesoamerica/byre@=1 1,326 / 126; Mesoamerica/fort@=1 3,152 / 454; Mesoamerica/post@=1 2,709 / 154; NearEast/barn@=1 1,534 / 88; NearEast/byre@=1 1,457 / 108; NearEast/fort@=1 3,374 / 392; NearEast/post@=1 2,932 / 136; NorthAmerica/post@=1 2,559 / 32; NorthEurope/barn@=1 2,313 / 64; NorthEurope/byre@=1 1,880 / 96; NorthEurope/fort@=1 4,595 / 428; NorthEurope/post@=1 3,404 / 124; Oceania/post@=1 2,363 / 72; SouthAsia/barn@=1 1,608 / 60; SouthAsia/byre@=1 1,442 / 94; SouthAsia/fort@=1 4,712 / 462; SouthAsia/post@=1 2,920 / 122; Steppe/fort@=1 4,603 / 564; Steppe/post@=1 3,184 / 144; SubSaharan/barn@=1 2,011 / 88; SubSaharan/byre@=1 1,734 / 108; SubSaharan/fort@=1 3,650 / 356; SubSaharan/post@=1 3,187 / 136.
-
-</details>
-
 ## What changed in code others work on
 
 - `CityBuilder.kt`: what depends on `isFirst` (scale of houses, podium, precinct, paving), `touch()` for what stands in a town, walls in the tints of straw.
@@ -286,23 +237,23 @@ America/barn@=1 1,450 / 64; America/byre@=1 1,311 / 96; America/fort@=1 3,411 / 
 - `Prefabs.kt`: models are read from the file when they are first needed.
 - `Works.kt`: `firstMine`, camps, forts and hamlets of the first era; straw on whatever is named `@0`. `WorkModels.kt`: `what@0` for the first era alone. `Fields.kt`: yards of the first era larger by a quarter.
 
-- Second era: `CulturalModels.kt` and `WorkModels.kt` look for `@=1` first; `CulturalModels.isOfOneEra` is what asks for straw tints. `CityBuilder.kt`: `isEarly`, `isTrack`, `areLanesTrodden`, `isGreen`, `touch(…, culture)`. `Works.kt`, `Fields.kt`: what was for era 0 and is now for eras 0 and 1 (mine, yards, trading post).
+- Town edges (`claude/continuity`), two small things: pieces of wall overlap at corners without a tower (`walls`), and the place before a gate without a road is of earth in the first era (`Roads.forecourt`).
+- Second era: `CulturalModels.hasClassical` decides, for each culture, in `CityBuilder`, `Works`, `Fields` and `WorkModels`. No culture has one now.
 
-### Joining it with `claude/pbr-foundation`
+### Joining it with `claude/pbr-foundation` and `claude/unit-models`
 
-Tried with `git merge-tree` against ae75eb6. Besides both `.bin` files (run its three last steps again) three places in `CityBuilder.kt` conflict, and one line in Python breaks without a conflict:
+Tried on 1 January against 2d619e2d (units), which has the materials in it. Conflicts are in `CityBuilder.kt`, in a comment of `MapCamera.kt` and in the packs. **One thing breaks without a conflict.**
 
 | Where | What to take |
 |---|---|
-| `precinct(...)` | the call of the foundation, under `if (!isEarly)` |
-| `put(...)` | the foundation's lines, with `CulturalModels.isOfOneEra(prefab)` in place of `prefab.name.endsWith("@0")` |
-| the two `ground.lane(...)` in `pave` | the foundation's `strip(role, old)`, with `isTrack` for the avenue and `areLanesTrodden` for the lanes in place of `era == 0` |
-| `tools/buildings3d/materials.py`, `assign` | `era = int(since.lstrip("="))`: it reads `@=1` as a number and stops. In `first_era()` add `classical` to the modules, and its `WORKS` |
-
-Roofs of tiles in `classical.py` have a fixed colour (`TILE`, `GREYTILE`, strip `tiles`, slot PLAIN), not that of the city, as straw and tiles stand side by side in one town.
+| `tools/tracks3d/build.py` | writes `BLD2`, which the materials' `Prefabs.kt` refuses: then **no building is read ahead of time** ("Not a pack of buildings"). Write `BLD3` there and run it again; it knows materials already |
+| `precinct(...)`, call and declaration | both new arguments: `plan.isAvenueBent` and the strip of `"plaza"`; under `if (!isEarly)` |
+| streets in `pave` | those of this branch. In front of `Prefabs.strip(...)` for the street: `Materials.of(culture, era, "street")` unless there are logs or a track, and then without the colour of the old stones; `Materials.of(culture, era, "road")` for lanes that are not trodden |
+| `tools/buildings3d/build.py` | in `make`, models from Blender go through `materials.assign(name, a)` as well; this branch does so by itself as soon as there is a `materials.py` |
+| both `.bin` | run `build.py --models` and `build_works.py` again |
 
 ## Checked
 
-`scripts/preflight.sh` on commit 21215d4 (Classical era, generated), in a clean checkout, 1 January 2027: READY, exit code 0. 1,844 unit tests, none failed but `LocalModTransferServerTest`; benchmark in landscape and portrait without a warning; 67 of 67 shaders. Early game in Balanced 314,076 triangles (limit 475,000), late game at most 1,104,799; heap 183.4 MB at the end of turn 282 (warning at 188). **No scene of the benchmark is known to show many Classical towns.** The models made in Blender came after it: unit tests only so far.
+`scripts/preflight.sh` on commit 1b4d6b8a (Rome and four more towns in Blender, no Classical era, `claude/continuity` merged), in a clean checkout, 1 January 2027: READY, exit code 0. 1,854 unit tests, none failed but `LocalModTransferServerTest`, which depends on the machine; RoboVM knows all that is used; benchmark in landscape and portrait without a warning; nothing grows with every round; 67 of 67 shaders. Heap at most 181.5 MB in Balanced and 182.2 MB in Full, both in turn 282 (warning at 188). Only documents were changed after that commit. Not checked: the native build, MetalANGLE, and speed, memory and heat of a phone; and the merge with the materials, which was compiled and looked at, not tested.
 
 Before that, `scripts/preflight.sh` on commit e628d72, in a clean checkout, 1 January 2027: READY, exit code 0. 1,843 unit tests, none failed but `LocalModTransferServerTest`, which depends on the machine; RoboVM knows all that is used; benchmark in landscape and portrait without a warning; nothing left behind after four rounds; 67 of 67 shaders. Not checked: the native build, MetalANGLE, and speed, memory and heat of a phone.
