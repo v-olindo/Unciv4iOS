@@ -187,6 +187,32 @@ pores and wrinkles as separate normals (sculpted, scanned or DeepBump) -> roughn
 red-dominant radius in Cycles -> bake to the game's maps -> proof render under a Poly Haven HDRI beside the
 photograph. Bake high (4K) for the proof; ship what the phone budget allows.
 
+## What ships must keep what Blender shows
+
+Added 2 Jan 2027 from the orchestrator's review of all five unit branches. The same fault in every one: the
+Blender render is good and the version for the phone throws it away. The horse's groomed coat and tail become
+a blotchy low-resolution hide and a flat faceted slab with checkerboard pixels; a beard of fine strands
+becomes a painted patch; plate becomes chalk-white facets, mail a smear, gauntlets blobs. The owner plays the
+game, not the render, so:
+
+1. **The game view is the deliverable.** Every comparison with a photograph is made twice: the Blender
+   render, and the game at zoom 7 at true pixels. A unit is judged by the second.
+2. **Hair ships as cards** with alpha, never as a solid slab or a painted patch (see "People").
+3. **Texel density is measured** (`tools/buildings3d/density.py`) and stated; bakes keep the fine normal
+   and the roughness variation, not only colour. Metal is never white: it reflects its surroundings, with a
+   dark base.
+4. **The low mesh keeps the silhouette** of fingers, helmet, straps and weapon at zoom 7; facets that show
+   are too few triangles or missing smooth normals.
+5. **Tests that count faults must fail the build.** Reporting 22 cut-throughs is not passing.
+6. **Nothing is "modelled" until it is shown.** A commit that names a unit without pictures of it in the
+   game counts for nothing.
+7. **Crews and riders come from the shared studio's people**, so one fix to hair, faces and skin reaches
+   every unit.
+8. **Faces:** three heads per culture reused in every unit is the same face. Twelve or more per culture,
+   differing in bone and age, drawn at random per figure.
+9. **Scale is agreed, not drifted into:** new ships came out 30-45% longer and machines about twice the size
+   of the old ones. Show new beside old with a town and a foot unit before changing size.
+
 ## Weapons and animation: held, loaded, struck and fired correctly
 
 Added 2 Jan 2027. The owner has seen "lots of examples of weapons clipping through heads or units not even
