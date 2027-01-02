@@ -96,9 +96,13 @@ def tufts(things, locks, name, triangles, center, voxel=0.009, smooth=14):
     layer = under.data.uv_layers.new(name='atlas').data
     spots = [v.co - center for v in under.data.vertices]
     size = sum(p.length for p in spots) / len(spots)
-    for l in under.data.loops:
-        p = spots[l.vertex_index]
-        layer[l.index].uv = (math.atan2(p.x, -p.y) * size * max(0.35, math.hypot(p.x, p.y) / p.length), p.angle((0, 0, 1)) * size)
+    for f in under.data.polygons:
+        here = f.center - center
+        way = math.atan2(here.x, -here.y)
+        for l in f.loop_indices:
+            p = spots[under.data.loops[l].vertex_index]
+            # Around and down do not depend on each other, or locks would slant; and nobody is cut open at the back
+            layer[l].uv = ((way + math.remainder(math.atan2(p.x, -p.y) - way, 2 * math.pi)) * size * 0.85, p.angle((0, 0, 1)) * size)
     return craft.join([under, locks], name)
 
 
@@ -116,9 +120,22 @@ def swatch(material, name, seed=1, thick=0.0030, at=(0, 0, -5)):
 
 
 def onto_swatch(thing, corner, across, along):
-    """From metres to the swatch's place on the atlas, given by a corner and two sides, as the packing may have turned it. Back and forth, so that there is no seam."""
-    def fold(x): return 0.03 + 0.94 * (1 - abs((x / SWATCH) % 2 - 1))
-    for l in thing.data.uv_layers['atlas'].data: l.uv = corner + across * fold(l.uv[0]) + along * fold(l.uv[1])
+    """
+    From metres to the swatch's place on the atlas, given by a corner and two sides, as the packing may have turned it. Back and forth, so that there is no seam;
+    a face that would be folded itself, and its locks with it, moves to one side of the fold.
+    """
+    layer = thing.data.uv_layers['atlas'].data
+    for f in thing.data.polygons:
+        places = []
+        for axis in (0, 1):
+            x = [layer[l].uv[axis] / SWATCH for l in f.loop_indices]
+            turn = math.floor((min(x) + max(x)) / 2)
+            x = [a - turn for a in x]
+            wide = max(x) - min(x)
+            if wide > 1: x = [(a - min(x)) / wide for a in x]
+            else: x = [a - min(0.0, min(x)) - max(0.0, max(x) - 1) for a in x]
+            places.append([0.03 + 0.94 * (1 - a if turn % 2 else a) for a in x])
+        for l, u, v in zip(f.loop_indices, *places): layer[l].uv = corner + across * u + along * v
 
 
 def unwrap(thing, seams=84, margin=0.002, ironed=False):

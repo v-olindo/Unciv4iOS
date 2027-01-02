@@ -1397,8 +1397,8 @@ void main() {
         gloss = mix(gloss, carved.w, u_pictured);
 #endif
         // All patterns are in the picture already. Hollows are never quite black: light gets between hairs
-        patterns = vec4(0.5);
-        slopes = vec4(0.0);
+        grain = 0.0;
+        relief = 0.0;
         patches = vec4(0.5);
         // Coming in over the colours of the corners, which have the shade of hollows in them already
         hollow = mix(1.0, 0.22 + 0.78 * sqrt(carved.z), u_pictured);

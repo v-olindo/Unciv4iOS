@@ -26,7 +26,7 @@ MEN = (
 )
 COUNT, MODEL = 3, 'Worker'
 ALSO = ['Worker-NorthEurope', 'Worker-Mediterranean', 'Worker-EastEurope']
-SLOTS = [(-0.25, 0, 0.16), (0.27, 0, -0.12)]
+SLOTS = [(-0.34, 0, 0.31), (0.34, 0, -0.31)]  # by together.py
 LARGER = {}
 APART = 0.235  # how far the left hand is from the right one, towards the foot of the helve
 

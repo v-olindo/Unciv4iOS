@@ -225,7 +225,7 @@ def shield(p, rig, k, leather):
 
 COUNT, MODEL = 3, 'Warrior'
 ALSO = ['Warrior-NorthEurope', 'Warrior-Mediterranean', 'Warrior-EastEurope']  # peoples who wear the same
-SLOTS = [(0.0, 0, 0.30), (-0.44, 0, -0.14), (0.44, 0, -0.12)]
+SLOTS = [(-0.13, 0, 0.50), (-0.38, 0, -0.33), (0.51, 0, -0.17)]  # by together.py
 LARGER = {'stone': 1.2}
 
 

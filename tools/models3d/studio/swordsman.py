@@ -22,7 +22,7 @@ MEN = (
 )
 COUNT, MODEL = 3, 'Swordsman'
 ALSO = ['Swordsman-Mediterranean']
-SLOTS = [(0.0, 0, 0.30), (-0.44, 0, -0.14), (0.44, 0, -0.12)]
+SLOTS = [(-0.14, 0, 0.59), (-0.44, 0, -0.46), (0.59, 0, -0.13)]  # by together.py
 LARGER = {}
 
 

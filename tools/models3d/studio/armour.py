@@ -429,10 +429,10 @@ def breastplate(p, look, strap):
     p.simple(heads, 12 * 12, 'bronze', 'torso', reach=0.005, far=False)
 
 
-def mail(p, sleeve=0.42, long=0.20, doubling=True, clasp=None):
+def mail(p, sleeve=0.42, long=0.20, doubling=True, clasp=None, triangles=1500):
     """A shirt of riveted rings, heavy and close, with flaps over the shoulders held by hooks"""
     look = M.mail('mail')
-    p.shirt(look, sleeve=sleeve, slack=0.03, made_of='mail', folds=0.008, thick=0.007, gap=0.014, name='mail shirt')
+    p.shirt(look, sleeve=sleeve, slack=0.03, made_of='mail', folds=0.008, thick=0.007, gap=0.014, name='mail shirt', triangles=triangles)
     if long: p.skirt(look, long=long, flare=0.20, folds=7, deep=0.05, made_of='mail', triangles=420, thick=0.007, name='mail skirt', stiff=14)
     if not doubling: return
     flaps, ends = [], []

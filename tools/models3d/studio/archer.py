@@ -28,7 +28,7 @@ MEN = (
 )
 COUNT, MODEL = 3, 'Archer'
 ALSO = ['Archer-NorthEurope', 'Archer-Mediterranean', 'Archer-EastEurope']
-SLOTS = [(0.0, 0, 0.30), (-0.44, 0, -0.14), (0.44, 0, -0.12)]
+SLOTS = [(-0.14, 0, 0.58), (-0.35, 0, -0.42), (0.49, 0, -0.16)]  # by together.py
 LARGER = {'stone': 1.2}
 
 HALF, BRACE = 0.66, 0.165   # the bow, from the grip to a nock, and how far its string is from the grip

@@ -308,12 +308,12 @@ def woven(name, color=(0.80, 0.80, 0.80), rough=0.9, threads=150, deep=0.55):
     m, tree, shader = _new(name, rough)
     if not tree: return m
     place = _place(tree)
-    if threads >= 200:  # threads finer than a pixel of the finished picture would only make waves with it: what is seen of them are thick and thin places in the yarn
-        warp, weft = _noise(tree, _place(tree, (9, 9, 0.9)), 15, 3, 0.55), _noise(tree, _place(tree, (0.9, 0.9, 9)), 15, 3, 0.55)
+    if threads >= 200:  # threads finer than a pixel of the finished picture would only make waves with it: what is seen of them are thick and thin places in the yarn. Short ones: long streaks look like planed wood
+        warp, weft = _noise(tree, _place(tree, (9, 9, 3)), 26, 3, 0.55), _noise(tree, _place(tree, (3, 3, 9)), 26, 3, 0.55)
         both = tree.nodes.new('ShaderNodeMath')
         both.operation = 'MULTIPLY'
         for i, w in enumerate((warp, weft)): tree.links.new(w, both.inputs[i])
-        tint = _ramp(tree, both.outputs[0], (0.12, tuple(c * 0.86 for c in color)), (0.38, tuple(min(1, c * 1.05) for c in color)))
+        tint = _ramp(tree, both.outputs[0], (0.12, tuple(c * 0.93 for c in color)), (0.38, tuple(min(1, c * 1.03) for c in color)))
     waves = []
     for way in ('X', 'Z') if threads < 200 else ():
         w = _node(tree, 'ShaderNodeTexWave', bands_direction=way, Scale=threads / 6.0, Distortion=0.6)

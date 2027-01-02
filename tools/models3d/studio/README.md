@@ -14,15 +14,17 @@ numpy only measures and packs. Units that are not here yet still come from the o
 - `wardrobe.py`: `Somebody`, who is dressed garment by garment: shirt, skirt, belt, mantle, scarf, wraps, shoes, hair, beard. See below
 - `armour.py`: bronze and iron: helmets with crests and plumes, disc and plate cuirasses on riveted straps, mail, greaves, belts, shields, spear and sword
 - `gear.py`: baskets, jars, sacks, rolls, tools, staff, hats, kerchief, braid
-- `warrior.py`, `archer.py`, `scout.py`, `spearman.py`, `swordsman.py`, `settler.py`, `worker.py`: a unit: its people, kit and low pieces. One file for each family of units
+- `horse.py`: the horse of riders and chariots: sculpted from its muscles, 1.46 m at the withers, hooves, mane and tail as strands, walk, trot and canter
+- `mounted.py`: rider and horse on one skeleton of 24 bones: saddle cloth, girth, breast strap, bridle and reins; a rider sits, and is dressed sitting
+- `machine.py`: engines and ships: parts that turn as wholes, and a crew that is dressed like everybody else and then put aboard. Hands reach for the thing they hold, as the oars and the bar of the catapult do
+- `warrior.py`, `archer.py`, `scout.py`, `spearman.py`, `swordsman.py`, `settler.py`, `worker.py`, `horseman.py`, `catapult.py`, `trireme.py`: a unit: its people, kit and low pieces. One file for each family of units
 - `rig.py`: the game's bones as an armature with IK for hands and feet, poles for elbows and knees. `Wrist` knows how far a real one goes: 50 degrees back and forth, 16 towards the thumb and
   32 away from it, 75 either way round, of which the forearm takes two thirds. What a pose asks beyond that is refused and printed
-- `fighters.py`, `archers.py`, `spearmen.py`, `swordsmen.py`, `farmers.py`: poses and actions
+- `fighters.py`, `archers.py`, `spearmen.py`, `swordsmen.py`, `farmers.py`, `riders.py`: poses and actions
 - `materials.py`: Principled materials: skin, hide, strands, wood, woven cloth, metal, mail; worn at edges, dull in hollows, muddy below; roughness as in `../matter.py`
 - `maps.py`, `unit.py`, `export.py`: low meshes, baking (colour, normal, hollows, gloss), the files of the game
-- `clash.py`, `layers.py`: does a hand or a weapon go through anything, does one layer of clothes show through another
+- `clash.py`, `layers.py`, `together.py`: does a hand or a weapon go through anything, does one layer of clothes show through another, do the people of a group run into each other
 - `look.py`, `proof.py`, `wrists.py`: pictures; a sheet of high mesh, low mesh, wires and maps; the wrists of all frames measured
-- `horse.py`: the horse of riders and chariots: sculpted from its muscles, 1.46 m at the withers, hooves, mane and tail as strands, a skeleton with IK for four feet, walk, trot and canter. Not in the game yet
 
 ## Nothing through anything
 
@@ -36,10 +38,13 @@ People are dressed in the order in which they would dress, and each layer is sim
 3. The low mesh is made in the same spirit (`unit.beneath`, `unit.covered`): thinned out, two layers would cross between their corners, so the hidden one gives way inwards by 7 mm, and what is
    covered for good is cut away. Layers that lie on each other move with the same bones in the same shares.
 4. `layers.py` looks at the finished low mesh in every clip from four sides and prints each place where something comes through what covered it, in cm2. `clash.py` does the same for hands and weapons.
+5. `together.py` puts the group together as the game does, for 60 units that face eight ways, and counts how often two people touch, in any clip. With `better` it moves their places (`SLOTS`) apart until they do not.
+   It knows the numbers of `Individual.kt` and of `Figure.looseFormation`: change them on both sides.
 
     STUDIO_DRAFT=1 blender/bin/python tools/models3d/studio/unit.py settler 1    # without pictures, a third of the time
     blender/bin/python tools/models3d/studio/layers.py settler 1
     blender/bin/python tools/models3d/studio/clash.py settler 1
+    blender/bin/python tools/models3d/studio/together.py settler [better]
 
 ## Units with versions for several peoples: the later foot units
 

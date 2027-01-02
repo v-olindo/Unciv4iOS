@@ -28,7 +28,7 @@ MEN = (
 )
 COUNT, MODEL = 3, 'Settler'
 ALSO = ['Settler-NorthEurope', 'Settler-Mediterranean', 'Settler-EastEurope']
-SLOTS = [(0.06, 0, 0.30), (-0.36, 0, -0.08), (0.38, 0, -0.16)]
+SLOTS = [(-0.11, 0, 0.49), (-0.44, 0, -0.40), (0.55, 0, -0.09)]  # by together.py
 LARGER = {}
 
 
