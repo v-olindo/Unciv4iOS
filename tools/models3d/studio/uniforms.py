@@ -11,6 +11,7 @@ import craft
 import human
 import maps
 import materials as M
+from groom import Groomed
 from wardrobe import Somebody, cut, part_of, smoothly
 
 EUROPE = {'caucasian': 1.0}
@@ -27,7 +28,7 @@ def gunner(build, seed, scowl, k, people=EUROPE, skin='young_caucasian_male', ti
     return Crewman(dict(body=body, details=details, skin=skin, tint=tint, hair=hair, iris=iris, **more), k)
 
 
-class Crewman(Somebody):
+class Crewman(Groomed, Somebody):
     upper = False  # only what looks out of a hatch: from the belt up
 
     def pieces(self, triangles=2300):
@@ -41,7 +42,7 @@ class Crewman(Somebody):
                 if v.co.z < self.waist.z and min((v.co - h).length for h in hands) > 0.13: v.co -= n * 0.022 * smoothly(self.hem - 0.07, self.hem + 0.03, v.co.z)
         regions = [(lambda p: p.z > head.z + 0.0 and p.y < head.y - 0.01, 0.42), (lambda p: p.z > head.z + 0.02, 0.06), (lambda p: min((p - h).length for h in hands) < 0.11, 0.30), (lambda p: True, 0.22)]
         eyes = maps.duplicate(self.balls, 'low eyes')
-        brows = [t for t in self.parts.get('hair', []) if t.name.split('.')[0] == 'brow']
+        brows = [t for t in self.parts.get('hair', []) if t.name.split('.')[0] in ('brow', 'moustache', 'beard')]
         out = [Piece(maps.thin(low, triangles, regions), [self.body, *brows], 'skin', reach=0.012), Piece(maps.thin(eyes, 72), list(self.balls), 'skin', 'head', far=False, reach=0.004)]
         return out + [make() for make in self.low]
 

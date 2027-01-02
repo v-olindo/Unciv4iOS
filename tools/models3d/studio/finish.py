@@ -110,19 +110,51 @@ def _weather(tree, color, dust, mud, height):
     return color
 
 
+def _cut_across(tree):
+    """(where the wood is cut across its grain, its rings, cracks that run out from the heart)"""
+    facing = _node(tree, 'ShaderNodeAttribute', attribute_name='facing')
+    way, place = tree.nodes.new('ShaderNodeSeparateXYZ'), tree.nodes.new('ShaderNodeSeparateXYZ')
+    tree.links.new(facing.outputs['Vector'], way.inputs[0])
+    across = _between(tree, _math(tree, 'ABSOLUTE', way.outputs[2]), 0.72, 0.93)
+    own, who = _node(tree, 'ShaderNodeAttribute', attribute_name='own'), _node(tree, 'ShaderNodeAttribute', attribute_name='who')
+    tree.links.new(own.outputs['Vector'], place.inputs[0])
+    # The heart is never quite in the middle of a beam
+    x = _math(tree, 'ADD', place.outputs[0], _math(tree, 'MULTIPLY', _math(tree, 'SUBTRACT', who.outputs['Fac'], 0.5), 0.09))
+    y = _math(tree, 'ADD', place.outputs[1], _math(tree, 'MULTIPLY', _math(tree, 'SUBTRACT', _math(tree, 'FRACT', _math(tree, 'MULTIPLY', who.outputs['Fac'], 7.3)), 0.5), 0.09))
+    wobble = _noise(tree, _own(tree, (9, 9, 9)), 1.5, 3, 0.5)
+    r = _math(tree, 'ADD', _math(tree, 'SQRT', _math(tree, 'ADD', _math(tree, 'MULTIPLY', x, x), _math(tree, 'MULTIPLY', y, y))), _math(tree, 'MULTIPLY', wobble, 0.022))
+    rings = _math(tree, 'ADD', _math(tree, 'MULTIPLY', _math(tree, 'SINE', _math(tree, 'MULTIPLY', r, 560.0)), 0.30), _math(tree, 'MULTIPLY', _noise(tree, _own(tree, (60, 60, 60)), 2.0, 5, 0.6), 0.9))
+    polar = tree.nodes.new('ShaderNodeCombineXYZ')
+    tree.links.new(_math(tree, 'ADD', _math(tree, 'MULTIPLY', _math(tree, 'ARCTAN2', y, x), 1.9), _math(tree, 'MULTIPLY', wobble, 0.35)), polar.inputs[0])
+    tree.links.new(_math(tree, 'MULTIPLY', r, 2.2), polar.inputs[1])
+    tree.links.new(_math(tree, 'MULTIPLY', who.outputs['Fac'], 31.0), polar.inputs[2])
+    edge = _node(tree, 'ShaderNodeTexVoronoi', feature='DISTANCE_TO_EDGE', Scale=1.0)
+    tree.links.new(polar.outputs[0], edge.inputs['Vector'])
+    # Wide where the wood dried first, at the rim; closed towards the heart
+    star = _math(tree, 'MULTIPLY', _between(tree, edge.outputs['Distance'], 0.050, 0.012), _between(tree, r, 0.015, 0.060))
+    return across, _between(tree, rings, 0.05, 0.85), star
+
+
 def timber(name, color=(0.25, 0.145, 0.070), grey=0.30, rough=0.8, hewn=0.006, dirt=0.75, dust=0.25, mud=0.55, height=0.55, cracks=1.0):
-    """Oak or ash in heavy sections: long grain, shakes along it, knots, silvered by weather where it lies open, adze marks"""
+    """Oak or ash in heavy sections: long grain, shakes along it, knots, silvered by weather where it lies open, adze marks. Where it is cut across: rings, darker, with cracks that run out from the heart"""
     m, tree, shader = _new(name, rough)
     if not tree: return m
-    fine, coarse = _own(tree, (26, 26, 1.1)), _own(tree, (7, 7, 0.45))
-    grain = _noise(tree, fine, 3.2, 8, 0.66)
+    if not _ROUND[0]: m['grain'] = True  # works.told turns its own axes so that z is the longest
+    end = None if _ROUND[0] else _cut_across(tree)
+    fine, coarse = _own(tree, (30, 30, 1.9)), _own(tree, (7, 7, 0.45))
+    grain = _noise(tree, fine, 3.2, 12, 0.74)
     bands = _noise(tree, coarse, 2.2, 5, 0.6)
     base = _ramp(tree, grain, (0.30, tuple(c * 0.42 for c in color)), (0.50, color), (0.70, tuple(min(1, c * 1.55) for c in color)))
     base = _mixed(tree, base, _ramp(tree, bands, (0.32, (0.62, 0.58, 0.55)), (0.62, (1.12, 1.08, 1.0))))
+    # Here it stood wet, there the sun was on it: patches as long as an arm, and pale fibres that stand up between the eroded ones
+    patch = _noise(tree, _own(tree, (3.1, 3.1, 1.3)), 1.3, 6, 0.62)
+    base = _mixed(tree, base, _ramp(tree, patch, (0.34, (0.50, 0.47, 0.45)), (0.52, (1.0, 1.0, 1.0)), (0.70, (1.34, 1.30, 1.22))))
+    fibre = _noise(tree, _own(tree, (120, 120, 7.0)), 2.0, 6, 0.70)
+    base = _mixed(tree, base, _ramp(tree, fibre, (0.36, (0.66, 0.64, 0.62)), (0.52, (1.0, 1.0, 1.0)), (0.66, (1.42, 1.38, 1.30))))
     if grey:
         _, way = _world(tree)
         bare = _math(tree, 'MULTIPLY', _between(tree, bands, 0.38, 0.66), _math(tree, 'ADD', _math(tree, 'MULTIPLY', _between(tree, way[2], -0.4, 0.9), 0.7), 0.3))
-        silver = _ramp(tree, grain, (0.34, (0.070, 0.061, 0.050)), (0.62, (0.215, 0.192, 0.160)))
+        silver = _ramp(tree, grain, (0.34, (0.070, 0.061, 0.050)), (0.62, (0.255, 0.230, 0.195)))
         n = tree.nodes.new('ShaderNodeMix')
         n.data_type = 'RGBA'
         tree.links.new(_math(tree, 'MULTIPLY', bare, grey * 1.6, clamp=True), n.inputs[0])
@@ -136,11 +168,40 @@ def timber(name, color=(0.25, 0.145, 0.070), grey=0.30, rough=0.8, hewn=0.006, d
     split = _node(tree, 'ShaderNodeTexVoronoi', feature='DISTANCE_TO_EDGE', Scale=1.0)
     tree.links.new(_own(tree, (8.5, 8.5, 0.42)), split.inputs['Vector'])
     shake = _math(tree, 'MULTIPLY', _between(tree, split.outputs['Distance'], 0.030, 0.006), _math(tree, 'MULTIPLY', _between(tree, bands, 0.46, 0.60), cracks))
+    # Checks as thin as a knife, which open and end again within a hand's breadth; the soft wood between the rings worn into pits; and holes of nails and pegs that are gone
+    thin = _node(tree, 'ShaderNodeTexVoronoi', feature='DISTANCE_TO_EDGE', Scale=1.0)
+    wander = _node(tree, 'ShaderNodeVectorMath', operation='ADD')
+    tree.links.new(_own(tree, (30, 30, 2.3)), wander.inputs[0])
+    sway = _node(tree, 'ShaderNodeVectorMath', operation='SCALE')
+    sway.inputs['Scale'].default_value = 0.35
+    bent_ = _node(tree, 'ShaderNodeTexNoise', Scale=1.0, Detail=3.0)
+    tree.links.new(_own(tree, (9, 9, 5)), bent_.inputs['Vector'])
+    tree.links.new(bent_.outputs['Color'], sway.inputs[0])
+    tree.links.new(sway.outputs[0], wander.inputs[1])
+    tree.links.new(wander.outputs[0], thin.inputs['Vector'])
+    check = _math(tree, 'MULTIPLY', _between(tree, thin.outputs['Distance'], 0.075, 0.018), _between(tree, _noise(tree, _own(tree, (6, 6, 3.2)), 1.7, 4, 0.6), 0.50, 0.60))
+    pits = _between(tree, _noise(tree, _own(tree, (210, 210, 38)), 1.0, 4, 0.7), 0.56, 0.66)
+    shake = _math(tree, 'MAXIMUM', shake, _math(tree, 'MULTIPLY', check, 0.9 * min(1.0, cracks)))
+    base = _mixed(tree, base, _ramp(tree, pits, (0.0, (1, 1, 1)), (1.0, (0.52, 0.49, 0.46))))
+    if hewn:
+        nails = _node(tree, 'ShaderNodeTexVoronoi', Scale=1.0)
+        tree.links.new(_own(tree, (5.3, 5.3, 2.6)), nails.inputs['Vector'])
+        shake = _math(tree, 'MAXIMUM', shake, _between(tree, nails.outputs['Distance'], 0.040, 0.030))
+    if end:
+        across, heart, star = end
+        ring = _ramp(tree, heart, (0.20, tuple(c * 0.34 for c in color)), (0.75, tuple(c * 0.86 + 0.012 for c in color)))
+        n = tree.nodes.new('ShaderNodeMix')
+        n.data_type = 'RGBA'
+        for i, v in ((0, across), (6, base), (7, ring)): tree.links.new(v, n.inputs[i])
+        base = n.outputs[2]
+        shake = _math(tree, 'ADD', _math(tree, 'MULTIPLY', shake, _math(tree, 'SUBTRACT', 1.0, across)), _math(tree, 'MULTIPLY', _math(tree, 'MULTIPLY', star, across), min(1.0, cracks)))
     base = _blend(tree, base, (0.018, 0.012, 0.008), _math(tree, 'MULTIPLY', shake, 0.9))
     base = _mixed(tree, base, _ramp(tree, _edges(tree, 0.012), (0.0, (1, 1, 1)), (1.0, (1.45, 1.38, 1.28))))
     base = _mixed(tree, base, _ramp(tree, _open(tree, 0.10), (0.0, (0.34, 0.29, 0.24)), (1.0, (1, 1, 1))), k=dirt)
     tree.links.new(_weather(tree, base, dust, mud, height), shader.inputs['Base Color'])
-    _bump(tree, shader, grain, 0.004, 0.7)
+    _bump(tree, shader, grain, 0.005, 0.8)
+    _bump(tree, shader, fibre, 0.0016, 0.8)
+    _bump(tree, shader, _math(tree, 'SUBTRACT', 1.0, pits), 0.0012, 0.8)
     _bump(tree, shader, _math(tree, 'SUBTRACT', 1.0, shake), 0.012, 0.9)
     if hewn:
         chips = _node(tree, 'ShaderNodeTexVoronoi', feature='SMOOTH_F1', Scale=1.0)

@@ -251,17 +251,7 @@ def _even(p):
     craft.settle(thing)
 
 
-def moustache(p, color, wide=0.036, thick=0.0062, droop=0.010):
-    look = M.woven('moustache', tuple(c * 0.9 for c in color), threads=900)
-    eye, points = p.at('eye.L'), []
-    for i in range(9):
-        t = -1 + i / 4
-        z = eye.z - 0.061 - droop * abs(t) ** 1.6
-        hit, n, _, _ = p.tree.ray_cast(Vector((t * wide, -1, z)), Vector((0, 1, 0)))
-        if hit is not None: points.append(hit + n * 0.002)
-    if len(points) < 5: return
-    thing = craft.lumps(craft.rope(points, [0.002, 0.004, thick, thick * 1.1, thick * 0.8, thick * 1.1, thick, 0.004, 0.002][:len(points)], 'moustache', look), 0.002, 0.006, 2)
-    p.extra([thing], 30, 'fur', 'head', far=False, reach=0.008)
+def moustache(p, color=None, wide=0.036, thick=0.0062, droop=0.010): p.moustache(wide, droop, count=int(1500 * thick / 0.006))
 
 
 # --- Gunners of the field guns, 1914 to 1918

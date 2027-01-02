@@ -2,7 +2,7 @@
 Contact sheets of a finished machine, to look its actions through: blender/bin/python studio/contact.py onager out-folder
   <out>/<unit>-actions.jpg   every clip at its key frames from the front, the side and above
   <out>/<unit>-hands.jpg     every hand that holds something, from near, at two moments of each clip
-The near mesh with the colours of its corners. Where hands hold something is what stage.py wrote down for the grip test.
+The near mesh with its pictures. Where hands hold something is what stage.py wrote down for the grip test.
 """
 import json
 import math
@@ -33,7 +33,8 @@ def stage_of(d, name):
     import bpy
     from mathutils import Vector
     from film import posed, scene
-    thing = scene(d, 'near')
+    from works import WORK
+    thing = scene(d, 'near', f'{WORK}/{name}')
     s = bpy.context.scene
     camera = bpy.data.objects.new('camera', bpy.data.cameras.new('camera'))
     camera.data.type, camera.data.clip_start = 'ORTHO', 0.01

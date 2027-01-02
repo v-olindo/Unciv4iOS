@@ -614,8 +614,10 @@ def join(name, *wanted):
         print(unit.MODEL, len(bones), 'bones,', 'near', len(near[1]) // 3, 'far', len(far[1]) // 3, 'triangles;', {n: f'{s[-1][0]:.1f} s' for n, s in stage.clips.items()},
               *(f'{os.path.getsize(path[:-4] + s) // 1024} KB' for s in ('.u3d', '.ktx', '-relief.ktx')))
     film = {}
+    for data, suffix in ((picture, 'picture'), (relief[:, :, :3], 'relief'), (relief[:, :, 3], 'rough')): Image.fromarray((np.clip(data, 0, 1) * 255 + 0.5).astype(np.uint8)).save(f'{WORK}/{name}-{suffix}.png')
     for kind, (r, o) in (('near', near), ('far', far)):
         a = np.array([row[:16] for row in r], int)
+        if kind == 'near': film['near_uv'] = np.array([row[-2:] for row in r]) / export.UV_STEPS * (1, -1) + (0, 1)
         g = a[:, 5]
         film.update({f'{kind}_places': a[:, :3] * export.UNIT, f'{kind}_colors': np.stack((g + a[:, 6], g, g + a[:, 7]), 1) / 63, f'{kind}_team': a[:, 8], f'{kind}_bones': a[:, 9:11], f'{kind}_weight': a[:, 11] / 15, f'{kind}_triangles': np.array(o).reshape(-1, 3), f'{kind}_sort': a[:, 12] % 8})
     film['rest'] = np.array([export.axes(rest[b]) for b in names]) * export.METRE

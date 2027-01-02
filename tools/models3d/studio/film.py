@@ -24,8 +24,44 @@ def posed(d, clip, second, kind='near'):
     return moved(b[:, 0]) * k + moved(b[:, 1]) * (1 - k)
 
 
-def scene(d, kind):
-    """(mesh object whose points can be set)"""
+def dressed(m, picture, team):
+    """The near mesh as the game draws it from close up: its picture, its relief (slopes, shade, roughness) and the colour of the nation where it is worn"""
+    import bpy
+    tree = m.node_tree
+    shader = next(n for n in tree.nodes if n.type == 'BSDF_PRINCIPLED')
+    def image(suffix, space):
+        n = tree.nodes.new('ShaderNodeTexImage')
+        n.image = bpy.data.images.load(f'{picture}-{suffix}.png')
+        n.image.colorspace_settings.name = space
+        return n.outputs[0]
+    def mixed(a, b, k, how='MIX'):
+        n = tree.nodes.new('ShaderNodeMix')
+        n.data_type, n.blend_type = 'RGBA', how
+        tree.links.new(a, n.inputs[6])
+        for v, i in ((b, 7), (k, 0)):
+            if isinstance(v, (tuple, float)): n.inputs[i].default_value = v
+            else: tree.links.new(v, n.inputs[i])
+        return n.outputs[2]
+    parts = tree.nodes.new('ShaderNodeSeparateColor')
+    relief = image('relief', 'Non-Color')
+    tree.links.new(relief, parts.inputs[0])
+    hollow = tree.nodes.new('ShaderNodeCombineColor')
+    for i in range(3): tree.links.new(parts.outputs[2], hollow.inputs[i])
+    worn = tree.nodes.new('ShaderNodeVertexColor')
+    worn.layer_name = 'worn'
+    color = mixed(image('picture', 'sRGB'), worn.outputs[0], 1.0, 'MULTIPLY')
+    tree.links.new(mixed(color, hollow.outputs[0], 0.7, 'MULTIPLY'), shader.inputs['Base Color'])
+    slopes = tree.nodes.new('ShaderNodeCombineColor')
+    for i in range(2): tree.links.new(parts.outputs[i], slopes.inputs[i])
+    slopes.inputs[2].default_value = 1.0
+    bend = tree.nodes.new('ShaderNodeNormalMap')
+    tree.links.new(slopes.outputs[0], bend.inputs['Color'])
+    tree.links.new(bend.outputs[0], shader.inputs['Normal'])
+    tree.links.new(image('rough', 'Non-Color'), shader.inputs['Roughness'])
+
+
+def scene(d, kind, picture=None):
+    """(mesh object whose points can be set). [picture]: where its pictures are, <work>/<name>, or the colours of its corners are taken"""
     import bpy
     bpy.ops.wm.read_factory_settings(use_empty=True)
     t = d[kind + '_triangles']
@@ -47,6 +83,13 @@ def scene(d, kind):
     n.layer_name = 'color'
     m.node_tree.links.new(n.outputs[0], shader.inputs['Base Color'])
     mesh.materials.append(m)
+    if picture and kind == 'near' and 'near_uv' in d:
+        worn = np.where((team == 1)[:, None], (0.42, 0.07, 0.06), np.where((team == 0)[:, None], (0.75, 0.70, 0.60), 1.0))
+        layer = mesh.color_attributes.new('worn', 'FLOAT_COLOR', 'POINT')
+        layer.data.foreach_set('color', np.concatenate((worn, np.ones((len(c), 1))), 1).astype(np.float32).ravel())
+        mesh.uv_layers.new(name='uv').data.foreach_set('uv', d['near_uv'][t.ravel()].astype(np.float32).ravel())
+        mesh.shade_smooth()
+        dressed(m, picture, team)
     import bmesh
     import craft
     b = bmesh.new()

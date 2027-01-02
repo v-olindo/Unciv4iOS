@@ -42,10 +42,10 @@ BONES = {'frame': (None, (0, 0, 0.3)), 'sideL': (None, (SIDE, 0, 0.42)), 'sideR'
 
 
 def build(w):
-    oak = F.timber('weathered oak', (0.185, 0.135, 0.085), grey=0.50, hewn=0.007, dust=0.30, mud=0.5, height=0.5)
-    dark = F.timber('old oak', (0.125, 0.085, 0.050), grey=0.40, hewn=0.006, dust=0.35, mud=0.6, height=0.6)
+    oak = F.timber('weathered oak', (0.185, 0.135, 0.085), grey=0.80, hewn=0.007, dust=0.30, mud=0.5, height=0.5)
+    dark = F.timber('old oak', (0.125, 0.085, 0.050), grey=0.62, hewn=0.006, dust=0.35, mud=0.6, height=0.6)
     ash = F.timber('oiled ash', (0.275, 0.165, 0.070), grey=0.12, hewn=0.005, mud=0.0)
-    board = F.timber('elm boards', (0.165, 0.118, 0.072), grey=0.45, hewn=0.003, mud=0.3)
+    board = F.timber('elm boards', (0.165, 0.118, 0.072), grey=0.70, hewn=0.003, mud=0.3)
     iron, hemp, hide, stone = F.iron('wrought iron'), F.rope('hemp', (0.34, 0.250, 0.140)), F.canvas('sling leather', (0.150, 0.066, 0.034), stains=0.5), F.stone()
     earth = F.canvas('earth', (0.085, 0.060, 0.038), stains=0.9)
 

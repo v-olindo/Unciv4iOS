@@ -29,11 +29,11 @@ ROPE_AT = SKEIN + (TIP - SKEIN) * 0.66 + Vector((0, 0, -0.07))
 
 
 def build(w):
-    oak = F.timber('oak', (0.165, 0.086, 0.037), grey=0.34)
-    dark = F.timber('tarred oak', (0.088, 0.045, 0.021), grey=0.18, dust=0.35)
+    oak = F.timber('oak', (0.142, 0.098, 0.060), grey=0.80)
+    dark = F.timber('tarred oak', (0.088, 0.056, 0.033), grey=0.50, dust=0.35)
     ash = F.timber('ash', (0.245, 0.140, 0.062), grey=0.18, hewn=0.003)
-    plank = F.timber('elm', (0.135, 0.074, 0.036), grey=0.42)
-    iron, sinew, hemp, hide = F.iron('wrought iron'), F.rope('sinew', (0.47, 0.355, 0.205)), F.rope('hemp', (0.36, 0.265, 0.150)), F.canvas('sacking', (0.40, 0.315, 0.20), stains=0.8)
+    plank = F.timber('elm', (0.128, 0.085, 0.050), grey=0.66)
+    iron, sinew, hemp, hide = F.iron('wrought iron', rust=0.85), F.rope('sinew', (0.47, 0.355, 0.205)), F.rope('hemp', (0.36, 0.265, 0.150)), F.canvas('sacking', (0.40, 0.315, 0.20), stains=0.8)
     bronze, stone = F.bronze('washer bronze'), F.stone()
     X = 0.74
     def up(x, y, z): return along((x, y, z), (x, y - 1, z), (0, 0, 1))  # along the machine to the front, height is y
@@ -112,6 +112,18 @@ def build(w):
     at = along((X + 0.159, *SKEIN[1:]), (X + 1, *SKEIN[1:]), (0, 0, 1))
     w.mirrored('frame', [Bit(low, [ring, inner], 'gunmetal', None)], at)
     w.mirrored('frame', bar, at @ T((0, -0.18, 0.105)) @ R(-90, 'X'), far='low')
+    # Outside, the cords come out of the washer, lie over the bar and go in again beside it
+    ends = []
+    for i in range(8):
+        z, lean = -0.094 + 0.027 * i, 0.016 * math.sin(i * 2.3)
+        half_ = math.sqrt(max(0.0, 0.118 ** 2 - z ** 2))
+        pts = [(-0.06, -half_ * 0.55, z * 0.9), (0.065, -half_ * 0.72, z), (0.125, -0.052 - lean * 0.3, z + lean * 0.4), (0.152, 0.0, z + lean), (0.125, 0.052 - lean * 0.3, z + lean * 0.7), (0.065, half_ * 0.72, z), (-0.06, half_ * 0.55, z * 0.9)]
+        ends += cord([(z_, y_, x_) for x_, y_, z_ in pts], 0.0155, sinew, strands=3, far=False, name='skein')[0].tall
+    over = beam(0.205, 0.185, 0.095, sinew, 'hemp', name='ends of the skein', bevel=0, rough=0, taper=0.62, far=None)
+    bpy.data.objects.remove(over[0].tall.pop())
+    over[0].tall += ends
+    over[0].low.matrix_world = T((0, 0, 0.060))
+    w.mirrored('frame', over, at)
     pawl = beam(0.045, 0.05, 0.16, iron, 'forged', name='pawl', taper=0.5, bevel=0.006, rough=0)
     w.mirrored('frame', pawl, along((X + 0.18, SKEIN.y + 0.34, SKEIN.z + 0.13), (X + 0.18, SKEIN.y + 0.19, SKEIN.z + 0.08)), far=None)
 
@@ -144,7 +156,23 @@ def build(w):
     for x in (-1, 1):
         w.add('sling', cord([tuple(TIP + Vector((0, -0.06 * (x > 0), 0.02))), tuple(shot + Vector((x * 0.13, 0.05 * x, 0.26))), tuple(shot + Vector((x * 0.168, 0, 0.03)))], 0.015, hemp, name='sling cord', sides=4, low_step=0.25))
     pouch = turned([(0.155, 0.055), (0.172, 0.0), (0.160, -0.07), (0.115, -0.135), (0.0, -0.165)], F.canvas('hide', (0.22, 0.125, 0.062), stains=0.5), 'rawhide', 12, 7, 0.01, 0.03, bevel=0, rough=0.02, name='pouch')
-    w.add('sling', pouch, T(shot) @ Matrix.Diagonal((1.08, 0.78, 1, 1)))
+    # Sewn of four pieces: the seams with their stitches, a rope in the hem, and the two straps that carry it
+    bowl = [(0.158, 0.050), (0.176, 0.0), (0.165, -0.07), (0.119, -0.138), (0.03, -0.168)]
+    for k in range(4):
+        a = math.pi / 4 + k * math.pi / 2
+        line = [(math.cos(a) * r, math.sin(a) * r, z) for r, z in bowl]
+        pouch[0].tall += rod(line, 0.0055, F.canvas('hide', (0.16, 0.088, 0.045), stains=0.5), far=False, sides=6)[0].tall
+        for i in range(11):
+            t = (i + 0.5) / 11 * (len(line) - 1)
+            p = Vector(line[int(t)]).lerp(Vector(line[int(t) + 1]), t % 1)
+            side = Vector((-math.sin(a), math.cos(a), 0)) * 0.014
+            pouch[0].tall += rod([tuple(p - side), tuple(p * 1.03), tuple(p + side)], 0.0024, hemp, far=False, sides=5)[0].tall
+    pouch[0].tall += cord([(0.160 * math.cos(a), 0.160 * math.sin(a), 0.055) for a in (2 * math.pi * k / 24 for k in range(25))], 0.0095, hemp, far=False)[0].tall
+    strap_ = [(0.168, 0.07), (0.181, 0.0), (0.170, -0.07), (0.123, -0.142), (0.0, -0.172)]
+    for s in (-1, 1):
+        band = strip([(s * r, 0, z) for r, z in strap_], 0.045, F.canvas('hide', (0.13, 0.070, 0.036), stains=0.4), axis=(0, 1, 0), thick=0.005, made_of='rawhide', name='sling strap', far=None)
+        pouch[0].tall += put_tall(band[0].tall, Matrix.Identity(4))
+    w.add('sling', pouch, T(shot) @ Matrix.Diagonal((1.08, 0.94, 1, 1)))
     ball = ball_of(0.130, stone, 5)
     w.add('shot', ball, T(shot + Vector((0, 0, 0.005))))
 
@@ -324,7 +352,9 @@ def crew(k):
     p.belt(leather, wide=0.055, knot=False, buckle=bronze, triangles=200)
     if k != 1: p.scarf(wool if k == 0 else M.woven('red wool', (0.36, 0.075, 0.045), threads=700, deep=0.88), team=1.0, triangles=280, end=0.10)
     p.hair(long=(0.030, 0.040, 0.026)[k], lift=0.30, curl=0.45, triangles=620, few=36, count=2400)
-    if k == 2: p.beard(0.022, triangles=420, count=1500)
+    if k == 2:
+        p.beard(0.017, triangles=420, count=1500)
+        p.moustache(0.034, 0.012, count=1300, long=0.013)
     p.brows()
     p.shoes(hide, high=0.060, cord=cord_, triangles=200)
     if k == 0: p.cuff(leather, 'R', cord=cord_, triangles=110)

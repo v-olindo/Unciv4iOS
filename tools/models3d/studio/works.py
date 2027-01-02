@@ -82,8 +82,18 @@ def told(works):
         co = np.empty(n * 3, np.float32)
         t.data.vertices.foreach_get('co', co)
         m = np.array(t.matrix_world)
+        facing = np.empty(n * 3, np.float32)
+        t.data.vertex_normals.foreach_get('vector', facing)
+        if any(s.material and s.material.get('grain') for s in t.material_slots):
+            # Wood is cut along its grain: whatever way a piece lies in its own axes, the longest is z for what asks for the grain
+            size = np.ptp(co.reshape(-1, 3), axis=0)
+            if size[2] < 0.6 * size.max():
+                turn = [2, 1, 0] if size[0] >= size[1] else [0, 2, 1]
+                co_, facing = co.reshape(-1, 3)[:, turn].ravel().copy(), facing.reshape(-1, 3)[:, turn].ravel().copy()
+            else: co_ = co
+        else: co_ = co
         whole = (co.reshape(-1, 3) @ m[:3, :3].T + m[:3, 3]).astype(np.float32).ravel()
-        for name, kind, key, values in (('own', 'FLOAT_VECTOR', 'vector', co), ('whole', 'FLOAT_VECTOR', 'vector', whole), ('who', 'FLOAT', 'value', np.full(n, random.Random(t.name).random(), np.float32))):
+        for name, kind, key, values in (('own', 'FLOAT_VECTOR', 'vector', co_), ('facing', 'FLOAT_VECTOR', 'vector', facing), ('whole', 'FLOAT_VECTOR', 'vector', whole), ('who', 'FLOAT', 'value', np.full(n, random.Random(t.name).random(), np.float32))):
             a = t.data.attributes.get(name) or t.data.attributes.new(name, kind, 'POINT')
             a.data.foreach_set(key, values)
 
