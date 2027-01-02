@@ -651,11 +651,13 @@ class Somebody:
                 sleeve = b.verts.layers.float['sleeve']
                 b.faces.ensure_lookup_table()
                 bmesh.ops.delete(b, geom=[f for f in b.faces[known:] if sum(v[sleeve] for v in f.verts) > 0.5 * len(f.verts)], context='FACES')
+            elif t is not trunk:  # what lies over an arm; but not the flank beside it, where straps and belts go around
+                b.faces.ensure_lookup_table()
+                bmesh.ops.delete(b, geom=[f for f in b.faces[known:] if not far(f.calc_center_median())], context='FACES')
             if not blouse and 'shirt' in t.name:
                 b.faces.ensure_lookup_table()
                 line = self.waist.z + getattr(self, 'belted', 0.024)
                 bmesh.ops.delete(b, geom=[f for f in b.faces[known:] if line < f.calc_center_median().z < line + 0.10], context='FACES')
-        bmesh.ops.delete(b, geom=[f for f in b.faces if not far(f.calc_center_median())], context='FACES')
         whole = craft.from_bmesh(b, 'whole')
         tree = craft.tree_of(whole)
         for t in (trunk, whole): bpy.data.objects.remove(t)
@@ -1010,7 +1012,7 @@ class Somebody:
     def brows(self, thick=0.0012, count=300):
         for s in (-1, 1):
             e = self.at('eye.L' if s > 0 else 'eye.R')
-            self.put('hair', craft.coat(self.body, count, 0.0075, 'brow', self.hair_look, flow=(s * 1.0, 0, 0.15), lift=0.10, curl=0.12, thick=thick, seed=self.seed + 90 + s, steps=3, hits=self.tree,
+            self.put('hair', craft.coat(self.body, count, 0.0075, 'brow', self.hair_look, flow=(s * 1.0, 0, 0.15), lift=0.34, curl=0.10, thick=thick, seed=self.seed + 90 + s, steps=3, hits=self.tree,
                                         where=lambda p, e=e: 0.018 < p.z - e.z < 0.026 and abs(p.x - e.x) < 0.026 and p.y < e.y + 0.02))
 
     def stubble(self): pass
