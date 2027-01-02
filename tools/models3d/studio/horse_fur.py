@@ -188,7 +188,7 @@ def paint(body, coat_name, white=(0, 0, 0, 0), blaze=0.0, seed=1, rough=0.35, wi
     eye = np.linalg.norm(np.concatenate((np.abs(p[:, :1]), p[:, 1:]), 1) - np.array(EYE), axis=1)
     in_ear = (z > 1.845) & (y > -1.34) & (y < -1.18) & (n[:, 1] < -0.25) & (n[:, 0] * x > -0.02)
     groin = _ramp(0.16, 0.06, np.linalg.norm(p - (0, 0.17, 0.92), axis=1)) + _ramp(0.07, 0.03, np.abs(x)) * (y > 0.44) * (z < 1.34) * (z > 0.95) * (n[:, 1] > 0)
-    bare = np.maximum.reduce([0.92 * _ramp(0.125, 0.060, nose + 0.012 * medium), 0.80 * _ramp(0.042, 0.0325, eye + 0.003 * medium), 0.35 * in_ear, 0.75 * np.clip(groin, 0, 1), horn])
+    bare = np.maximum.reduce([0.92 * _ramp(0.125, 0.060, nose + 0.012 * medium), 0.80 * _ramp(0.0345, 0.0290, eye + 0.002 * medium), 0.35 * in_ear, 0.75 * np.clip(groin, 0, 1), horn])
     chestnut = np.zeros(len(p), np.float32)  # the horny patches inside of forearm and hock
     for at, size in (((0.066, -0.690, 0.590), 0.022), ((0.062, 0.410, 0.455), 0.015)):
         d = np.linalg.norm((np.concatenate((np.abs(p[:, :1]), p[:, 1:]), 1) - np.array(at)) * (1, 1.5, 0.75), axis=1)
@@ -198,7 +198,7 @@ def paint(body, coat_name, white=(0, 0, 0, 0), blaze=0.0, seed=1, rough=0.35, wi
     under = mix(under, np.array((0.43, 0.235, 0.195), np.float32)[None, :] * (1 + 0.15 * medium)[:, None], k(socks * (horn < 0.5)))
     under = mix(under, np.array((0.16, 0.085, 0.072), np.float32)[None, :], k(_ramp(0.050, 0.030, np.linalg.norm(np.abs(p) * (1, -1, 1) - (0.045, 1.592, 1.437), axis=1)) * 0.5))  # flesh in the nostrils
     under = mix(under, np.array((0.105, 0.085, 0.065), np.float32)[None, :] * (1 + 0.4 * fine)[:, None], k(chestnut))
-    under = mix(under, np.array((0.014, 0.010, 0.009), np.float32)[None, :], k(_ramp(0.056, 0.040, eye)))  # lids
+    under = mix(under, np.array((0.010, 0.007, 0.006), np.float32)[None, :], k(_ramp(0.045, 0.033, eye)))  # lids
     # Horn: rings of growth, paler downwards, cracked and dusty at the edge
     rings = np.sin(z * 620 + 2.5 * medium + y * 60) * _ramp(-0.3, 0.6, large + medium)
     # and streaks that run down the wall: smoke and amber under white feet, hardly to be seen in dark ones
@@ -207,7 +207,7 @@ def paint(body, coat_name, white=(0, 0, 0, 0), blaze=0.0, seed=1, rough=0.35, wi
     line = np.stack((np.cos(way) * 0.055 + 0.2 * (y > -0.1), np.sin(way) * 0.055 + 0.2 * (x > 0), 0.03 * z), 1).astype(np.float32)
     streaks, threads = _clouds(line, 0.016, seed + 61, 3), _clouds(line, 0.0035, seed + 63, 2)
     horns = np.array((0.060, 0.048, 0.038), np.float32)[None, :] * (1 + 0.10 * rings + 0.30 * medium + 0.45 * streaks + 0.30 * threads + 1.6 * _ramp(0.035, 0.0, z))[:, None]
-    pale = mix(np.array((0.330, 0.225, 0.120), np.float32)[None, :], np.array((0.075, 0.048, 0.036), np.float32)[None, :], k(0.92 * _ramp(-0.06, 0.14, streaks + 0.35 * threads))) * (1 + 0.06 * rings + 0.14 * medium + 0.22 * threads)[:, None]
+    pale = mix(np.array((0.270, 0.170, 0.078), np.float32)[None, :], np.array((0.060, 0.036, 0.027), np.float32)[None, :], k(0.92 * _ramp(-0.06, 0.14, streaks + 0.35 * threads))) * (1 + 0.06 * rings + 0.14 * medium + 0.22 * threads)[:, None]
     pale = mix(pale, np.array((0.420, 0.330, 0.215), np.float32)[None, :], k(0.6 * _ramp(0.020, 0.002, np.abs(z - 0.066 + 0.40 * hy))))  # the periople, a pale rim under the hair
     under = mix(under, mix(horns, pale, k(_even(socks[:, None], _edges(mesh), 40)[:, 0] * 3)), k(horn))
 
@@ -386,9 +386,9 @@ def coat(body, count=900000, seed=1, avoid=None, near=None, name='fur'):
     # Light that goes through many hairs comes out paler than each of them: measured against a photograph of a bay, each has to be deeper in colour than the coat is to look
     red = tint.max(1, keepdims=True)
     tint = red * (tint / np.maximum(red, 1e-4)) ** np.array(DEEPER, np.float32)
-    grey = rnd.random(count) < 0.0015
-    tint[grey] = tint[grey] * 0.4 + 0.25
-    return strands(name, points, radius, np.clip(tint, 0.002, 0.9), hair_look('short hair', 0.34, 0.48, 0.25, 0.03, 1.46))
+    grey = rnd.random(count) < 0.0004
+    tint[grey] = tint[grey] * 0.5 + 0.10
+    return strands(name, points, radius, np.clip(tint, 0.002, 0.9), hair_look('short hair', 0.42, 0.52, 0.06, 0.03, 1.42))
 
 
 def bands(points, side, wide, tint, look, name, turn=0.35, seed=1):

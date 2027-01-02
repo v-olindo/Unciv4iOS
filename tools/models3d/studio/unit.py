@@ -233,7 +233,7 @@ def person(name, k):
     boxes = {} if DRAFT else {t: box(t) for t in tall_all if t.type == 'MESH'}
     def apart(t, low, high):
         """Too far away to throw shade onto what is being drawn: with the other people and the animal out of the way a picture takes a fraction of the time"""
-        return t in boxes and max((boxes[t][0] - high).max(), (low - boxes[t][1]).max()) > scene.world.light_settings.distance + 0.10
+        return bool(t in boxes and max((boxes[t][0] - high).max(), (low - boxes[t][1]).max()) > scene.world.light_settings.distance + 0.10)
     for i, p in enumerate(pieces):
         if p.hair or DRAFT: continue
         b = bmesh.new()

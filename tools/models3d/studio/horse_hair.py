@@ -110,11 +110,11 @@ def _locks(roots, guides, outs, count, rnd, normals, bunch, strand, keep, wave, 
     return p.astype(np.float32), out.astype(np.float32), s, lock, lone
 
 
-def _tinted(base, s, lock, rnd, tip=(1.55, 1.32, 1.12), pale=0.006):
+def _tinted(base, s, lock, rnd, tip=(1.55, 1.32, 1.12), pale=0.006, apart=0.25):
     """No two strands are of one colour; the sun fades the ends, and single hairs are grey"""
     count = len(s)
     c = np.array(base, np.float32)[None, :] * rnd.normal(1, 0.22, count)[:, None].clip(0.4, 1.9)
-    c = c * (1 + 0.25 * rnd.normal(0, 1, lock.max() + 1)[lock])[:, None].clip(0.5, 1.7)
+    c = c * (1 + apart * rnd.normal(0, 1, lock.max() + 1)[lock])[:, None].clip(0.35, 2.0)
     grey = rnd.random(count) < pale
     c[grey] = c[grey] * 0.5 + 0.14
     k = (s ** 1.5)[:, :, None] * rnd.uniform(0.3, 1.0, count)[:, None, None]
@@ -172,7 +172,7 @@ def _spread(places, count, rnd):
     return pick
 
 
-def grown(body, hair, size=1.0, mane='long', tail='long', forelock='loose', side=-1, seed=1, count=(42000, 6000, 34000), tree=None, rough=0.4):
+def grown(body, hair, size=1.0, mane='long', tail='long', forelock='loose', side=-1, seed=1, count=(42000, 6000, 28000), tree=None, rough=0.4):
     """
     [mane]: 'full' (to the lower edge of the neck, as Iberian stallions wear it), 'long', 'short' (pulled, a hand's breadth and a half), 'hogged' (cut to a brush) or None; [tail]: 'long', 'short', 'plaited' to the hocks, 'knotted': bound up
     into a bun; [forelock]: 'loose', 'tuft' (bound upright), 'parted' (two tufts that curl outwards) or None; [side]: -1: falls to its right.
@@ -270,7 +270,7 @@ def grown(body, hair, size=1.0, mane='long', tail='long', forelock='loose', side
             guides.append(g)
             outs.append([Vector((q[0], q[1] - 0.545 * size, 0.0)).normalized() for q in g])
         pts, outward, s, lock, lone = _locks(p, guides, outs, count[2], rnd, n, 0.0062 * size, 0.0026 * size, 0.03, 0.0065 * size, 0.10 + 0.05 * rough, short=0.26, fray=0.66, bound=0.62)
-        out['tail'] = Lot('tail', pts, np.linspace(1, 0.55, pts.shape[1])[None] * 1.6e-4 * rnd.uniform(0.7, 1.25, (count[2], 1)), _tinted(hair, s, lock, rnd), (np.array(guides), np.array(outs)), outward)
+        out['tail'] = Lot('tail', pts, np.linspace(1, 0.55, pts.shape[1])[None] * 2.1e-4 * rnd.uniform(0.6, 1.35, (count[2], 1)), _tinted(hair, s, lock, rnd, apart=0.42), (np.array(guides), np.array(outs)), outward)
     return out
 
 
@@ -318,9 +318,9 @@ def feelers(body, size=1.0, seed=1):
         r = np.linalg.norm(d, axis=1)
         near += (np.abs(r - 0.0235) < 0.0022) & (d[:, 2] > 0.008)
     if near.sum() < 4: return Groom(whiskers=whiskers)
-    p, n, at = skin.roots(near, 420, rnd)
+    p, n, at = skin.roots(near, 560, rnd)
     s = np.sign(at[:, :1])
-    way = fur._unit(np.concatenate((s * 1.0, -0.20 + rnd.normal(0, 0.14, (len(p), 1)), -0.10 + rnd.normal(0, 0.10, (len(p), 1))), 1))
-    long = size * rnd.uniform(0.011, 0.021, len(p))
+    way = fur._unit(np.concatenate((s * 1.0, -0.20 + rnd.normal(0, 0.16, (len(p), 1)), -0.05 + rnd.normal(0, 0.10, (len(p), 1))), 1))
+    long = size * rnd.uniform(0.016, 0.030, len(p))
     pts = p[:, None] + way[:, None] * (long[:, None] * t)[:, :, None] - np.array((0, 0, 1.0))[None, None] * ((long * 0.55)[:, None] * t ** 1.6)[:, :, None]
-    return Groom(whiskers=whiskers, lashes=Lot('lashes', pts, np.linspace(1, 0.2, 7)[None] * 1.2e-4 * np.ones((len(p), 1)), np.full((*pts.shape,), 0.012)))
+    return Groom(whiskers=whiskers, lashes=Lot('lashes', pts, np.linspace(1, 0.2, 7)[None] * 2.0e-4 * np.ones((len(p), 1)), np.full((*pts.shape,), 0.010)))

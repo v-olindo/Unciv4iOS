@@ -124,6 +124,7 @@ def install():
     horse_gaits.CENTRE.update(fore=0.0, hind=0.10)  # it stands with its hind feet a little behind the hips, and walks beneath them
     horse_gaits.NECK = {'walk': (0, 0), 'trot': (-2, 1), 'canter': (-4, 2), 'gallop': (-7, 3)}
     horse_gaits.SWAY = _sway
+    horse_gaits._HOOF = ((-0.145, -0.097), (0.120, -0.097), (-0.030, 0.045))  # a broad round foot: toe and heel are further from the ankle
 
 
 def _sway(gait, t):

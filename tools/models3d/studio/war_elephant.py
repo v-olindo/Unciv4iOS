@@ -686,7 +686,7 @@ def _armed(p, lean=0.0, twist=0.0, look=(0, 0, 0), hand=(-0.235, 0.150, 0.235), 
         p.aim('b_', 'R', hand, (-0.55, -0.35, -0.35), want)
         p.reach('b_', 'L', (0.15, 0.35, 0.45), (0.60, -0.45, -0.20))
     else:
-        p.reach('b_', 'L', (0.115, 0.130, 0.330), (0.55, -0.50, -0.30))
+        p.reach('b_', 'L', (0.115, 0.165, 0.335), (0.55, -0.50, -0.30))
         p.aim('b_', 'R', hand, (-0.60, -0.40, -0.30), want)
     _third(p, 0.6 * lean, (0, 0.5 * look[1], 0), max(0.0, (look[0] - 12) / 8))
 
@@ -701,16 +701,16 @@ def _signs(p, lean=0.0, twist=0.0, look=(0, 0, 0), right=0.0, left=0.0):
 def _drive(p, lean=0.0, twist=0.0, look=(0, 0, 0), goad=0.0, prod=0.0, limp=0.0):
     """The mahout: left hand on the neck rope, the goad in the right one over his thigh; [goad]: lifted, [prod]: put to the animal's head"""
     p.crew('b_', lean=5 + lean + 14 * prod, twist=twist - 10 * prod, look=(look[0] - 4 - 8 * prod, look[1], look[2]))
-    p.reach('b_', 'L', (0.115, 0.130, 0.330), (0.55, -0.50, -0.30))
-    p.reach('b_', 'R', (-0.205 + 0.03 * prod, 0.205 + 0.26 * goad + 0.06 * prod, 0.285 + 0.04 * goad + 0.17 * prod), (-0.60, -0.40, -0.30))
+    p.reach('b_', 'L', (0.115, 0.165, 0.335), (0.55, -0.50, -0.30))
+    p.reach('b_', 'R', (-0.285 + 0.03 * prod, 0.262 + 0.24 * goad + 0.20 * prod, 0.285 + 0.04 * goad + 0.17 * prod), (-0.60, -0.40, -0.30))
     _third(p, -0.6 * lean, (0, -25 + look[1], 0), limp)
 
 
 def _wait(p, lean=0.0, twist=0.0, look=(0, 20, 0), up=0.0, drawn=True):
     """The archer with the bow across his lap, an arrow on its string"""
     p.crew('', lean=3 + lean, twist=twist, look=(look[0] - lean * 0.5, look[1], look[2]))
-    p.reach('', 'L', (0.215, 0.235 + up, 0.385), (0.55, -0.45, -0.25), upright=(0.45, 0.85, 0.30))
-    p.reach('', 'R', (-0.020, 0.245 + up, 0.225), (-0.60, -0.35, -0.15))
+    p.reach('', 'L', (0.215, 0.285 + up, 0.420), (0.55, -0.45, -0.25), upright=(0.45, 0.85, 0.30))
+    p.reach('', 'R', (-0.030, 0.300 + up, 0.300), (-0.60, -0.35, -0.15))
     p.pull('string', 1.0 if drawn else 0.0), p.pull('shot', 0.0 if drawn else 1.0)
 
 
@@ -780,35 +780,41 @@ def _shot():
     def steady(p, loud=0.0, goad=0.0):
         _stand(p, nod=-12 * loud, ears=8 + 30 * loud, trunk=(-30 * loud, -62 * loud, 0, 0), swish=10 * loud)
         _drive(p, -3 * loud, 0, (0, 0, 0), goad)
-    def bow(p, up=0.545, ahead=0.700): p.reach('', 'L', (line + 0.060, up, ahead), (0.60, -0.55, -0.10), upright=(-0.06, 1, 0.02))
+    def bow(p, up=0.612, ahead=0.690): p.reach('', 'L', (line + 0.060, up, ahead), (0.60, -0.55, -0.10), upright=(-0.06, 1, 0.02))
     def raised(p):
         steady(p, 0.25, 0.2)
         p.crew('', lean=1, twist=-14, look=(0, 30, -2))
-        bow(p, 0.480, 0.640)
-        p.reach('', 'R', (line - 0.060, 0.470, 0.290), (-0.62, -0.10, -0.30))
+        bow(p, 0.545, 0.640)
+        p.reach('', 'R', (line - 0.060, 0.540, 0.300), (-0.62, -0.10, -0.30))
         p.pull('string', 1.0), p.pull('shot', 0.0)
     def full(p, more=0.0):
         steady(p, 0.6 + 0.2 * more, 0.5)
         p.crew('', lean=-1, twist=-32 - 2 * more, look=(1, 44, -6))
         bow(p)
-        p.reach('', 'R', (line - 0.030, 0.560, 0.020 - 0.012 * more), (-0.30, 0.06, -0.55))
+        p.reach('', 'R', (line - 0.145, 0.628, 0.098 - 0.012 * more), (-0.30, 0.06, -0.55))
         p.pull('string', 1.0), p.pull('shot', 0.0)
     def loosed(p, late=0.0):
         steady(p, 1.0, 0.8 - 0.3 * late)
         p.crew('', lean=-2, twist=-38, look=(1, 48, -5))
-        bow(p, 0.535 - 0.05 * late, 0.700 - 0.03 * late)
-        p.reach('', 'R', (line - 0.070 - 0.03 * late, 0.572 - 0.03 * late, -0.085 - 0.04 * late), (-0.30, 0.0, -0.50))
+        bow(p, 0.602 - 0.05 * late, 0.690 - 0.03 * late)
+        p.reach('', 'R', (line - 0.225 - 0.12 * late, 0.625 - 0.05 * late, 0.060 - 0.05 * late), (-0.30, 0.0, -0.50))
+        p.pull('string', 0.0), p.pull('shot', 1.0)
+    def over(p):  # the hand goes around the shoulder, not through it
+        steady(p, 0.7, 0.35)
+        p.crew('', lean=1, twist=-24, tilt=-3, look=(6, 30, -6))
+        bow(p, 0.460, 0.580)
+        p.reach('', 'R', (-0.400, 0.430, 0.020), (-0.50, 0.05, -0.40))
         p.pull('string', 0.0), p.pull('shot', 1.0)
     def reaching(p):  # down to the quiver at his side
         steady(p, 0.5, 0.2)
         p.crew('', lean=5, twist=-16, tilt=-6, look=(12, 10, -6))
         bow(p, 0.340, 0.480)
-        p.reach('', 'R', (-0.345, 0.190, -0.020), (-0.45, 0.10, -0.50))
+        p.reach('', 'R', (-0.375, 0.215, -0.020), (-0.45, 0.10, -0.50))
         p.pull('string', 0.0), p.pull('shot', 1.0)
     def waiting(p):
         steady(p)
         _wait(p)
-    return 1.1, [(0.0, waiting), (0.18, raised), (0.42, full), (0.56, lambda p: full(p, 1.0)), (0.60, lambda p: full(p, 1.0)), (0.6333, loosed), (0.74, lambda p: loosed(p, 1.0)), (0.90, reaching), (1.1, waiting)]
+    return 1.1, [(0.0, waiting), (0.18, raised), (0.42, full), (0.56, lambda p: full(p, 1.0)), (0.60, lambda p: full(p, 1.0)), (0.6333, loosed), (0.72, lambda p: loosed(p, 1.0)), (0.81, over), (0.92, reaching), (1.1, waiting)]
 
 
 REST_OF_ARMS = {'Siam': (0.62, 0.52, 0.58), 'Carthage': (-0.10, 1.0, 0.16)}
@@ -872,10 +878,10 @@ def _fall():
                 _armed(p, 22 * limp - 10 * (1 - limp) * min(1, down * 6), 8 * limp, (20 * limp, 10 * limp, 0), hand=(-0.235, 0.150 - 0.02 * limp, 0.235 + 0.06 * limp), want=REST_OF_ARMS[PEOPLE])
                 _signs(p, 18 * limp, 10 * limp, (20 * limp, 0, 0), -0.3 * limp, -0.3 * limp)
                 return
-            _drive(p, 18 * limp - 10 * (1 - limp) * min(1, down * 6), 0, (20 * limp, 10 * limp, 0), limp=limp)
+            _drive(p, 18 * limp - 10 * (1 - limp) * min(1, down * 6), 0, (20 * limp, 10 * limp, 0), goad=0.7 * min(1, down * 30) * (1 - limp), limp=limp)
             p.crew('', lean=16 * limp, twist=12 * limp, tilt=-10 * limp, look=(20 * limp, 10, 0))
-            p.reach('', 'L', (0.215 + 0.06 * limp, 0.235 - 0.14 * limp, 0.385 + 0.06 * limp), (0.55, -0.45, -0.25))
-            p.reach('', 'R', (-0.020 - 0.16 * limp, 0.245 - 0.12 * limp, 0.225 + 0.10 * limp), (-0.60, -0.35, -0.15))
+            p.reach('', 'L', (0.215 + 0.06 * limp, 0.285 - 0.08 * limp, 0.420 + 0.05 * limp), (0.55, -0.45, -0.25))
+            p.reach('', 'R', (-0.030 - 0.16 * limp, 0.300 - 0.06 * limp, 0.300 + 0.08 * limp), (-0.60, -0.35, -0.15))
             p.pull('string', 1.0 if limp < 0.1 else 0.0), p.pull('shot', 0.0 if limp < 0.1 else 1.0)
         return set_
     return 1.6, [(0.0, pose(0, 0, 0, 0, 0, 0)), (0.22, pose(0.02, -3, -14, 6, 4, 0.05)), (0.62, pose(0.26, 11, -4, 78, 20, 0.3, 0.05)), (1.0, pose(0.48, 7, 4, 90, 62, 0.65, 0.08, 3)), (1.3, pose(0.69, 0, 7, 92, 84, 0.95, 0.09, 7)), (1.6, pose(0.70, 0, 8, 92, 86, 1.0, 0.09, 7))]

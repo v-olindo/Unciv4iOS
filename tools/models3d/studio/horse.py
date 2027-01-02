@@ -102,12 +102,17 @@ class Horse:
             for s in (1, -1):
                 x, y = p[:, 0] - s * half, p[:, 1] - middle
                 line = 0.070 - 0.40 * y                       # the coronet, lower at the heels
-                chosen = np.flatnonzero((np.abs(x) < 0.085) & (np.abs(y) < 0.120) & (p[:, 2] < line + 0.004))
-                centre = np.median(np.stack((x, y), 1)[chosen], 0)
-                x, y, z, line = x[chosen] - centre[0], y[chosen] - centre[1], p[chosen, 2], line[chosen]
-                t, r, a = np.clip((line - z) / np.maximum(line, 0.02), 0, 1), np.hypot(x, y), np.arctan2(x, -y)
+                chosen = np.flatnonzero((np.abs(x) < 0.085) & (np.abs(y) < 0.150) & (p[:, 2] < line + 0.004))
+                t = np.clip((line - p[:, 2]) / np.maximum(line, 0.02), 0, 1)[chosen]
                 wall = n[chosen, 2] > -0.45
-                box = np.round((a + math.pi) / (2 * math.pi) * 48).astype(int) % 48
+                x, y, z = x[chosen], y[chosen], p[chosen, 2]
+                rim = wall & (t > 0.01) & (t < 0.14)
+                cx, cy = (x[rim].min() + x[rim].max()) / 2, (y[rim].min() + y[rim].max()) / 2   # of the coronet
+                ahead = 0.030                                     # the hoof leans as the pastern does: its ground lies ahead of the coronet
+                dx, dy = x - cx, y - (cy - ahead * t)
+                r, way = np.hypot(dx, dy), np.arctan2(dx, -dy)     # 0 at the toe
+                at = (way + math.pi) / (2 * math.pi) * 48
+                box = np.round(at).astype(int) % 48
                 def ring(where, share):
                     out = np.full(48, np.nan)
                     for i in range(48):
@@ -117,19 +122,18 @@ class Horse:
                     out = np.interp(np.arange(48), good, out[good], period=48)
                     for _ in range(4): out = 0.5 * out + 0.25 * (np.roll(out, 1) + np.roll(out, -1))
                     return out
-                top, low = ring(wall & (t < 0.16), 60), ring(wall & (t > 0.55), 96)
                 ways = (np.arange(48) / 48) * 2 * math.pi - math.pi
-                low = np.maximum(low * 0.985, top * 1.04) + 0.005 * np.maximum(0, np.cos(ways)) ** 2      # the toe reaches ahead
-                at = (a + math.pi) / (2 * math.pi) * 48
+                long = np.where(np.cos(ways) > 0, 0.074, 0.060)   # a little wider than long behind, pointed in no direction; 12.5 by 13.5 cm
+                low = 1 / np.sqrt((np.sin(ways) / 0.0625) ** 2 + (np.cos(ways) / long) ** 2)
+                top, was = ring(rim, 85), ring(t > 0.55, 98)
                 def of(values): return np.interp(at, np.arange(48), values, period=48)
+                k = np.clip(t / 0.10, 0, 1)
                 straight = of(top) + (of(low) - of(top)) * t
-                k = np.clip(t / 0.14, 0, 1) * np.clip((0.985 - t) / 0.02, 0, 1)
-                new = np.where(wall, r + (straight - r) * k, np.minimum(r * 1.04, of(low) * 0.97))
+                new = np.where(wall, r + (straight - r) * k, np.minimum(r * of(low) / np.maximum(of(was), 1e-3), of(low) * 0.995))
                 sole = ~wall & (z < 0.030) | (t > 0.93)
-                new = np.where(sole & wall, np.maximum(new, straight * 0.985), new)
-                z = np.where(sole, np.where(r > 0.80 * of(low), 0.0, 0.004), z)
+                z = np.where(sole, np.where(new > 0.80 * of(low), 0.0, 0.004), z)
                 grown = new / np.maximum(r, 1e-4)
-                p[chosen, 0], p[chosen, 1], p[chosen, 2] = s * half + centre[0] + x * grown, middle + centre[1] + y * grown, z
+                p[chosen, 0], p[chosen, 1], p[chosen, 2] = s * half + cx + dx * grown, middle + cy - ahead * t + dy * grown, z
         mesh.vertices.foreach_set('co', p.astype(np.float32).ravel())
         mesh.update()
 

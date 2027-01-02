@@ -100,7 +100,7 @@ def eyes():
         b = bmesh.new()
         bmesh.ops.create_uvsphere(b, u_segments=40, v_segments=28, radius=0.0238)
         ball = craft.from_bmesh(b, 'eye of a horse')
-        for name, color, rough in (('iris of a horse', (0.026, 0.010, 0.005), 0.05), ('pupil of a horse', (0.003, 0.003, 0.005), 0.03), ('white of a horse', (0.018, 0.011, 0.008), 0.12)):
+        for name, color, rough in (('iris of a horse', (0.0085, 0.0034, 0.0018), 0.02), ('pupil of a horse', (0.0015, 0.0015, 0.0030), 0.02), ('white of a horse', (0.0050, 0.0030, 0.0022), 0.04)):
             m, tree, shader = M._new(name, rough)
             if tree:
                 shader.inputs['Base Color'].default_value = (*color, 1)
