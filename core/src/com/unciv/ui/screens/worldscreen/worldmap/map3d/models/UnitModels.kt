@@ -112,6 +112,8 @@ class UnitModel internal constructor(private val file: FileHandle, private val c
 
         /** How it moves. Made when it first does. */
         val gaits by lazy(LazyThreadSafetyMode.NONE) { Gaits(part, instance.animations, hasStores = parts?.hasStores == true, hasWheels = hasWheels, hasCarriage = parts?.hasCarriage == true, gripY = parts?.gripY ?: 0f, gripZ = parts?.gripZ ?: 0f, hasBag = hasBag) }
+        /** How its sails are drawn up, `null` if they cannot be */
+        val furling by lazy(LazyThreadSafetyMode.NONE) { Furling.of(part, instance.animations) }
 
         /** For the crowd, once asked for: usual ones, and simpler ones for farther away */
         val far = arrayOfNulls<List<FarShape>>(2)
@@ -333,6 +335,13 @@ class UnitModel internal constructor(private val file: FileHandle, private val c
         // The stone in a catapult lies there all the time
         val isLoaded = body.passing.size > body.waiting.size
         isFleetingSeen = isLoaded || isFleetingSeen && share < 1f
+    }
+
+    /** Draws its sails up, 0 to 1. To be called when the figure is posed. */
+    internal fun furl(share: Float) {
+        if (share <= 0f) return
+        val body = body() ?: return
+        body.furling?.apply(body.boneValues, share)
     }
 
     /**

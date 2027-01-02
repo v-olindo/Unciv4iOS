@@ -2,6 +2,7 @@
 From a ship modelled in Blender (shipwright.py, galleys.py, boats.py, sailing.py) to a model of the game:
   blender/bin/python studio/shipyard.py trireme          models, bakes, rigs, writes the model, its pictures and blend/trireme.blend
   blender/bin/python studio/shipyard.py trireme draft    the same with small, quick pictures
+  blender/bin/python studio/shipyard.py trireme rig      with the pictures of the last time, if only bones, weights or clips are others
   blender/bin/python studio/shipyard.py trireme check    without pictures and without touching the game's files, for shipcheck.py trireme
   blender/bin/python studio/shipyard.py trireme look     only builds and keeps <work>/trireme.blend, to look at with shiplook.py
 What people have in unit.py, for things that are many pieces on few bones: hulls that are the same on both sides are baked once, oars and crews are placed many times, spars and ropes
@@ -295,17 +296,68 @@ def flag_rows(flags, metre, unit, names, isnear):
     return rows, order
 
 
+def dyed(thing, piece, nation=((0.030, 0.085, 0.36), (0.80, 0.76, 0.66))):
+    """What the game does with the nation's colours, for pictures of the tall meshes: each face takes those of the nearest one of the low mesh"""
+    from mathutils.bvhtree import BVHTree
+    low = piece.low
+    told = teams(piece, low)
+    if min(told) > 0.9: return
+    if thing is low: values = told
+    else:
+        if len(thing.data.polygons) < 20000:  # or edges of what is painted would be steps
+            b = bmesh.new()
+            b.from_mesh(thing.data)
+            bmesh.ops.subdivide_edges(b, edges=b.edges, cuts=5, use_grid_fill=True)
+            b.to_mesh(thing.data)
+            b.free()
+        tree = BVHTree.FromPolygons([v.co.copy() for v in low.data.vertices], [tuple(f.vertices) for f in low.data.polygons])
+        values = []
+        for f in thing.data.polygons:
+            hit = tree.find_nearest(f.center)
+            values.append(told[hit[2]] if hit[2] is not None else 1.0)
+    mesh = thing.data
+    colors = np.ones((len(mesh.loops), 4), np.float32)
+    for f, k in zip(mesh.polygons, values):
+        if k < 0.9: colors[f.loop_start:f.loop_start + f.loop_total, :3] = nation[0] if k > 0.25 else nation[1]
+    mesh.color_attributes.new('nation', 'FLOAT_COLOR', 'CORNER').data.foreach_set('color', colors.ravel())
+    for i, slot in enumerate(list(mesh.materials)):
+        if not slot or not slot.node_tree: continue
+        m = mesh.materials[i] = slot.copy()
+        tree_ = m.node_tree
+        shader = next(n for n in tree_.nodes if n.type == 'BSDF_PRINCIPLED')
+        paint, mix = tree_.nodes.new('ShaderNodeVertexColor'), tree_.nodes.new('ShaderNodeMix')
+        paint.layer_name, mix.data_type, mix.blend_type = 'nation', 'RGBA', 'MULTIPLY'
+        mix.inputs[0].default_value = 1.0
+        given = shader.inputs['Base Color']
+        if given.links: tree_.links.new(given.links[0].from_socket, mix.inputs[6])
+        else: mix.inputs[6].default_value = given.default_value
+        tree_.links.new(paint.outputs[0], mix.inputs[7])
+        tree_.links.new(mix.outputs[2], given)
+
+
+def packed(whole, larger, margin):
+    """Like maps.pack, but hulls and sails stay in one piece however long they are, and lie closer together"""
+    maps._edit(whole, lambda: bpy.ops.uv.average_islands_scale())
+    layer = whole.data.uv_layers['atlas'].data
+    for f, k in zip(whole.data.polygons, larger):
+        if k != 1:
+            for i in f.loop_indices: layer[i].uv *= k
+    maps._edit(whole, lambda: bpy.ops.uv.pack_islands(rotate=True, margin=margin, shape_method='CONVEX'))
+
+
 def whole_ship(ship):
     """Everything in its place as it was modelled, for pictures: both sides, all oars, the whole crew. What has no tall version of its own is shown as the phone has it."""
     scene = bpy.context.scene
-    colors = {}
+    seen = set()
     for p in ship.pieces:
         if not p.near: continue
-        things = p.tall or [p.low]
+        things = [t for t in getattr(p, 'show', None) or p.tall or [p.low] if t.name not in seen]  # an eye is painted on the planks of the hull
+        seen |= {t.name for t in things}
         if not p.tall:
             p.low.data.materials.clear()
             p.low.data.materials.append(p.swatch.material if p.swatch else bpy.data.materials.new('plain'))
             soft(p.low, p.sharp)
+        for t in things: dyed(t, p)
         for t in things:
             for matrix, _ in p.places:
                 for mirrored in ((False, True) if p.mirror else (False,)):
@@ -313,10 +365,10 @@ def whole_ship(ship):
                     scene.collection.objects.link(copy)
                     copy.matrix_world = (Matrix.Scale(-1, 4, (1, 0, 0)) if mirrored else Matrix.Identity(4)) @ matrix
                     copy['whole'] = 1
-        for t in {p.low, *p.tall}: t.hide_render = True
+        for t in {p.low, *p.tall, *things}: t.hide_render = True
 
 
-def make(name, draft=False, only_look=False, only_check=False):
+def make(name, draft=False, only_look=False, only_check=False, anew=True):
     module = importlib.import_module(FAMILY.get(name, name))
     bpy.ops.wm.read_factory_settings(use_empty=True)
     ship = getattr(module, name.replace(' ', '_').replace('-', '_'))()
@@ -327,7 +379,7 @@ def make(name, draft=False, only_look=False, only_check=False):
         whole_ship(ship)
         bpy.ops.wm.save_as_mainfile(filepath=f'{WORK}/{name}.blend', compress=True)
         return
-    side = ship.picture // 2 if draft else round(ship.picture * 1.25)
+    side = ship.picture // 2 if draft else ship.picture * 2  # twice as fine, or what is thinner than a pixel, as seams are, would come out as dots
 
     # One picture for all that is not on a swatch, and for the swatches
     pieces, swatches = ship.pieces, list(dict.fromkeys(p.swatch for p in ship.pieces if p.swatch))
@@ -360,10 +412,14 @@ def make(name, draft=False, only_look=False, only_check=False):
         for layer in [l.name for l in o.data.uv_layers if l.name != 'atlas']: o.data.uv_layers.remove(o.data.uv_layers[layer])
     whole = craft.join(lows, 'atlas of all')
     owner = [d.value for d in whole.data.attributes['piece'].data]
-    # Hulls and sails are long, and stay in one piece: people's straps are what that is for
-    maps._shorten = lambda thing: None
-    maps.pack(whole, lambda f: larger[owner[f.index]], margin=4.0 / side)
+    packed(whole, [larger[o] for o in owner], 4.0 / side)
     pictures = maps.pictures(side, name)
+    # What was baked last time, if it lies in the same places on the picture
+    uv = np.empty(len(whole.data.loops) * 2, np.float32)
+    whole.data.uv_layers['atlas'].data.foreach_get('uv', uv)
+    kept = f'{WORK}/{name} pictures.npz'
+    before = None if anew or only_check or not os.path.exists(kept) else np.load(kept)
+    if before is not None and (before['uv'].shape != uv.shape or np.abs(before['uv'] - uv).max() > 1e-5 or int(before['side']) != side): raise SystemExit(f'{name} lies differently on its picture than when that was baked')
     scene = bpy.context.scene
     scene.world = bpy.data.worlds.new('dark')
     scene.world.light_settings.distance = 1.6
@@ -390,15 +446,17 @@ def make(name, draft=False, only_look=False, only_check=False):
         if i < len(pieces) and getattr(pieces[i], 'plain', None):
             target = on_its_place(pieces[i].plain, pieces[i].low, parts[i])
             parts[i].hide_render = True  # it lies in the same place, and would keep the light off
-        if not only_check: maps.bake(target, tall, pictures, pieces[i].reach if i < len(pieces) else 0.05, samples=6 if draft else 24)
+        if not only_check and before is None: maps.bake(target, tall, pictures, pieces[i].reach if i < len(pieces) else 0.05, samples=6 if draft else 24)
         parts[i].hide_render = target.hide_render = True
     import export
     export.SORTS.update({'canvas': 0, 'hull paint': 5, 'sail': 5})
     export.matter.KINDS['sail'] = export.matter.KINDS['canvas']  # from afar sails count as painted, or the crowd would fade their colours like those of clothes
     # Colours run on over the edges of their pieces, into what is empty
     covered = maps.coverage(whole, side)
-    known = maps.found(maps.pixels(pictures['colour']), covered)
-    colour, normal, hollow, rough = (maps.filled(maps.pixels(pictures[p]), known, covered) for p in maps.PASSES)
+    baked = {p: maps.pixels(pictures[p]) if before is None else before[p].astype(np.float32) for p in maps.PASSES}
+    if before is None and not only_check and not draft: np.savez_compressed(kept, uv=uv, side=side, **{p: a.astype(np.float16) for p, a in baked.items()})
+    known = maps.found(baked['colour'], covered)
+    colour, normal, hollow, rough = (maps.filled(baked[p], known, covered) for p in maps.PASSES)
     # Where the baking looked into a fold from behind it met the wrong side of the cloth
     normal[normal[:, :, 2] < 0.58] = (0.5, 0.5, 1.0)
     for k, s in enumerate(swatches):
@@ -577,4 +635,4 @@ def open_file(name, rig, near, ship, colour, normal, pieces, folder=BLENDS):
 # In which file each ship is
 FAMILY = {'trireme': 'galleys', 'galley': 'galleys', 'work boats': 'boats', 'caravel': 'sailing', 'frigate': 'sailing'}
 
-if __name__ == '__main__': make(sys.argv[1], 'draft' in sys.argv[2:] or 'check' in sys.argv[2:], 'look' in sys.argv[2:], 'check' in sys.argv[2:])
+if __name__ == '__main__': make(sys.argv[1], 'draft' in sys.argv[2:] or 'check' in sys.argv[2:], 'look' in sys.argv[2:], 'check' in sys.argv[2:], 'rig' not in sys.argv[2:])

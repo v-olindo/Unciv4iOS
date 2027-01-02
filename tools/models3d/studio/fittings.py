@@ -89,6 +89,12 @@ def patch(rows, name, material=None, towards=None, seams=()):
     return craft.from_bmesh(b, name, material)
 
 
+def on_yard(sail, c):
+    """Where the yard is nearest to a place"""
+    a, b = sail.corners[:2]
+    return a + (b - a) * ((c - a).dot(b - a) / (b - a).length_squared)
+
+
 class Build:
     def __init__(self, oak=(0.20, 0.115, 0.06), pale=(0.50, 0.35, 0.19), rope=(0.30, 0.22, 0.13), tarred=(0.05, 0.042, 0.035)):
         self.pieces, self.bones = [], {'hull': (None, (0, 0, 0))}
@@ -102,6 +108,7 @@ class Build:
         self.dark = Swatch('dark', M.plain('the hold', (0.035, 0.028, 0.022), 0.9), 'wood', 1, 1)
         self.paint = Swatch('paint', M.plain('painted band', (0.80, 0.80, 0.80), 0.6, bumps=8, deep=0.006), 'paint', 2.4, 0.5)
         self.ropes, self.stays, self.far_ropes = [], [], []
+        self.thin = {False: [], True: []}  # as thick as they were, for pictures
         self.groups = {}  # bone: sails on it
 
     def add(self, *a, **k):
@@ -123,17 +130,23 @@ class Build:
         def made(m, name_, kw, kd):
             p = at(m)
             return S.beam(p, name_, None, wide * kw, deep * kd, [up(q) for q in p] if callable(up) else up, taper=taper, tall=False)
-        return self.add(name, made(n, name + ' low', 1, 1), None, swatch=swatch or self.oak, far=[made(far, name + ' far', 1.3, 1.3)] if far else None, mirror=mirror, **k)
+        piece = self.add(name, made(n, name + ' low', 1, 1), None, swatch=swatch or self.oak, far=[made(far, name + ' far', 1.3, 1.3)] if far else None, mirror=mirror, **k)
+        fine = at(n * 5 if smooth else 1)
+        piece.show = [S.beam(fine, name, piece.swatch.material, wide, deep, [up(q) for q in fine] if callable(up) else up, taper=taper, ease=min(0.03, wide * 0.15, deep * 0.15))]  # for pictures only
+        return piece
 
     def spar(self, name, a, b, radii, swatch=None, sides=7, far=True, on='hull', rings=1):
         low = S.spar(a, b, radii, name + ' low', None, sides, rings)
         fat = [S.spar(a, b, [max(r, 0.10) * 1.35 for r in (radii[0], radii[-1])], name + ' far', None, 4)] if far else None
-        return self.add(name, low, None, swatch=swatch or self.pine, far=fat, on=on)
+        piece = self.add(name, low, None, swatch=swatch or self.pine, far=fat, on=on)
+        piece.show = [S.spar(a, b, radii, name, piece.swatch.material, 20, max(3, rings))]
+        return piece
 
     # --- Ropes: none thinner than about a pixel where one is as close as one can be
 
     def rope(self, a, b, r=0.055, sag=0.02, n=4, tarred=False, far=False):
         (self.stays if tarred else self.ropes).append(S.line(S.sagging(a, b, sag, n if sag else 1), r, 'rope'))
+        self.thin[tarred].append(S.line(S.sagging(a, b, sag, 14 if sag else 1), r * 0.45, 'rope', (self.tarred if tarred else self.hemp).material, sides=8))
         if far: self.far_ropes.append(S.line([a, b], r * 1.7, 'rope far'))
 
     def shrouds(self, foot, head, count, r=0.055, ratlines=None, mirror=True, rise=0.0):
@@ -143,30 +156,41 @@ class Build:
         heads = [head + Vector((0.10, 0, -0.06 * i)) for i in range(count)]
         for side in ((1, -1) if mirror else (1,)):
             f = Matrix.Scale(-1, 4, (1, 0, 0)) if side < 0 else Matrix.Identity(4)
-            for p, q in zip(feet, heads): self.stays.append(S.line([f @ p, f @ q], r, 'shroud'))
+            for p, q in zip(feet, heads): 
+                self.stays.append(S.line([f @ p, f @ q], r, 'shroud'))
+                self.thin[True].append(S.line([f @ p, f @ q], r * 0.5, 'shroud', self.tarred.material, sides=8))
             if ratlines:
                 n = int((head - feet[0]).length / ratlines)
                 for k in range(1, n - 1):
                     t = k / n
-                    self.stays.append(S.line([f @ p.lerp(q, t) for p, q in ((feet[0], heads[0]), (feet[-1], heads[-1]))], r * 0.62, 'ratline'))
+                    across = [f @ p.lerp(q, t) for p, q in ((feet[0], heads[0]), (feet[-1], heads[-1]))]
+                    self.stays.append(S.line(across, r * 0.62, 'ratline'))
+                    self.thin[True].append(S.line(across, r * 0.25, 'ratline', self.tarred.material, sides=6))
 
     def rigging(self):
         for name, ropes, swatch in (('running rigging', self.ropes, self.hemp), ('standing rigging', self.stays, self.tarred)):
-            if ropes: self.add(name, craft.join(ropes, name), None, 'rope', swatch=swatch, sharp=0)
+            if not ropes: continue
+            self.add(name, craft.join(ropes, name), None, 'rope', swatch=swatch, sharp=0)
+            thin = self.thin[swatch is self.tarred]
+            if thin: self.pieces[-1].show = [craft.join(thin, name + ' thin')]
         if self.far_ropes: self.pieces[-1].far = [craft.join(self.far_ropes, 'rigging far')]
 
     # --- Sails. Those of one mast hang on one bone: each place moves as far as its cloth does, measured against the one that moves most
 
-    def _hang(self, name, bone, sail, far_cells, team, larger, sail_far=True):
+    def _hang(self, name, bone, sail, far_cells, team, larger, sail_far=True, furls=True):
+        """[furls]: it can be drawn up to its yard, which needs a bone there, see ShipGait.kt. Only for a sail that has its own."""
         group = self.groups.setdefault(bone, [])
         group.append(sail)
         def on(p):
             most = max(s.most for s in group)
             t = round(sail.give(p) * sail.most / most * 15) / 15
-            return {bone: t, 'hull': 1 - t}
+            return {bone: t, (yard if furls else 'hull'): 1 - t}
         c = sum(sail.corners, Vector()) / 4
         self.bones.setdefault(bone, ('hull', tuple(c)))
-        self.add(name, sail.low, [sail.cut], 'canvas', on=on, team=team, far=[sail._mesh(far_cells, name + ' far')] if sail_far else None, larger=larger, both=True, sharp=0, reach=0.15 + 0.06 * max((p - q).length for p in sail.corners for q in sail.corners))
+        yard = bone.replace('belly', 'yard')
+        if furls: self.bones[yard] = ('hull', tuple(on_yard(sail, c)))
+        made = self.add(name, sail.low, [sail.cut], 'canvas', on=on, team=team, far=[sail._mesh(far_cells, name + ' far')] if sail_far else None, larger=larger, both=True, sharp=0, reach=0.15 + 0.06 * max((p - q).length for p in sail.corners for q in sail.corners))
+        made.show = [sail.tall]  # what it is baked from goes on over its edges
         return sail
 
     def emblem(self, name, sail, shapes, simple=None):
@@ -231,14 +255,14 @@ class Build:
             out[bone] = tuple(-way.normalized() * most * (1 - full))
         return out
 
-    def square(self, name, bone, y, z, head, foot, deep, material, x=0.0, brace=0.0, ahead=0.30, r=0.10, low=(8, 6), far=(4, 2), full=0.10, team=1.0, larger=0.9, wind=(0, -1, 0.10), yard=None, arms=1.06, back=0.25):
+    def square(self, name, bone, y, z, head, foot, deep, material, x=0.0, brace=0.0, ahead=0.30, r=0.10, low=(8, 6), far=(4, 2), full=0.10, team=1.0, larger=0.8, wind=(0, -1, 0.10), yard=None, arms=1.06, back=0.25, furls=True):
         """On a yard at height [z] before a mast at [y]. [brace]: degrees the yard is turned, starboard arm forward. Returns (sail, its yard's ends)"""
         turn = Matrix.Translation((x, y, 0)) @ Matrix.Rotation(math.radians(brace), 4, 'Z')
         def at(px, py, pz): return turn @ Vector((px, py - ahead, pz))
         corners = (at(head / 2, 0, z), at(-head / 2, 0, z), at(-foot / 2, -back, z - deep), at(foot / 2, -back, z - deep))
         w = (turn.to_3x3() @ Vector(wind)).normalized()
         sail = S.Sail(name, corners, w, full, low=low, material=material)
-        self._hang(name, bone, sail, far, team, larger)
+        self._hang(name, bone, sail, far, team, larger, furls=furls)
         ends = at(head / 2 * arms, 0.0, z + 0.12), at(-head / 2 * arms, 0.0, z + 0.12)
         middle = at(0, 0.0, z + 0.12)
         self.add(name + "'s yard", craft.join([S.spar(ends[0], middle, (r * 0.55, r), 'yard', None, 5), S.spar(middle, ends[1], (r, r * 0.55), 'yard', None, 5)], name + ' yard low'), None, swatch=yard or self.pine,
@@ -264,13 +288,13 @@ class Build:
         a, b, c = Vector(foot_of_stay), Vector(top_of_stay), Vector(clew)
         way = (b - a).normalized()
         sail = S.Sail(name, (a + way * 0.5, b - way * 0.3, c, a + way * 0.35 + (c - a).normalized() * 0.5), wind, full, low=low, material=material, held=('head',))
-        self._hang(name, bone, sail, far, team, larger)
+        self._hang(name, bone, sail, far, team, larger, furls=False)
         return sail
 
     def fore_and_aft(self, name, bone, throat, peak, clew, tack, material, low=(5, 6), far=(2, 2), full=0.08, team=1.0, larger=0.9, wind=(-1, -0.2, 0)):
         """Spanker: luff to the mast, head to a gaff"""
         sail = S.Sail(name, (throat, peak, clew, tack), wind, full, held=('head', 'luff'), low=low, material=material)
-        return self._hang(name, bone, sail, far, team, larger)
+        return self._hang(name, bone, sail, far, team, larger, furls=False)
 
     # --- People
 

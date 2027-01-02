@@ -99,9 +99,9 @@ def caravel():
         (-10.0, [(0.09, -1.35), (0.18, -0.95), (0.42, -0.32), (0.80, 0.50), (1.26, 1.70), (1.56, 3.55)]),
         (-11.75, [(0.07, -1.35, -2.4), (0.07, -0.95, -1.75), (0.08, -0.35, -1.10), (0.08, 0.60, -0.50), (0.10, 1.95, -0.10), (0.12, 3.95, 0.10)]),
     ])
-    wood = S.timber('caravel planks', (0.125, 0.078, 0.048), sea=(0.040, 0.033, 0.029), wet=(0.0, 0.45), change=0.34, weathered=0.12)
+    wood = S.timber('caravel planks', (0.125, 0.078, 0.048), sea=(0.040, 0.033, 0.029), wet=(0.0, 0.45), change=0.34, weathered=0.12, pegs=0.55, salt=0.4)
     decking = S.timber('caravel deck', (0.56, 0.42, 0.25), change=0.22, weathered=0.55)
-    b.add('hull', S.grid(lines, 'hull low', 30, 10, seams=(0.5,)), [S.planks(lines, 'hull', wood, strakes=17, long=6.0, thick=0.05, fine=60)], mirror=True, far=[S.grid(lines, 'hull far', 12, 5)])
+    b.add('hull', S.grid(lines, 'hull low', 30, 10, seams=(0.5,)), [S.planks(lines, 'hull', wood, strakes=17, long=6.0, thick=0.05, fine=60)], mirror=True, far=[S.grid(lines, 'hull far', 12, 5)], larger=1.25)
     # The flat stern
     edge = [lines.at(0.0, i / 10) for i in range(3, 11)]
     def transom(n, name, off=0.0):
@@ -274,7 +274,7 @@ def caravel():
         a.key(0.58, hull=(0, -0.9, 0.06, -1.6, 0.6, 2.2), sway=(0, -0.3, 0))
         a.key(0.9, hull=(0, 0, 0), sway=(0, 0, 0), **b.slack(0.6))
         return {'idle': adrift(rig, 5.2, b), 'walk': under_way(rig, b), 'attack': a.done(), 'hit': struck(rig, b, 0.7), 'die': lost(rig, b, 20), 'slack': asleep(rig, b)}
-    return Ship('Caravel', b.pieces, b.bones, actions, 2.0, flags, picture=640, hull_of=23.3)
+    return Ship('Caravel', b.pieces, b.bones, actions, 2.0, flags, picture=768, hull_of=23.3)
 
 
 def frigate():
@@ -330,7 +330,7 @@ def frigate():
     for i, v in enumerate(tall_hull.data.vertices):
         y, z = v.co.y, v.co.z
         band.data[i].color = (1.0 if low_edge(y) < z < high_edge(y) else 0.0, 1.0 if z < 0.28 else 0.0, 0, 1)
-    b.add('hull', S.grid(lines, 'hull low', 36, 13, seams=(0.34, 0.67)), [tall_hull], 'paint', mirror=True, far=[S.grid(lines, 'hull far', 12, 6)], reach=0.2)
+    b.add('hull', S.grid(lines, 'hull low', 36, 13, seams=(0.34, 0.67)), [tall_hull], 'paint', mirror=True, far=[S.grid(lines, 'hull far', 12, 6)], reach=0.2, larger=1.25)
     # Wales, and mouldings that frame the band
     wale(b, lines, 'great wale', lambda y: 1.50 + sheer(y), 0.55, 0.22, 21.6, -22.2, 20)
     wale(b, lines, 'lower moulding', low_edge, 0.16, 0.16, 21.4, -22.2, 18)
@@ -564,7 +564,7 @@ def frigate():
             look = reefed(f'canvas with {"two" if k == 0 else "three"} reefs', (1.3, 2.5) if k == 0 else (1.2, 2.3, 3.4)) if k < 2 else plain
             # The nation's colour: one broad band down the middle of the largest topsail
             cloth, ends = b.square(label, bone, y + rake * z, z, head, foot, deep, look, brace=brace, ahead=(0.80, 0.92, 0.95, 0.86)[k], r=(0.30, 0.24, 0.17, 0.12)[k] * (r / 0.46), low=cells[k], far=((4, 2), (4, 2), (3, 2), (2, 2))[k], full=0.085, wind=wind, larger=0.72,
-                                   back=0.35)
+                                   back=0.35, furls=False)  # four on one bone
             for s, e in ((1, ends[0]), (-1, ends[1])):
                 b.rope(e, (s * 0.5, y + 6.0 if name != 'mizzen' else y - 6, max(7.5, z - 9)), 0.05 * thick, 0.015, 3)
                 if k < 3: b.rope((0, y - 0.3, z + 2.2), e, 0.045 * thick, 0.0)

@@ -58,6 +58,8 @@ import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.Crowd
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.Individual
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.UnitModel
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.UnitModels
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Berth
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Berths
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.CityLife
 import com.unciv.ui.screens.benchmark.BenchmarkRun
 import com.unciv.ui.screens.benchmark.FrameMeter
@@ -90,6 +92,12 @@ class Figure(val unit: ForeignMapUnitView, val tile: Int, val offsetX: Float, va
     var x = 0f
     var y = 0f
     var z = 0f
+    /** From the middle of its tile: [offsetX] and [offsetZ], or the [berth] of a ship in port */
+    var standsX = offsetX
+    var standsZ = offsetZ
+    internal var berth: Berth? = null
+    /** How far a ship has drawn up her sails, 0 to 1 */
+    var furled = 0f
     /** Where its people stand */
     var formation: List<Vector3> = emptyList()
     /** One for each place of the model's formation */
@@ -3035,14 +3043,28 @@ internal class Map3DView(
         }
     }
 
+    /** Where it stands on its tile. Warships in port go to their berth once the town and its quays are built. */
+    private fun standing(figure: Figure) {
+        val berth = if (!figure.isInCity || figure.model == null || !figure.unit.getBaseUnit().isWaterUnit) null else scene.berths.at(figure.tile, if (figure.unit.isCivilian()) 1 else 0)
+        figure.berth = berth
+        figure.standsX = figure.offsetX
+        figure.standsZ = figure.offsetZ
+        if (berth == null) return
+        // Her stern stays at the quay, however large she is drawn
+        val out = Berths.GAP + (figure.model!!.outline(tmp2).x - figure.model.bow) * unitScale * figure.size
+        figure.standsX = berth.x + berth.outX * out
+        figure.standsZ = berth.z + berth.outZ * out
+    }
+
     private fun placeFigure(figure: Figure) {
         if (figure.isAircraft) return placeAircraft(figure)
         val march = if (marches.isEmpty()) null else marches.firstOrNull { it.unitId == figure.unit.id }
         figure.clip = if (march == null) "idle" else "walk"
         var tile = figure.tile
         if (march == null) {
-            figure.x = grid.wrapNear(grid.x[tile], camera.targetX) + figure.offsetX
-            figure.z = grid.z[tile] + figure.offsetZ // before the houses, not among them
+            standing(figure)
+            figure.x = grid.wrapNear(grid.x[tile], camera.targetX) + figure.standsX
+            figure.z = grid.z[tile] + figure.standsZ // before the houses, not among them
         } else {
             val leg = min(march.progress.toInt(), march.tiles.size - 2)
             val t = march.progress - leg
@@ -3056,8 +3078,9 @@ internal class Map3DView(
                 // From where it stood to where it will stand: beside others, or before a city
                 val leaving = 1f - smoothStep(0f, 0.8f, route.atProgress)
                 val arriving = if (figure.tile != march.tiles.last()) 0f else smoothStep(route.lastProgress - 0.8f, route.lastProgress, route.atProgress)
-                figure.x = grid.wrapNear(route.atX + march.startX * leaving + figure.offsetX * arriving, camera.targetX)
-                figure.z = route.atZ + march.startZ * leaving + figure.offsetZ * arriving
+                standing(figure)
+                figure.x = grid.wrapNear(route.atX + march.startX * leaving + figure.standsX * arriving, camera.targetX)
+                figure.z = route.atZ + march.startZ * leaving + figure.standsZ * arriving
                 scene.headings.put(figure.unit.id, MathUtils.atan2(route.alongX, route.alongZ) * MathUtils.radiansToDegrees)
                 // It waits for the last of its people
                 if (march.time - march.delay > route.seconds + 0.02f && march.trail == 0f) figure.clip = "idle"
@@ -3082,6 +3105,14 @@ internal class Map3DView(
             val id = figure.unit.id
             val wanted = headingOf(figure)
             val before = scene.facings.get(id, Float.NaN)
+            if (figure.isAfloat && !figure.isAboard) {
+                // In port the sails are drawn up. So they are when galleys close in to ram: the oars are faster then, and a mast may come down.
+                val drawn = if (figure.berth != null && figure.clip == "idle" || (figure.model?.oarReach ?: 0f) > 0f && isInFight(id)) 1f else 0f
+                val last = if (before.isNaN()) drawn else scene.furled.get(id, drawn)
+                figure.furled = if (drawn > last) min(drawn, last + delta * 0.9f) else max(drawn, last - delta * 0.7f)
+                if (figure.furled != last) isTurning = true
+                scene.furled.put(id, figure.furled)
+            }
             if (before.isNaN()) figure.facing = wanted
             else {
                 var turn = (wanted - before) % 360f
@@ -4049,6 +4080,7 @@ internal class Map3DView(
         figure.heading?.let { return it }
         val heading = scene.headings.get(figure.unit.id, DEFAULT_HEADING)
         if (figure.clip == "walk") return heading
+        figure.berth?.let { return it.heading }
         // At rest, show faces and shields rather than backs, and long things from the side
         if (figure.model?.isBroadside == true) return abs(heading).coerceIn(MIN_BROADSIDE_HEADING, MAX_BROADSIDE_HEADING) * (if (heading < 0f) -1f else 1f)
         return heading.coerceIn(-MAX_REST_HEADING, MAX_REST_HEADING)
@@ -4135,6 +4167,7 @@ internal class Map3DView(
             motion.write(movements.step, i, person, figure.bearing!!, figure.leg)
             model.stride(movements.step, moving)
         }
+        if (!isGoingDown || figure.furled > 0f) model.furl(smoothStep(0f, 1f, figure.furled))
         for (k in broadsides.indices) broadsides[k].let { if (it.unit == figure.unit.id && it.model === model) model.recoil(it.isPort, time - it.since, RIPPLE_SECONDS) }
         if (!figure.isAircraft) movements.fit(figure, i)
         world.setToTranslation(x, if (figure.isAircraft) figure.y else figure.heights[i], z)

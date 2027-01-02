@@ -5,10 +5,14 @@ import com.badlogic.gdx.files.FileHandle
 import com.badlogic.gdx.graphics.g3d.model.data.ModelData
 import com.badlogic.gdx.graphics.g3d.model.data.ModelMesh
 import com.badlogic.gdx.graphics.g3d.model.data.ModelNode
+import com.badlogic.gdx.math.Matrix4
+import com.badlogic.gdx.math.Vector3
 import com.unciv.testing.GdxTestRunner
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.Fight3D
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.Ramming
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.Waterline
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.BerthsProbe
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.Furling
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.PackedModel
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.ShipGait
 import org.junit.Assert.assertEquals
@@ -17,7 +21,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import kotlin.math.abs
+import kotlin.math.cos
 import kotlin.math.hypot
+import kotlin.math.sin
+import kotlin.random.Random
 
 /** Of the ships that were modelled in Blender, see docs/ios-port/units/naval */
 @RunWith(GdxTestRunner::class)
@@ -138,6 +145,78 @@ class ShipsTest {
                 assertTrue("$name into $other, at most", bow + furthest + half - apart < 0.09f)
             }
         }
+    }
+
+    @Test
+    fun `sails go up to their yards`() {
+        var sails = 0
+        for ((file, data) in ships()) {
+            val bones = bonesOf(data)
+            val places = HashMap<String, Vector3>()
+            fun walk(nodes: Iterable<ModelNode>, from: Vector3) {
+                for (node in nodes) {
+                    val at = Vector3(from).also { if (node.translation != null) it.add(node.translation) }
+                    places[node.id] = at
+                    node.children?.let { walk(it.asIterable(), at) }
+                }
+            }
+            walk(data.nodes.toList(), Vector3())
+            val slack = data.animations.first { it.id == ShipGait.SLACK }
+            fun rest(nodes: Iterable<ModelNode>, bone: String): ModelNode? = nodes.firstOrNull { it.id == bone } ?: nodes.firstNotNullOfOrNull { node -> node.children?.let { rest(it.asIterable(), bone) } }
+            val furling = Furling.of(bones, { places.getValue(bones[it]) }) { bone ->
+                val hangs = slack.nodeAnimations.firstOrNull { it.nodeId == bones[bone] }?.translation?.firstOrNull()?.value
+                if (hangs == null) Vector3() else Vector3(hangs).sub(rest(data.nodes.toList(), bones[bone])!!.translation)
+            }
+            // The frigate has four sails on each mast, and they all hang on one bone
+            if (file.nameWithoutExtension() == "Frigate") assertTrue(furling == null) else assertNotNull("${file.name()} has no yards", furling)
+            if (furling == null) continue
+            // As she lies over in a swell
+            val turn = Matrix4().setToRotation(0.3f, 0.9f, 0.2f, 20f).trn(0.1f, 0.05f, -0.2f)
+            val matrices = FloatArray(bones.size * 16) { turn.`val`[it % 16] }
+            furling.apply(matrices, 1f)
+            val detail = PackedModel.loadDetail(file)
+            for (belly in bones.filter { it.startsWith("belly") }) {
+                val yard = bones.indexOf(belly.replace("belly", "yard"))
+                val from = places.getValue(bones[yard])
+                val down = Vector3(places.getValue(belly)).sub(from).nor()
+                val back = Matrix4(turn).inv()
+                var set = 0f
+                var gathered = 0f
+                for (bone in listOf(yard, bones.indexOf(belly))) for (v in detail.vertices.indices step stride) if (PackedModel.boneOf(detail.vertices, v) == bone) {
+                    val spot = Vector3(detail.vertices[v], detail.vertices[v + 1], detail.vertices[v + 2])
+                    set = maxOf(set, Vector3(spot).sub(from).dot(down))
+                    val now = spot.mul(Matrix4(matrices.copyOfRange(bone * 16, bone * 16 + 16))).mul(back)
+                    gathered = maxOf(gathered, abs(now.sub(from).dot(down)))
+                }
+                assertTrue("${file.name()}, $belly is $set deep", set > 0.10f)
+                assertTrue("${file.name()}, $belly still hangs $gathered of $set", gathered < set * 0.25f)
+                sails++
+            }
+        }
+        assertEquals("Two on the trireme and the caravel, one on the galley and the fishing boat", 6, sails)
+    }
+
+    @Test
+    fun `warships lie with their stern to the quay, in water all around`() {
+        var found = 0
+        for (seed in 0 until 60) {
+            val random = Random(seed)
+            val towards = random.nextFloat() * 6.28f
+            val gap = seed % 6 * 0.04f
+            fun isSea(x: Float, z: Float) = x * cos(towards) + z * sin(towards) > 0.66f + gap + 0.03f * sin((z * cos(towards) - x * sin(towards)) * 9 + seed)
+            val berths = BerthsProbe.find({ 0.66f }, ::isSea, towards)
+            if (berths.isNotEmpty()) found++
+            for ((x, z, outX, outZ) in berths.map { it.toList() }) {
+                assertTrue("Seed $seed: looks out to sea", outX * cos(towards) + outZ * sin(towards) > 0.2f)
+                var out = 0.1f
+                while (out < BerthsProbe.LENGTH) {
+                    for (side in -1..1) assertTrue("Seed $seed: on dry land", isSea(x + outX * out + outZ * side * BerthsProbe.HALF, z + outZ * out - outX * side * BerthsProbe.HALF))
+                    out += 0.1f
+                }
+            }
+            if (berths.size > 1) assertTrue("Seed $seed: two ships in one place", hypot(berths[0][0] - berths[1][0], berths[0][1] - berths[1][1]) > 0.2f)
+        }
+        assertTrue("Only $found of 60 ports have room", found > 50)
     }
 
     @Test

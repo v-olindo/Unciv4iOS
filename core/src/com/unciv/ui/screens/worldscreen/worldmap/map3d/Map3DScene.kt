@@ -19,6 +19,7 @@ import com.unciv.logic.GameInfo
 import com.unciv.logic.trade.TradeOfferType
 import com.unciv.models.metadata.GameSettings
 import com.unciv.ui.components.tilegroups.TileSetStrings
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Berths
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Eras
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.CityCondition
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.CityLife
@@ -243,6 +244,8 @@ internal class Map3DScene private constructor(
     /** Where each unit looks at the moment, and how much white water is behind each ship */
     val facings = com.badlogic.gdx.utils.IntFloatMap()
     val wakes = com.badlogic.gdx.utils.IntFloatMap()
+    /** How far each ship has drawn up her sails, 0 to 1 */
+    val furled = com.badlogic.gdx.utils.IntFloatMap()
     /** How often each unit in view had been promoted when last seen, and which tiles had a city */
     val promotions = HashMap<Int, Int>()
     val cityTiles = HashSet<Int>()
@@ -316,6 +319,7 @@ internal class Map3DScene private constructor(
             headings.clear()
             facings.clear()
             wakes.clear()
+            furled.clear()
             chronicle.forget()
             promotions.clear()
             cityTiles.clear()
@@ -525,6 +529,14 @@ internal class Map3DScene private constructor(
 
     /** Both for a place from the middle of a city's tile */
     fun isInWalls(tile: Int, localX: Float, localZ: Float) = decorator.isInWalls(tile, localX, localZ)
+    /** Where warships lie in port, see [Berths] */
+    internal val berths = Berths(decorator::waterfrontOf) { tile, localX, localZ ->
+        val x = grid.x[tile] + localX
+        val z = grid.z[tile] + localZ
+        val there = grid.tileAt(x, z)
+        there >= 0 && field.sample(there, grid.wrapNear(x, grid.x[there]), z, afloat, heightOnly = true).let { afloat.height < -0.02f }
+    }
+    private val afloat = TerrainField.Sample()
     fun isQuay(tile: Int, localX: Float, localZ: Float) = !decorator.quayAt(tile, grid.x[tile] + localX, grid.z[tile] + localZ).isNaN()
 
     /** Height of the surface of a road, a railway or a quay at a place, or no number if there is none: where the bed has been heaped up, feet have to be on top of it */

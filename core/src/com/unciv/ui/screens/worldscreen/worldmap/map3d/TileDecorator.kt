@@ -548,6 +548,9 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
     /** Whether a place, from the middle of a town, is within its walls or in them. Not known, and so not, before the town has been built. */
     fun isInWalls(tile: Int, localX: Float, localZ: Float) = towns[tile]?.second?.ring?.let { it.outside(localX, localZ) < 0.065f } ?: false
 
+    /** The quays of the town on a tile, `null` before it has been built */
+    fun waterfrontOf(tile: Int): Waterfront? = waterfronts[tile]
+
     /** Height of the quay at a place, or no number if there is none. They reach over the edge of the city's own tile. */
     fun quayAt(tile: Int, x: Float, z: Float): Float {
         if (waterfronts.isEmpty() || tile < 0) return Float.NaN
