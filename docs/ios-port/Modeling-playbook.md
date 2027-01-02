@@ -213,6 +213,26 @@ game, not the render, so:
 9. **Scale is agreed, not drifted into:** new ships came out 30-45% longer and machines about twice the size
    of the old ones. Show new beside old with a town and a foot unit before changing size.
 
+### Owner, 2 Jan 2027: do not cut detail the phone has not been shown to refuse
+
+"The phone version of the units are throwing away blender detail when we're not even convinced that the phone
+can't render these things yet." He is right, and the only phone measurement we have supports him: on the
+iPhone 16 Pro the frame cost did not follow geometry (205k triangles cost 18.7 ms, the same as 530k; Full with
+up to 932k triangles and a shadow pass cost no more than Balanced). The frame is bound by work per pixel, not
+by triangles. Budgets guessed in the desktop sim are not evidence about the phone. So:
+
+1. **The close version (zoom 5-7) starts from the Blender model**, not from a budget: real hair cards in the
+   count the groom needs, fingers, straps, 2k textures with fine normal and roughness. Reduce only what a phone
+   measurement shows to cost frames or memory, and say which measurement.
+2. **Distance pays, closeness does not.** Few units are on screen when close; the crowd and far versions carry
+   the saving for battles of 180 on Large maps.
+3. **Every unit session states, per unit, what was removed between Blender and the close version and why.**
+   "For the phone" is not a reason without a number from the phone.
+4. **A unit-detail benchmark** (PBR session) runs on the phone at three levels of detail so the owner's device
+   decides: triangles, skinned vertices, bones, texture memory, frame time.
+5. Not yet measured on the phone, and so still open: skinning cost of many dense figures, texture memory with
+   2k sets for many unit kinds at once, alpha-blended hair overdraw. These are what the benchmark is for.
+
 ## Weapons and animation: held, loaded, struck and fired correctly
 
 Added 2 Jan 2027. The owner has seen "lots of examples of weapons clipping through heads or units not even
