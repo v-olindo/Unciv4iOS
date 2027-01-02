@@ -327,6 +327,22 @@ def ride(turns):
     for s, k in (('R', -1), ('L', 1)): turns['skirt' + s] = turns['hips'] @ Matrix.Rotation(-ahead[s], 3, 'X') @ Matrix.Rotation(-k * max(0.0, 1.3 * out[s]), 3, 'Y')
 
 
+def unlock(rig, turns):
+    """Arms and legs of the living are never quite straight, also where a hand reaches for more than it can: a little of the bend comes from above the joint, a little from below, so that the hand hardly moves"""
+    rest = rig.data.bones
+    for upper, lower, end, least in (('arm', 'fore', 'hand', 11.0), ('leg', 'shin', 'foot', 6.0)):
+        for s in 'RL':
+            if any(b + s not in rest for b in (upper, lower, end)) or upper + s not in turns: continue
+            a, b = rest[lower + s].head_local - rest[upper + s].head_local, rest[end + s].head_local - rest[lower + s].head_local
+            u, f = (turns[upper + s] @ a).normalized(), (turns[lower + s] @ b).normalized()
+            bend = math.degrees(u.angle(f))
+            if bend >= least: continue
+            hinge = u.cross(f) if bend > 1.5 else turns[upper + s] @ (Vector((1, 0, 0)) if upper == 'leg' else a.cross(b))
+            half = math.radians(least - bend) / 2
+            turns[upper + s] = Matrix.Rotation(-half, 3, hinge.normalized()) @ turns[upper + s]
+            turns[lower + s] = Matrix.Rotation(half, 3, hinge.normalized()) @ turns[lower + s]
+
+
 def curves(act):
     """Actions have layers, strips and slots since Blender 4.4"""
     if hasattr(act, 'fcurves'): return list(act.fcurves)
@@ -349,6 +365,7 @@ def sampled(rig, act, fps=30, step=2):
         row = {}
         turns = {b: poser._whole(b) for b in BONES}
         loose = {b: _against(rig, b, parent) for b, (parent, _) in LOOSE.items()}
+        unlock(rig, turns)
         ride(turns)
         for s, w in poser.wrists.items():
             # Between two poses a hand may take a way that no wrist can

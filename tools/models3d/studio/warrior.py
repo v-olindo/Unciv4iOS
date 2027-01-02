@@ -104,7 +104,7 @@ def build(k=0):
     if k != 1: p.band(dye, off=(0.021, 0, 0.016)[k], team=0.0)
     p.hair(long=(0.15, 0.20, 0.055)[k], lift=(0.22, 0.16, 0.34)[k], curl=(0.28, 0.20, 0.5)[k], count=(3600, 3600, 3000)[k], few=(110, 110, 70)[k], triangles=1320, swings=k < 2)
     p.beard((0.075, 0.13, 0.03)[k], triangles=900)
-    p.brows(0.0009, 150)
+    p.brows(0.0012, 260)
     weapon(p, p.rig, MEN[k], k, cord)
     shield(p, p.rig, k, leather)
     p.finish()
