@@ -8,7 +8,7 @@ from fighters import _stride
 
 # --- On the way. The first has a staff and a pack, the second a basket on her left hip, the third a carrying pole over the right shoulder
 
-def _staff(p, breath=0.0, ahead=0.300, lift=0.0, tilt=0.0): p.hand('R', (-0.300, 1.165 + 0.006 * breath + lift, ahead), (-0.03, 1, -0.02 + tilt), (0.10, 0.02, 1), pole=(-0.40, -0.60, -0.35))
+def _staff(p, breath=0.0, ahead=0.300, lift=0.0, tilt=0.0, slant=-0.03): p.hand('R', (-0.300, 1.165 + 0.006 * breath + lift, ahead), (slant, 1, -0.02 + tilt), (0.10, 0.02, 1), pole=(-0.40, -0.60, -0.35))
 def _free(p, side='L', breath=0.0, up=0.935, ahead=0.100, out=0.320): p.hand(side, ((1 if side == 'L' else -1) * out, up + 0.006 * breath, ahead), pole=((1 if side == 'L' else -1) * 0.18, 0.05, -0.70), wrist=(4, 6, 6))
 def _basket(p, breath=0.0, sway=0.0): p.hand('L', (0.345, 0.955 + 0.006 * breath, 0.085 + sway), pole=(0.42, 0.00, -0.50), wrist=(0, 4, 6))
 def _pole(p, breath=0.0, up=0.0): p.hand('R', (-0.235, 1.395 + 0.010 * breath + up, 0.285), (0.10, 0.02, 1), (-0.25, 1, 0.10), pole=(-0.35, -0.80, -0.20))
@@ -64,7 +64,7 @@ def drowsy():
 def march(kind):
     """A walk with long steps. The game puts the feet; here is what the rest of them does."""
     def with_staff(p, c, b):  # it goes forward with the left foot, and back as he passes it
-        _staff(p, b, ahead=0.285 + 0.110 * c, lift=0.020 * max(0, c), tilt=-0.16 * c)
+        _staff(p, b, ahead=0.285 + 0.110 * c, lift=0.020 * max(0, c), tilt=-0.16 * c, slant=0.11)
         p.hand('L', (0.315, 0.925 + 0.06 * abs(c), 0.060 + 0.170 * c), pole=(0.14, 0.05, -0.75), wrist=(4, 4, 10))
     def with_basket(p, c, b):
         _basket(p, b, 0.012 * c)
@@ -106,7 +106,7 @@ def _flinch(base):
         p.body(hips=(-7, -18, 4), trunk=(-10, -18, 7), look=(14, 30, -8), sink=0.080, aside=-0.035, ahead=-0.080)
         p.foot('R', 0.150, -0.200, out=40)
         p.foot('L', 0.108, 0.130, out=8, pitch=-8, lift=0.02)
-        p.hand('R', (-0.430, 1.170, 0.210), pole=(-0.4, -0.4, -0.4), wrist=(8, 4, 20))
+        p.hand('R', (-0.480, 1.150, 0.270), pole=(-0.4, -0.4, -0.4), wrist=(8, 4, 20))
         p.hand('L', (0.300, 1.230, 0.280), pole=(0.5, -0.45, -0.3), wrist=(8, 4, 10))
     return 0.5, [(0.0, base), (0.10, struck), (0.20, struck), (0.5, base)]
 
@@ -116,7 +116,7 @@ def _fall(base):
         p.body(hips=(-8, -8, 3), trunk=(-12, -14, 7), look=(18, 16, -10), sink=0.10, aside=-0.02, ahead=-0.12)
         p.foot('R', 0.150, -0.320, out=38)
         p.foot('L', 0.120, 0.130, out=10, pitch=-10, lift=0.02)
-        p.hand('R', (-0.460, 1.130, 0.140), pole=(-0.3, -0.4, -0.5), wrist=(10, 6, 20))
+        p.hand('R', (-0.505, 1.120, 0.210), pole=(-0.3, -0.4, -0.5), wrist=(10, 6, 20))
         p.hand('L', (0.380, 1.160, 0.240), pole=(0.5, -0.45, -0.3), wrist=(8, 4, 10))
     def knees(p):
         p.body(hips=(16, 6, 4), trunk=(28, 6, 6), look=(20, 0, -8), sink=0.465, aside=-0.01, ahead=-0.140)
@@ -154,7 +154,7 @@ def leaning(p, breath=0.0, look=(4, 12, 0), sway=0.0, wipe=0.0):
     p.foot('L', 0.125, 0.090, out=16)
     p.hand('R', (-0.110, 0.975 + 0.008 * breath, 0.330), (0.06, -1, 0.16), (-0.30, 0.10, 1), pole=(-0.60, -0.15, -0.35))
     k = wipe
-    p.hand('L', (0.130 + 0.020 * k, 1.010 + 0.610 * k + 0.008 * breath, 0.300 - 0.050 * k), pole=(0.55, -0.15 - 0.10 * k, -0.35), wrist=(10 + 8 * k, 6 - 8 * k, 20 - 84 * k))
+    p.hand('L', (0.130 + 0.020 * k, 1.010 + 0.610 * k + 0.008 * breath, 0.300 + 0.008 * k), pole=(0.55, -0.15 - 0.10 * k, -0.35), wrist=(10 + 8 * k, 6 - 8 * k, 20 - 84 * k))
 
 
 def shouldered(p, breath=0.0, look=(2, 22, 2), sway=0.0, bounce=0.0):

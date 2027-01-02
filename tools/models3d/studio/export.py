@@ -118,6 +118,7 @@ def ktx(path, picture):
 
 def same(name, others):
     """Files for those who wear exactly the same: all they hold is where to find it"""
+    share.stand_alone(OUTPUT, others)  # as in `write`
     blocks = share.read(os.path.join(OUTPUT, name + '.u3d'))
     for other in others:
         parts = [share.difference(b, b, share._index(b)) for b in blocks]

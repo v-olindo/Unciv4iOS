@@ -164,7 +164,7 @@ def build(k=0):
         p.hair(long=0.04, lift=0.15, count=900, few=26, triangles=360)
         p.cuff(leather, 'L')
         carrying_pole(p)
-    p.brows(0.0005, 90) if k == 1 else p.brows()
+    p.brows(0.0009, 170) if k == 1 else p.brows()
     p.shoes(hide, high=0.030, cord=cord)
     p.finish()
     return p.body, p.rig, p.parts

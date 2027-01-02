@@ -22,6 +22,7 @@ from wardrobe import Somebody
 
 RIGID = {'hull': (None, (0, 0, 0)), 'oarsR': ('hull', (-0.27, 0.22, 0)), 'oarsL': ('hull', (0.27, 0.22, 0)), 'rowers': ('hull', (0, 0.22, 0)), 'sail': ('hull', (0, 0.4, 0)), 'steer': ('hull', (0, 0.22, -1.0))}
 BROADSIDE, SCALE, FAR, SIDE, PICTURE, RELIEF = True, 0.96, 4150, 1280, 1024, 768
+FRAME = {'at': (0, 0, 0.60), 'tall': 2.75, 'yaw': 58, 'pitch': 16, 'size': (720, 620)}  # for proof.py
 COUNT, MODEL, ALSO, SLOTS, LARGER = 1, 'Trireme', [], [(0, 0, 0)], {}
 MAN = 0.36  # size of people aboard against their own
 
