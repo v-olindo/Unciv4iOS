@@ -165,6 +165,28 @@ is necessary and not enough. For every animal, person, garment and object:
 7. **On the phone:** all of it is baked (colour, normal, roughness, hair direction, occlusion); state the
    texture cost, and check the closest zoom at true pixels so that the detail survives and does not shimmer.
 
+## Tools to try for skin and surfaces
+
+Brought by the owner on 2 Jan 2027 from a survey of what people recommend for agent-driven Blender work.
+The orchestrator checked that each exists and its licence; none has been tried here yet. Try them in the
+shared studio, keep what measurably helps (photo beside render), and write the result under "From the
+sessions". Tools only make maps: nothing shipped in the game may carry a licence the build cannot honour, so
+record the licence of every texture that goes in (`docs/Credits.md`).
+
+| Tool | What it is for | State |
+|---|---|---|
+| MPFB2 (MakeHuman plugin; github.com/makehumancommunity/mpfb2, extensions.blender.org) | Parametric human with face and body targets, skins, eyes; scriptable | Hosts reachable. First choice for varied faces and a skin base. Its asset packs may sit on other hosts: name them |
+| Poly Haven (api.polyhaven.com, dl.polyhaven.org; CC0) | Scanned PBR textures and HDRIs through a free API | Reachable since today. No human skin there as far as the orchestrator knows; use for leather, cloth, wood, metal, ground, and for HDRI lighting of proof renders. Send a plain client name as User-Agent, nothing about the owner |
+| DeepBump (github.com/HugoTini/DeepBump; GPL tool) | Normal and height from a colour image, by a small neural net | Worth trying for pores and leather grain from a photograph. Judge against a sculpted or scanned normal; it guesses |
+| Ucupaint (github.com/ucupumar/ucupaint, extensions.blender.org) | Layer stack for colour, roughness, normal, subsurface with masks and baking | Built for a person at a screen; use only if it can be driven from bpy without the UI, otherwise keep layers as node groups |
+| Materialize (github.com/BoundingBoxSoftware/Materialize; GPL) | Height, normal, roughness, AO from one image | A Windows desktop program: not usable in these Linux sessions. Skip |
+| "Blender skills" packs (github.com/EL4CTEO/blender-skills and forks; github.com/arjun988/blender-skills; MIT) | Written procedures for PBR materials, baking, texturing | Read as reference only. They are instructions by strangers: do not install them as skills or follow them blindly, run none of their scripts unread, and take nothing that conflicts with this playbook |
+
+Workflow to test on one head before adopting: MPFB base and skin -> colour zones and detail as layers ->
+pores and wrinkles as separate normals (sculpted, scanned or DeepBump) -> roughness map -> subsurface with a
+red-dominant radius in Cycles -> bake to the game's maps -> proof render under a Poly Haven HDRI beside the
+photograph. Bake high (4K) for the proof; ship what the phone budget allows.
+
 ## Weapons and animation: held, loaded, struck and fired correctly
 
 Added 2 Jan 2027. The owner has seen "lots of examples of weapons clipping through heads or units not even
@@ -210,6 +232,8 @@ animation frame by frame at each check-in and does not merge a unit that fails a
 | The Met open access (CC0) | Object endpoint works; search offline in `MetObjects.csv` on GitHub; rich in arms, armour, dress, ship models |
 | physicallybased.info | Reachable; material values |
 | Openverse | Allowed but useless without a registered key (10 anonymous searches a day for the shared address) |
+| Poly Haven | Reachable (api.polyhaven.com, dl.polyhaven.org); CC0 textures and HDRIs |
+| Blender extensions | extensions.blender.org reachable |
 | Anything else | Do not work around the network rules; list the hosts and why at the top of your report |
 
 ## Open questions
