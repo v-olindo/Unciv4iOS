@@ -1,0 +1,320 @@
+"""
+Horse and rider as one: the bones the game gets, one armature for both with inverse kinematics for eight limbs, and their actions. For every unit that rides a horse.
+The rider's hands, knees and feet are held in the frame of the horse's trunk, so whatever it does carries them along; his trunk gives way the other way, as a rider's does.
+"""
+import math
+import os
+import sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import bpy
+from mathutils import Matrix, Quaternion, Vector
+import horse_gaits as gaits
+import horse_rig
+import human
+import rig as rigging
+from rig import _against, _pole_angle, curves, spot
+
+RIDER = {'hips': ('body', 'spine05'), 'torso': ('hips', 'spine04'), 'head': ('torso', 'neck02'),
+         **{b + s: ((p if p in ('torso', 'hips') else p + s), f'{j}.{s}') for s in 'RL' for b, p, j in (
+             ('arm', 'torso', 'upperarm01'), ('fore', 'arm', 'lowerarm01'), ('hand', 'fore', 'wrist'), ('leg', 'hips', 'upperleg01'), ('shin', 'leg', 'lowerleg01'))}}
+EXTRA = {'cloak': 'torso'}
+
+
+def install():
+    """From now on the studio knows the bones of horse and rider, 30 and 14"""
+    rigging.LOOSE.clear()
+    rigging.BONES.clear()
+    rigging.BONES.update({b: (parent, None) for b, (parent, _, _) in horse_rig.bones().items()})
+    rigging.BONES.update(RIDER)
+    rigging.BONES.update({b: (parent, None) for b, parent in EXTRA.items()})
+    materials()
+    rigging._MERGED = tuple((part, 'shin' if bone == 'foot' else bone) for part, bone in rigging._MERGED if bone != 'hair')
+
+
+def materials():
+    """What the game knows besides the kinds of matter.py: a horse's coat is glossier than leather and, unlike fur, not tinted with the hair of whoever wears it"""
+    import export
+    import matter
+    matter.KINDS.setdefault('coat', (0.50, False, None))
+    export.SORTS.update(coat=2, wet=2, boots=2, silk=0)
+
+
+def backed(low, look, deep):
+    """The same shape a little smaller, in the colour of the hair, for the bake to hit between strands"""
+    import maps
+    out = maps.duplicate([low], 'hair backing')
+    for v, n in [(v, v.normal.copy()) for v in out.data.vertices]: v.co -= n * deep
+    out.data.materials.clear()
+    out.data.materials.append(look)
+    return out
+
+
+def folded(pieces):
+    """Garments know of feet; those of riders are one with the shin"""
+    def of(b): return b.replace('foot', 'shin')
+    def fold(w):
+        out = {}
+        for b, x in w.items(): out[of(b)] = out.get(of(b), 0) + x
+        return out
+    for p in pieces:
+        if isinstance(p.on, str): p.on = of(p.on)
+        elif p.on: p.on = (lambda q, w, on=p.on: fold(on(q, w)))
+    return pieces
+
+
+def pieces(h, body=4700, mane=360, tail=300):
+    """Low meshes of the horse itself, for unit.py"""
+    from unit import Piece
+    import maps
+    import craft
+    on = coat_weights(h.body)
+    poll, knee, hock = h.at('poll'), h.at('foreShinL').z, h.at('hindShinL').z
+    low = maps.duplicate([h.body], 'low horse')
+    craft.modify(low, 'DECIMATE', ratio=0.10)
+    craft.settle(low)
+    for a in [a.name for a in low.data.color_attributes]: low.data.color_attributes.remove(low.data.color_attributes[a])
+    ear = h.at('ears').z - 0.01
+    regions = [(lambda p: p.z > ear and p.y < poll.y + 0.06, 260), (lambda p: p.y < poll.y and p.z > poll.z - 0.42 * h.size, 1000), (lambda p: p.z < 0.55 * h.size, 1000), (lambda p: p.z < 0.80 * h.size, 320), (lambda p: True, body - 2580)]
+    out = [Piece(maps.thin(low, body, regions), [h.body], 'coat', on, reach=0.016)]
+    out.append(Piece(maps.thin(maps.duplicate(h.parts['eyes'], 'low horse eyes'), 110), list(h.parts['eyes']), 'wet', 'poll', far=False, reach=0.004))
+    for kind, n, voxel in (('mane', mane, 0.011), ('tail', tail, 0.014)):
+        things = [t for t in h.parts.get(kind, []) if len(t.data.vertices)]
+        if not things: continue
+        weights = on
+        if kind == 'tail':
+            bend = h.at('tail2')
+            def weights(p, w, bend=bend):
+                k = max(0.0, min(1.0, 0.5 + (bend.z + 0.05 - p.z) / 0.30))
+                return {'tail': 1 - k, 'tail2': k}
+        low = maps.shell(things, n, 'low ' + kind, voxel, 12)
+        backing = backed(low, things[0].data.materials[0], 0.012)  # or what shows between the strands would be nothing
+        out.append(Piece(low, [*things, backing], 'coat', weights, reach=0.045))
+    return out
+
+
+def _horse(): return next(o for o in bpy.data.objects if o.type == 'ARMATURE' and o.name.startswith(('horse rig', 'rig')))
+
+
+def joints(full):
+    bones = _horse().data.bones
+    at = {b: bones[b].head_local.copy() for b in horse_rig.bones()}
+    at.update({b: human.at(full, j) for b, (_, j) in RIDER.items()})
+    at['cloak'] = human.at(full, 'neck01') + Vector((0, 0.085, -0.10))
+    return at
+
+
+def coat_weights(body, count=3):
+    """Function (place, usual weights) → the weights of the horse's coat there"""
+    from mathutils.kdtree import KDTree
+    names = {g.index: g.name for g in body.vertex_groups}
+    points = body.data.vertices
+    step = max(1, len(points) // 120000)
+    kd = KDTree(len(range(0, len(points), step)))
+    for i in range(0, len(points), step): kd.insert(points[i].co, i)
+    kd.balance()
+    def on(p, w=None):
+        out = {}
+        for _, i, d in kd.find_n(p, count):
+            for g in points[i].groups:
+                if g.weight > 0.01: out[names[g.group]] = out.get(names[g.group], 0) + g.weight / (d + 0.003)
+        total = sum(out.values())
+        return {b: x / total for b, x in out.items()}
+    return on
+
+
+def armature(full):
+    """The horse's armature with the rider on it"""
+    rig, joint = _horse(), joints(full)
+    for o in [o for o in bpy.data.objects if o.type == 'MESH']: bpy.data.objects.remove(o)  # or every pose would bend half a million points
+    rig.name = 'rig'
+    for b in rig.data.bones: b.inherit_scale = 'FULL'
+    bpy.ops.object.select_all(action='DESELECT')
+    bpy.context.view_layer.objects.active = rig
+    rig.select_set(True)
+    ends = {'hips': joint['torso'], 'torso': joint['head'], 'head': joint['head'] + Vector((0, 0, 0.2)), 'cloak': joint['cloak'] + Vector((0, 0.10, -0.45))}
+    for s in 'RL':
+        ends.update({'arm' + s: joint['fore' + s], 'fore' + s: joint['hand' + s], 'hand' + s: human.at(full, f'finger3-1.{s}'), 'leg' + s: joint['shin' + s], 'shin' + s: human.at(full, 'foot.' + s)})
+    bpy.ops.object.mode_set(mode='EDIT')
+    bones = rig.data.edit_bones
+    for b in [*RIDER, *EXTRA]:
+        e = bones.new(b)
+        e.head, e.tail = joint[b], ends[b]
+        e.parent = bones[rigging.BONES[b][0]]
+    for s in 'RL':
+        e, like = bones.new('hand.ik.' + s), bones['hand' + s]
+        e.head, e.tail, e.roll, e.use_deform, e.parent = like.head, like.tail, like.roll, False, bones['body']
+        e = bones.new('heel.' + s)
+        e.head, e.tail, e.use_deform, e.parent = ends['shin' + s], ends['shin' + s] + Vector((0, -0.10, 0)), False, bones['body']
+        for name, joint_, far in (('elbow.', 'fore', Vector((0.10 if s == 'L' else -0.10, 0.45, -0.10))), ('rknee.', 'shin', Vector((0.25 if s == 'L' else -0.25, -0.5, 0.10)))):
+            e = bones.new(name + s)
+            e.head = joint[joint_ + s] + far
+            e.tail, e.use_deform, e.parent = e.head + Vector((0, 0, 0.08)), False, bones['body']
+    bpy.ops.object.mode_set(mode='POSE')
+    for s in 'RL':
+        for upper, lower, control, pole in (('arm', 'fore', 'hand.ik.', 'elbow.'), ('leg', 'shin', 'heel.', 'rknee.')):
+            c = rig.pose.bones[lower + s].constraints.new('IK')
+            c.target, c.subtarget, c.pole_target, c.pole_subtarget, c.chain_count = rig, control + s, rig, pole + s, 2
+            c.pole_angle = _pole_angle(rig, upper + s, lower + s, pole + s)
+        c = rig.pose.bones['hand' + s].constraints.new('COPY_ROTATION')
+        c.target, c.subtarget = rig, 'hand.ik.' + s
+    for b in rig.pose.bones: b.rotation_mode = 'QUATERNION'
+    bpy.ops.object.mode_set(mode='OBJECT')
+    bpy.context.view_layer.update()
+    return rig
+
+
+class Poser(rigging.Poser):
+    """Hands are placed as for people on foot, (aside, up, ahead) in metres, but in the frame of the horse's trunk as it is at rest; lengths count from the seat: see `hand`"""
+    def __init__(self, rig, grips):
+        super().__init__(rig, grips)
+        self.horse = horse_rig.Poser(rig)
+        self.seat = rig.data.bones['hips'].head_local.copy()
+        self.size = rig.get('size', 1.0)
+
+    CONTROLS = ('hips', 'torso', 'head', 'cloak', *(c + s for s in 'RL' for c in ('hand.ik.', 'elbow.', 'heel.', 'rknee.')))
+
+    def _whole(self, bone):
+        turn = super()._whole(bone)
+        return super()._whole('body').inverted() @ turn if bone != 'body' else turn
+
+    def whole(self, bone): return super()._whole(bone)
+
+    def rider(self, lean=0.0, twist=0.0, tilt=0.0, up=0.0, ahead=0.0, look=(0, 0, 0), trunk=(0, 0, 0), cloak=(0, 0, 0)):
+        """[lean]: of the whole man ahead from the hips, [up]: out of the seat, [trunk]: bend of the back on top of that"""
+        self._turned('hips', lean * 0.6, twist * 0.3, tilt)
+        self._turned('torso', lean * 0.4 + trunk[0], twist * 0.7 + trunk[1], trunk[2])
+        self._turned('head', *look)
+        self._turned('cloak', *cloak)
+        self.p['hips'].location = self.rig.data.bones['hips'].matrix_local.to_3x3().inverted() @ Vector((0, -ahead, up))
+
+    def arm(self, side, at, shaft=None, knuckles=None, pole=None, wrist=None):
+        """[at]: aside, up and ahead of the seat"""
+        s = self.seat
+        self.hand(side, (at[0], s.z + at[1], -s.y + at[2]), shaft, knuckles, pole or ((0.35 if side == 'L' else -0.35), -0.25, -0.35), wrist)
+
+    def key(self, frame, late={}):
+        for c in self.CONTROLS:
+            b = self.p[c]
+            at = frame + late.get(c, 0)
+            b.keyframe_insert('location', frame=at)
+            b.keyframe_insert('rotation_quaternion', frame=at)
+        self.horse.key(frame)
+        for bone, constraint, _ in self.pulls.values(): self.p[bone].constraints[constraint].keyframe_insert('influence', frame=frame)
+
+
+def action(rig, name, seconds, keys, fps=30, cyclic=True, late=None, sharp=()):
+    """As rig.action, for both"""
+    late = {'cloak': 3, **(late or {})}
+    rig.animation_data_create()
+    act = bpy.data.actions.new(name)
+    act.use_fake_user = True
+    rig.animation_data.action = act
+    poser, last = rigging.action.poser, {}
+    for second, pose in keys:
+        poser.reset()
+        poser.short = {}
+        pose(poser)
+        for side, degrees in poser.short.items():
+            if degrees > 14: print(f'{name} at {second:.2f}: the {side} wrist falls {degrees:.0f} degrees short')
+        for b in rig.pose.bones:
+            q = b.rotation_quaternion
+            if b.name in last and last[b.name].dot(q) < 0: b.rotation_quaternion = -q
+            last[b.name] = b.rotation_quaternion.copy()
+        poser.key(second * fps, late if 0 < second < seconds else {})
+    for curve in curves(act):
+        for k in curve.keyframe_points:
+            if curve.data_path.endswith('.influence'):
+                k.interpolation = 'CONSTANT'
+                continue
+            k.interpolation, k.handle_left_type, k.handle_right_type = 'BEZIER', 'AUTO_CLAMPED', 'AUTO_CLAMPED'
+            if any(a * fps - 0.1 <= k.co.x < b * fps - 0.1 for a, b in sharp): k.interpolation, k.easing = 'QUAD', 'EASE_IN'
+        if cyclic: curve.modifiers.new('CYCLES')
+        curve.update()
+    act['seconds'] = seconds
+    return act
+
+
+AXES = Matrix(((1, 0, 0), (0, 0, 1), (0, -1, 0)))  # of the game: x left, y up, z ahead
+
+
+def sampled(rig, act, fps=30, step=2):
+    """[(second, {bone: (turn against the parent in axes of the game, shift)})]. Gaits are taken at 24 even moments, see GaitSkeleton.kt."""
+    scene, poser = bpy.context.scene, rigging.action.poser
+    rig.animation_data.action = act
+    if hasattr(rig.animation_data, 'action_slot') and act.slots: rig.animation_data.action_slot = act.slots[0]
+    last = act['seconds'] * fps
+    frames = [last * i / 24 for i in range(25)] if act.name.startswith('gait') else [*range(0, round(last), step), last]
+    out = []
+    moving = ('hips', *EXTRA)
+    for frame in frames:
+        scene.frame_set(int(frame), subframe=frame % 1)
+        bpy.context.view_layer.update()
+        turns = {b: poser.whole(b) for b in rigging.BONES}
+        for s, w in poser.wrists.items():
+            turns['hand' + s] = turns['fore' + s] @ w.possible(turns['fore' + s].inverted() @ turns['hand' + s])[0]
+            parts = w.apart(turns['fore' + s].inverted() @ turns['hand' + s])
+            turns['fore' + s] = turns['fore' + s] @ Matrix.Rotation(math.radians(parts[2] * rigging.FOREARM), 3, w.along)
+        row = {}
+        for b, (parent, _) in rigging.BONES.items():
+            local = turns[parent].inverted() @ turns[b] if parent else turns[b]
+            q = (AXES @ local @ AXES.transposed()).to_quaternion()
+            shift = None
+            if b == 'body': shift = tuple(AXES @ (rig.pose.bones[b].matrix.translation - rig.data.bones[b].head_local))
+            elif b in moving:
+                _, moved = _against(rig, b, parent)
+                shift = tuple(AXES @ moved)
+            row[b] = ((q.x, q.y, q.z, q.w), shift)
+        out.append((frame / fps, row))
+    return out
+
+
+# --- Going. The horse's part is that of horse_gaits.py; the rider's is his way to stay with it.
+
+def _ride(p, gait, t, stirrups):
+    b = gaits.pose(p.horse, gait, t)
+    a, size = 2 * math.pi * t, p.size
+    if gait == 'walk': return dict(lean=1.5 - 0.7 * b['pitch'] + 1.2 * math.sin(2 * a), tilt=-0.7 * b['roll'] + 1.2 * math.sin(a), twist=2.0 * math.sin(a), ahead=0.010 * math.sin(2 * a), up=0.002), 2.0 * math.sin(2 * a + 1)
+    if gait == 'trot':
+        if stirrups:  # rises with one diagonal, sits with the other
+            rise = max(0.0, math.sin(a + 0.5))
+            return dict(lean=9 + 9 * rise, up=0.095 * rise, ahead=0.060 * rise), 3 * math.cos(2 * a)
+        bump = math.cos(2 * a - 3.4)
+        return dict(lean=5 + 2.5 * bump, up=0.010 + 0.012 * bump, trunk=(-2.0 * math.cos(2 * a - 2.6), 0, 0)), 4 * math.cos(2 * a - 2.2)
+    big = gait == 'gallop'
+    swing = math.sin(a - 1.0)
+    lean = (40 if stirrups else 33) if big else 16
+    return dict(lean=lean - 0.75 * b['pitch'], up=(0.070 if stirrups and big else 0.010) + 0.010 * swing, ahead=0.030 * swing + (0.03 if big else 0), trunk=(-lean * 0.25 + 2 * swing, 0, 0)), (7 if big else 5) * math.sin(a + 0.4)
+
+
+def going(rig, gait, arms, stirrups=False, keys=24, name=None, fps=30):
+    """[arms]: function (poser, phase, jolt, gait) that sets both arms"""
+    g = gaits.GAITS[gait]
+    def key(i):
+        def pose(p):
+            how, jolt = _ride(p, gait, i / keys, stirrups)
+            look = -how['lean'] * 0.80 - how.get('trunk', (0, 0, 0))[0] * 0.6
+            flow = {'walk': 4, 'trot': 16, 'canter': 34, 'gallop': 58}[gait]
+            p.rider(**how, look=(look, 0, 0), cloak=(flow - how['lean'] * 0.8 + 1.4 * jolt, 0, 4 * math.sin(2 * math.pi * i / keys)))
+            arms(p, i / keys, jolt, gait)
+        return pose
+    return action(rig, name or 'gait ' + gait, g['seconds'], [(g['seconds'] * i / keys, key(i)) for i in range(keys + 1)], fps, late={})
+
+
+# --- Standing
+
+def stand(p, t=0.0, nod=0.0, look=0.0, ears=0.0, swish=0.0, rest=None, breath=0.0, shift=0.0):
+    """A horse that stands. [nod]: head down, [rest]: 'L' or 'R' hind leg relieved, its hoof on the toe, [swish]: of the tail, [shift]: weight to one side"""
+    h = p.horse
+    h.shift(up=-0.004 - 0.016 * (rest is not None), aside=0.014 * shift)
+    h.turn('body', lean=0.8 * shift)
+    h.turn('croup', lean={None: 0, 'L': 3.0, 'R': -3.0}[rest], left={None: 0, 'L': -1.0, 'R': 1.0}[rest])
+    h.turn('neck', down=2 + 0.55 * nod, left=0.5 * look)
+    h.turn('neck2', down=1 + 0.35 * nod, left=0.4 * look)
+    h.turn('poll', down=3 + 0.10 * nod, left=0.4 * look)
+    h.turn('ears', down=ears)
+    h.turn('tail', down=4, left=0.5 * swish)
+    h.turn('tail2', down=2, left=swish)
+    for leg in ('fore', 'hind'):
+        for side in 'LR':
+            if leg == 'hind' and side == rest: h.leg(leg, side, ahead=0.10, up=0.012, hoof=28, pastern=6, cannon=-4)
+            else: h.leg(leg, side, ahead={'foreL': 0.03, 'foreR': -0.02, 'hindL': 0.04, 'hindR': -0.03}[leg + side])

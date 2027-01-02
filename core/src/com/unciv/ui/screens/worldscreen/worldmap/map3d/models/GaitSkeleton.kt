@@ -123,6 +123,81 @@ class GaitSkeleton(part: NodePart, clips: Array<Animation>) {
         for (i in 0..3) turns[to + i] *= size
     }
 
+    /**
+     *  Horses animated in Blender (tools/models3d/studio, told by their hooves) have a clip for each gait with the rider in it: walk, trot, canter, gallop.
+     *  Turns and shifts of the bones by gait, moment and bone.
+     */
+    private val rides: kotlin.Array<FloatArray>? = if (names.indexOf("foreHoofR") < 0 || clips.none { it.id == GAITS[0] }) null else kotlin.Array(GAITS.size) { gait ->
+        val clip = clips.first { it.id == GAITS[gait] }
+        val values = FloatArray(MOMENTS * count * 7)
+        val turn = Quaternion()
+        val shift = Vector3()
+        for ((bone, node) in nodes.withIndex()) {
+            val track = clip.nodeAnimations.firstOrNull { it.node === node }
+            for (moment in 0 until MOMENTS) {
+                val time = clip.duration * moment / MOMENTS
+                rotationAt(track?.rotation, time, turn)
+                translationAt(track?.translation, time, node.translation, shift)
+                val to = (moment * count + bone) * 7
+                values[to] = turn.x
+                values[to + 1] = turn.y
+                values[to + 2] = turn.z
+                values[to + 3] = turn.w
+                values[to + 4] = shift.x - node.translation.x
+                values[to + 5] = shift.y - node.translation.y
+                values[to + 6] = shift.z - node.translation.z
+            }
+        }
+        values
+    }
+    val isRidden get() = rides != null
+
+    /** Everything as in a gait, [phase] of the way through a stride. [share]: how much of that, against what it is now. */
+    fun ride(gait: Int, phase: Float, share: Float) {
+        val values = (rides ?: return)[gait]
+        if (share <= 0f) return
+        val at = (phase - MathUtils.floor(phase)) * MOMENTS
+        val first = at.toInt().coerceIn(0, MOMENTS - 1)
+        val k = at - first
+        for (bone in 0 until count) {
+            val a = (first * count + bone) * 7
+            val b = ((first + 1) % MOMENTS * count + bone) * 7
+            val to = bone * 4
+            val near = if (values[a] * values[b] + values[a + 1] * values[b + 1] + values[a + 2] * values[b + 2] + values[a + 3] * values[b + 3] < 0f) -k else k
+            var dot = 0f
+            for (i in 0..3) dot += (values[a + i] * (1 - k) + values[b + i] * near) * turns[to + i]
+            val sign = if (dot < 0f) -share else share
+            var size = 0f
+            for (i in 0..3) {
+                turns[to + i] = turns[to + i] * (1 - share) + (values[a + i] * (1 - k) + values[b + i] * near) * sign
+                size += turns[to + i] * turns[to + i]
+            }
+            size = 1f / kotlin.math.sqrt(size)
+            for (i in 0..3) turns[to + i] *= size
+            for (i in 0..2) shifts[bone * 3 + i] = shifts[bone * 3 + i] * (1 - share) + (values[a + 4 + i] * (1 - k) + values[b + 4 + i] * k) * share
+        }
+    }
+
+    /** Where the joint of a bone is now, before [finish]: height and way ahead in the model. Goes up the chain it hangs on. */
+    fun jointNow(bone: Int, into: Vector3): Vector3 {
+        into.set(rest[bone * 3] + shifts[bone * 3], rest[bone * 3 + 1] + shifts[bone * 3 + 1], rest[bone * 3 + 2] + shifts[bone * 3 + 2])
+        var above = parents[bone]
+        while (above >= 0) {
+            val q = above * 4
+            // The vector turned by the quaternion, and then moved to where that bone is
+            val tx = 2 * (turns[q + 1] * into.z - turns[q + 2] * into.y)
+            val ty = 2 * (turns[q + 2] * into.x - turns[q] * into.z)
+            val tz = 2 * (turns[q] * into.y - turns[q + 1] * into.x)
+            val w = turns[q + 3]
+            into.set(into.x + w * tx + turns[q + 1] * tz - turns[q + 2] * ty,
+                into.y + w * ty + turns[q + 2] * tx - turns[q] * tz,
+                into.z + w * tz + turns[q] * ty - turns[q + 1] * tx)
+            into.add(rest[above * 3] + shifts[above * 3], rest[above * 3 + 1] + shifts[above * 3 + 1], rest[above * 3 + 2] + shifts[above * 3 + 2])
+            above = parents[above]
+        }
+        return into
+    }
+
     private fun rotationAt(keys: Array<NodeKeyframe<Quaternion>>?, time: Float, into: Quaternion) {
         if (keys == null || keys.isEmpty) { into.idt(); return }
         val next = (0 until keys.size).firstOrNull { keys[it].keytime > time } ?: keys.size - 1
@@ -306,6 +381,7 @@ class GaitSkeleton(part: NodePart, clips: Array<Animation>) {
         const val READY_SECOND = 4
         const val READY_THIRD = 5
         private val RUNS = arrayOf("walk", "walk2", "walk3")
+        private val GAITS = arrayOf("gait0", "gait1", "gait2", "gait3")
         /** Of a cycle, that are kept */
         private const val MOMENTS = 24
         /** From which clip, at which moment. In the middle of a step the arms are in the middle of their swing. */

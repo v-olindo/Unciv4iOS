@@ -188,11 +188,34 @@ class Gaits(part: NodePart, clips: Array<Animation>,
     /** Fore right, fore left, hind right, hind left */
     private val animal = if (body >= 0 && bone("foreLegR") >= 0) arrayOf(Leg("foreLegR", "foreShinR"), Leg("foreLegL", "foreShinL"), Leg("hindLegR", "hindShinR"), Leg("hindLegL", "hindShinL")) else emptyArray()
 
+    /** Modelled and animated in Blender, with every joint of a horse: see [mounted] */
+    private val isMount = skeleton.isRidden
+    private inner class Limb(upper: String, lower: String, cannon: String, hoof: String) {
+        val upper = bone(upper)
+        val lower = bone(lower)
+        val cannon = bone(cannon)
+        val hoof = bone(hoof)
+        val thigh = if (isMount) length(skeleton.y(this.upper) - skeleton.y(this.lower), skeleton.z(this.upper) - skeleton.z(this.lower)) else 0f
+        val calf = if (isMount) length(skeleton.y(this.lower) - skeleton.y(this.cannon), skeleton.z(this.lower) - skeleton.z(this.cannon)) else 0f
+        /** Which way stifle or elbow look */
+        val bend = if (upper.startsWith("hind")) 1f else -1f
+        val isHind = bend > 0f
+    }
+    private val limbs = if (isMount) arrayOf(Limb("foreLegR", "foreArmR", "foreShinR", "foreHoofR"), Limb("foreLegL", "foreArmL", "foreShinL", "foreHoofL"),
+        Limb("hindLegR", "hindGaskinR", "hindShinR", "hindHoofR"), Limb("hindLegL", "hindGaskinL", "hindShinL", "hindHoofL")) else emptyArray()
+    private val cloak = bone("cloak")
+    private val neck2 = bone("neck2")
+    private val poll = bone("poll")
+    private val from = Vector3()
+    private val to = Vector3()
+    private val on = Vector3()
+
     /** Kind of thing it is, whatever its name. `null`: no idea, its walk clip has to do. */
     val usual: Bearing? = when {
         frame >= 0 && people.isNotEmpty() -> Bearing.Crew
         car >= 0 && animal.isNotEmpty() -> Bearing.Chariot
         trunk >= 0 && animal.isNotEmpty() -> Bearing.Elephant
+        isMount -> Bearing.Rider
         // A horse carries its tail higher against its body. Size tells nothing: generals ride larger ones.
         animal.isNotEmpty() -> if (skeleton.y(tail) < 1.13f * skeleton.y(body)) Bearing.Camel else Bearing.Rider
         people.isNotEmpty() -> if (skeleton.y(hips) > 0.9f) Bearing.Robot else if (gun >= 0) Bearing.Modern else Bearing.Warband
@@ -203,7 +226,7 @@ class Gaits(part: NodePart, clips: Array<Animation>,
     }
 
     /** Of whoever walks, for strides */
-    val leg = if (animal.isNotEmpty()) animal[0].reach else if (people.isNotEmpty()) people[0].reach else 1f
+    val leg = if (isMount) skeleton.y(bone("foreArmR")) else if (animal.isNotEmpty()) animal[0].reach else if (people.isNotEmpty()) people[0].reach else 1f
     /** From the foremost to the rearmost thing on the ground */
     val wheelbase = when {
         animal.isNotEmpty() -> animal[0].bendZ - animal[2].bendZ + if (axle >= 0) 0.35f else 0f
@@ -300,6 +323,7 @@ class Gaits(part: NodePart, clips: Array<Animation>,
             bearing == Bearing.Tracked && hull >= 0 -> tracked(step)
             hull >= 0 -> ship(step)
             plane >= 0 -> aircraft(step)
+            isMount -> mounted(step)
             animal.isNotEmpty() -> ridden(step)
             people.isNotEmpty() -> onFoot(step)
         }
@@ -668,6 +692,68 @@ class Gaits(part: NodePart, clips: Array<Animation>,
         skeleton.turn(foreL, -7f * jog)
     }
 
+    /**
+     *  A horse whose walk, trot, canter and gallop were animated, rider and all. Which one it is follows from the length of the stride, as with real horses. Strides in between are made by
+     *  reaching farther or less far with the same step: the hoof is moved, the cannon keeps its turn, and the two joints above follow. So a hoof that is down goes back as fast as the ground does.
+     */
+    private fun mounted(step: Step) {
+        val going = smoothStep(0f, 0.7f, step.speed)
+        val long = step.stride / leg
+        skeleton.begin(GaitSkeleton.STANDING)
+        var gait = 0
+        while (gait < STRIDES.size - 1 && long > CHANGES[gait] + CHANGE) gait++
+        val next = if (gait < STRIDES.size - 1) smoothStep(CHANGES[gait] - CHANGE, CHANGES[gait] + CHANGE, long) else 0f
+        skeleton.ride(gait, step.phase, going)
+        if (next > 0f) skeleton.ride(gait + 1, step.phase, next * going)
+        val usual = mix(STRIDES[gait], STRIDES[min(gait + 1, STRIDES.size - 1)], next)
+        val farther = (long / usual).coerceIn(0.35f, 1.30f)
+        // Uphill the weight goes ahead of the feet
+        val along = (step.grade * leg * 0.35f).coerceIn(-0.10f, 0.10f) * going
+        val sunk = leg * 0.025f * step.strain * going
+        skeleton.shift(body, 0f, -sunk, along)
+        for (limb in limbs) {
+            skeleton.jointNow(limb.hoof, on)
+            val middle = skeleton.z(limb.hoof) + leg * (if (limb.isHind) 0.166f else 0.055f)
+            val dz = (on.z - along - middle) * (farther - 1f) * going - along
+            skeleton.jointNow(limb.upper, from)
+            skeleton.jointNow(limb.cannon, to)
+            skeleton.jointNow(limb.lower, on)
+            bendTo(limb, to.y + sunk, to.z + dz)
+        }
+        val turning = step.turning * 0.02f
+        skeleton.turn(body, 0f, 0f, -turning)
+        val toss = toss(step)
+        skeleton.turn(neck, 0.6f * toss + 5f * step.strain + 9f * max(0f, step.grade) * going, step.turning * 0.04f, 0f)
+        skeleton.turn(neck2, 0.4f * toss, step.turning * 0.03f, 0f)
+        skeleton.turn(poll, -0.35f * toss)
+        skeleton.turn(tail, 0f, 0f, 12f * toss / 16f)
+        // He keeps upright on a slope and is thrown back and forth by what the horse does
+        val jolt = (if (step.acceleration < 0f) 1.2f else 0.5f) * step.acceleration.coerceIn(-10f, 10f)
+        skeleton.turn(torso, MathUtils.atanDeg(step.grade) * 0.6f - jolt - 0.15f * toss, 0f, turning * 0.5f)
+        skeleton.turn(cloak, 1.5f * jolt)
+    }
+
+    /** Two joints that bring the lower end of the forearm or the gaskin to a place, whatever they do now: [from], [on] and [to] are where they are. The cannon below keeps its turn. */
+    private fun bendTo(limb: Limb, y: Float, z: Float) {
+        val upperNow = atan2(-(on.z - from.z), from.y - on.y)
+        val lowerNow = atan2(-(to.z - on.z), on.y - to.y)
+        val a = length(from.y - on.y, from.z - on.z)
+        val b = length(on.y - to.y, on.z - to.z)
+        val far = length(from.y - y, from.z - z).coerceIn(abs(a - b) * 1.01f, (a + b) * 0.9995f)
+        val towards = atan2(-(z - from.z), from.y - y)
+        val open = acos(((a * a + far * far - b * b) / (2 * a * far)).coerceIn(-1f, 1f))
+        // The stifle is ahead of the line from hip to hock, the elbow behind that from shoulder to knee
+        val upper = towards - limb.bend * open
+        val jointY = from.y - a * MathUtils.cos(upper)
+        val jointZ = from.z - a * MathUtils.sin(upper)
+        val lower = atan2(-(z - jointZ), jointY - y)
+        val first = (upper - upperNow) * MathUtils.radiansToDegrees
+        val second = (lower - lowerNow) * MathUtils.radiansToDegrees - first
+        skeleton.turn(limb.upper, first)
+        skeleton.turn(limb.lower, second)
+        skeleton.turn(limb.cannon, -first - second)
+    }
+
     private fun set(foreRight: Float, foreLeft: Float, hindRight: Float, hindLeft: Float) {
         beats[0] = foreRight
         beats[1] = foreLeft
@@ -896,6 +982,10 @@ class Gaits(part: NodePart, clips: Array<Animation>,
 
     companion object {
         private const val PI_F = PI.toFloat()
+        /** Strides of walk, trot, canter and gallop in lengths of the foreleg up to the elbow, as animated: see GAITS in tools/models3d/studio/horse_gaits.py. Where one becomes the next, and within how much. */
+        private val STRIDES = floatArrayOf(1.905f, 2.713f, 3.433f, 5.094f)
+        private val CHANGES = floatArrayOf(2.28f, 3.06f, 4.15f)
+        private const val CHANGE = 0.07f
         /** Until they have got their breath back */
         const val REST_SECONDS = 1.5f
         /** How much of the shin's turn the foot takes part in while it is down */

@@ -13,6 +13,7 @@ import com.badlogic.gdx.utils.Array
 import com.badlogic.gdx.utils.Disposable
 import com.badlogic.gdx.utils.IntArray
 import com.badlogic.gdx.utils.LongMap
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.Map3DShaders
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.ArrayPool
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.MeshWriter
 import kotlin.math.abs
@@ -602,7 +603,7 @@ class Crowd : Disposable {
         private val NONE = FloatArray(0)
         private const val STRIDE = 7
         private const val MATERIALS = 7
-        private const val MAX_BONES = 24
+        private const val MAX_BONES = Map3DShaders.MAX_BONES
         private const val MAX_VERTICES = 65000
         /** No more than one in so many vertices may belong to nobody */
         private const val MOST_HOLES = 5

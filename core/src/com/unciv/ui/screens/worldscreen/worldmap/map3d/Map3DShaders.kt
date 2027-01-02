@@ -98,7 +98,8 @@ class Map3DShaders(val isEconomical: Boolean, val hasShadowMap: Boolean, val has
 
     companion object {
         /** Bones per model. Four uniform vectors each; GLES 2 guarantees 128 vectors in total. */
-        const val MAX_BONES = 24
+        /** Horse and rider modelled in Blender have 44. OpenGL ES 3 promises room for 256 rows of four numbers, these take 192; only as many are sent as a model has. */
+        const val MAX_BONES = 48
 
         private const val PRECISION_VERTEX = """
 #ifdef GL_ES

@@ -102,6 +102,7 @@ class Poser:
     TURNED = ('body', 'croup', 'neck', 'neck2', 'poll', 'ears', 'tail', 'tail2', 'foreBladeL', 'foreBladeR')
 
     def __init__(self, rig):
+        self.size = rig.get('size', 1.0)  # lengths are those of the sculpt, whatever the size of this horse
         self.rig, self.p, self.rest = rig, rig.pose.bones, {b.name: b.matrix_local.copy() for b in rig.data.bones}
         self.spot = {b.name: b.head_local.copy() for b in rig.data.bones}
 
@@ -115,7 +116,7 @@ class Poser:
         self.p[bone].rotation_quaternion = (rest.inverted() @ m @ rest).to_quaternion()
 
     def shift(self, up=0.0, ahead=0.0, aside=0.0):
-        self.p['body'].location = self.rest['body'].to_3x3().inverted() @ Vector((aside, -ahead, up))
+        self.p['body'].location = self.rest['body'].to_3x3().inverted() @ Vector((aside, -ahead, up)) * self.size
 
     def _put(self, control, at, down=0.0):
         rest = self.rest[control]
@@ -129,7 +130,7 @@ class Poser:
         """
         n = leg + side
         joint, fetlock, knee = (self.spot[b] for b in (f'{leg}Hoof{side}', f'{leg}Foot{side}', f'{leg}Shin{side}'))
-        at = joint + Vector((aside * (1 if side == 'L' else -1), -ahead, up))
+        at = joint + Vector((aside * (1 if side == 'L' else -1), -ahead, up)) * self.size
         turned = lambda v, a: Matrix.Rotation(math.radians(a), 3, 'X') @ v
         ankle = at + turned(fetlock - joint, pastern)
         above = ankle + turned(knee - fetlock, cannon)

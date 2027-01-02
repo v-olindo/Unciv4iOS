@@ -4,6 +4,7 @@ The horse of all riders, chariots and pack trains, whole: body, coat, hair, skel
 Made of: horse_sculpt.py (the body, from an openly licensed sculpt), horse_rig.py (skeleton), horse_coat.py (coats, markings, mane and tail), horse_gaits.py (walk, trot, canter, gallop).
 Looks along -y, stands at 0, metres.
 """
+import hashlib
 import math
 import os
 import sys
@@ -14,6 +15,8 @@ import craft
 import horse_coat
 import horse_rig
 import horse_sculpt
+
+HERE = os.path.dirname(os.path.abspath(__file__))
 
 # What sets horses of different peoples apart, against the warmblood of the sculpt (1.50 m at the withers): [tall]: metres at the withers, [legs]: length of the legs against the trunk,
 # [cannon]: length of the cannons, [bone]: thickness of the legs, [trunk]: width and depth, [croup]: width and depth, [neck]: length, width and depth, [head]: size
@@ -29,14 +32,33 @@ BUILDS = {
 
 
 class Horse:
-    """[parts]: body, eyes, mane, tail, as things in the scene; [rig]: its armature; [tree]: its surface"""
+    """[parts]: body, eyes, mane, tail, as things in the scene; [rig]: its armature; [tree]: its surface. A horse that was made once is kept in the work folder, under what it was made of."""
     def __init__(self, coat='bay', build='mediterranean', white=(0, 0, 0, 0), blaze=0.0, mane='long', tail='long', seed=1, side=-1):
+        sources = ''.join(open(os.path.join(HERE, f + '.py')).read() for f in ('horse', 'horse_coat', 'horse_rig', 'horse_sculpt'))
+        name = hashlib.sha1(repr((coat, BUILDS[build], white, blaze, mane, tail, seed, side, sources)).encode()).hexdigest()[:12]
+        path = os.path.join(os.environ.get('STUDIO_WORK') or os.path.join(HERE, 'work'), f'horse-{coat}-{build}-{name}.blend')
+        if os.path.exists(path): return self._read(path)
         self.body, cage = horse_sculpt.kept()
         self.rig = horse_rig.squared(self.body, cage)
         bpy.data.objects.remove(cage)
         self.parts = {'body': [self.body], **horse_coat.dress(self.body, coat, white, blaze, mane, tail, seed, side)}
         horse_rig.follow([t for kind, things in self.parts.items() if kind != 'body' for t in things], self.body, self.rig)
         self._built(BUILDS[build])
+        self.tree = craft.tree_of(self.body)
+        self.rig['size'] = self.size
+        for kind, things in self.parts.items():
+            for t in things: t['kind'] = kind
+        bpy.data.libraries.write(path, {self.rig, *self.things()}, compress=False)
+
+    def _read(self, path):
+        with bpy.data.libraries.load(path) as (there, here): here.objects = there.objects
+        self.parts = {}
+        for o in here.objects:
+            bpy.context.collection.objects.link(o)
+            if o.type == 'ARMATURE': self.rig = o
+            else: self.parts.setdefault(o['kind'], []).append(o)
+        self.body, self.size = self.parts['body'][0], self.rig['size']
+        bpy.context.view_layer.update()
         self.tree = craft.tree_of(self.body)
 
     def things(self): return [t for things in self.parts.values() for t in things]

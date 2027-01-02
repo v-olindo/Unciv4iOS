@@ -37,8 +37,10 @@ class Piece:
 
 
 def load(name):
-    """The module of a unit, with the bones only it has"""
+    """The module of a unit, with the bones only it has. `horseman:NearEast`: the version of a unit for a people, which its module is asked to choose."""
+    name, _, version = name.partition(':')
     unit = importlib.import_module(name)
+    if version: unit.choose(version)
     rigging.extend(getattr(unit, 'BONES', {}))
     return unit
 
@@ -78,6 +80,7 @@ def thin_each(thing, triangles, weight):
 
 def person(name, k):
     unit = load(name)
+    name = name.replace(':', '-')
     bpy.ops.wm.read_factory_settings(use_empty=True)
     body, full, parts = unit.build(k)
     os.makedirs(WORK, exist_ok=True)
@@ -164,7 +167,7 @@ def person(name, k):
     for v in mesh.vertices:
         on = pieces[piece_of[v.index]].on
         if on: near[v.index] = {on: 1.0} if isinstance(on, str) else on(v.co, near[v.index])
-    joints = {b: np.array(p) for b, p in rigging.joints(full).items()}
+    joints = {b: np.array(p) for b, p in getattr(unit, 'joints', rigging.joints)(full).items()}  # mounted units bring those of their animals
     grips = {s: [np.array(v) for v in unit.held(full, s)[1:]] for s in 'RL'}
     kinds = [pieces[i].made_of for i in owner]
 
@@ -192,7 +195,7 @@ def person(name, k):
     b.to_mesh(away.data)
     b.free()
     simple = [(i, p.away) for i, p in enumerate(pieces) if p.away]
-    thin_each(away, FAR - sum(maps.count(t) for _, t in simple), {i: 1.5 if p.made_of == 'skin' else 1.15 if p.alone else 1.0 for i, p in enumerate(pieces)})
+    thin_each(away, getattr(unit, 'FAR', FAR) - sum(maps.count(t) for _, t in simple), {i: 1.5 if p.made_of == 'skin' else 1.15 if p.alone else 1.0 for i, p in enumerate(pieces)})
     for i, t in simple:
         t.data.attributes.new('piece', 'INT', 'FACE').data.foreach_set('value', [i] * len(t.data.polygons))
         t.data.uv_layers.new(name='atlas')
@@ -315,7 +318,8 @@ def join(name, edited=False):
     import export
     from PIL import Image
     unit = load(name)
-    people = [np.load(f'{WORK}/{name}{k}.npz') for k in range(unit.COUNT)]
+    name, picture_side = name.replace(':', '-'), getattr(unit, 'PICTURE', PICTURE)
+    people = [dict(np.load(f'{WORK}/{name}{k}.npz')) for k in range(unit.COUNT)]  # all at once, or every look into one would unpack it again
     bones = list(rigging.BONES)
     common = people[0]['joints']
     meshes = {'near': ([], []), 'far': ([], [])}
@@ -343,18 +347,18 @@ def join(name, edited=False):
         # What somebody changed by hand in Blender counts, not what the script would make
         bpy.ops.wm.open_mainfile(filepath=f'{BLENDS}/{name}.blend')
         armature = bpy.data.objects['rig']
-        rigging.action.poser = rigging.Poser(armature, grips)
+        rigging.action.poser = getattr(unit, 'Poser', rigging.Poser)(armature, grips)
         if hasattr(unit, 'rigged'): unit.rigged(rigging.action.poser, True)
         actions = {a.name: a for a in bpy.data.actions if 'seconds' in a}
     else:
         bpy.ops.wm.open_mainfile(filepath=f'{WORK}/{name}0.blend')
-        full = next(o for o in bpy.data.objects if o.type == 'ARMATURE')
-        armature = rigging.build(full)
-        rigging.action.poser = rigging.Poser(armature, grips)
+        full = next(o for o in bpy.data.objects if o.type == 'ARMATURE' and o.name.startswith('man'))
+        armature = getattr(unit, 'armature', rigging.build)(full)
+        rigging.action.poser = getattr(unit, 'Poser', rigging.Poser)(armature, grips)
         if hasattr(unit, 'rigged'): unit.rigged(rigging.action.poser, False)
         actions = unit.actions(armature)
         open_file(name, armature, people, common)
-    clips = {n: rigging.sampled(armature, a) for n, a in sorted(actions.items())}
+    clips = {n: getattr(unit, 'sampled', rigging.sampled)(armature, a) for n, a in sorted(actions.items())}
     head = export.skeleton({b: common[i] for i, b in enumerate(bones)}, unit.SLOTS, clips)
     path = export.write(unit.MODEL, head, meshes['far'], meshes['near'], PICTURED)
     export.same(unit.MODEL, unit.ALSO)
@@ -362,7 +366,7 @@ def join(name, edited=False):
     relief = np.concatenate([np.concatenate((d['normal'][:, :, :2], d['hollow'][:, :, :1]), 2) for d in people], 1)[::-1]
     for picture, suffix, shrink in ((colour, '', 1), (relief, '-relief', 2)):
         image = Image.fromarray((np.clip(picture, 0, 1) * 255 + 0.5).astype(np.uint8))
-        image = image.resize((PICTURE * len(people) // shrink, PICTURE // shrink), Image.LANCZOS)
+        image = image.resize((picture_side * len(people) // shrink, picture_side // shrink), Image.LANCZOS)
         export.ktx(path[:-4] + suffix + '.ktx', image)
     for n in ('.u3d', '.ktx', '-relief.ktx'): print(unit.MODEL + n, os.path.getsize(path[:-4] + n) // 1024, 'KB')
     print({k: (len(o) // 3, len(r)) for k, (r, o) in meshes.items()}, 'triangles and corners;', len(head), 'bytes of bones and clips')

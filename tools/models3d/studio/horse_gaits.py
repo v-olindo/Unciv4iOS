@@ -113,8 +113,8 @@ def pose(poser, gait, t):
     poser.turn('neck2', down=low * 0.45 + b['nod'] * 0.4, left=-b['yaw'] * 0.7)
     poser.turn('poll', down=chin + b['head'])
     poser.turn('ears', down=(6 if gait != 'gallop' else -24) + 3 * math.sin(4 * math.pi * t))
-    poser.turn('tail', down=-b['lift'] * 0.9 + 0.35 * b['croup'], left=b['flow'])
-    poser.turn('tail2', down=-b['lift'] * 0.55 - 0.5 * b['nod'], left=b['flow'] * 1.6)
+    poser.turn('tail', down=b['lift'] * 0.9 - 0.35 * b['croup'], left=b['flow'])
+    poser.turn('tail2', down=b['lift'] * 0.55 + 0.5 * b['nod'], left=b['flow'] * 1.6)
     for leg in ('fore', 'hind'):
         for side in 'LR':
             m = limb(gait, leg, side, t)
