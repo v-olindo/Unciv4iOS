@@ -172,8 +172,10 @@ def stand_alone(folder, names):
 def share(folder, wanted=None):
     """[wanted]: names of models that have changed, all if not given. Their whole families are done, as others may be based on them."""
     families = collections.defaultdict(list)
+    # The game looks for pictures under the name of the model another is a difference from, so those with pictures of their own stay whole, and who wears the same as they do stays with them
+    pictured = {file[:-4] for file in os.listdir(folder) if file.endswith('.ktx')}
     for file in sorted(os.listdir(folder)):
-        if file.endswith('.u3d'): families[file[:-4].split('-')[0]].append(file[:-4])
+        if file.endswith('.u3d') and not pictured & {file[:-4], _parts(os.path.join(folder, file))[0]}: families[file[:-4].split('-')[0]].append(file[:-4])
     if wanted is not None: families = {k: v for k, v in families.items() if k in {n.split('-')[0] for n in wanted}}
     jobs = sorted(((folder, k, v) for k, v in families.items()), key=lambda j: -len(j[2]))
     with Pool() as pool: done = list(pool.imap_unordered(_share, jobs, chunksize=1))

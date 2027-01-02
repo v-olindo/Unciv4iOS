@@ -103,7 +103,7 @@ def check(name, clips=None):
     R.action.poser = u.Poser(armature, {s: tuple(Vector(v) for v in rides[0].d['grips'][i]) for i, s in enumerate('RL')})
     lines = [f'# Checks of {name}', '', '| Rider | Action | What | Deepest | At | Allowed |', '|---|---|---|---|---|---|']
     for k, h in enumerate(held):
-        for o, side, share, deep in h: lines.append(f'| {k} | grip | {o} in hand {side} | {share * 100:.0f} % of it touched, {deep * 1000:.0f} mm into the skin | | 4 mm |')
+        for o, side, share, deep in h: lines.append(f'| {k} | grip | {o} in hand {side} | {share * 100:.0f} % of it touched, {deep * 1000:.0f} mm into the skin | | 9 mm, as pads of fingers give way |')
     bad = count = 0
     for clip, act in u.actions(armature).items():
         if clips and clip not in clips: continue

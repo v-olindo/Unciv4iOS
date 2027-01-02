@@ -42,6 +42,7 @@ def choose(people):
         import importlib
         its = importlib.import_module('horseman_' + people.lower())
         MEN[people], HORSES[people], DRESS[people], TACK[people] = its.MEN, its.HORSES, its.dress, its.tack_of
+    Poser.opened = {'EastAsia': 0.018, 'NearEast': 0.006}.get(people, 0.0)
     ALSO = {'Mediterranean': ['Horseman'], 'EastAsia': [], 'NearEast': []}[people]
 
 
@@ -325,7 +326,8 @@ def build(k=0):
     DRESS[PEOPLE](k, h, r, tied)
     r.finish()
     hand = held(r.rig, 'L')[0]
-    lines, pull = tack.reins(h, tied, hand, kinds['head'][0][0].data.materials[0])
+    seat, (x, up, ahead) = human.at(r.rig, 'spine05'), REIN_HAND.get(PEOPLE, REIN_HAND[None])
+    lines, pull = tack.reins(h, tied, hand, kinds['head'][0][0].data.materials[0], usual=seat + Vector((x, -ahead, up)) + hand - human.at(r.rig, 'wrist.L'))
     for kind, (things, *_) in kinds.items(): r.put('tack ' + kind, *things)
     r.put('tack reins', *lines)
     for kind, things in r.parts.items():
@@ -348,6 +350,7 @@ def pieces(body, rig, parts, k):
     saddlery.coarser([t for things in parts.values() for t in things])
     out = mounted.folded(r.pieces(3500))
     on = mounted.coat_weights(h.body)
+    pull.coat = on
     for kind, (things, made_of, triangles, bone, *team) in kinds.items():
         things = [t for t in things if t.type == 'MESH']
         if not triangles: continue
@@ -362,16 +365,22 @@ def pieces(body, rig, parts, k):
 
 # --- How they move
 
+# The fist with the reins, from the seat: (aside, up, ahead). Over the withers; whoever carries a shield holds it further out and lower, where it covers thigh and flank
+REIN_HAND = {'Mediterranean': (0.215, 0.130, 0.290), None: (0.060, 0.170, 0.300)}
+
+
 def _reins(p, up=0.0, ahead=0.0, aside=0.0):
-    """The fist over the withers, thumb up; whoever carries a shield holds it further out and lower, where it covers thigh and flank"""
-    if PEOPLE == 'Mediterranean': p.arm('L', (0.215 + aside, 0.130 + up, 0.290 + ahead), knuckles=(1, 0, 0.30), pole=(0.15, -0.60, -0.35))
-    else: p.arm('L', (0.060 + aside, 0.170 + up, 0.300 + ahead), knuckles=(0.81, 0, 0.58), pole=(0.20, -0.60, -0.35))
+    """Thumb up"""
+    x, y, z = REIN_HAND.get(PEOPLE, REIN_HAND[None])
+    shielded = PEOPLE == 'Mediterranean'
+    p.arm('L', (x + aside, y + up, z + ahead), knuckles=(1, 0, 0.30) if shielded else (0.81, 0, 0.58), pole=(0.15 if shielded else 0.20, -0.60, -0.35))
 
 
 def _arms(p, t, jolt, gait):
     """Reins low over the withers, shield at the side; the spear upright, and lower the faster they go"""
     give = 0.010 * math.sin(4 * math.pi * t) if gait == 'walk' else 0.0
-    _reins(p, 0.003 * jolt, give)
+    up, ahead = {'canter': (0.046, 0.055), 'gallop': (0.040, 0.085)}.get(gait, (0.008, 0.0))  # leaning ahead he would otherwise push his fist into belly and crest
+    _reins(p, 0.003 * jolt + up, give + ahead)
     if gait == 'gallop': p.arm('R', (-0.300, 0.205 + 0.004 * jolt, 0.060), shaft=(0.05, 0.08, 1), pole=(-0.30, 0.22, -0.45))
     elif gait == 'canter': p.arm('R', (-0.305, 0.270 + 0.004 * jolt, 0.110), shaft=(0.02, 0.62, 0.80), pole=(-0.3, 0.05, -0.5))
     else: p.arm('R', (-0.300, 0.240 + 0.003 * jolt, 0.190), shaft=(-0.06, 1, 0.16), pole=(-0.3, -0.05, -0.5))
@@ -421,8 +430,8 @@ def _blow():
     at_hip = dict(hand=(-0.300, 0.205, 0.060), shaft=(0.05, 0.05, 1))
     return 0.9, [(0.0, pose(2, 6, 0, **at_hip)),
                  (0.20, pose(17, 0, -28, (-0.325, 0.235, -0.150), (0.10, 0.06, 1), fold=(66, 48), up=0.03, reach=-0.06, nod=-6, elbow=(-0.22, 0.30, -0.45))),
-                 (0.36, pose(1, 27, 26, (-0.175, 0.165, 0.545), (0.07, -0.04, 1), up=0.02, reach=0.14, nod=13, head=(4, 0, 0), elbow=(-0.30, 0.25, -0.35))),
-                 (0.50, pose(0, 25, 22, (-0.180, 0.165, 0.505), (0.07, -0.03, 1), reach=0.12, nod=10, elbow=(-0.30, 0.25, -0.35))),
+                 (0.36, pose(1, 27, 26, (-0.215, 0.165, 0.540), (0.07, -0.04, 1), up=0.02, reach=0.14, nod=13, head=(4, 0, 0), elbow=(-0.30, 0.25, -0.35))),
+                 (0.50, pose(0, 25, 22, (-0.215, 0.165, 0.505), (0.07, -0.03, 1), reach=0.12, nod=10, elbow=(-0.30, 0.25, -0.35))),
                  (0.72, pose(2, 10, 2, (-0.285, 0.215, 0.160), (0.06, 0.02, 1), reach=0.04, nod=2)),
                  (0.9, pose(2, 6, 0, **at_hip))]
 
@@ -460,8 +469,8 @@ def _fall():
                     lie = math.sin(math.radians(roll))
                     h.leg(leg, side, ahead=(0.30 if leg == 'fore' else 0.22) * k / 90 + slide * 0.7 + 0.10 * s * lie, up=lie * (0.05 + 0.20 * (s > 0)) + 0.10 * k / 90 * (1 - lie), hoof=k, pastern=k * 0.9, cannon=k * (0.95 if leg == 'fore' else -0.25), aside=lie * (0.66 if s > 0 else -0.92))
             p.rider(lean=lean, tilt=-tilt, look=(18 * limp, 10 * limp, 0), trunk=(14 * limp, 0, -10 * limp), cloak=(-10, 0, 20 * limp))
-            _reins(p, -0.04 * limp, 0.03, 0.05 * limp)
-            p.arm('R', (-0.30 - 0.10 * limp, 0.24 - 0.10 * limp, 0.19 + 0.20 * limp), shaft=(-0.06, 1 - 0.95 * limp, 0.16 + 0.84 * limp), pole=(-0.3, -0.05, -0.5))
+            _reins(p, 0.045 * limp, 0.05, 0.03 * limp)
+            p.arm('R', (-0.30 - 0.18 * limp, 0.24 - 0.10 * limp, 0.19 + 0.20 * limp), shaft=(-0.06, 1 - 0.95 * limp, 0.16 + 0.84 * limp), pole=(-0.3, -0.05, -0.5))
         return set_
     return 1.2, [(0.0, pose(0.0, 0, 0, 4, 0, 0, 0, 0)), (0.16, pose(0.02, 0, -6, -22, 10, 6, -10, 0.2)), (0.45, pose(0.30, 6, 13, 16, 84, 18, 22, 0.5, 0.10)), (0.72, pose(0.58, 30, 9, 26, 96, 50, 34, 0.8, 0.16, 8)),
                  (0.95, pose(0.80, 76, 2, 20, 50, 34, 30, 1.0, 0.18, 10)), (1.06, pose(0.86, 87, 0, 12, 34, 22, 28, 1.0, 0.18, 8)), (1.2, pose(0.86, 85, 0, 14, 36, 24, 28, 1.0, 0.18, 8))]
@@ -472,7 +481,7 @@ def actions(rig):
     slow = {'head': -2, 'torso': 1}
     for name, (seconds, keys) in _idles().items(): out[name] = mounted.action(rig, name, seconds, keys, late=slow)
     for gait, name in (('walk', 'gait0'), ('trot', 'gait1'), ('canter', 'gait2'), ('gallop', 'gait3')): out[name] = mounted.going(rig, gait, _arms, name=name)
-    out['walk'] = mounted.going(rig, 'trot', _arms, keys=12, name='walk')
+    out['walk'] = mounted.going(rig, 'trot', _arms, name='walk')
     seconds, keys = _blow()
     out['attack'] = mounted.action(rig, 'attack', seconds, keys, sharp=((0.20, 0.36),))
     seconds, keys = _flinch()

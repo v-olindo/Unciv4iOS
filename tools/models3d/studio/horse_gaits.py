@@ -95,7 +95,7 @@ def trunk(gait, t):
     a = 2 * math.pi * t
     if gait == 'walk':
         pitch, up = 0.35 * _read(CURVES['walk trunk']['turn'], t), 0.011 * math.cos(2 * a + 0.4)
-        return dict(pitch=pitch, up=up, croup=0.4 * math.sin(2 * a), nod=4.6 * math.sin(2 * a + 2.1), head=-1.5 * math.sin(2 * a + 1.7), roll=1.5 * math.sin(a + 0.4), yaw=1.2 * math.sin(a), lift=5, flow=4 * math.sin(a))
+        return dict(pitch=pitch, up=up, croup=0.4 * math.sin(2 * a), nod=4.6 * math.sin(2 * a + 2.1), head=-1.5 * math.sin(2 * a + 1.7), roll=1.5 * math.sin(a + 0.4), yaw=1.2 * math.sin(a), lift=11, flow=4 * math.sin(a))
     if gait == 'trot':
         # lowest in the middle of each pair's time on the ground, highest while it flies
         up = -0.040 * math.cos(2 * (a - math.pi * g['down']['fore']))

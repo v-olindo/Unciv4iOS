@@ -143,28 +143,63 @@ def ring(at, out, size, thick, look, name='ring'):
     return craft.rope([at + x * math.cos(a) * size + y * math.sin(a) * size for a in [2 * math.pi * i / 16 for i in range(16)]], thick, name, look, closed=True)
 
 
-def reins(h, tied, hand, look, wide=0.014, knot=True):
+def rein_line(tree, a, hand, k, count=17):
+    """From the bit on side [k] (1 left, -1 right) along the neck, over its crest and to a hand, wherever that is: places, none of them nearer to the coat than a finger"""
+    def crest(y):
+        hit, n, _, _ = tree.ray_cast(Vector((0, y, 3.0)), Vector((0, 0, -1)))
+        return hit
+    y = hand.y - 0.13
+    top = crest(y)
+    over = Vector((0.035 * k, y, max(top.z + 0.024, hand.z - 0.05) if top else hand.z))
+    if hand.x * k > 0.10: over.x = 0.055 * k  # on this side it need not climb over the neck
+    half = a.lerp(over, 0.5) - Vector((0, 0, 0.035))
+    hit, n, _, _ = tree.ray_cast(Vector((0.6 * k, half.y, half.z)), Vector((-k, 0, 0)))
+    if hit and abs(hit.x) > abs(half.x) - 0.02: half = hit + Vector((0.022 * k, 0, 0))
+    p = [a * 2 - half, a, half, over, hand, hand * 2 - over]
+    line = []
+    for q in range(count):
+        t = 3 * q / (count - 1)
+        i = min(2, int(t))
+        t -= i
+        b, c, d, e = p[i:i + 4]
+        r = 0.5 * (2 * c + (d - b) * t + (2 * b - 5 * c + 4 * d - e) * t * t + (3 * c - b - 3 * d + e) * t ** 3)
+        near, normal, _, _ = tree.find_nearest(r)
+        if 0 < q < count - 1 and near is not None and (r - near).dot(normal) < 0.018: r = near + normal * 0.018
+        line.append(r)
+    return line
+
+
+def _held(t):
+    """Share of a rein that goes with the hand, by how far along it is: only the last of it, or whoever turns a hand would swing the whole rein through the neck"""
+    k = max(0.0, min(1.0, (t - 0.70) / 0.28))
+    return k * k * (3 - 2 * k)
+
+
+def reins(h, tied, hand, look, wide=0.014, knot=True, usual=None):
     """
-    From the bit past the neck to the hand that holds them, and the end that hangs from it. Returns (things, weights): each place belongs to head and hand by how near it is to either, so they stay taut whatever both do.
+    From the bit past the neck to the hand that holds them, and the end that hangs from it. [hand]: where it is in the pose the rider is made in, [usual]: where he has it when he rides; they lie as they
+    must for that, drawn out to [hand] so that the skeleton brings them there. Returns (things, weights)
     """
-    things = []
+    things, usual = [], usual or hand
+    drawn = hand - usual
     for side, k in (('L', 1), ('R', -1)):
-        a, b = tied[side], hand
-        rows = []
-        for i in range(13):
-            t = i / 12
-            p = a.lerp(b, t) + Vector((0, 0, -0.085 * 4 * t * (1 - t)))
-            near, normal, _, far = h.tree.find_nearest(p)
-            if near is not None and (p - near).dot(normal) < 0.026: p = near + normal * 0.026
-            rows.append(p)
-        things += saddlery.strap(rows, [Vector((k, 0, 0.35)).normalized()] * 13, wide, 0.0036, 'rein', look, seed=6 + k)
+        line = rein_line(h.tree, tied[side], usual, k)
+        rows = [p + drawn * _held(i / (len(line) - 1)) for i, p in enumerate(line)]
+        things += saddlery.strap(rows, [Vector((k, 0, 0.35)).normalized()] * len(rows), wide, 0.0036, 'rein', look, seed=6 + k)
     if knot:
         things.append(craft.rope([hand, hand + Vector((0.010, 0.030, -0.05)), hand + Vector((0.022, 0.045, -0.15)), hand + Vector((0.015, 0.040, -0.24))], [0.008, 0.007, 0.007, 0.005], 'rein end', look))
-    mouth = (tied['L'] + tied['R']) / 2
+    lines = {k: rein_line(h.tree, tied[side], usual, k, 65) for side, k in (('L', 1), ('R', -1))}
+    lines = {k: [p + drawn * _held(i / 64) for i, p in enumerate(line)] for k, line in lines.items()}
     def weights(p, w):
-        t = max(0.0, min(1.0, (p - mouth).dot(hand - mouth) / (hand - mouth).length_squared))
-        if t > 0.985: return {'handL': 1.0}
-        return {'poll': 1 - t, 'handL': t} if t > 0.03 else {'poll': 1.0}
+        if p.y > hand.y - 0.005 or (p - hand).length < 0.02: return {'handL': 1.0}
+        _, i = min((((p - q).length, i) for line in lines.values() for i, q in enumerate(line)))
+        t = i / 64
+        if t < 0.06: return {'poll': 1.0}
+        k = _held(t)
+        below = weights.coat(p - drawn * k) if weights.coat else {'poll': 1.0}  # it lies along the neck and goes with that
+        best = max(below, key=below.get)
+        return {best: 1 - k, 'handL': k} if k > 0.02 else below
+    weights.coat = None  # weights of the coat, see mounted.coat_weights
     return things, weights
 
 

@@ -499,9 +499,10 @@ class Rider(Somebody):
         self.put('hair', curves)
         return lot
 
-    def hair(self, long=0.055, count=3000, line=0.066, under=None, front=0.40, curl=0.35, lift=0.34, groom=16000, **more):
+    def hair(self, long=0.055, count=3000, line=0.066, under=None, front=0.40, curl=0.35, lift=0.34, groom=None, **more):
         super().hair(long=long, count=count, line=line, under=under, front=front, curl=curl, lift=lift, **more)
         head, eye, top = self.head, self.at('eye.L'), self.top
+        groom = groom or (16000 if under else 75000)  # a whole head of it needs more than what looks out below a helmet
         whorl = Vector((0, head.y + 0.03, top))
         def scalp(p, n):
             if p[2] < head.z - 0.02 or under and p[2] > under + 0.01: return False
@@ -513,10 +514,11 @@ class Rider(Somebody):
             n, away = Vector(n), Vector(p) - whorl
             out = (away - n * away.dot(n)).normalized() + Vector((0, 0.15, -0.8 if p[2] < head.z + 0.08 else -0.2)) + n * lift
             return out + Vector(rnd.normal(0, 0.12 + 0.5 * curl, 3))
-        self.later.append(lambda: self.groomed('hair', scalp, way, lambda p: long * (front + (1 - front) * min(1, max(0, (p[1] - eye.y) / 0.13))), groom, 220, 0.05 + 0.10 * (1 - curl), 0.0045, wave=0.0006 + 0.006 * curl))
+        self.later.append(lambda: self.groomed('hair', scalp, way, lambda p: long * (front + (1 - front) * min(1, max(0, (p[1] - eye.y) / 0.13))), groom, 220 if under else 700, 0.05 + 0.10 * (1 - curl), 0.0045, thick=3.8e-5 if under else 6.0e-5, wave=0.0006 + 0.006 * curl))
 
-    def beard(self, long=0.05, triangles=800, count=2200, groom=9000, moustache=True):
+    def beard(self, long=0.05, triangles=800, count=2200, groom=None, moustache=True):
         super().beard(long, triangles, count)
+        groom = groom or (9000 if long < 0.035 else 30000)
         eye, jaw, mouth = self.at('eye.L'), self.at('jaw'), (self.at('oris05') + self.at('oris01')) / 2
         def chin(p, n):
             x, y, z = p
@@ -526,7 +528,7 @@ class Rider(Somebody):
             if side < 0.027 and abs(z - mouth.z) < 0.0085: return False
             if z > mouth.z and side < 0.032: return moustache and z < mouth.z + 0.019 and side > 0.002
             return z > mouth.z - 0.075
-        self.later.append(lambda: self.groomed('beard', chin, lambda p, n, rnd: Vector(n) * 0.5 + Vector((p[0] * 7, -0.25, -0.9)) + Vector(rnd.normal(0, 0.15, 3)), lambda p: 0.006 + long * (1.0 if p[2] < mouth.z - 0.012 else 0.35), groom, 110, 0.10, 0.003, wave=0.002, bunch=0.0028))
+        self.later.append(lambda: self.groomed('beard', chin, lambda p, n, rnd: Vector(n) * 0.5 + Vector((p[0] * 7, -0.25, -0.9)) + Vector(rnd.normal(0, 0.15, 3)), lambda p: 0.006 + long * (1.0 if p[2] < mouth.z - 0.012 else 0.35), groom, 110 if long < 0.035 else 260, 0.10, 0.003, thick=3.8e-5 if long < 0.035 else 5.5e-5, wave=0.002 if long < 0.035 else 0.004, bunch=0.0028))
 
     def brows(self, thick=4.2e-5, count=620):
         for s, e in ((1, self.at('eye.L')), (-1, self.at('eye.R'))):

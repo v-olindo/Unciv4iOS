@@ -24,6 +24,7 @@ DRAFT = bool(os.environ.get('STUDIO_DRAFT'))  # no pictures: for clash.py and la
 WORK = os.environ.get('STUDIO_WORK') or os.path.join(HERE, 'work')
 BLENDS = os.path.join(HERE, 'blend')
 SIDE = int(os.environ.get('STUDIO_SIDE', 640))  # pixels of one person's part of the atlas
+MOST = 4500  # triangles of a whole unit from afar, see Map3DTests
 FAR = 1380  # triangles of one person, seen from afar
 PICTURED = not os.environ.get('STUDIO_PLAIN')  # or colours in the corners, without pictures
 SWATCH_LARGER = 2.6
@@ -438,6 +439,12 @@ def join(name, edited=False):
     unit = load(name)
     name = name.replace(':', '-')
     people = [dict(np.load(f'{WORK}/{name}{k}.npz')) for k in range(unit.COUNT)]  # all at once, or every look into one would unpack it again
+    for d in people:  # thinning ends a little above what it was told: the smallest triangles go
+        more = len(d['far_triangles']) - MOST // len(people)
+        if more <= 0: continue
+        a, b, c = (d['far_places'][d['far_triangles'][:, i]] for i in range(3))
+        kept = np.sort(np.argsort(-np.linalg.norm(np.cross(b - a, c - a), axis=1))[:-more])
+        for key in ('far_triangles', 'far_loops', 'far_faces'): d[key] = d[key][kept]
     bones = list(rigging.BONES)
     common = people[0]['joints']
     scale = getattr(unit, 'SCALE', 1.0)

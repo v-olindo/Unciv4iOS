@@ -26,11 +26,13 @@ def frames(folder, gait, count, part=0, parts=1, coat='bay', build='remount'):
     tree.links.new(marks.outputs[0], tree.nodes['Principled BSDF'].inputs['Base Color'])
     poser = horse_rig.Poser(h.rig)
     for i in range(part, count, parts):
-        for o in [o for o in bpy.data.objects if o.type == 'CURVES']: bpy.data.objects.remove(o)
+        picture = os.path.join(folder, f'{gait}-{i:02d}.jpg')
+        if os.path.exists(picture): continue
+        for c in list(bpy.data.hair_curves): bpy.data.hair_curves.remove(c)  # and what shows them, or memory fills with the hair of every frame
         horse_gaits.pose(poser, gait, i / count)
         h.posed(450000)
         plane.location.y = (i / count * horse_gaits.GAITS[gait]['stride'] * h.size) % 1.0
-        daylight.shoot(camera, os.path.join(folder, f'{gait}-{i:02d}.jpg'), 0, -0.42, 0.92, -90, 2, 3.1, (620, 460))
+        daylight.shoot(camera, picture, 0, -0.42, 0.92, -90, 2, 3.1, (620, 460))
 
 
 def join(folder, gait, count, plate, columns, rows, first):

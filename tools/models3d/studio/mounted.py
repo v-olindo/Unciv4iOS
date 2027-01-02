@@ -242,6 +242,9 @@ class Poser(rigging.Poser):
         self._turned('head', *look)
         self._turned('cloak', *cloak)
         self.p['hips'].location = self.rig.data.bones['hips'].matrix_local.to_3x3().inverted() @ Vector((0, -ahead, up))
+        for s, k in (('L', 1), ('R', -1)): self.p['heel.' + s].location = self.rig.data.bones['heel.' + s].matrix_local.to_3x3().inverted() @ Vector((k * self.opened, 0, 0))
+
+    opened = 0.0  # metres the heels are away from the barrel, more than in the seat he was made in
 
     def arm(self, side, at, shaft=None, knuckles=None, pole=None, wrist=None):
         """
