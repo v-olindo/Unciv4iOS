@@ -23,6 +23,7 @@ CORD = 0.80                      # the staff with the smouldering cord
 STAFF = Vector((1.05, 0.55, 0.0))
 BONES = {'frame': (None, (0, 0, WHEEL)), 'axle': ('frame', (0, 0, WHEEL)), **{f'row{r}': ('frame', tuple(BOARD + Vector((0, math.sin(math.radians(LEAN)), math.cos(math.radians(LEAN)))) * HOLE * (ROWS - 1 - r))) for r in range(ROWS)},
          'staff': (None, tuple(STAFF)), 'prop': (None, (0, 1.30, 0)), 'stores': (None, (0, 2.65, 0))}
+BAKE = dict(longest=0.24)        # a hundred arrows cut as short as on a gun would be sixteen thousand triangles
 TRAY = Vector((0, 2.72, 0.26))   # where the arrows lie that come next
 
 

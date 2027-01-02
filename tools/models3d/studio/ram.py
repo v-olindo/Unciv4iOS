@@ -21,6 +21,7 @@ POINT, END = -3.15, 2.62                 # the iron, and the rear end of the bea
 CHAINS = (-0.95, 0.95)
 WHEEL, AXLES = 0.40, (-1.60, 1.60)
 RAIL = Vector((0, 2.44, 1.27))           # the long bar at the rear at which they push
+BAKE = dict(longest=0.30)            # a shed of planks and hides has large flat faces
 ROPE = {1: (Vector((0.15, END - 0.16, BEAM)), Vector((0.47, 3.42, 1.42))), -1: (Vector((-0.15, END - 0.16, BEAM)), Vector((-0.47, 3.42, 1.42)))}  # where a hauling rope is made fast, and the middle of the hands that hold it
 BONES = {'frame': (None, (0, 0, 0.5)), 'axleF': ('frame', (0, AXLES[0], WHEEL)), 'axleB': ('frame', (0, AXLES[1], WHEEL)), 'beam': ('frame', (0, 0, BEAM)), 'chainF': ('frame', (0, CHAINS[0], LOG)), 'chainB': ('frame', (0, CHAINS[1], LOG)),
          'haulL': (None, tuple(ROPE[1][1])), 'haulR': (None, tuple(ROPE[-1][1])), 'stores': (None, (1.75, 0.9, 0))}
