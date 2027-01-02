@@ -26,6 +26,7 @@ def load(name):
         wear.lived(*made[:3], seed=k + len(name), mud=(0.55, 0.45, 0.60)[k % 3])
         return made
     module.build = build
+    module.__dict__.setdefault('SIDE', 1024)  # four places of it for each pixel of the game: a ray a pixel makes dots of rings, studs and weaves
     sys.modules[name] = module
     return module
 
@@ -77,7 +78,7 @@ def with_own():
         part, tall, out, reach = args[:4]
         # unit.beneath() has pushed covered layers inwards by up to 14 mm: rays start farther out, or they would begin inside of the cloth and see its back
         args = (part, tall, out, reach + 0.012 if reach >= 0.010 else reach)
-        bake(*args, **how)
+        bake(*args, **{'samples': 5, **how})
         team = part.data.attributes.get('team')
         if not team or not len(team.data) or min(d.value for d in team.data) > 0.75: return
         mine = {m.name: m for t in tall for m in t.data.materials if m}
@@ -99,6 +100,8 @@ def with_own():
             for t, all_ in before:
                 for i, m in enumerate(all_): t.data.materials[i] = m
             for m in flat.values(): bpy.data.materials.remove(m)
+    widen = maps.widen
+    maps.widen = lambda thing, side: widen(thing, side, 1.6 * side / 640)
     maps.pictures, maps.bake, maps.filled = marked, both, remembered
 
 

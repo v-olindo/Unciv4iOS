@@ -104,10 +104,10 @@ def clips(name, folder, which=None):
                 man = posed(rig, people, clip, t)
                 at = (0, -0.15, 1.02) if view != 'above' else (0, -0.20, 1.0)
                 if clip == 'die': at = (at[0], at[1] - 0.15, 0.85 if view != 'above' else 1.0)
-                row.append(shot(tmp, at=at, yaw=yaw, pitch=pitch, tall=2.35, size=(250, 320), samples=6))
+                row.append(shot(tmp, at=at, yaw=yaw, pitch=pitch, tall=2.10, size=(400, 480), samples=6))
             rows.append(row)
             labels.append([f'{view} {t:.2f} s' for t in times])
-        sheet(rows, f'{folder}/{clip}.webp', labels, title=f'{name}: {clip}, man {man + 1}, {bpy.data.actions[clip]["seconds"]:.1f} s')
+        sheet(rows, f'{folder}/{clip}.webp', labels, 72, title=f'{name}: {clip}, man {man + 1}, {bpy.data.actions[clip]["seconds"]:.1f} s')
     if os.path.exists(tmp): os.remove(tmp)
 
 
@@ -141,7 +141,7 @@ def hands(name, folder, which=None):
                 posed(rig, people, clip, t)
                 bone = rig.pose.bones['hand' + side]
                 at = (bone.head + bone.tail) / 2
-                row.append(shot(tmp, at=tuple(at), yaw=yaw, pitch=14, tall=0.34, size=(220, 220), samples=6))
+                row.append(shot(tmp, at=tuple(at), yaw=yaw, pitch=14, tall=0.34, size=(320, 320), samples=8))
                 lab.append(f'{clip} {side} {t:.2f}')
             for i in range(0, len(row), 4): rows.append(row[i:i + 4]), labels.append(lab[i:i + 4])
     # Two columns of four
@@ -203,6 +203,7 @@ def metals(things, keeps=None):
             shader = next((n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'), None)
             if not shader: continue
             shader.inputs['Metallic'].default_value = 1.0
+            if shader.inputs['Roughness'].links: continue  # uneven already, see wear.py
             rough = shader.inputs['Roughness'].default_value
             noise, ramp = m.node_tree.nodes.new('ShaderNodeTexNoise'), m.node_tree.nodes.new('ShaderNodeMapRange')
             noise.inputs['Scale'].default_value, noise.inputs['Detail'].default_value = 24, 7
@@ -211,6 +212,20 @@ def metals(things, keeps=None):
             m.node_tree.links.new(noise.outputs[0], ramp.inputs['Value'])
             for key, v in (('From Min', 0.3), ('From Max', 0.7), ('To Min', max(0.12, rough - 0.10)), ('To Max', rough + 0.18)): ramp.inputs[key].default_value = v
             m.node_tree.links.new(ramp.outputs[0], shader.inputs['Roughness'])
+
+
+def details(name, folder, k, hold):
+    """The mesh of the game in the views of studio(): head, chest, and how the weapon is held: clip,second,yaw,pitch,height,tall"""
+    rig, people = opened(name)
+    stage()
+    k = int(k)
+    posed(rig, people, 'idle' if k == 0 else f'idle{k + 1}', 0.5, k)
+    head, neck = rig.pose.bones['head'], rig.pose.bones['torso']
+    look.shoot(f'{folder}/{name}-game-head.png', at=(head.head.x, head.head.y - 0.02, head.head.z + 0.09), yaw=-38, pitch=4, tall=0.40, size=(620, 620), samples=28)
+    look.shoot(f'{folder}/{name}-game-surface.png', at=(0.0, neck.tail.y, neck.tail.z - 0.20), yaw=-25, pitch=6, tall=0.52, size=(620, 620), samples=28)
+    clip, second, yaw, pitch, up, tall = hold.split(',')
+    posed(rig, people, clip, float(second), k if clip[:4] not in ('idle', 'walk') else None)
+    look.shoot(f'{folder}/{name}-game-hold.png', at=(0, -0.25, float(up)), yaw=float(yaw), pitch=float(pitch), tall=float(tall), size=(760, 620), samples=28)
 
 
 def studio(name, k, folder, views=(0, -35, 90, 180)):
@@ -256,6 +271,40 @@ def studio(name, k, folder, views=(0, -35, 90, 180)):
     for yaw in views: look.shoot(f'{base}-whole{yaw}.jpg', at=(0, 0, 0.96), yaw=yaw, pitch=6, tall=2.12, size=(620, 1000), samples=20)
     for yaw in (0, -42, 90): look.shoot(f'{base}-head{yaw}.jpg', at=(0, eye.y + 0.07, eye.z + 0.01), yaw=yaw, pitch=4, tall=0.40, size=(620, 620), samples=28)
     look.shoot(f'{base}-chest.jpg', at=(0.0, neck.y, neck.z - 0.24), yaw=-25, pitch=6, tall=0.46, size=(620, 620), samples=28)
+
+
+def faces(path, *units):
+    """The clay test: every face of the units named, bald, in one grey and one light, from the front and three quarters"""
+    import importlib
+    import armoury
+    import later
+    class Enough(Exception): pass
+    def enough(self, *a, **k): raise Enough
+    armoury.Soldier.brows = enough  # the first thing that is done with a body
+    rows, labels, cells, words = [], [], [], []
+    for name in units:
+        u = later.load(name)
+        for k in range(3):
+            bpy.ops.wm.read_factory_settings(use_empty=True)
+            try: u.build(k)
+            except Enough: pass
+            p = armoury.Soldier.last
+            clay = bpy.data.materials.new('clay')
+            clay.use_nodes = True
+            shader = next(n for n in clay.node_tree.nodes if n.type == 'BSDF_PRINCIPLED')
+            shader.inputs['Base Color'].default_value, shader.inputs['Roughness'].default_value = (0.36, 0.35, 0.34, 1), 0.75
+            for o in bpy.data.objects:
+                if o.type != 'MESH': continue
+                o.hide_render = o is not p.body and o not in p.balls
+                o.data.materials.clear()
+                o.data.materials.append(clay)
+            eye = p.at('eye.L')
+            pair = [shot(path + '.png', at=(0, eye.y + 0.08, eye.z - 0.015), yaw=yaw, pitch=2, tall=0.31, size=(210, 250), samples=12) for yaw in (0, -50)]
+            cells += pair
+            words += [f'{name} {k + 1}', '']
+    for i in range(0, len(cells), 12): rows.append(cells[i:i + 12]), labels.append(words[i:i + 12])
+    sheet(rows, path, labels, 84, title='Every face in clay: same light, no hair, no colour')
+    os.remove(path + '.png')
 
 
 def mesh(name, folder):

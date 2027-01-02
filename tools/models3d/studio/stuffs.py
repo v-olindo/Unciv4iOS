@@ -46,7 +46,7 @@ def plate(name, color=(0.56, 0.55, 0.53), rough=0.28, age=0.22, rust=0.0):
     return m
 
 
-def mail(name, color=(0.42, 0.41, 0.40), ring=0.017, scale=SHEET):
+def mail(name, color=(0.42, 0.41, 0.40), ring=0.019, scale=SHEET):
     """Rows of rings that hang in one another, every second row shifted by half a ring"""
     m, tree, shader = _new(name, 0.5)
     if not tree: return m
@@ -58,7 +58,7 @@ def mail(name, color=(0.42, 0.41, 0.40), ring=0.017, scale=SHEET):
     v = do('SUBTRACT', do('FRACT', row), 0.5)
     r = do('SQRT', do('ADD', do('MULTIPLY', u, u), do('MULTIPLY', do('MULTIPLY', v, v), 0.75)))
     ring_ = do('SUBTRACT', 1.0, do('MINIMUM', do('MULTIPLY', do('ABSOLUTE', do('SUBTRACT', r, 0.36)), 5.0), 1.0))
-    tree.links.new(_ramp(tree, ring_, (0.05, tuple(c * 0.20 for c in color)), (0.75, tuple(min(1, c * 1.35) for c in color))), shader.inputs['Base Color'])
+    tree.links.new(_ramp(tree, ring_, (0.05, tuple(c * 0.26 for c in color)), (0.75, tuple(min(1, c * 1.20) for c in color))), shader.inputs['Base Color'])
     _bump(tree, shader, ring_, 0.004, 1.0)
     m['tone'] = [float(c) for c in color]
     return m

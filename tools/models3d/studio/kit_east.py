@@ -270,7 +270,7 @@ def studs_on(p, thing, nail, across=0.050, down=0.050, size=(0.0060, 0.0045), lo
 def studded_coat(p, look, nail, long=0.44, team=0.5, sleeve=1.30, edge=None, edge_team=1.0, collar=True, across=0.052, button=None, off=0.020, flare=0.26):
     """A coat of cloth with iron plates riveted inside: China's dingjia, Korea's dujeonggap. Opens down the front, its skirt slit before and behind"""
     def front(c, n): return -0.0035 * bell(math.degrees(math.atan2(c.x, -(c.y - p.waist.y))), 2.0)
-    body = p.bodice(look, bottom=-0.04, off=off, smooth=16, detail=front, team=team, sleeve=0.085, neck=-0.004, triangles=780, name='studded coat', lid=True, thick=0.006)
+    body = p.bodice(look, bottom=-0.04, off=off, smooth=16, detail=front, team=team, sleeve=0.24 if sleeve else 0.085, neck=-0.004, triangles=780, name='studded coat', lid=True, thick=0.006)
     heads = studs_on(p, body, nail, across, high=p.neck.z - 0.055, low=p.waist.z + 0.03)
     p.bake_with(body, heads)
     if sleeve:

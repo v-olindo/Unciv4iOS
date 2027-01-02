@@ -21,8 +21,14 @@ def chest(p):
     def at(angle, z, more=0.0):
         t = lie.height(z)
         c, out = lie.middle(t), lie.out(angle, t)
-        hit = lie.tree.ray_cast(c + out * 0.40, -out, 0.40)[0]
-        return (hit if hit is not None else c + out * 0.16) + out * more, out
+        far = 0.16
+        for down in range(9):  # above the chest there is only neck, which is not asked: as far out as a little lower
+            m = lie.middle(lie.height(z - 0.01 * down))
+            hit = lie.tree.ray_cast(m + out * 0.40, -out, 0.40)[0]
+            if hit is not None:
+                far = (hit - m).length
+                break
+        return c + out * (far + more), out
     return at
 
 

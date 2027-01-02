@@ -83,7 +83,7 @@ def turban(p, look, team=1.0, turns=7, fat=0.040, high=0.085, tail=0.22, tail_te
             return q + Vector(((u - 0.5) * (0.035 + 0.045 * smoothly(0, 0.4, v)) - 0.02 * v, back + 0.005 * math.sin(u * 9 + v * 2), z))
         cloth = p._thicken(grid(end, 10, 16, 'turban end', look), 0.003, 0)
         things.append(cloth)
-        p.simple([cloth], 30, 'linen', lambda q_, w: {'head': max(0.05, 1 - (q.z - q_.z) / tail * 0.9), 'hair': max(0.0, (q.z - q_.z) / tail * 0.9) + 1e-3}, team=team if tail_team is None else tail_team, reach=0.012, lining=14)
+        p.simple([cloth], 30, 'linen', lambda q_, w: {'head': max(0.05, 1 - (q.z - q_.z) / tail * 0.9), 'hair': max(0.0, (q.z - q_.z) / tail * 0.9) + 1e-3}, team=team if tail_team is None else tail_team, reach=0.012)
     p.put('hat', *things)
     def low_turban():
         rows = (0.0, 0.10, 0.5, 0.90, 1.0)
@@ -115,7 +115,7 @@ def mail_helmet(p, look, mail, tall=0.055, trim=None, nose=True, fluted=0, form=
         on = lambda q, w: {'head': max(0.1, smoothly(p.neck.z - 0.01, p.neck.z + 0.10, q.z)), 'torso': 1.0 - smoothly(p.neck.z - 0.01, p.neck.z + 0.10, q.z) + 1e-3}
         brow = at(0, 1.0).z
         def high(a): return Z(brow - 0.004)
-        p.sheet_on(lie, 'aventail', mail, high=high, low=lambda a: Z(p.neck.z - 0.030 - 0.02 * abs(sin(a))), span=(open_, 360 - open_), off=0.010, form=lambda a, t, v: 0.012 * v + (0.030 * v ** 2) * abs(sin(a)) ** 2, fine=lambda a, t, v: 0.005 * v * math.sin(math.radians(a * 9)), columns=54, rows=16, few=(12, 3), made_of='mail', thick=0.004, on=on, kind='mail')
+        p.sheet_on(lie, 'aventail', mail, high=high, low=lambda a: Z(p.neck.z - 0.030 - 0.02 * abs(sin(a))), span=(open_, 360 - open_), off=0.010, form=lambda a, t, v: -0.012 * (1 - smoothly(0.0, 0.25, v)) + 0.012 * v + (0.030 * v ** 2) * abs(sin(a)) ** 2, fine=lambda a, t, v: 0.005 * v * math.sin(math.radians(a * 9)), columns=54, rows=16, few=(12, 3), made_of='mail', thick=0.004, on=on, kind='mail')
     return at
 
 
@@ -125,9 +125,9 @@ def quilted_coat(p, look, team=0.5, long=0.44, sleeve=1.05, wide=0.040, edge=Non
     """The kazaghand: cloth or brocade outside, mail and padding within, quilted in vertical channels, a standing collar, closed with frogs; mail shows at the hem. [on_body]: the cloth of bodice and sleeves, if its figures have to be told their size"""
     body_cloth = on_body or look
     d = p.quilted(wide, 0.006)
-    p.bodice(body_cloth, bottom=-0.045, off=off, smooth=16, detail=d, team=team, sleeve=0.085, made_of='silk', thick=0.007, name='quilted coat', triangles=800, lid=True)
+    p.bodice(body_cloth, bottom=-0.045, off=off, smooth=16, detail=d, team=team, sleeve=0.25, made_of='silk', thick=0.007, name='quilted coat', triangles=800, lid=True)
     body = p.parts['cloth'][-1]
-    if sleeve: p.fitted_sleeves(body_cloth, to=sleeve, off=0.040, detail=d, team=team, made_of='silk', thick=0.006)
+    if sleeve: p.fitted_sleeves(body_cloth, to=sleeve, off=0.032, detail=d, team=team, made_of='silk', thick=0.006)
     if collar: p.collar(look, high=collar, off=0.012, team=team, thick=0.009, made_of='silk', fine=lambda a, t, s: 0.003 * abs(math.sin(a * 0.12)), rolled='top' if edge else '', front=0.014)
     if frogs: globals()['frogs'](p, frogs, count=7, half=16, start=0.035, step=0.052)
     if long:
@@ -237,7 +237,7 @@ def round_shield(p, look, boss, radius=0.27, team=0.5, where='back', angle=180, 
 def mail_and_plates(p, mail, steel, trim=None, long=0.36, sleeve=1.05, columns=4, rows=7, disc=False, body_mail=None, disc_behind=True):
     """A shirt of mail in which columns of small oblong plates are linked before breast, belly and back; or a great [disc] there with smaller plates around it, as Ottoman horse and guards wore"""
     inner = body_mail or S.mail('mail on body', (0.40, 0.39, 0.38), scale=S.BODY)
-    p.bodice(inner, bottom=-0.04, off=0.018, smooth=14, sleeve=0.085, made_of='mail', triangles=640, name='mail shirt', thick=0.005)
+    p.bodice(inner, bottom=-0.04, off=0.018, smooth=14, sleeve=0.22, made_of='mail', triangles=640, name='mail shirt', thick=0.005)
     p.fitted_sleeves(inner, to=sleeve, off=0.022, made_of='mail', thick=0.005)
     p.tails(mail, long=long, top=-0.012, flare=0.42, folds=6, deep=0.02, made_of='mail', few=(20, 3), stiff=9, span=(-176, 176), off=0.026, gap=0.022)
     lie = p.trunk(bridge=40, smooth=16)
@@ -374,7 +374,7 @@ def lapels(p, look, shirt=None, low=0.20):
     at = chest(p)
     for k in (-1, 1):
         def place(u, v, more=0.0, k=k):
-            z = p.neck.z + 0.004 - (low + 0.03) * v
+            z = p.neck.z - 0.036 - (low - 0.01) * v  # higher, the shoulder begins and it would stand out sideways
             inner = 24 * (1 - v) ** 1.1 + 2
             wide = 20 * math.sin(math.pi * min(1, 0.22 + 0.78 * (1 - v))) ** 0.6 + 2
             q, out = at(k * (inner + wide * u), z, 0.005 + 0.006 * math.sin(math.pi * u))

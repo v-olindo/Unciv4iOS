@@ -37,6 +37,9 @@ class Piece:
         self.margin = margin  # how far inside its edge what it covers is gone for good
         self.moves = low.name.startswith(('low skirt', 'low kilt', 'low apron')) or getattr(on, 'hangs', False)  # legs go their own way beneath
         self.legs = False  # trousers and hose, which do as legs do
+        self.narrow = False  # straps: nothing beneath one is hidden for good
+        self.arm = False  # sleeves and what is worn on them: they hide nothing of the trunk, as arms are lifted from it
+        self.on_arm = lambda c: False  # but for the places of a trunk's piece that lie on the arm, as the head of a sleeve
         self.calm = calm  # unwrapped as if its folds were ironed, so that it stays in few pieces
         self.small = small  # of its place on the picture
         self.away = away  # a simpler one made for afar, with its own 'team', where thinning would lose what matters
@@ -75,7 +78,7 @@ def beneath(pieces, room=0.007):
         for v in p.low.data.vertices:
             n = v.normal
             for j, tree in enumerate(trees):
-                if tree is None or j == i: continue
+                if tree is None or j == i or pieces[j].arm and not p.arm and not p.on_arm(v.co): continue
                 hit = tree.ray_cast(v.co - n * 0.010, n, 0.045)
                 if hit[0] is not None and hit[1].dot(n) > 0.2: above.setdefault((i, j), []).append((v.index, hit[3] - 0.010))
     for i, p in enumerate(pieces):
@@ -110,7 +113,7 @@ def covered(pieces):
         def over(q, n):
             best = None
             for j, tree in enumerate(trees):
-                if tree is None or j == i or pieces[j].moves and legs: continue
+                if tree is None or j == i or pieces[j].narrow or pieces[j].moves and legs or pieces[j].arm and not p.arm and not p.on_arm(q): continue
                 hit = tree.ray_cast(q + n * 0.0005, n, 0.06)
                 if hit[0] is not None and hit[1].dot(n) > 0.15 and (best is None or hit[3] < best[1]): best = (j, hit[3])
             return best

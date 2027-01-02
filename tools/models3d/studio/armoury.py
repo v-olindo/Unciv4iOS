@@ -193,8 +193,18 @@ class Soldier(Somebody):
     def piece(self, low, tall, made_of, on=None, **how):
         tall = tall if isinstance(tall, list) else list(tall)
         for t in tall: self.baked_by.setdefault(t.name, []).append(tall)
+        # Only what is broad lets cloth beneath it be cut away: one looks in beside a strap that stands off the chest
+        how.setdefault('margin', 0.035 if made_of in ('wool', 'linen', 'silk') else 0.060)
         if made_of != 'fur' and (on == 'head' or tall and 'hood' in tall[0].name): self.on_head += tall
         super().piece(low, tall, made_of, on, **how)
+        make, first = self.low[-1], tall[0].name.split('.')[0] if tall else ''
+        def made():
+            p = make()
+            name = p.low.name
+            p.narrow = made_of in ('leather', 'wood', 'brass') and first not in ('bodice', 'buff coat', 'shaft', 'shoe', 'boot') or any(
+                n in name or n in first for n in ('lapel', 'frog', 'strap', 'belt', 'girdle', 'sash', 'braid', 'cross', 'knot', 'collar', 'facing', 'sling', 'band', 'visor'))
+            return p
+        self.low[-1] = made
 
     def finish(self):
         """Hair comes after all clothes, and nothing of it grows under a hat"""
@@ -205,6 +215,58 @@ class Soldier(Somebody):
     def bake_with(self, thing, *more):
         """Studs, badges, borders modelled on a garment that is made already: they are baked onto its low mesh"""
         for tall in self.baked_by.get(thing.name, ()): tall.extend(more)
+
+    def _on_arm(self, c): return self.bone_of[self.tree.find_nearest(c)[2]].startswith(('arm', 'fore'))
+
+    def _over_shoulders(self, low, gap=0.006):
+        """What lies over the shoulders has few corners there, and what is beneath would come through between them: lifted until it does not"""
+        mine = low.name.split('.')[0][4:]
+        below = [t for part in ('trunk', 'armR', 'armL') for t in self.layers[part] if t.name.split('.')[0] != mine]
+        if not below: return
+        whole = maps.duplicate(below, 'below')
+        tree = craft.tree_of(whole)
+        bpy.data.objects.remove(whole)
+        mesh = low.data
+        for _ in range(4):
+            push = {}
+            for f in mesh.polygons:
+                corners = [mesh.vertices[i].co for i in f.vertices]
+                spots = [f.center, *corners, *((p + q) / 2 for p, q in zip(corners, corners[1:] + corners[:1]))]
+                for c in spots:
+                    skin, out, _, far = self.tree.find_nearest(c)
+                    if skin is None or far > 0.10: continue
+                    hit = tree.ray_cast(c + out * 0.06, -out, 0.085)[0]
+                    if hit is None: continue
+                    short = gap - (c - hit).dot(out)
+                    if short > 0:
+                        for i in f.vertices: push[i] = max(push.get(i, (0,))[0], short), out.copy()
+            if not push: break
+            for i, (far, out) in push.items(): mesh.vertices[i].co += out * min(far, 0.02)
+
+    def _outwards(self, low, made_of):
+        """Turns a low mesh that is inside out. Most things bulge away from their middle, or from the line through it if they are long; of the rest the skin beneath says where out is."""
+        mesh = low.data
+        if not mesh.polygons: return
+        middle = sum((v.co for v in mesh.vertices), Vector()) / len(mesh.vertices)
+        spread = np.array([v.co[:] for v in mesh.vertices]) - np.array(middle[:])
+        size, ways = np.linalg.eigh(spread.T @ spread)
+        axis = Vector(ways[:, 2]) if size[2] > 16 * size[1] else None
+        if made_of == 'wood' and not axis: return  # boards have two sides
+        def ratio(way):
+            good = total = 0.0
+            for f in mesh.polygons:
+                w = way(f.center)
+                if w: good, total = good + f.area * f.normal.dot(w), total + f.area
+            return good / total if total else 0.0
+        def from_middle(c): return (c - middle - axis * (c - middle).dot(axis)).normalized() if axis else (c - middle).normalized()
+        def from_skin(c):
+            near, way, _, far = self.tree.find_nearest(c)
+            return way if near is not None and far < 0.12 else None
+        out = ratio(from_middle)
+        if abs(out) < 0.30: out = ratio(from_skin)
+        if out < -0.20:
+            print('turned outside in:', low.name, round(out, 2))
+            mesh.flip_normals()
 
     # --- Hair that lies close
 
@@ -222,9 +284,9 @@ class Soldier(Somebody):
             base, rough = shader.inputs['Base Color'], shader.inputs['Roughness']
             place = M._place(tree, (1, 1, 0.45))
             streaks = M._noise(tree, place, 130, 4, 0.65)
-            share = M._times(tree, M._painted(tree, 'cropped'), M._grey(tree, streaks, 0.30, 0.55, 0.62, 1.0))
+            share = M._times(tree, M._painted(tree, 'cropped'), M._grey(tree, streaks, 0.30, 0.55, 0.78, 1.0))
             hair = tuple(self.who['hair'])
-            strands = M._ramp(tree, M._noise(tree, M._place(tree, (1, 1, 0.35)), 75, 5, 0.7), (0.32, tuple(c * 0.55 for c in hair)), (0.62, tuple(min(1, c * 1.5 + 0.012) for c in hair)))
+            strands = M._ramp(tree, M._noise(tree, M._place(tree, (1, 1, 0.35)), 75, 5, 0.7), (0.32, tuple(c * 0.30 for c in hair)), (0.62, tuple(c * 0.95 for c in hair)))
             mix = M._blend(tree, base.links[0].from_socket, hair, share)
             tree.links.new(strands, mix.node.inputs[7])
             tree.links.new(mix, base)
@@ -245,6 +307,17 @@ class Soldier(Somebody):
             d = density(p)
             return long * (0.45 + 0.55 * d) * rnd.uniform(0.75, 1.1) if rnd.random() < d else 0.0
         self.put('hair', craft.coat(self.body, count, length, name, self.hair_look, flow=flow, lift=lift, curl=curl, thick=thick, seed=seed + self.seed, steps=3, where=lambda p: density(p) > 0.02))
+
+    def brows(self, thick=0.007):
+        """Painted like the rest, with strands on top for large renders"""
+        eye, size = self.at('eye.L'), self.who.get('head', 1.10)
+        def density(p):
+            if p.y > eye.y + 0.02: return 0.0
+            u = (abs(p.x) - 0.012 * size) / (0.041 * size)
+            if not -0.1 < u < 1.1: return 0.0
+            line = eye.z + (0.0195 + 0.0045 * math.sin(math.pi * min(1, max(0, u)) * 0.85)) * size
+            return smoothly(thick, thick * 0.35, abs(p.z - line) * (1 + 0.8 * max(0, u))) * smoothly(-0.1, 0.1, u) * smoothly(1.1, 0.8, u)
+        self.cropped(density, 0.007, 900, lambda p, n: (math.copysign(1, p.x), 0, 0.25), lift=0.06, curl=0.10, thick=0.00022, seed=90)
 
     def hair(self, long=0.055, under=None, line=0.066, **how):
         """Cropped, or all that shows below a hat: lies on the skull. Longer hair is that of Somebody."""
@@ -295,6 +368,8 @@ class Soldier(Somebody):
         b = bmesh.new()
         skin = part_of(self.body, lambda i, c: self.bone_of[i] in bones, 'skin')
         for t in (skin, *(t for w in worn for t in self.layers[w])): b.from_mesh(t.data)
+        if part in ('trunk', 'seat'):  # not the heads of the sleeves, which would hold a plate off the shoulder blades
+            bmesh.ops.delete(b, geom=[f for f in b.faces if self._on_arm(f.calc_center_median())], context='FACES')
         if part in ('legR', 'legL'):  # trousers are one piece: only the half around this leg
             side = 1 if part == 'legL' else -1
             bmesh.ops.delete(b, geom=[f for f in b.faces if f.calc_center_median().x * side < -0.004], context='FACES')
@@ -498,6 +573,23 @@ class Soldier(Somebody):
         first = len(out) - len(self.low)
         for i, parts in self.part_of_piece.items():
             if parts[0].startswith('leg'): out[first + i].legs = True
+            if parts[0].startswith('arm'): out[first + i].arm = True
+            else: out[first + i].on_arm = self._on_arm
+        for p in out[first:]: self._outwards(p.low, p.made_of)
+        for p in out[first:]:
+            if p.low.name.split('.')[0] in ('low hood collar', 'low cape', 'low aventail', 'low mail', 'low livery collar', 'low band', 'low fold collar'): self._over_shoulders(p.low)
+        # Thinned skin spans the hollow between chin and chest, and would come through a collar there
+        skin = craft.tree_of(out[0].low)
+        for p in out[first:]:
+            if p.low.name.split('.')[0] not in ('low collar', 'low mail collar', 'low band collar'): continue
+            for v in p.low.data.vertices:
+                axis = Vector((0, self.neck.y + 0.004, v.co.z))
+                way = v.co - axis
+                far = way.length
+                if far < 0.02: continue
+                way /= far
+                hit = skin.ray_cast(axis + way * 0.20, -way, 0.20)[0]
+                if hit is not None and (hit - axis).length + 0.006 > far and (hit - axis).length < far + 0.05: v.co = axis + way * ((hit - axis).length + 0.006)
         # For pictures: skin only where it is seen, or feet look through shoes
         shown = part_of(self.body, lambda i, c: not self.hidden(i, c), 'skin shown')
         shown.data.materials.append(self.body.data.materials[0])
@@ -668,7 +760,8 @@ class Soldier(Somebody):
         for s in 'RL':
             a, e, w = (self.at(n + s) for n in ('upperarm01.', 'lowerarm01.', 'wrist.'))
             sign = 1 if s == 'L' else -1
-            if share <= 1: out.append((a.lerp(e, share), (e - a).normalized(), lambda c, k=sign, a=a, e=e: c.x * k > a.x * k - 0.03 and c.z > e.z - 0.02))
+            if share <= 1: out.append((a.lerp(e, share), (e - a).normalized(), lambda c, k=sign, a=a, e=e: c.x * k > a.x * k - 0.03 and c.z > e.z - 0.02
+                                 and (c.z > a.z - 0.05 or self._on_arm(c))))  # not the side of the chest
             else: out.append((e.lerp(w, share - 1), (w - e).normalized(), lambda c, k=sign, e=e: c.x * k > e.x * k - 0.07 and c.z < e.z + 0.07))
         return out
 
@@ -724,7 +817,8 @@ class Soldier(Somebody):
         over = maps.duplicate([self.layers['trunk'][-1]], 'over')
         tree = craft.tree_of(over)
         bpy.data.objects.remove(over)
-        for s, sleeve in zip('RL', sleeves):
+        both = [(s, t) for s, sleeve in zip('RL', sleeves) for t in (sleeve, bpy.data.objects.get(sleeve.name + ' sheet')) if t]  # the low mesh is made from the second
+        for s, sleeve in both:
             a, e = self.at('upperarm01.' + s), self.at('lowerarm01.' + s)
             sleeve.data.update()
             for v, n in [(v, v.normal.copy()) for v in sleeve.data.vertices]:
@@ -749,13 +843,13 @@ class Soldier(Somebody):
         """Baked onto the low mesh that was made last: studs, stitches, buttons"""
         self.last.extend(things)
 
-    def fitted_sleeves(self, look, to=1.92, off=0.014, detail=None, team=1.0, teams=None, looks=None, made_of='linen', triangles=430, thick=0.005, smooth=8, start=0.085):
-        """Stiff ones that do not fall: quilted, or of leather"""
+    def fitted_sleeves(self, look, to=1.92, off=0.014, detail=None, team=1.0, teams=None, looks=None, made_of='linen', triangles=430, thick=0.005, smooth=8, start=0.035):
+        """Stiff ones that do not fall: quilted, or of leather. The bodice has to reach a quarter down the upper arm, as they begin at the shoulder"""
         for i, s in enumerate('RL'):
             a, e, w = (self.at(n + s) for n in ('upperarm01.', 'lowerarm01.', 'wrist.'))
             sign = 1 if s == 'L' else -1
             end = e.lerp(w, to - 1)
-            self.fitted('sleeve ' + s, looks[i] if looks else look, lambda b, c: b in ('arm' + s, 'fore' + s, 'hand' + s) or b == 'torso' and c.x * sign > a.x * sign - start and c.z > a.z - 0.19,
+            self.fitted('sleeve ' + s, looks[i] if looks else look, lambda b, c: b in ('arm' + s, 'fore' + s, 'hand' + s) or b == 'torso' and c.x * sign > a.x * sign - start and c.z > a.z - 0.02,
                         cuts=[(end, (w - e).normalized(), lambda c: c.z < e.z + 0.05 and c.x * sign > e.x * sign - 0.07)], off=off, smooth=smooth, detail=detail, triangles=triangles, thick=thick, layers=('arm' + s,),
                         team=teams[i] if teams else team, made_of=made_of)
         self.covers.append(({'armR', 'armL', 'foreR', 'foreL'}, to))
@@ -797,12 +891,16 @@ class Soldier(Somebody):
         if hem: self.hem = min(getattr(self, 'hem', 9), z - long)
         return cloth
 
-    def collar(self, look, high=0.030, off=0.003, flare=0.003, span=(-180, 180), team=1.0, made_of='wool', thick=0.004, few=(12, 2), low=-0.006, fine=None, name='collar', on=None, rolled='', front=0.020, lean=0.0):
-        """Stands up around the neck. [front]: how much lower it is there"""
+    def collar(self, look, high=0.030, off=0.003, flare=0.003, span=(-180, 180), team=1.0, made_of='wool', thick=0.004, few=(12, 2), low=-0.006, fine=None, name='collar', on=None, rolled='', front=0.020, lean=0.0, deep=0.022):
+        """Stands up around the neck, and begins [deep] below it, under the edge of the coat. [front]: how much lower it is there, and never higher than a finger below the chin"""
         z0 = self.neck.z + low
-        lie = Around(self.under_neck(), self.neck + Vector((0, 0.012 + lean, high + low + 0.02)), self.neck + Vector((0, 0.004, low - 0.02)), reach=0.20, rows=12, bridge=40, smooth=16)
-        top = lambda angle: lie.height(z0 + high - front * (1 + math.cos(math.radians(angle))) / 2)
-        bottom = lambda angle: lie.height(z0 - 0.016 * (1 + math.cos(math.radians(angle))) / 2)
+        lie = Around(self.under_neck(), self.neck + Vector((0, 0.012 + lean, high + low + 0.02)), self.neck + Vector((0, 0.004, low - 0.02 - deep)), reach=0.20, rows=14, bridge=40, smooth=16)
+        eye = self.at('eye.L')
+        chin = min(v.co.z for p, b in zip(self.body.data.polygons, self.bone_of) if b == 'head' for v in (self.body.data.vertices[p.vertices[0]],) if abs(v.co.x) < 0.02 and v.co.y < eye.y + 0.03)
+        def top(angle):
+            before = (1 + math.cos(math.radians(angle))) / 2
+            return lie.height(min(z0 + high - front * before, chin - 0.008 + 0.10 * (1 - before)))
+        bottom = lambda angle: lie.height(z0 - deep - 0.016 * (1 + math.cos(math.radians(angle))) / 2)
         return self.sheet_on(lie, name, look, high=top, low=bottom, span=span, off=off, form=lambda a, t, s: flare * (1 - s), fine=fine, columns=48, rows=8, few=few, thick=thick, made_of=made_of, on=on or self._collar_weights,
                              team=team, rolled=rolled, roll=0.003, kind='cloth', small=0.9)
 

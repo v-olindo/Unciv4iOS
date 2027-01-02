@@ -76,7 +76,7 @@ def europe(k):
     if k == 0:
         p.beard(0.022)
         p.hose((S.cloth('black hose', (0.050, 0.046, 0.050)),) * 2)
-        E.jack(p, S.cloth('cream jack', (0.56, 0.49, 0.37)), skirt=0.26, wide=0.046, puffed=0.030)
+        E.jack(p, S.cloth('cream jack', (0.56, 0.49, 0.37)), skirt=0.26, wide=0.046, puffed=0.030, collar=0)
         p.girdle(hide, buckle=brass, strap=0.10)
         E.hood(p, S.cloth('nation hood'), up=True, team=0.5)
         E.kettle_hat(p, steel, brim=0.070)

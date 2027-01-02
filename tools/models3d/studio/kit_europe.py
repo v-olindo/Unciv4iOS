@@ -48,7 +48,7 @@ def backplate(p, look, waist=0.030, off=0.008, few=(9, 6)):
     up, arm, low = Z(p.neck.z - 0.045), Z(p.at('upperarm01.L').z - 0.085), Z(p.waist.z + waist)
     def span(v):
         t = up + (low - up) * v
-        side = 84 - 34 * smoothly(arm + 0.10, up + 0.02, t) ** 0.8
+        side = 84 - 42 * smoothly(arm + 0.10, up + 0.02, t) ** 0.8
         return 180 - side, 180 + side
     p.sheet_on(lie, 'backplate', look, high=lambda a: up + 0.016 * cos((a - 180) * 3), low=low, span=span, off=off, form=lambda a, t, s: 0.008 * smoothly(0.88, 1, s) + 0.006 * (1 - bell(a - 180, 16)) * math.sin(math.pi * s), few=few, rolled='top left right', roll=0.004, on='torso', layer='trunk')
     # Shoulder straps with their buckles
@@ -304,7 +304,7 @@ def bevor(p, look, high=0.055, chest=0.12):
     neck = p.neck
     lie = Around(p.under_neck(), neck + Vector((0, -0.030, 0.13)), neck + Vector((0, -0.020, -0.03)), reach=0.24, rows=16, bridge=60, smooth=26)
     Z = lie.height
-    p.sheet_on(lie, 'bevor', look, high=lambda a: Z(neck.z + high - 0.045 * (1 - cos(a))), low=Z(neck.z - 0.035), span=(-104, 104), off=0.016, form=lambda a, t, s: 0.018 * bell(a, 22) + 0.008 * math.sin(math.pi * s), few=(10, 4), rolled='top', roll=0.0035, on='torso')
+    p.sheet_on(lie, 'bevor', look, high=lambda a: Z(neck.z + high - 0.045 * (1 - cos(a))), low=Z(neck.z - 0.062), span=(-104, 104), off=0.016, form=lambda a, t, s: 0.018 * bell(a, 22) + 0.008 * math.sin(math.pi * s), few=(10, 4), rolled='top', roll=0.0035, on='torso')
 
 
 def hood(p, look, up=True, team=1.0, reach=0.155, edge=None, lining=None, made_of='wool'):
@@ -376,21 +376,21 @@ def doublet(p, look, team=1.0, sleeve=1.95, collar=0.028, looks=None, teams=None
     """Padded at the chest, tight at the waist, standing collar, laced in front"""
     if body: p.bodice(look, bottom=-0.045, off=0.013, smooth=13, team=team, sleeve=0.12, triangles=640)
     p.sleeves(look, to=sleeve, ease=ease, slack=0.10, looks=looks, teams=teams, team=team)
-    p.collar(look, high=collar, team=team, low=-0.006 if body else -0.034)
+    p.collar(look, high=collar, team=team, deep=0.022 if body else 0.050)
     if skirt: p.tails(look, long=skirt, top=-0.02, flare=0.30, folds=10, deep=0.05, team=team, few=(18, 2))
 
 
 def jack(p, look, team=1.0, sleeve=1.90, collar=0.030, wide=0.040, skirt=0.16, off=0.020, slit=True, puffed=0.0):
     """Layers of linen quilted down in channels: the armour of those who had no plate. Short skirt, standing collar. [puffed]: how far the sleeves stand out at the shoulder"""
     d = p.quilted(wide)
-    p.bodice(look, bottom=-0.045, off=off, smooth=14, detail=d, team=team, sleeve=0.16, made_of='linen', thick=0.006, name='jack', triangles=800)
+    p.bodice(look, bottom=-0.045, off=off, smooth=14, detail=d, team=team, sleeve=0.27, made_of='linen', thick=0.006, name='jack', triangles=800)
     def sleeve_off(c):
         s = 'L' if c.x > 0 else 'R'
         a, e = p.at('upperarm01.' + s), p.at('lowerarm01.' + s)
         t = (c - a).dot(e - a) / (e - a).length_squared
         return 0.016 + puffed * smoothly(-0.10, 0.25, t) * smoothly(0.85, 0.50, t)
     if sleeve: p.fitted_sleeves(look, to=sleeve, off=sleeve_off, detail=d, team=team)
-    p.collar(look, high=collar, off=0.010, team=team, thick=0.008, fine=lambda a, t, s: 0.003 * abs(math.sin(a * 0.12)))
+    if collar: p.collar(look, high=collar, off=0.010, team=team, thick=0.008, fine=lambda a, t, s: 0.003 * abs(math.sin(a * 0.12)))
     if skirt: p.tails(look, long=skirt, top=0.0, flare=0.20, folds=16, deep=0.02, team=team, made_of='linen', few=(20, 2), span=(-172, 172) if slit else (-180, 180), stiff=18, thick=0.008)
 
 
