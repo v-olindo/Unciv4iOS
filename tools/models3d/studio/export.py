@@ -19,9 +19,11 @@ METRE = 0.64 * 1.015  # as figure.py
 OUTPUT = os.environ.get('MODELS_OUT') or os.path.join(HERE, *'../../../android/assets/Models3D/Units'.split('/'))
 UV_STEPS = 32256  # of 32767: larger ones could make a float that is not a number
 # What the shader takes a kind for as it is, without saying more. The others are codes of matter.py
-USUAL = ('skin', 'fur')
+USUAL = ('fur',)
+HIDE = 13  # tanned, not polished: a sheen makes small things look like plastic
+SKIN = 12  # as rough as 12 / 16, which also says that it is painted: PAINTED_SKIN in UnitMaterials.kt
 # material number of the shader: 0 cloth, 1 skin, 2 leather and wood, 3 metal, 4 fur
-SORTS = {'wool': 0, 'linen': 0, 'skin': 1, 'leather': 2, 'wood': 2, 'bronze': 3, 'iron': 3, 'steel': 3, 'gold': 3, 'fur': 4, 'stone': 5, 'mail': 3, 'copper': 3, 'silver': 3, 'brass': 3, 'horn': 2}
+SORTS = {'wool': 0, 'linen': 0, 'skin': 1, 'leather': 2, 'wood': 2, 'bronze': 3, 'iron': 3, 'steel': 3, 'gold': 3, 'fur': 4, 'stone': 5, 'mail': 3, 'copper': 3, 'silver': 3, 'brass': 3, 'horn': 2, 'paint': 2}
 
 
 UNIT = pack.PLACES * METRE
@@ -51,7 +53,7 @@ def rows_of(mesh, places, made_of, teams, weights, outfit, colors=None, uv=None)
             r, g, bl = (min(63, round(c * 63)) for c in (colors[loop] if colors is not None else (1, 1, 1)))
             p = axes(places[v])
             n = axes(normals[loop])
-            row = (*(round(c * METRE / unit) for c in p), *pack.folded(n), g, r - g, bl - g, round(teams[face] * 2), names.index(a), names.index(b), round(share_ * 15), SORTS[kind] + 8 * outfit, 3 + 4 * (0 if kind in USUAL else matter.code(kind)))
+            row = (*(round(c * METRE / unit) for c in p), *pack.folded(n), g, r - g, bl - g, round(teams[face] * 2), names.index(a), names.index(b), round(share_ * 15), SORTS[kind] + 8 * outfit, 3 + 4 * (0 if kind in USUAL else SKIN if kind == 'skin' else HIDE if kind == 'leather' else matter.code(kind)))
             if uv is not None: row += (round(uv[loop][0] * UV_STEPS), round((1 - uv[loop][1]) * UV_STEPS))  # from the top, as pictures are read
             if row not in index:
                 index[row] = len(rows)

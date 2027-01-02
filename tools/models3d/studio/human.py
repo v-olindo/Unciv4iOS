@@ -227,6 +227,57 @@ def freeze(body, rig):
     rig.data.transform(__import__('mathutils').Matrix.Translation((0, 0, -low)))
 
 
+def complexion(body, rig, stubble=0.0, rough_life=1.0, seed=0, hairy=0.7):
+    """
+    Paints onto the frozen body where skin is red, tanned, hairy, unshaven and dirty, as numbers at its vertices that materials.skin reads: 'red', 'tan', 'beard', 'hairy', 'dirt'.
+    """
+    from mathutils import Vector
+    from mathutils.noise import noise
+    import rig as game
+    best = [max(w, key=w.get) for w in game.weights(body)]
+    eye, mouth, head = at(rig, 'eye.L'), (at(rig, 'oris05') + at(rig, 'oris01')) / 2, at(rig, 'head')
+    size = rig.pose.bones['head'].scale[0]
+    spots = [v.co for v in body.data.vertices]
+    nose = min((c for c in spots if eye.z - 0.075 < c.z < eye.z - 0.005 and abs(c.x) < 0.02), key=lambda c: c.y).copy()
+    wide = max(abs(c.x) for c, b in zip(spots, best) if b == 'head' and abs(c.z - eye.z) < 0.05)
+    warm = [(nose, 0.019, 0.85)]  # (place, how far, how much)
+    for s in (-1, 1): warm.append((Vector((s * 0.043, eye.y + 0.012, eye.z - 0.042)), 0.027, 0.75))
+    for s in 'RL':
+        warm.append((at(rig, 'lowerleg01.' + s) + Vector((0, -0.05, 0)), 0.050, 0.75))
+        warm.append((at(rig, 'lowerarm01.' + s) + Vector((0, 0.03, 0)), 0.038, 0.70))
+        for f in range(2, 6):
+            for j in (1, 2, 3): warm.append((at(rig, f'finger{f}-{j}.{s}'), 0.013, 0.80))
+    bare = {'head': 1.0, 'hair': 1.0, 'handR': 1.0, 'handL': 1.0, 'foreR': 0.90, 'foreL': 0.90, 'armR': 0.55, 'armL': 0.55, 'torso': 0.15, 'shinR': 0.75, 'shinL': 0.75, 'footR': 0.5, 'footL': 0.5}
+    fur = {'foreR': 1.0, 'foreL': 1.0, 'shinR': 1.0, 'shinL': 1.0, 'legR': 0.5, 'legL': 0.5, 'torso': 0.0, 'armR': 0.25, 'armL': 0.25}
+    grime = {'handR': 0.75, 'handL': 0.75, 'foreR': 0.45, 'foreL': 0.45, 'shinR': 0.85, 'shinL': 0.85, 'footR': 1.0, 'footL': 1.0, 'head': 0.20, 'armR': 0.25, 'armL': 0.25, 'legR': 0.35, 'legL': 0.35, 'torso': 0.20}
+    neck, chest = at(rig, 'neck01'), at(rig, 'spine02')
+    layers = {n: [] for n in ('red', 'tan', 'beard', 'hairy', 'dirt')}
+    for v, b in zip(body.data.vertices, best):
+        c, n = v.co, v.normal
+        red = max(k * math.exp(-((c - p).length / r) ** 2) for p, r, k in warm)
+        if b == 'head' and abs(c.x) > wide * 0.90 and c.y > eye.y + 0.055 and abs(c.z - eye.z + 0.012) < 0.045: red = 0.85  # ears
+        tan = bare.get(b, 0.0)
+        if b == 'torso': tan += 0.75 * max(0.0, 1 - (c - Vector((0, neck.y - 0.08, neck.z - 0.02))).length / 0.14) + 0.35 * max(0.0, n.z) * (c.z > chest.z)
+        if b.startswith(('arm', 'head')): tan = min(1.0, tan + 0.30 * max(0.0, n.z))
+        red = max(red, 0.45 * max(0.0, n.z) * (b.startswith('arm') or b == 'torso' and c.z > chest.z))  # the sun of yesterday
+        beard = 0.0
+        if b == 'head' and c.y < eye.y + 0.090:
+            side = abs(c.x)
+            top = mouth.z + 0.020 + max(0.0, side - 0.030) * 0.95
+            lips = math.exp(-(side / 0.027) ** 4 - ((c.z - mouth.z) / 0.010) ** 2)
+            beard = max(0.0, min(1.0, (top - c.z) / 0.012)) * max(0.0, min(1.0, (c.z - mouth.z + 0.105) / 0.03)) * (1 - lips)
+            red = max(red, 0.55 * lips)
+        chestly = b == 'torso' and n.y < 0 and abs(c.x) < 0.11 and chest.z - 0.16 < c.z < neck.z - 0.04
+        layers['red'].append(red)
+        layers['tan'].append(tan)
+        layers['beard'].append(beard * stubble)
+        layers['hairy'].append(hairy * (0.8 if chestly else fur.get(b, 0.0)))
+        layers['dirt'].append(rough_life * grime.get(b, 0.1) * (0.75 + 0.5 * noise(c * 9 + Vector((seed, 0, 0)))))
+    for name, values in layers.items():
+        a = body.data.attributes.get(name) or body.data.attributes.new(name, 'FLOAT', 'POINT')
+        a.data.foreach_set('value', values)
+
+
 def at(rig, bone, tail=False):
     b = rig.data.bones[bone]
     return (b.tail_local if tail else b.head_local).copy()
