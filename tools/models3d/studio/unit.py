@@ -33,7 +33,8 @@ PICTURE, RELIEF = 512, 384  # pixels of one person's part in the game: of the co
 
 class Piece:
     """A part of the low mesh: [tall] is baked onto [low], [made_of] says of what, [on]: a bone, a function from place to weights, or None to follow the body"""
-    def __init__(self, low, tall, made_of, on=None, team=1.0, far=True, alone=False, reach=0.022, hair=None, away=None, small=1.0, calm=False, margin=0.022, copies=None):
+    def __init__(self, low, tall, made_of, on=None, team=1.0, far=True, alone=False, reach=0.022, hair=None, away=None, small=1.0, calm=False, margin=0.022, copies=None, grain=False):
+        self.grain = grain  # of threads or hairs so small that shade between them is only noise, see maps.calmed
         self.copies = copies  # [(matrix, bone)]: where else it stands, all with one place on the pictures. It is then gone from where it was made
         self.margin = margin  # how far inside its edge what it covers is gone for good
         self.moves = low.name.startswith(('low skirt', 'low kilt', 'low apron'))  # legs go their own way beneath
@@ -283,9 +284,12 @@ def person(name, k):
     import export
     covered_ = maps.coverage(whole, SIDE)
     covered_ = np.where((covered_ < 0) & (swatched >= len(drawn)), swatched, covered_)
+    with_hair = [i for i, p in enumerate(pieces) if p.made_of in ('coat', 'fur') or p.grain]
+    shade = maps.pixels(pictures['hollow'])
     known = maps.found(maps.pixels(pictures['colour']), covered_)
     print('pixels without anything:', int(((covered_ >= 0) & ~known).sum()), 'of', int((covered_ >= 0).sum()))
-    colour, normal, hollow, rough = (maps.filled(maps.pixels(pictures[p]), known, covered_) for p in maps.PASSES)
+    shade = maps.calmed(shade, np.where(known, covered_, -1), with_hair)
+    colour, normal, hollow, rough = (maps.filled(shade if p == 'hollow' else maps.pixels(pictures[p]), known, covered_) for p in maps.PASSES)
     # Already encoded for the eye, which is what vertices take too (square roots of light)
     lit = colour * np.sqrt(0.30 + 0.70 * hollow[:, :, :1])
 

@@ -418,6 +418,25 @@ def found(colour, owner):
     return covered & (np.abs(colour - empty).max(2) > 0.006) & (colour.max(2) > 0.004)
 
 
+def calmed(hollow, owner, pieces, size=3.5, clear=0.96):
+    """
+    Between hairs it is dark from one dot to the next: nothing but grain, which also dims the whole animal. Of [pieces] with hair only the shade of what is larger is kept: folds, straps, a rider's leg.
+    """
+    out = hollow.copy()
+    far = int(size * 3)
+    line = np.exp(-0.5 * (np.arange(-far, far + 1) / size) ** 2)
+    def soft(a):
+        for axis in (0, 1): a = sum(w * np.roll(a, k - far, axis) for k, w in enumerate(line / line.sum()))
+        return a
+    for i in pieces:
+        mine = owner == i
+        if mine.sum() < 60: continue
+        light = soft(hollow[:, :, 0] * mine) / np.maximum(soft(mine.astype(float)), 1e-3)
+        light = light / np.percentile(light[mine], 80) * clear
+        out[mine] = np.clip(light, 0, 1)[mine][:, None]
+    return out
+
+
 def filled(a, known, owner, rounds=10):
     """
     Colours run over the edges of their islands, into what is empty alone: Blender's own margin, baked part after part into one picture, would run over the neighbours.

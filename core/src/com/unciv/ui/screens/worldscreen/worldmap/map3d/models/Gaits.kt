@@ -730,12 +730,14 @@ class Gaits(part: NodePart, clips: Array<Animation>,
         skeleton.shift(body, 0f, -sunk, along)
         for (limb in limbs) {
             skeleton.jointNow(limb.hoof, on)
+            // Joints halfway between two gaits bring a hoof lower than either does
+            val under = max(0f, skeleton.y(limb.hoof) - on.y - sunk)
             val middle = skeleton.z(limb.hoof) + leg * (if (limb.isHind) 0.166f else 0.055f)
             val dz = (on.z - along - middle) * (farther - 1f) * going - along
             skeleton.jointNow(limb.upper, from)
             skeleton.jointNow(limb.cannon, to)
             skeleton.jointNow(limb.lower, on)
-            bendTo(limb, to.y + sunk, to.z + dz)
+            bendTo(limb, to.y + sunk + under, to.z + dz)
         }
         val turning = step.turning * 0.02f
         // Two before a car lean on the yoke, not into a turn: one would go up and the other down
@@ -1010,7 +1012,7 @@ class Gaits(part: NodePart, clips: Array<Animation>,
         /** Strides of walk, trot, canter and gallop in lengths of the foreleg up to the elbow, as animated: see GAITS in tools/models3d/studio/horse_gaits.py. Where one becomes the next, and within how much. */
         private val STRIDES = floatArrayOf(1.905f, 2.713f, 3.433f, 5.094f)
         private val CHANGES = floatArrayOf(2.28f, 3.06f, 4.15f)
-        private const val CHANGE = 0.07f
+        private const val CHANGE = 0.035f
         /** Until they have got their breath back */
         const val REST_SECONDS = 1.5f
         /** How much of the shin's turn the foot takes part in while it is down */

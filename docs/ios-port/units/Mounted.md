@@ -115,19 +115,23 @@ So no rider of the ancient and classical eras in this project has stirrups.
 | Reference sheets | [Mediterranean](../screenshots/unit-models/mounted/sheet-mediterranean.jpg), [East Asia](../screenshots/unit-models/mounted/sheet-eastasia.jpg), [Near East](../screenshots/unit-models/mounted/sheet-neareast.jpg) |
 | For the phone: mesh, colours, relief | [wireframes and pictures](../screenshots/unit-models/mounted/low.jpg) |
 | Actions from the side, from ahead, from above | [Mediterranean](../screenshots/unit-models/mounted/actions-mediterranean.jpg), [East Asia](../screenshots/unit-models/mounted/actions-eastasia.jpg), [Near East](../screenshots/unit-models/mounted/actions-neareast.jpg); [hands](../screenshots/unit-models/mounted/hands.jpg) |
-| In the game at true pixels of an iPhone 16 Pro, old and new | [three peoples at zoom 7](../screenshots/unit-models/mounted/game-7.jpg), [zoom 3.5 and 1.2](../screenshots/unit-models/mounted/game-far.jpg); films: [standing](../screenshots/unit-models/mounted/game-idle-7.gif), [galloping](../screenshots/unit-models/mounted/game-walk-5.gif), [fighting](../screenshots/unit-models/mounted/game-fight-6.gif), [zoom 3.5](../screenshots/unit-models/mounted/game-idle-3.5.gif), [zoom 1.2](../screenshots/unit-models/mounted/game-idle-1.2.gif) |
+| The chariots: modelled, and beside what they were made after | [War Chariot](../screenshots/unit-models/mounted/sheet-chariot-egypt.jpg), [Chariot Archer](../screenshots/unit-models/mounted/sheet-chariot-levant.jpg), [for the phone](../screenshots/unit-models/mounted/low-chariots.jpg) |
+| The chariots: actions, and the crew at the draw | [Egypt](../screenshots/unit-models/mounted/actions-chariot-egypt.jpg), [Levant](../screenshots/unit-models/mounted/actions-chariot-levant.jpg), [crew](../screenshots/unit-models/mounted/crew-chariot.jpg) |
+| The chariots in the game, old and new | [zoom 7](../screenshots/unit-models/mounted/chariot-7.jpg), [zoom 3.5 and 1.2](../screenshots/unit-models/mounted/chariot-far.jpg); films: [standing](../screenshots/unit-models/mounted/chariot-idle-7.gif), [galloping](../screenshots/unit-models/mounted/chariot-walk-5.gif), [shooting](../screenshots/unit-models/mounted/chariot-fight-6.gif) |
+| The Horsemen in the game at true pixels of an iPhone 16 Pro, old and new | [three peoples at zoom 7](../screenshots/unit-models/mounted/game-7.jpg), [zoom 3.5 and 1.2](../screenshots/unit-models/mounted/game-far.jpg); films: [standing](../screenshots/unit-models/mounted/game-idle-7.gif), [galloping](../screenshots/unit-models/mounted/game-walk-5.gif), [fighting](../screenshots/unit-models/mounted/game-fight-6.gif), [zoom 3.5](../screenshots/unit-models/mounted/game-idle-3.5.gif), [zoom 1.2](../screenshots/unit-models/mounted/game-idle-1.2.gif) |
 
 Muybridge's trotter goes at a racing pace and flies longer than ours, which trots at 3.4 m/s; the order and place of the hooves are the same.
 
 ### What it costs
 
-| | Older generator (Mediterranean) | First one from Blender | Mediterranean | East Asia | Near East |
-|---|---|---|---|---|---|
-| Triangles of the two riders, near | 24,638 | 44,711 | 35,563 | 34,462 | 33,717 |
-| From afar | 4,480 | 4,400 | 4,388 | 4,493 | 4,483 |
-| Mesh and clips, KB | 430 | 386 | 356 | 338 | 343 |
-| Colours (1536 x 768) and relief (1024 x 512), ASTC 6x6, KB | none | 910 | 682 and 307 | the same | the same |
-| Draw calls for each kind in sight, near | 1 | 1 | 1 | 1 | 1 |
+| | Older generator (Mediterranean) | First one from Blender | Mediterranean | East Asia | Near East | Chariot Archer | War Chariot |
+|---|---|---|---|---|---|---|---|
+| Triangles of the unit, near | 24,638 | 44,711 | 35,501 | 34,426 | 33,738 | 29,018 | 29,394 |
+| From afar | 4,480 | 4,400 | 4,392 | 4,483 | 4,489 | 4,500 | 4,500 |
+| Mesh and clips, KB | 430 | 386 | 352 | 336 | 340 | 297 | 304 |
+| Colours, ASTC 6x6, KB | none | 910 with relief | 682 (1536 x 768) | the same | the same | 611 (1024 x 1024) | the same |
+| Relief, hollows and gloss, KB | none | | 307 (1024 x 512) | the same | the same | 341 (768 x 768) | the same |
+| Draw calls for each kind in sight, near | 1 | 1 | 1 | 1 | 1 | 1 | 1 |
 
 A field of 60 Horseman units (120 horses and riders) at Full quality on 2622 x 1206, what units add to the map:
 
@@ -143,7 +147,8 @@ For 180 units the meshes from afar are 3 times those of the first line, 775,000 
 
 | Check | Result |
 |---|---|
-| Clashes and slipping hands in 854 poses of all clips, each people (`tests/`, limit 9 mm in the hand) | Mediterranean 3: the tail 3.6 cm in the thigh in the walk, legs 4.9 and 5.9 cm in the ground or each other in the fall. East Asia 7: shins 2.6 to 3.1 cm in the trunk, 4.8 in the fall. Near East 1 of 1.3 cm after the last change of the arms, which was tried on canter, attack and hit only |
+| Clashes and slipping hands in 854 poses of all clips, each people (`mounted_tests.py`, limit 9 mm in the hand) | Mediterranean 3: the tail 3.6 cm in the thigh in the walk, shins 3.9 and 4.8 cm in the horse as it falls. East Asia 3: shins 2.6 cm in the gallop, 3.5 and 4.0 as it falls. Near East 1: the second javelin 1.8 cm in the coat in the thrust |
+| Chariots: hooves and wheels on the ground in 16 moments of each clip | Within 1.4 cm, but 3.7 cm for a moment when it is struck. **Clashes of crew, car and harness were only looked for by eye,** in the sheets of all actions |
 | Spear, shield and reins in the hand | 6 to 8 mm in the skin, which is how soft a palm is; [close-ups of each hand](../screenshots/unit-models/mounted/hands.jpg) |
 | Hooves | One that is down goes back as fast as the ground, by construction; seen beside Muybridge frame by frame |
 | Two judges who had not seen the work, on the hero picture beside a photograph | Both knew the model at first glance: by tail and mane, then by the coat. Both faults were mended after that; **no third judge has looked since** |
@@ -156,4 +161,7 @@ CC0); "China.Terracotta statues024" (JoJan, CC BY 3.0); "19" and "21 Western Han
 "Pazyryk carpet" (public domain); "Pazyryk-1, horse harness, saddle and wood shield" (Poudou99, CC BY-SA 4.0); "Scythian saddles" (Wertmann, Stepanova, Taylor and others, CC BY 4.0); "Fragmentary horse from the colossal four-horses chariot group ..."
 (Carole Raddato, CC BY-SA 2.0); "Arabian Purebred Stallion 0001" (Alexander Kastler, CC BY 2.5); "Horse December 2014-3" (Alvesgaspar, CC BY-SA 4.0). Muybridge, Animal Locomotion, plates 574, 576, 579, 582 (public domain) and Wellcome Collection V0048729, V0048735,
 V0048736, V0048752, V0048753 (CC BY 4.0).
+
+For the chariots: "XVIII dinastia, carro da guerra o da caccia, xv secolo ac. 01" and "03" (Sailko, CC BY 3.0); "Egyptian chariot Florence" (Khruner, CC BY-SA 3.0); "Chariot of Tutankhamun" (Heidi Kontkanen, CC BY-SA 2.0); "Chariot of Yuya from Tomb KV46"
+(Vera Zavaritskaya, CC BY-SA 2.0); "Milwaukee Public Museum January 2023 01" and "03" (Michael Barera, CC BY-SA 4.0); "RPM Ägypten 001", Hildesheim (Einsamer Schütze, CC BY-SA 3.0).
 

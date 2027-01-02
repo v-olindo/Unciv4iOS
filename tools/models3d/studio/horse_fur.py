@@ -137,8 +137,9 @@ def paint(body, coat_name, white=(0, 0, 0, 0), blaze=0.0, seed=1, rough=0.35, wi
     hue = mix(hue, c('belly'), k(belly * 0.85 + 0.25 * medium * belly))
     if coat.get('dapples'):
         # a net of darker hair around pale spots, as veins under the skin lay it out
-        cells = np.array([noise.voronoi(Vector((a * 15 + seed, b * 15, d * 15)))[0][:2] for a, b, d in p.tolist()], np.float32)
-        net = _ramp(0.30, 0.04, cells[:, 1] - cells[:, 0])
+        bent = p + 0.016 * np.stack([_clouds(p, 0.06, seed + 51 + i, 2) for i in range(3)], 1)  # no two alike, and none with an edge: they run into each other
+        cells = np.array([noise.voronoi(Vector((a * 15 + seed, b * 15, d * 15)))[0][:2] for a, b, d in bent.tolist()], np.float32)
+        net = _ramp(0.62, 0.0, cells[:, 1] - cells[:, 0]) ** 1.25 * np.clip(0.80 + 0.75 * _clouds(p, 0.11, seed + 55, 2), 0.15, 1.15)
         hue = mix(hue, np.array(coat['dapples'], np.float32)[None, :], k(net * spots * (0.62 + 0.45 * large)))
     elif coat_name in ('bay', 'chestnut', 'dark bay', 'palomino'):  # a well-fed horse shows faint ones too
         cells = np.array([noise.voronoi(Vector((a * 17 + seed, b * 17, d * 17)))[0][:2] for a, b, d in p.tolist()], np.float32)
@@ -162,6 +163,16 @@ def paint(body, coat_name, white=(0, 0, 0, 0), blaze=0.0, seed=1, rough=0.35, wi
     if coat['points']: hue = mix(hue, np.array(coat['hair'], np.float32)[None, :], k(_ramp(0.455, 0.500, y + 0.012 * medium) * (np.abs(x) < 0.07) * (z > 1.05) * _ramp(0.060, 0.045, np.abs(x))))  # the dock is as the tail
     hue = mix(hue, np.array((0.030, 0.020, 0.015), np.float32)[None, :], k(marks))
     hue = mix(hue, np.array((0.68, 0.645, 0.585), np.float32)[None, :] * (1 - 0.10 * k(medium)), k(socks))
+    if coat_name in ('white', 'grey'):
+        # A pale horse is never clean: yellow where it lay, on quarters, belly and elbows, smoke-grey over knees, hocks and the hollows of the quarters, and small rusty flecks on neck and shoulder
+        near = lambda at, far: np.exp(-(((p[:, 1:] - np.array(at)) / np.array(far)) ** 2).sum(1))
+        lay = 0.9 * near((0.40, 1.02), (0.20, 0.20)) + 0.75 * near((-0.25, 0.90), (0.40, 0.11)) + 0.5 * near((-0.62, 1.00), (0.14, 0.14)) + 0.35
+        stain = _ramp(0.25, 0.95, lay + 0.75 * _clouds(p, 0.19, seed + 41, 4))
+        hue = mix(hue, hue * np.array((0.95, 0.77, 0.50), np.float32), k((0.25 + 0.55 * rough) * stain))
+        smoke = 0.9 * near((-0.70, 0.52), (0.10, 0.10)) + 0.9 * near((0.41, 0.53), (0.11, 0.12)) + 0.5 * near((0.30, 1.22), (0.16, 0.13)) + 0.4 * near((-0.66, 1.25), (0.16, 0.16))
+        hue = mix(hue, np.array((0.185, 0.172, 0.165), np.float32)[None, :], k(smoke * (0.55 + 0.45 * medium + 0.25 * fine)))
+        flecks = _ramp(0.62, 0.72, _clouds(p, 0.009, seed + 47, 1)) * (0.35 + 0.65 * near((-0.85, 1.35), (0.35, 0.35)))
+        hue = mix(hue, np.array((0.235, 0.120, 0.070), np.float32)[None, :], k(0.55 * flecks))
     # Grey and roan hairs, scars from straps and bites: single ones and small scratches of white
     scratch = _ramp(0.90, 0.97, np.abs(np.sin(p[:, 1] * 31 + 5 * large)) * (0.5 + 0.5 * fine) + 0.35 * (_clouds(p, 0.03, seed + 20, 1) > 0.55))
     hue = mix(hue, hue * 1.6 + 0.03, k(0.35 * rough * scratch * (z > 0.9)))

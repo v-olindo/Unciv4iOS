@@ -94,7 +94,8 @@ class GaitsTest {
         val cases = listOf(
             Triple("Warrior", Bearing.Warband, 5f), Triple("Warrior", Bearing.Warband, 2f), Triple("Musketman", Bearing.Drilled, 4f), Triple("Infantry", Bearing.Modern, 5f),
             Triple("Settler", Bearing.Burdened, 3.5f), Triple("Great Artist", Bearing.Dignified, 3.5f), Triple("Giant Death Robot", Bearing.Robot, 3f),
-            Triple("Horseman", Bearing.Rider, 7f), Triple("Horseman", Bearing.Rider, 3.4f), Triple("Horseman", Bearing.Rider, 1.5f), Triple("Camel Archer", Bearing.Camel, 4f),
+            Triple("Horseman", Bearing.Rider, 7f), Triple("Horseman", Bearing.Rider, 3.4f), Triple("Horseman", Bearing.Rider, 1.5f),
+            Triple("Horseman", Bearing.Rider, 2.4f), Triple("Horseman", Bearing.Rider, 4.8f), Triple("Horseman", Bearing.Rider, 5.3f), Triple("Chariot Archer", Bearing.Chariot, 3f), Triple("Chariot Archer", Bearing.Chariot, 4.8f), Triple("Camel Archer", Bearing.Camel, 4f),
             Triple("War Elephant", Bearing.Elephant, 3f), Triple("War Chariot", Bearing.Chariot, 6f), Triple("Cannon", Bearing.Crew, 2.6f), Triple("Catapult", Bearing.Crew, 2.6f)
         )
         val report = StringBuilder()

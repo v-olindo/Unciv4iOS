@@ -26,6 +26,7 @@ SEATS = {
     'pad': dict(thigh=44, knee=54, toes=12, lean=2, out=8),              # on a stuffed pad without stirrups
     'short': dict(thigh=72, knee=88, toes=-6, lean=8, out=14),           # short stirrups of the steppe and of Spanish jinetes
     'long': dict(thigh=34, knee=26, toes=-10, lean=-2, out=6),           # straight legs in long stirrups, as knights rode
+    'camel': dict(thigh=58, knee=64, toes=10, lean=2, out=12),           # on the cushions of a frame over the hump, the legs ahead on both sides of its front knob
     'cavalry': dict(thigh=44, knee=52, toes=-8, lean=0, out=8),          # balanced, of later cavalry
 }
 
@@ -218,6 +219,10 @@ class Rider(Somebody):
         self.layer(self.worn[-1], 0.0)
         return front
 
+    def hang(self, top=None):
+        """Ends of a tied belt lie on the lap"""
+        return self.on_lap
+
     def hung(self, things, way, gap=0.006, step=0.004, far=0.22):
         """Moves something stiff that hangs at the belt aside, along [way], until it lies outside of everything worn so far and of the animal; and lets it lean, as it would, to where it has to move least"""
         way, trees = Vector(way).normalized(), [self.mount, *(craft.tree_of(t) for t in self.sheets)]
@@ -344,15 +349,16 @@ class Rider(Somebody):
         self.layer(thing)
         return thing
 
-    def lap(self, look, long=0.42, name='lap', made_of='wool', triangles=620, team=1.0, trim=None, trim_team=0.5, thick=0.006, top=0.0, slit=0.0, folds=11, steep=0.30, frames=46, stiff=8, mass=0.35, off=0.010, edge=None, lining=True, strips=0, shift=0, gap=0.006):
+    def lap(self, look, long=0.42, name='lap', made_of='wool', triangles=620, team=1.0, trim=None, trim_team=0.5, thick=0.006, top=0.0, slit=0.0, folds=11, steep=0.30, frames=46, stiff=8, mass=0.35, off=0.010, edge=None, lining=True, strips=0, shift=0, gap=0.006, lames=None):
         """
         What hangs from the belt of somebody in the saddle: a wide round skirt that Blender lets fall over thighs, cloth and horse. [slit]: metres it is open in front and behind, as mail for riders is.
         [edge]: function of (share of the way around, 0 in front) → share of the length, for points and scallops; [strips]: cut into that many, as pteryges are, [shift]: by how many of 112 parts they are turned against others
+        [lames]: (look, its cords, (width, height)): rows of small plates laced onto it
         """
         w, k = self.waist + Vector((0, 0, top)), self.seed + len(self.low)
         ring, _ = craft.around(self.over(), (0, w.y, w.z), (0, 0, 1), count=112, off=off)
         b = bmesh.new()
-        down = b.verts.layers.float.new('down')
+        down, about = b.verts.layers.float.new('down'), b.verts.layers.float.new('about')
         count, rows, grid = len(ring), 20, []
         for r in range(rows + 1):
             t, line = r / rows, []
@@ -363,7 +369,7 @@ class Rider(Somebody):
                 near = min(far, 0.055)  # close to the body under the belt, then out over the thighs
                 far -= near
                 v = b.verts.new(p + out * (far * (1 - steep * 0.5) + 0.10 * near) + Vector((0, 0, -near - far * steep + 0.022 * t * math.sin(a * folds + k))))
-                v[down] = t
+                v[down], v[about] = t, i / count
                 line.append(v)
             grid.append(line)
         def opened(i): return slit and abs(abs(((ring[i] + ring[(i + 1) % count]) / 2).x)) < 0.010
@@ -386,7 +392,8 @@ class Rider(Somebody):
         craft.modify(cloth, 'SUBSURF', levels=1)
         craft.settle(cloth)
         self.above(cloth, gap)
-        self.layer(cloth)
+        plates = self._laced(cloth, *lames, long, thick) if lames else []
+        self.layer(cloth, 0.0055 if not lames else 0.009)
         border = None
         if trim:
             border = self._by_attribute(cloth, 'down', lambda x: x > 1 - trim[0], name + ' trim', trim[1])
@@ -398,7 +405,8 @@ class Rider(Somebody):
             craft.settle(t)
             self.put('skirt', t)
         self.worn.append(cloth)
-        self.simple([cloth], triangles, made_of, self.on_lap, team=team, shape=sheets[:1], lining=90 if lining else 0)
+        if plates: self.put('skirt', *plates)
+        self.simple([cloth, *plates], triangles, made_of, self.on_lap, team=team, shape=sheets[:1], lining=90 if lining else 0, **(dict(reach=0.014) if plates else {}))
         if border: self.simple([border], triangles // 3, made_of, self.on_lap, team=trim_team, reach=0.010, shape=sheets[1:])
         return cloth
 
@@ -530,7 +538,8 @@ class Rider(Somebody):
             lot = strands()
             if lot is None or len(self.low) == first: return
             usual = self.low[first]
-            tall = lot.bands(9000, 0.0026)
+            tall = lot.bands(3000, 0.0075, turn=0.20)  # as wide as two dots of the picture: narrower ones come out as grains
+            tall['bake only'] = tall.hide_render = True
             within = M.plain('between the hair', tuple(0.55 * c for c in self.who['hair'][:3]), 0.9)
             bands = [craft.tree_of(h) for h in self.hats]
             roots = lot.points[:, 0]
@@ -862,6 +871,48 @@ class Rider(Somebody):
         self.put('shirt', *things)
         self.layer(things[0], 0.001)
         return things
+
+    def _laced(self, cloth, look, cord, size, long, lift):
+        """Rows of plates on a hanging cloth, each row over the one below, with the knots that hold them"""
+        mesh, (w, h) = cloth.data, size
+        down, about = (np.array([d.value for d in mesh.attributes[k].data]) for k in ('down', 'about'))
+        places = np.array([v.co[:] for v in mesh.vertices])
+        normals = np.array([v.normal[:] for v in mesh.vertices])
+        tree = craft.tree_of(cloth)
+        lames, knots = bmesh.new(), bmesh.new()
+        rows = max(2, round(long / h))
+        for i in range(rows):
+            t = (i + 0.5) / rows
+            ring = np.flatnonzero(np.abs(down - t) < 0.5 / 20 + 0.004)
+            order = ring[np.argsort(about[ring])]
+            line = []
+            for k in range(0, 112):  # the same place around, as near to the row as there is one
+                near = order[np.abs(about[order] - k / 112) < 0.006]
+                if len(near): line.append(int(near[np.argmin(np.abs(down[near] - t))]))
+            p = places[line]
+            far = np.concatenate(([0], np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))))
+            count = max(6, round(far[-1] / (w * 0.94)))
+            for j in range(count):
+                s = (j + 0.5 * (i % 2) + 0.25) / count * far[-1]
+                at = Vector([np.interp(s, far, p[:, a]) for a in range(3)])
+                spot, o, _, _ = tree.find_nearest(at)
+                if o.dot(Vector(normals[line[min(len(line) - 1, int(np.searchsorted(far, s)))]])) < 0: o = -o
+                k = min(len(line) - 2, max(0, int(np.searchsorted(far, s)) - 1))
+                x = Vector(p[k + 1] - p[k])
+                x = (x - o * x.dot(o)).normalized()
+                up = o.cross(x).normalized()
+                if up.dot(Vector(places[line[k]]) - self.waist) > 0: up, x = -up, -x   # towards the belt
+                corners = [spot + x * u * w + up * v * h * 1.30 + o * (lift + 0.0035 * (0.5 - v)) for u, v in ((-0.5, -0.42), (-0.38, -0.5), (0.38, -0.5), (0.5, -0.42), (0.5, 0.5), (-0.5, 0.5))]
+                low, top = [lames.verts.new(c) for c in corners], [lames.verts.new(c + o * 0.0024) for c in corners]
+                mid = lames.verts.new(sum(corners, Vector()) / 6 + o * 0.0042)
+                for a in range(6):
+                    lames.faces.new((low[a], low[(a + 1) % 6], top[(a + 1) % 6], top[a])), lames.faces.new((top[a], top[(a + 1) % 6], mid))
+                for u in (-0.26, 0.26):
+                    c = spot + x * u * w + up * h * 0.24 + o * (lift + 0.0062)
+                    v = [knots.verts.new(c + x * 0.0022 * q + up * h * 0.13 * r + o * 0.0016 * (1 - abs(r))) for r in (-1, 0, 1) for q in (-1, 1)]
+                    for r in range(2): knots.faces.new((v[2 * r], v[2 * r + 1], v[2 * r + 3], v[2 * r + 2]))
+        for b in (lames, knots): bmesh.ops.recalc_face_normals(b, faces=b.faces)
+        return [craft.from_bmesh(lames, 'skirt lames', look), craft.from_bmesh(knots, 'skirt cords', cord)]
 
     def band_on(self, look, line, wide, name='border', made_of='wool', team=1.0, triangles=90, thick=0.0035, on=None, lie=None):
         """A sewn border that follows [line] over the clothes: each of its places is cast onto them from ahead"""

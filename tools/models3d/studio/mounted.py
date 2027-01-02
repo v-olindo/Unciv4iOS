@@ -156,6 +156,7 @@ def joints(full):
     at = {b: bones[b].head_local.copy() for b in horse_rig.bones()}
     at.update({b: human.at(full, j) for b, (_, j) in RIDER.items()})
     at['cloak'] = human.at(full, 'neck01') + Vector((0, 0.085, -0.10))
+    at.update({b: Vector(places(full)[0]) for b, (_, places) in rigging.LOOSE.items()})  # a string and an arrow, see mounted_archer.py
     return at
 
 
@@ -192,7 +193,8 @@ def armature(full):
         ends.update({'arm' + s: joint['fore' + s], 'fore' + s: joint['hand' + s], 'hand' + s: human.at(full, f'finger3-1.{s}'), 'leg' + s: joint['shin' + s], 'shin' + s: human.at(full, 'foot.' + s)})
     bpy.ops.object.mode_set(mode='EDIT')
     bones = rig.data.edit_bones
-    for b in [*RIDER, *EXTRA]:
+    ends.update({b: Vector(places(full)[1]) for b, (_, places) in rigging.LOOSE.items()})
+    for b in [*RIDER, *EXTRA, *rigging.LOOSE]:
         e = bones.new(b)
         e.head, e.tail = joint[b], ends[b]
         e.parent = bones[rigging.BONES[b][0]]
@@ -326,7 +328,7 @@ def sampled(rig, act, fps=30, step=2):
     last = act['seconds'] * fps
     frames = [last * i / 24 for i in range(25)] if act.name.startswith('gait') else [*range(0, round(last), step), last]
     out = []
-    moving = ('hips', *EXTRA)
+    moving = ('hips', *EXTRA, *rigging.LOOSE)
     for frame in frames:
         scene.frame_set(int(frame), subframe=frame % 1)
         bpy.context.view_layer.update()

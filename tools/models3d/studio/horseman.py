@@ -260,7 +260,7 @@ def plume(r, path, spread_, look, count=14000, seed=1, on='head', triangles=240,
     """Long hair bound at its root: strands that leave together along [path] and spread to [spread_] metres at each of its points; [look]: their colour"""
     lot = horse_hair.brush(path, spread_, look, count, seed, kind=name)
     hair = lot.curves()
-    band = lot.bands(3000, 0.0040)
+    band = lot.bands(1300, 0.0095, turn=0.25)
     band['bake only'] = True
     r.put('hair', hair)
     core = craft.rope(path, [max(0.004, s * 0.92) for s in spread_], 'plume core', None, sides=1)
@@ -381,7 +381,8 @@ def _arms(p, t, jolt, gait):
     give = 0.010 * math.sin(4 * math.pi * t) if gait == 'walk' else 0.0
     up, ahead = {'canter': (0.066, 0.075), 'gallop': (0.040, 0.085)}.get(gait, (0.008, 0.0))  # leaning ahead he would otherwise push his fist into belly and crest
     _reins(p, 0.003 * jolt + up, give + ahead)
-    if gait == 'gallop': p.arm('R', (-0.300, 0.205 + 0.004 * jolt, 0.060), shaft=(0.05, 0.08, 1), pole=(-0.30, 0.22, -0.45))
+    wide = 0.040 if PEOPLE == 'NearEast' else 0.0  # past the thick coat and its belt
+    if gait == 'gallop': p.arm('R', (-0.300 - wide, 0.205 + 0.6 * wide + 0.004 * jolt, 0.060 + 0.5 * wide), shaft=(0.05, 0.08, 1), pole=(-0.30, 0.22, -0.45))
     elif gait == 'canter': p.arm('R', (-0.305, 0.270 + 0.004 * jolt, 0.110), shaft=(0.02, 0.62, 0.80), pole=(-0.3, 0.05, -0.5))
     else: p.arm('R', (-0.300, 0.240 + 0.003 * jolt, 0.190), shaft=(-0.06, 1, 0.16), pole=(-0.3, -0.05, -0.5))
 
@@ -449,8 +450,8 @@ def _flinch():
     return 0.5, [(0.0, pose(0)), (0.12, pose(1)), (0.28, pose(0.45)), (0.5, pose(0))]
 
 
-def _fall():
-    """The forelegs give way, it goes down on its knees and rolls onto its side; the rider slumps over its neck and goes with it"""
+def _fall(arms=None):
+    """The forelegs give way, it goes down on its knees and rolls onto its side; the rider slumps over its neck and goes with it. [arms]: function (poser, how limp, the nod of the neck) for those who hold something else"""
     def pose(down, roll, pitch, nod, fold, hind, lean, limp, slide=0.0, tilt=0.0):
         def set_(p):
             h, z = p.horse, p.size
@@ -469,6 +470,7 @@ def _fall():
                     lie = math.sin(math.radians(roll))
                     h.leg(leg, side, ahead=(0.30 if leg == 'fore' else 0.22) * k / 90 + slide * 0.7 + 0.10 * s * lie, up=lie * (0.05 + 0.20 * (s > 0)) + 0.10 * k / 90 * (1 - lie), hoof=k, pastern=k * 0.9, cannon=k * (0.95 if leg == 'fore' else -0.25), aside=lie * (0.66 if s > 0 else -0.92))
             p.rider(lean=lean, tilt=-tilt, look=(18 * limp, 10 * limp, 0), trunk=(14 * limp, 0, -10 * limp), cloak=(-10, 0, 20 * limp))
+            if arms: return arms(p, limp, nod)
             _reins(p, 0.045 * limp + 0.0048 * max(0, -nod), 0.05, 0.03 * limp)  # a neck thrown up lifts the hand
             p.arm('R', (-0.30 - 0.18 * limp, 0.24 - 0.10 * limp, 0.19 + 0.20 * limp), shaft=(-0.06, 1 - 0.95 * limp, 0.16 + 0.84 * limp), pole=(-0.3, -0.05, -0.5))
         return set_

@@ -135,7 +135,7 @@ class Horse:
         """{kind: [things]} that stand for its hair in the pictures of the phone"""
         nodes = horse_fur.under_look().node_tree.nodes  # where a gap is seen between locks, there are more hairs in life
         nodes['between hairs'].inputs[7].default_value, nodes['gloss between hairs'].inputs[6].default_value = (0.84, 0.83, 0.82, 1), (0.68, 0.68, 0.68, 1)
-        return {'coat': [self.body, horse_fur.locks(self.body, count, avoid=getattr(self, 'tack', None))], **{k: [lot.bands(9000, 0.0042 * self.size)] for k, lot in self.groom().items()}}
+        return {'coat': [self.body, horse_fur.locks(self.body, count, avoid=getattr(self, 'tack', None))], **{k: [lot.bands(1600, 0.016 * self.size, turn=0.16)] for k, lot in self.groom().items()}}
 
     def _read(self, path):
         with bpy.data.libraries.load(path) as (there, here): here.objects = there.objects

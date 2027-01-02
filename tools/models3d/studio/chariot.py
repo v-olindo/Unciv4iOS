@@ -337,7 +337,8 @@ def plumes(h, place):
         path = [root + Vector((x * t * 1.6, back * t - 0.13 * max(0, t - 0.55) ** 1.5 * 3, long * (t - 0.42 * max(0, t - 0.6) ** 2 * 2.2))) for t in (0, 0.2, 0.4, 0.6, 0.8, 1.0)]
         lot = horse_hair.brush(path, [0.007, 0.022, 0.032, 0.038, 0.036, 0.022], ((0.74, 0.70, 0.62), (0.62, 0.55, 0.46))[i % 2], 5000, 20 + i, kind='plume', fray=0.5)
         hair.append(lot.curves())
-        tall.append(lot.bands(900, 0.0045))
+        tall.append(lot.bands(380, 0.0095, turn=0.25))
+        tall[-1]['bake only'] = True
         cores.append(craft.rope(path, [0.008, 0.020, 0.030, 0.036, 0.033, 0.010], 'plume core', None, sides=1))
     core = craft.join(cores, 'low plumes')
     under = mounted.backed(core, M.plain('plume within', (0.40, 0.36, 0.30), 0.9), 0.006)

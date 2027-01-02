@@ -322,5 +322,12 @@ More in [PBR-materials.md](PBR-materials.md).
 - **Reins lie along the neck and go with it; only their last hand's breadth goes with the hand.** Whoever turns a hand would otherwise swing the whole rein through the neck. In general: a long soft thing between two bones belongs to what it lies on.
 - **Ask a judge who has seen nothing else,** with a photograph and the render only. Ours found in half a minute what we had stopped seeing, in the order in which it gives the picture away. Two rounds for the horse: tail, mane, frost; then eye, mane again.
 - **Files that are stored as differences:** before one of them is written again, those that build on it have to be made whole, and models with pictures of their own stay whole (`share.py`, `export.same`). The test that loads every model finds it.
+- **Shade between hairs is noise, not shade.** Baked hollows of 110,000 locks were salt and pepper from dot to dot, dimmed the horse by a third and made grain in the coat. Blurred over 3.5 dots within each piece and set back to
+  full light where it is open, the coat is clean and straps still throw their shade (`maps.calmed`; [before and after](screenshots/unit-models/mounted/waxy-before-after.jpg)).
+- **Bake locks as wide as two or three dots of the picture.** Tails of 4 mm bands came out as grains and rings, those of 16 mm as hair.
+- **Short hair on a head is one closed form with a few locks standing out of it,** as a mane is (`Rider.mass`). Broad locks alone, once thinned, leave bald patches and thorns.
+- **What is thin and bent needs a low mesh of its own.** A bow that was thinned kept all corners in its grip and bindings, and its limbs became planks. A rod of 19 rings has fewer triangles and its curve.
+- **Share the picture by what one looks at:** face, hands and armour 1.3 to 2 times as large, floor and pole half (`Piece.small`). A chariot's faces had 23 dots across.
+- **A bow arm is straight, or the bow leans.** Most of an archer's pose is how far the hand is from the shoulder: at 90 % of the arm's length the elbow was at 114 degrees and the bow 35 degrees aslant, at 98 % it stood.
 - **The game draws three differently dressed people unless told otherwise.** Pairs are supported since this branch (`PackedModel.stretches`, `UnitModel.outfits`).
 
