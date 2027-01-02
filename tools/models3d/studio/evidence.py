@@ -280,10 +280,10 @@ def studio(name, k, folder, brief='', views=(0, -35, 90, 180)):
     base = f'{folder}/{name}-{k}'
     if brief:  # for those beside the man who is looked at closely
         views = (-35,)
-    for yaw in views: look.shoot(f'{base}-whole{yaw}.jpg', at=(0, 0, 0.96), yaw=yaw, pitch=6, tall=2.12, size=(620, 1000), samples=20)
-    for yaw in (0,) if brief else (0, -42, 90): look.shoot(f'{base}-head{yaw}.jpg', at=(0, eye.y + 0.07, eye.z + 0.01), yaw=yaw, pitch=4, tall=0.40, size=(620, 620), samples=28)
+    for yaw in views: look.shoot(f'{base}-whole{yaw}.jpg', at=(0, 0, 0.96), yaw=yaw, pitch=6, tall=2.12, size=(620, 1000), samples=10)
+    for yaw in (0,) if brief else (0, -42, 90): look.shoot(f'{base}-head{yaw}.jpg', at=(0, eye.y + 0.07, eye.z + 0.01), yaw=yaw, pitch=4, tall=0.40, size=(620, 620), samples=14)
     if brief: return
-    look.shoot(f'{base}-chest.jpg', at=(0.0, neck.y, neck.z - 0.24), yaw=-25, pitch=6, tall=0.46, size=(620, 620), samples=28)
+    look.shoot(f'{base}-chest.jpg', at=(0.0, neck.y, neck.z - 0.24), yaw=-25, pitch=6, tall=0.46, size=(620, 620), samples=14)
 
 
 def faces(path, *units):

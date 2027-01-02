@@ -106,8 +106,10 @@ def ktx(path, picture):
     from PIL import Image
     from astc_encoder import ASTCConfig, ASTCContext, ASTCImage, ASTCProfile, ASTCSwizzle, ASTCType
     levels, (w, h) = [], picture.size
+    # Alpha is a picture of its own here (gloss, or what keeps its own colour). Resized together, Pillow would multiply it into the colours: black wherever it is 0
+    layers = picture.convert('RGBA').split()
     while True:
-        raw = np.asarray(picture.resize((w, h), Image.BOX).convert('RGBA')).tobytes()
+        raw = np.asarray(Image.merge('RGBA', [layer.resize((w, h), Image.BOX) for layer in layers])).tobytes()
         levels.append(ASTCContext(ASTCConfig(ASTCProfile.LDR, 6, 6, quality=98)).compress(ASTCImage(ASTCType.U8, w, h, 1, raw), ASTCSwizzle.from_str('RGBA')))
         if w == h == 1: break
         w, h = max(1, w // 2), max(1, h // 2)

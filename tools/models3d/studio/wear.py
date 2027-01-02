@@ -13,7 +13,8 @@ def keeps(m):
     """Whether a material has its own colour where the rest of its piece takes the nation's: metal, leather, wood, and cloth that was given a colour. What is to be dyed is made white or grey."""
     name = m.name.lower()
     if 'own' in m: return bool(m['own'])
-    if any(n in name for n in METAL) or any(n in name for n in ('leather', 'belt', 'strap', 'wood', 'bone', 'ivory', 'white', 'gold', 'braid', 'fur')): return True
+    if name.endswith('cloth') and 'tone' in m: pass  # "studded cloth" is no metal
+    elif any(n in name for n in METAL) or any(n in name for n in ('leather', 'belt', 'strap', 'wood', 'bone', 'ivory', 'white', 'gold', 'braid', 'fur')): return True
     if 'tone' not in m: return False
     tone = list(m['tone'])
     return max(tone) - min(tone) > 0.035 or max(tone) < 0.40
