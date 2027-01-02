@@ -12,7 +12,7 @@ Before and after, at the closest zoom, drawn 2.6 times as large: Rome, England, 
 | Medieval | [before](screenshots/pbr/six-era2-before.jpg) | [after](screenshots/pbr/six-era2-after.jpg) |
 | Modern | [before](screenshots/pbr/six-era5-before.jpg) | [after](screenshots/pbr/six-era5-after.jpg) |
 
-Egypt, Persia and Songhai in the same three ages, each before, then after: [classical](screenshots/pbr/classical-three-eras.jpg). Railway junctions, before above after: [rails](screenshots/pbr/rail-junction.jpg).
+Egypt, Persia and Songhai in the same three ages, each before, then after: [classical](screenshots/pbr/classical-three-eras.jpg). Railway junctions, before above after: [rails](screenshots/pbr/rail-junction.jpg). Bridges over which the road goes on: [bridges](screenshots/pbr/bridges.jpg).
 
 The generated models of the Classical era are out of the game and its packs. Those towns have the buildings of the later age again until theirs are modelled in Blender. The first era of Rome, Egypt, China, and of northern and eastern Europe is modelled there.
 
@@ -342,13 +342,13 @@ Economy keeps the old shading and the old atlas.
 
 ## Checks
 
-`scripts/preflight.sh`, all of it, on 20ceca87a (after it only this document changed): **READY**.
+`scripts/preflight.sh`, all of it, on 3c77deeb8, with the packs as they are now (after it only `tools/buildings3d/materials.py` and this document changed): **READY**.
 
-- 1,848 unit tests, 25 skipped; only `LocalModTransferServerTest` fails, which depends on the machine. RoboVM knows all that is used.
+- 1,858 unit tests, 25 skipped; only `LocalModTransferServerTest` fails, which depends on the machine. RoboVM knows all that is used.
 - Benchmark in both orientations and all three qualities within the limits. Textures at most 26.1 / 32.2 / 56.2 MB (Economy / Balanced / Full; warning at 27 / 35 / 61), half a megabyte less than after the first stage.
-- Six warnings. `stress`, Balanced and Full: 32 to 37 texture bindings (warning above 31 and 34, limit 37 and 41), as the relief is bound twice for each picture. `turn-282` upright, Balanced and Full: 188.8 and 188.5 MB of Java heap (warning at 188, limit 213).
+- Three scenes with a warning, all of them `stress`, for 34 to 37 texture bindings (Balanced limit 37, Full 41; warning above 31 and 34), as the relief is bound twice for each picture.
 - Nothing grows over four rounds. 115 of 115 shaders compile and link as GLSL ES 1.00.
-- `validate.py`: 456 materials, no error. `tools/blender3d/check.py`: passes.
+- `validate.py`: 457 materials, no error. `tools/blender3d/check.py`: passes.
 - In Full, with the shadow map: buildings 463 steps (296 before), streets 672 (460), units 649 (575).
 
 ## Sites that the network refused

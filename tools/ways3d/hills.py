@@ -108,3 +108,66 @@ def concrete_portal():
     both(lambda s: wing(s, CONCRETE(0.90), CONCRETE(1.05), angle=0.30, high=0.100, start=0.092, long=0.15))
     both(lambda s: box("lamp", (0.006, 0.010, 0.005), (0.012, s * 0.030, 0.150), paint("plaster", (1.0, 0.86, 0.55), 0.3)))
     rocky_back(0.176, 0.200, 0.170, 9)
+
+
+@piece("quarry-face")
+def quarry_face(): living_rock(-1.0, 1.0)
+
+
+@piece("quarry-side")
+def quarry_side():
+    """Where a track comes in over the other flank"""
+    living_rock(-1.0, 0.12)
+
+
+def living_rock(first, last):
+    """The hill that a quarry was cut from: living rock round three sides of the pit (open towards -y), sheer and stepped in benches inside, running out into grass outside"""
+    chance = random.Random(27)
+    count = 7 if state["far"] else 11
+    lumps = []
+    for n in range(count):
+        t = n / (count - 1) * 2 - 1
+        if t < first - 0.01 or t > last:
+            for _ in range(5): chance.random()
+            continue
+        angle = t * 1.95
+        high = 0.145 * (1 - abs(t) ** 2.2) + 0.022
+        x, y = 0.292 * math.sin(angle), 0.245 * math.cos(angle) - 0.005
+        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1 if state["far"] else 3, radius=0.5, location=(x, y, high * 0.10), rotation=(0, 0, chance.random() * 3))
+        k = 0.92 + 0.12 * chance.random()
+        made = _keep("rock", paint("rock", (0.70 * k, 0.685 * k, 0.65 * k), 0.9))
+        made.scale = (0.150 + 0.05 * chance.random(), 0.135 + 0.04 * chance.random(), high * 1.85 * (0.85 + 0.25 * chance.random()))
+        bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
+        for scale, strength in ((0.06, 0.030), (0.022, 0.011)) if not state["far"] else ():
+            texture = bpy.data.textures.new("strata", "VORONOI" if scale > 0.05 else "CLOUDS")
+            texture.noise_scale = scale
+            modifier(made, "DISPLACE", texture=texture, strength=strength, mid_level=0.5, texture_coords="GLOBAL")
+        lumps.append(made)
+    # The cut itself: the floor, and a bench half way up that is a little wider
+    for made in lumps:
+        for low, more in ((-0.02, 0.0), (0.062, 0.030), (0.112, 0.052)):
+            half, back = 0.246 + more, 0.168 + more
+            outline = [(-half, -0.5), (-half, back * 0.45), (-half * 0.62, back), (half * 0.62, back), (half, back * 0.45), (half, -0.5)]
+            if low > 0 or not state["far"]: cut(made, column_of(outline, low, 0.5))
+        if not state["far"]: modifier(made, "DECIMATE", ratio=0.30)
+    if state["far"]: return
+    # What fell and was left lying at the foot
+    from bridges import rocks
+    rocks([(0.205 * math.sin(a), 0.150 * math.cos(a), 0.004, 0.016 + 0.014 * chance.random()) for a in (-1.5, -1.25, -0.8, -0.25, 0.3, 0.75, 1.2, 1.45) if a < last * 1.95], 5)
+
+
+def column_of(outline, low, high):
+    """A cutter that stands on [outline]"""
+    import bmesh
+    mesh = bpy.data.meshes.new("pit")
+    form = bmesh.new()
+    base = form.faces.new([form.verts.new((x, y, low)) for x, y in outline])
+    top = bmesh.ops.extrude_face_region(form, geom=[base])
+    bmesh.ops.translate(form, vec=(0, 0, high - low), verts=[v for v in top["geom"] if isinstance(v, bmesh.types.BMVert)])
+    bmesh.ops.recalc_face_normals(form, faces=form.faces)
+    form.to_mesh(mesh)
+    form.free()
+    thing = bpy.data.objects.new("pit", mesh)
+    bpy.context.collection.objects.link(thing)
+    mesh.materials.append(ROCK())
+    return thing

@@ -29,7 +29,7 @@ internal object Bridges {
     }
 
     /** What the way over it is paved with */
-    private fun surfaceOf(type: Type, era: Int) = when (type) {
+    fun surfaceOf(type: Type, era: Int) = when (type) {
         Type.Viaduct, Type.Girder -> "deck-rails"
         Type.Stone -> if (era >= 4) "deck-road" else "deck-stoneroad"
         Type.RoadTruss, Type.Concrete -> "deck-asphalt"
