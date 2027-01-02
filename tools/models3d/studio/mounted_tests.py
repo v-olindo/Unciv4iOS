@@ -101,6 +101,7 @@ def check(name, clips=None):
     full = next(o for o in bpy.data.objects if o.type == 'ARMATURE' and o.name.startswith('man'))
     armature = u.armature(full)
     R.action.poser = u.Poser(armature, {s: tuple(Vector(v) for v in rides[0].d['grips'][i]) for i, s in enumerate('RL')})
+    if hasattr(u, 'rigged'): u.rigged(R.action.poser, False)
     lines = [f'# Checks of {name}', '', '| Rider | Action | What | Deepest | At | Allowed |', '|---|---|---|---|---|---|']
     for k, h in enumerate(held):
         for o, side, share, deep in h: lines.append(f'| {k} | grip | {o} in hand {side} | {share * 100:.0f} % of it touched, {deep * 1000:.0f} mm into the skin | | 9 mm, as pads of fingers give way |')

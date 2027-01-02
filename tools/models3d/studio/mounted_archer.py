@@ -229,6 +229,13 @@ def _reaching(p, how):
     p.pull('string', 0.0), p.pull('shot', 1.0)
 
 
+def _over(p, how, up=0.0):
+    """Between the string and the quiver: the hand goes around shoulder and ribs, not through them"""
+    _low(p, how, 0.07, 0.07)
+    p.arm('R', (how.quiver[0] - 0.150, 0.300 + up, 0.110), knuckles=(-0.9, 0.2, 0.3), pole=(-0.45, -0.25, -0.40))
+    p.pull('string', 0.0), p.pull('shot', 1.0)
+
+
 def shooting(how, seconds=1.1):
     """From the trot he drops the reins, draws with his back to the right, looses over the left of the neck and reaches for the next arrow. The animal keeps its head out of the way"""
     def body(twist, lean, look, toss=0.0):
@@ -242,7 +249,7 @@ def shooting(how, seconds=1.1):
     raised = lambda p: (p.arm('L', (how.aim[0], how.aim[1] - 0.05, how.aim[2] - 0.05), shaft=(-how.cant * 0.6, 1, 0.05), knuckles=(0.05, -0.05, 1), pole=(0.60, -0.45, -0.10)), p.arm('R', (how.jaw[0] - 0.010, how.jaw[1] - 0.06, 0.300), shaft=(0.25, 1, 0.05), pole=(-0.60, -0.10, -0.25)), p.pull('string', 1.0), p.pull('shot', 0.0))
     return seconds, [(0.0, key(body(-8, 3, (0, 10, 0)), lambda p: _nocked(p, how))), (0.18, key(body(-34, 3, (0, 36, 0)), raised)), (0.38, key(body(-52, 1, (0, 54, -6)), lambda p: _full(p, how))), (0.52, key(body(-54, 1, (0, 56, -7)), lambda p: _full(p, how, 1.0))),
                      (0.5667, key(body(-54, 1, (0, 56, -7)), lambda p: _full(p, how, 1.0))), (0.6, key(body(-58, 0, (0, 60, -6), 0.6), lambda p: _loosed(p, how))), (0.70, key(body(-58, 0, (0, 60, -5), 1.0), lambda p: _loosed(p, how, 1.0))),
-                     (0.88, key(body(-14, 5, (14, 0, 0), 0.3), lambda p: _reaching(p, how))), (seconds, key(body(-8, 3, (0, 10, 0)), lambda p: _nocked(p, how)))]
+                     (0.79, key(body(-34, 3, (8, 24, -3), 0.6), lambda p: _over(p, how, 0.10))), (0.90, key(body(-14, 5, (14, 0, 0), 0.3), lambda p: _reaching(p, how))), (1.0, key(body(-11, 4, (7, 5, 0), 0.1), lambda p: _over(p, how, 0.02))), (seconds, key(body(-8, 3, (0, 10, 0)), lambda p: _nocked(p, how)))]
 
 
 def idles(how):
@@ -255,15 +262,15 @@ def idles(how):
     first = [(0.0, one()), (1.2, one(nod=3, ears=-12, swish=14, breath=1.2)), (2.4, one(nod=9, look=7, swish=-16, head=(2, 24, 0), twist=6)), (3.8, one(nod=15, look=9, ears=8, head=(0, 28, 0), twist=7, breath=1)), (4.8, one(nod=-7, ears=-10, head=(0, 2, 0))), (6.0, one(rest=None, swish=18, breath=1.3, head=(0, -20, 0), twist=-5)),
              (7.2, one(rest=None, swish=-12, head=(3, -24, 0), twist=-6)), (8.6, one())]
     def ready(p, how): _nocked(p, how, -0.10, -0.04)
-    second = [(0.0, one(rest=None)), (1.4, one(rest=None, look=-8, ears=8, swish=-16, breath=1.2, head=(0, -18, 0), twist=-5)), (2.6, one(rest=None, nod=8, swish=10, arms=_reaching, lean=2, head=(16, -6, 0))), (3.5, one(rest=None, nod=6, arms=ready, head=(12, 6, 0))), (5.0, one(rest='R', nod=3, look=5, arms=ready, head=(0, 30, 0), twist=-6, breath=1)),
-              (6.4, one(rest='R', nod=5, look=7, arms=ready, head=(0, 38, 0), twist=-8, swish=16)), (7.4, one(rest='R', nod=4, arms=_reaching, head=(14, -4, 0), lean=2)), (8.4, one(rest='R', breath=1)), (9.4, one(rest=None))]
+    second = [(0.0, one(rest=None)), (1.4, one(rest=None, look=-8, ears=8, swish=-16, breath=1.2, head=(0, -18, 0), twist=-5)), (2.05, one(rest=None, look=-3, arms=_over, lean=1, head=(8, -12, 0), twist=-3)), (2.6, one(rest=None, nod=8, swish=10, arms=_reaching, lean=2, head=(16, -6, 0))), (3.05, one(rest=None, nod=7, arms=_over, lean=1, head=(14, 0, 0))), (3.5, one(rest=None, nod=6, arms=ready, head=(12, 6, 0))), (5.0, one(rest='R', nod=3, look=5, arms=ready, head=(0, 30, 0), twist=-6, breath=1)),
+              (6.4, one(rest='R', nod=5, look=7, arms=ready, head=(0, 38, 0), twist=-8, swish=16)), (6.9, one(rest='R', nod=4, arms=_over, head=(10, 14, 0), lean=1)), (7.4, one(rest='R', nod=4, arms=_reaching, head=(14, -4, 0), lean=2)), (8.4, one(rest='R', breath=1)), (9.4, one(rest=None))]
     return {'idle': (8.6, first), 'idle2': (9.4, second)}
 
 
 def arms_of(how):
     def arms(p, t, jolt, gait):
         if gait in ('walk', 'trot'): _rested(p, how, 0.003 * jolt)
-        else: _nocked(p, how, 0.004 * jolt - 0.02, 0.05 if gait == 'gallop' else 0.02)
+        else: _nocked(p, how, 0.004 * jolt - 0.02, 0.12 if gait == 'gallop' else 0.05)
     return arms
 
 

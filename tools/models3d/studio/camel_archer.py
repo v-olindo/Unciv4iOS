@@ -23,7 +23,7 @@ import saddlery
 import tack
 from headgear import turban, veil
 from horseman import _man, sword
-from mounted import Poser, armature, joints, sampled
+from mounted import armature, joints, sampled
 from mounted_archer import BONES, rigged
 from rider import Rider
 from wardrobe import held, smoothly
@@ -40,6 +40,10 @@ ARCHES = (-0.050, 0.800)   # along the back, before and behind the hump
 mounted.install()
 camel.install()
 horse_fur.CURL = 3.5
+
+
+class Poser(mounted.Poser):
+    opened = 0.024  # his heels lie on the wool, not in it
 
 
 class How(bows.How):
