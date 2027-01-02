@@ -60,7 +60,36 @@ Every action from ahead, from the side and from above, and every hand from near:
 [caravel](../../screenshots/units-naval/caravel-actions.jpg), [hands](../../screenshots/units-naval/caravel-hands.jpg) ·
 [frigate](../../screenshots/units-naval/frigate-actions.jpg), [hands](../../screenshots/units-naval/frigate-hands.jpg).
 
-COSTS
+## What they cost
+
+| | Triangles near | From afar | In a crowd | Mesh near | Mesh from afar | Pictures, loaded beyond zoom 3.5 |
+|---|---|---|---|---|---|---|
+| Trireme, before | 30,206 | 2,505 | 770 | 1.17 MB | 0.09 MB | none |
+| now | 29,917 | 3,635 | 2,096 | 1.35 MB | 0.18 MB | 0.30 MB |
+| Galley, before | 27,550 | 3,031 | 1,470 | 0.99 MB | 0.12 MB | none |
+| now | 17,864 | 3,627 | 1,693 | 0.83 MB | 0.19 MB | 0.30 MB |
+| Work Boats, before | 9,604 | 3,041 | 1,593 | 0.39 MB | 0.10 MB | none |
+| now | 9,076 | 2,922 | 1,835 | 0.33 MB | 0.10 MB | 0.43 MB |
+| Caravel, before | 16,640 | 3,031 | 1,270 | 0.63 MB | 0.12 MB | none |
+| now | 10,528 | 2,157 | 1,675 | 0.40 MB | 0.07 MB | 0.30 MB |
+| Frigate, before | 24,286 | 3,037 | 1,020 | 0.95 MB | 0.12 MB | none |
+| now | 22,214 | 3,699 | 2,528 | 0.89 MB | 0.14 MB | 0.43 MB |
+
+Counted by `ModelCounter`, of the data as the graphics chip gets it. Pictures are ASTC of 6 x 6 with mipmaps: colour at 640 or 768, relief at half that.
+
+A battle of 180 ships, 36 of each, on a map of 24 x 16 tiles, Full quality, in the simulated iPhone 16 Pro ([before](../../screenshots/units-naval/before-battle-180.jpg), [now](../../screenshots/units-naval/battle-180.jpg)):
+
+| | Draw calls of the frame | of units | Triangles of the frame | of units |
+|---|---|---|---|---|
+| Usual zoom (1.2), before | 36 | 6 | 351,804 | 265,960 |
+| now | 38 | 6 | 470,327 | 384,483 |
+| Closest of today (3.5), before | 79 | 54 | 515,818 | 403,507 |
+| now | 79 | 54 | 517,716 | 405,405 |
+| Zoom 7, before | 32 | 19 | 351,995 | 300,398 |
+| now | 39 | 24 | 373,592 | 309,323 |
+
+At the usual zoom a ship is now as heavy as one of the new foot units (1,200 to 2,700), and nearly half as heavy again as the old ships. What a phone makes of that has not been measured: there is none here. The sim draws with the processor; there the frame took
+327 ms before and 415 ms now. Wake, smoke and shot go into batches that were there and need no draw calls of their own. Once for all ships: 0.67 MB for the larger effects texture.
 
 ## What is weak
 

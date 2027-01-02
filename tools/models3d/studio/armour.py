@@ -535,14 +535,16 @@ def _shield(p, tall, low, far, marks_low, marks_far, made_of='wood', reach=0.016
 def round_shield(p, radius=0.40, look=None):
     """Of wood faced with painted hide, hollow as a dish, its rim and boss of bronze"""
     edge = look or bronze()
+    q = min(1.0, radius / 0.40)  # a rider's is smaller, and so is all that is on it
     def dome(r): return 0.085 * max(0.0, 1 - (r / (radius - 0.035)) ** 2.4) + 0.006
-    rings = [0.0, 0.03, 0.07, 0.105, 0.14, 0.18, 0.22, 0.255, 0.29, 0.325, radius - 0.035]
+    rings = [x * q for x in (0.0, 0.03, 0.07, 0.105, 0.14, 0.18, 0.22, 0.255, 0.29, 0.325)] + [radius - 0.035]
     face = craft.lathe([(r, dome(r)) for r in rings], 'face', None, 72)
     paint, second, raw = M.dyed('paint outer'), M.dyed('paint inner'), M.hide('rawhide', (0.42, 0.29, 0.17))
     for m in (paint, second, raw): face.data.materials.append(m)
     def mark(c, n=None):
         r, a = math.hypot(c.x, c.y), (math.atan2(c.y, c.x) / (2 * math.pi)) % 1
-        if r < 0.075 or r > radius - 0.045: return 1.0
+        if r < 0.075 * q or r > radius - 0.045: return 1.0
+        r /= q
         return 0.0 if 0.255 < r < 0.300 or 0.105 < r < 0.245 and (a * 6) % 1 < 0.5 - (r - 0.105) * 1.2 else 0.5
     for f in face.data.polygons: f.material_index = {1.0: 2, 0.5: 0, 0.0: 1}[mark(f.center)]
     craft.modify(face, 'SUBSURF', levels=2)
@@ -551,21 +553,21 @@ def round_shield(p, radius=0.40, look=None):
     craft.modify(face, 'SOLIDIFY', thickness=0.008, offset=-1)
     craft.settle(face)
     rim = craft.lathe([(radius - 0.052, dome(radius - 0.052) + 0.004), (radius - 0.030, 0.014), (radius - 0.010, 0.012), (radius, 0.004), (radius - 0.006, -0.006), (radius - 0.040, -0.004)], 'rim', edge, 72)
-    boss = craft.lathe([(0.0, dome(0) + 0.050), (0.018, dome(0) + 0.046), (0.036, dome(0) + 0.032), (0.050, dome(0) + 0.012), (0.056, dome(0) + 0.006), (0.078, dome(0.078) + 0.005), (0.080, dome(0.08) - 0.002)], 'boss', edge, 40)
+    boss = craft.lathe([(0.0 * q, dome(0) + 0.050), (0.018 * q, dome(0) + 0.046), (0.036 * q, dome(0) + 0.032), (0.050 * q, dome(0) + 0.012), (0.056 * q, dome(0) + 0.006), (0.078 * q, dome(0.078 * q) + 0.005), (0.080 * q, dome(0.08 * q) - 0.002)], 'boss', edge, 40)
     nails = []
     for i in range(20):
         a = 2 * math.pi * i / 20
         nail = craft.lathe([(0.0, 0.006), (0.004, 0.005), (0.0065, 0.0)], 'rivet', edge, 10)
         nails.append(craft.move(nail, at=((radius - 0.022) * math.cos(a), (radius - 0.022) * math.sin(a), 0.0125)))
     plank = M.wood('limewood', (0.36, 0.25, 0.14), stretch=(1.2, 14, 14))
-    inside = craft.lathe([(r, dome(r) - 0.012) for r in (0.0, 0.1, 0.2, 0.3, radius - 0.04)], 'inside', plank, 48)
+    inside = craft.lathe([(r, dome(r) - 0.012) for r in (0.0, 0.1 * q, 0.2 * q, 0.3 * q, radius - 0.04)], 'inside', plank, 48)
     inside.data.flip_normals()
-    grip = craft.rope([(0, -0.11, 0.055), (0, -0.075, -0.004), (0, 0, -0.008), (0, 0.075, -0.004), (0, 0.11, 0.055)], 0.0125, 'grip', M.hide('grip', (0.12, 0.06, 0.03)))
-    low = craft.lathe([(0.0, dome(0) + 0.050), (0.036, dome(0) + 0.033), (0.055, dome(0) + 0.008), (0.078, dome(0.078) + 0.006), (0.105, dome(0.105) + 0.003), (0.180, dome(0.18) + 0.003), (0.255, dome(0.255) + 0.003), (0.300, dome(0.30) + 0.003),
-                       (radius - 0.045, dome(radius - 0.045) + 0.005), (radius - 0.022, 0.014), (radius, 0.004), (radius - 0.030, -0.006), (0.24, dome(0.24) - 0.013), (0.0, dome(0) - 0.013)], 'low shield', None, 30)
-    far = craft.lathe([(0.0, dome(0) + 0.045), (0.078, dome(0.078) + 0.006), (0.25, dome(0.25) + 0.005), (radius - 0.045, 0.014), (radius, 0.004), (0.0, dome(0) - 0.02)], 'far shield', None, 12)
+    grip = craft.rope([(0, -0.11 * q, 0.055), (0, -0.075, -0.004), (0, 0, -0.008), (0, 0.075, -0.004), (0, 0.11 * q, 0.055)], 0.0125, 'grip', M.hide('grip', (0.12, 0.06, 0.03)))
+    low = craft.lathe([(0.0 * q, dome(0) + 0.050), (0.036 * q, dome(0) + 0.033), (0.055 * q, dome(0) + 0.008), (0.078 * q, dome(0.078 * q) + 0.006), (0.105 * q, dome(0.105 * q) + 0.003), (0.180 * q, dome(0.18 * q) + 0.003), (0.255 * q, dome(0.255 * q) + 0.003), (0.300 * q, dome(0.30 * q) + 0.003),
+                       (radius - 0.045, dome(radius - 0.045) + 0.005), (radius - 0.022, 0.014), (radius, 0.004), (radius - 0.030, -0.006), (0.24 * q, dome(0.24 * q) - 0.013), (0.0 * q, dome(0) - 0.013)], 'low shield', None, 30)
+    far = craft.lathe([(0.0 * q, dome(0) + 0.045), (0.078 * q, dome(0.078 * q) + 0.006), (0.25 * q, dome(0.25 * q) + 0.005), (radius - 0.045, 0.014), (radius, 0.004), (0.0 * q, dome(0) - 0.02)], 'far shield', None, 12)
     def marks(c, n): return 1.0 if n.z < 0.25 else mark(c)
-    def marks_far(c, n): return 1.0 if n.z < 0.25 or math.hypot(c.x, c.y) > radius - 0.05 or math.hypot(c.x, c.y) < 0.06 else 0.0 if math.hypot(c.x, c.y) < 0.20 else 0.5
+    def marks_far(c, n): return 1.0 if n.z < 0.25 or math.hypot(c.x, c.y) > radius - 0.05 or math.hypot(c.x, c.y) < 0.06 * q else 0.0 if math.hypot(c.x, c.y) < 0.20 * q else 0.5
     _shield(p, [face, rim, boss, *nails, inside, grip], low, far, marks, marks_far, 'bronze', handle=[grip])
 
 

@@ -22,7 +22,7 @@ def main(name, k, out):
     frame = dict(getattr(unit.load(name), 'FRAME', {}))  # how look.shoot has to stand
     size = frame.pop('size', (420, 620))  # of a picture
     tall = []
-    for o in [o for o in rest if o not in (low, away) and not o.name.startswith('low') and 'sheet' not in o.name]:
+    for o in [o for o in rest if o not in (low, away) and not o.name.startswith('low') and 'sheet' not in o.name and any(o.data.materials)]:  # helpers have no look
         if 'copies' not in o:
             tall.append(o)
             continue

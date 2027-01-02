@@ -3,7 +3,8 @@
 The owner, about the remodelled [Mount Fuji](screenshots/wonders/MountFuji-moment-after.jpg): "That's the kind of quality I'm looking for across the board with our 3D models." Earlier: units are "blocky and without detail".
 This is the plan and the record for units. How models are built: `tools/models3d/README.md`. How they move: [Unit-locomotion.md](Unit-locomotion.md).
 
-**State: the ten units of the first hour are modelled in Blender**, one by one, each in a file of its own: [tools/models3d/studio](../../tools/models3d/studio/README.md). @COUNTS@
+**State: the ten units of the first hour are modelled in Blender**, one by one, each in a file of its own: [tools/models3d/studio](../../tools/models3d/studio/README.md). Made that way: **28** of the 730 model files, as the peoples of Northern, Eastern and Mediterranean
+Europe wear the same as the general version (Spearman, Swordsman and Horseman: Mediterranean only). Still from the older generator: **702**, among them these ten units for other peoples.
 
 [All ten in the game, before and after](screenshots/unit-models/studio/Ten-before-after.jpg) at zoom 3.5, [closest, at zoom 7](screenshots/unit-models/studio/Ten-at-7.jpg), both in real pixels of an iPhone 16 Pro (2622 x 1206), Full quality, no lens;
 [beside Mount Fuji](screenshots/unit-models/studio/Ten-beside-Fuji.jpg). High mesh, phone mesh, wires and baked maps: [on foot, civilian](screenshots/unit-models/studio/Modelled-1.jpg), [on foot, armed](screenshots/unit-models/studio/Modelled-2.jpg), [horse, engine, ship](screenshots/unit-models/studio/Modelled-3.jpg).
@@ -21,6 +22,8 @@ This is the plan and the record for units. How models are built: `tools/models3d
 | **Catapult** | Onager with skein, washers, winch, cushion and sling; a crew of two who push at a bar | [waiting](screenshots/unit-models/studio/Catapult-idle.gif), [rolling](screenshots/unit-models/studio/Catapult-walk.gif) |
 | **Trireme** | Planked hull, ram with three fins, 68 oars, 24 rowers, four marines, helmsman, two sails | [waiting](screenshots/unit-models/studio/Trireme-idle.gif), [rowing](screenshots/unit-models/studio/Trireme-walk.gif), [ramming](screenshots/unit-models/studio/Trireme-fight.gif) |
 
+The trireme of this table was made while the ship session made another ([units/naval/Trireme.md](units/naval/Trireme.md)): all three rows with 170 oars, 62 rowers, sails that fill. That one is in the game; `studio/trireme.py` still builds the other.
+
 What they are modelled after is listed below under "References".
 
 ### Nothing through anything
@@ -30,9 +33,9 @@ which somebody would dress, each on top of all before it. How: [README](../../to
 
 | Check | What it found | Now |
 |---|---|---|
-| `layers.py`: does what is covered show through, in cm2 of the worst moment | Girth and saddle cloth 138, hair and linen up to 99, cloak 27 | @LAYERS@ |
-| `clash.py`: hands, weapons and tools against the body | Draw of the archer through his head, staff through a leg | @CLASH@ |
-| `together.py`: do two people of a unit stand in each other, 60 units facing eight ways | 25 to 49 of 100 pairs of settlers, up to 78 of spearmen fighting | @TOGETHER@ |
+| `layers.py`: does what is covered show through, in cm2 of the worst moment | Girth and saddle cloth 138, hair and linen up to 99, cloak 27 | 38 for a single moment (a rider's cloak as he thrusts), 35 (a shoulder through long hair when struck), all else 22 or less. While sitting up to 47: a wedge of thigh shows at the hip, like a slit |
+| `clash.py`: hands, weapons and tools against the body | Draw of the archer through his head, staff through a leg | No weapon goes through anybody. Hands that rest on a belt sink in by up to 1.9 cm; the lad's pole touches his neck when he is struck (4 cm); a staff or spear brushes a skirt in one moment (settler walking, spearmen struck) |
+| `together.py`: do two people of a unit stand in each other, 60 units facing eight ways | 25 to 49 of 100 pairs of settlers, up to 78 of spearmen fighting | Less than 0.4 of 100 pairs, and 5.5 of spearmen: a levelled spear reaches past the next man |
 
 The places of the people in their group are further apart for that, and `Figure.looseFormation` shifts them less.
 
@@ -45,15 +48,29 @@ Three faults that looked like the models and were not:
 
 ### What it costs
 
-@COSTS@
+| | Close, all three outfits: triangles | From afar, stored | File | Its pictures, on the GPU only past zoom 3.5 |
+|---|---|---|---|---|
+| Settler | 32,104 | 4,110 | 290 KB | 0.72 MB |
+| Worker | 27,781 | 4,114 | 256 KB | 0.72 MB |
+| Scout | 35,080 | 4,093 | 320 KB | 0.72 MB |
+| Warrior | 42,753 | 4,307 | 407 KB | 0.72 MB |
+| Archer | 38,703 | 4,280 | 365 KB | 0.72 MB |
+| Spearman | 37,004 | 4,100 | 337 KB | 0.72 MB |
+| Swordsman | 35,606 | 4,096 | 322 KB | 0.72 MB |
+| Horseman | 44,711 | 6,583, of which 4,400 are seen | 386 KB | 0.89 MB |
+| Catapult | 24,394 | 4,444 | 247 KB | 0.95 MB |
+| Trireme | 32,280 | 4,373 | 162 KB | 0.95 MB |
+
+Limits, checked by `Map3DTests`: 45,000 close, 7,200 stored and 4,500 seen from afar, 24 bones. The folder of units grew from 35 to 45 MB. At most 2 MB of pictures in Balanced (two kinds of unit), 4 MB in Full (five), none in Economy.
+
 
 **Are pictures worth it?** The same Warrior [with pictures and with the same colours in the corners of its triangles](screenshots/unit-models/studio/Warrior-pictures-or-not.jpg), at the closest zoom in real pixels of an
 iPhone 16 Pro, and [four times enlarged](screenshots/unit-models/studio/Warrior-pictures-or-not-enlarged.jpg). In ASTC, as the materials of buildings are stored. Devices that do not take them, and Economy quality, show the colours in the corners.
 
 Light is that of `claude/pbr-foundation` ([PBR-materials.md](PBR-materials.md), "Units"), with a gloss map, and with metal that mirrors a meadow, hills and the sky instead of a smooth gradient.
 
-Measured on a desktop driver; nothing of this has been seen on a phone. Weak: legs under a skirt can still be seen from the side when somebody sits; fur and long hair of the same man run into each other, which only shows in numbers; the lad's pole touches his neck when he is struck;
-rowers have no faces to speak of (620 triangles each).
+Measured on a desktop driver; nothing of this has been seen on a phone. Weak: a wedge of thigh at the hip of those who sit; fur and long hair of the same man run into each other, which only shows in numbers;
+rowers have no faces to speak of (620 triangles each) and are left out from afar; the trireme shows less of its nation's colour than the old one, which had a striped sail and a flag.
 
 ## Closer, for whoever wants to look
 
@@ -63,7 +80,7 @@ man is some 200 pixels tall on an iPhone 16 Pro instead of 100. No setting: unus
 [with and without pictures at 7](screenshots/unit-models/studio/Zoom7-pictures-or-not.jpg), [a city at 7](screenshots/unit-models/studio/Zoom7-city.jpg), [a late game at 7](screenshots/unit-models/studio/Zoom7-late.jpg).
 
 Pictures of units are read only beyond 3.5, for units in view, the nearest first, one a frame; they fade in over a third of a second and go again on the way out or 90 frames after their unit left the view. At most 2 MB in Balanced and 4 MB in Full, which
-is three and seven kinds of unit; others keep the colours of their mesh. None in Economy. Full quality, Warriors:
+is two and five kinds of unit; others keep the colours of their mesh. None in Economy. Full quality, measured with the first Warrior, whose pictures took 0.57 MB (0.72 MB now):
 
 | | Draw calls of units / all | Triangles of units / all | Pictures |
 |---|---|---|---|
@@ -237,11 +254,11 @@ State before stage 1. No unit has a texture of its own; all share `Surface.png` 
 | Khan | Ancient | Mongolia |  | 12,341 / 2,949 |
 | Missionary | Ancient |  | Missionary-Mediterranean | 6,441 / 2,987 |
 | Inquisitor | Ancient |  |  | 5,141 / 2,982 |
-| [Work Boats](units/naval/Work-Boats.md), Blender | Ancient |  |  | 8,948 / 3,374 |
-| [Trireme](units/naval/Trireme.md), Blender | Ancient |  |  | 29,789 / 4,101 |
+| [Work Boats](units/naval/Work-Boats.md), Blender | Ancient |  |  | 9,076 / 2,922 |
+| [Trireme](units/naval/Trireme.md), Blender | Ancient |  |  | 29,917 / 3,635 |
 | Quinquereme | Ancient | Carthage |  | 28,801 / 2,990 |
 | Dromon | Ancient | Byzantium |  | 21,825 / 3,040 |
-| [Galley](units/naval/Galley.md), Blender | Ancient | Barbarians |  | 17,736 / 4,229 |
+| [Galley](units/naval/Galley.md), Blender | Ancient | Barbarians |  | 17,864 / 3,627 |
 | Great Admiral | Ancient |  |  | 16,766 / 2,980 |
 | Horseman | Classical |  | Horseman-Mediterranean | 24,638 / 4,480 |
 | Companion Cavalry | Classical | Greece |  | 23,764 / 4,460 |
@@ -279,11 +296,11 @@ State before stage 1. No unit has a texture of its own; all share `Surface.png` 
 | Sipahi | Renaissance | The Ottomans |  | 25,052 / 4,444 |
 | Hakkapeliitta | Renaissance | Sweden |  | 22,636 / 4,400 |
 | Cannon | Renaissance |  |  | 16,807 / 2,932 |
-| [Caravel](units/naval/Caravel.md), Blender | Renaissance |  |  | 10,228 / 2,044 |
+| [Caravel](units/naval/Caravel.md), Blender | Renaissance |  |  | 10,528 / 2,157 |
 | Turtle Ship | Renaissance | Korea |  | 5,812 / 3,060 |
 | Privateer | Renaissance |  |  | 21,437 / 3,022 |
 | Sea Beggar | Renaissance | The Netherlands |  | 16,526 / 3,028 |
-| [Frigate](units/naval/Frigate.md), Blender | Renaissance |  |  | 21,958 / 4,303 |
+| [Frigate](units/naval/Frigate.md), Blender | Renaissance |  |  | 22,214 / 3,699 |
 | Ship of the Line | Renaissance | England |  | 24,753 / 3,032 |
 | Gatling Gun | Industrial |  |  | 15,180 / 2,939 |
 | Rifleman | Industrial |  | Rifleman-Mediterranean | 26,433 / 4,380 |
