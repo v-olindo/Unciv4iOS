@@ -9,6 +9,7 @@ import java.io.File
 import java.io.FilterInputStream
 import java.io.InputStream
 import java.io.RandomAccessFile
+import java.util.concurrent.atomic.AtomicLong
 import java.util.zip.InflaterInputStream
 import kotlin.math.hypot
 import kotlin.math.max
@@ -18,7 +19,19 @@ import kotlin.math.roundToInt
  *  @param remake What is done to each of its shapes once it is unpacked */
 internal class Prefab(val name: String, val minX: Float, val maxX: Float, val minZ: Float, val maxZ: Float, val height: Float, private val packed: Packed, private val remake: ((Shape) -> Shape)? = null) {
     private var unpacked: Pair<Shape, Shape>? = null
-    private val shapes get() = unpacked ?: Prefabs.unpack(packed.bytes()).let { if (remake == null) it else Pair(remake.invoke(it.first), remake.invoke(it.second)) }.also { unpacked = it }
+    private val shapes: Pair<Shape, Shape> get() {
+        lastUse = Prefabs.nextUse()
+        unpacked?.let { return it }
+        val fresh = Prefabs.unpack(packed.bytes()).let { if (remake == null) it else Pair(remake.invoke(it.first), remake.invoke(it.second)) }
+        unpacked = fresh
+        Prefabs.hasUnpacked(this, fresh.first.bytes + fresh.second.bytes)
+        return fresh
+    }
+    /** Counts up with each use of any of them */
+    var lastUse = 0L
+        private set
+    /** Whoever still works with its shapes keeps them */
+    fun packAway() { unpacked = null }
     private val resurfaced = HashMap<Prefabs.Strip, Prefab>()
     /** The same with what is made of the strip [from] made of the material [to] instead: the deck of a bridge, which is paved like the road that leads to it */
     fun resurfaced(from: Prefabs.Strip, to: Prefabs.Strip) =
@@ -49,6 +62,9 @@ internal class Prefab(val name: String, val minX: Float, val maxX: Float, val mi
         val slot: ByteArray,
         val indices: ShortArray
     ) {
+        /** In memory: what each corner and each triangle takes in the arrays above */
+        val bytes get() = x.size * 19 + indices.size * 2
+
         fun resurfaced(from: Prefabs.Strip, to: Prefabs.Strip): Shape {
             val other = uv.copyOf()
             val colors = arrayOf(red.copyOf(), green.copyOf(), blue.copyOf())
@@ -108,7 +124,7 @@ internal class Prefab(val name: String, val minX: Float, val maxX: Float, val mi
     }
 }
 
-/** A packed model: left where it is in its [file] until it is needed, as all of them together would take 7 MB. [held]: where there is no file to go back to, as in a jar. */
+/** A packed model: left where it is in its [file] until it is needed, as all of them together would take 31 MB. [held]: where there is no file to go back to, as in a jar. */
 internal class Packed(private val file: File?, private val from: Long, private val size: Int, private val held: ByteArray?) {
     fun bytes(): ByteArray {
         if (held != null) return held
@@ -135,6 +151,8 @@ private class Counting(stream: InputStream) : FilterInputStream(stream) {
 /** Everything built that has a model, by name: "culture/plan". Written by tools/buildings3d. */
 internal object Prefabs {
     private const val MAGIC = 0x424C4433 // "BLD3"
+    /** The buildings of one people in one age take 2 MB */
+    internal const val MOST_UNPACKED = 12 * 1024 * 1024
 
     /** Lower and upper edge of a material in the texture atlas */
     /** @param tint Of a material with a colour of its own, as the vertices need it
@@ -155,7 +173,33 @@ internal object Prefabs {
     }
 
     /** When other materials are wanted from now on */
-    fun forget() { for (model in models.values) model.forget() }
+    fun forget() {
+        for (model in models.values) model.forget()
+        synchronized(unpacked) {
+            unpacked.clear()
+            unpackedBytes = 0
+        }
+    }
+
+    private val unpacked = ArrayList<Pair<Prefab, Int>>()
+    var unpackedBytes = 0
+        private set
+    private val uses = AtomicLong()
+    fun nextUse() = uses.incrementAndGet()
+    /** All of them together would take some 70 MB, and every people and age the player meets adds to it. So those that have not been needed for longest are packed again. */
+    fun hasUnpacked(model: Prefab, bytes: Int) = synchronized(unpacked) {
+        unpacked.add(model to bytes)
+        unpackedBytes += bytes
+        if (unpackedBytes > MOST_UNPACKED) {
+            val order = unpacked.sortedByDescending { it.first.lastUse }
+            unpacked.clear()
+            unpackedBytes = 0
+            for (it in order) if (unpackedBytes + it.second <= MOST_UNPACKED * 2 / 3) {
+                unpacked.add(it)
+                unpackedBytes += it.second
+            } else it.first.packAway()
+        }
+    }
 
     fun names(): Set<String> {
         load()
@@ -200,7 +244,7 @@ internal object Prefabs {
         }
     }
 
-    /** Models stay packed until one is needed: unpacked all of them would take some 30 MB
+    /** Models stay packed until one is needed, see [hasUnpacked]
      *  @return near and far */
     fun unpack(packed: ByteArray): Pair<Prefab.Shape, Prefab.Shape> =
         DataInputStream(BufferedInputStream(InflaterInputStream(ByteArrayInputStream(packed)), 16384)).use { it.readShape() to it.readShape() }

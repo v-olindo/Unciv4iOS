@@ -122,6 +122,19 @@ object WorksProbe {
         return found
     }
 
+    /** Unpacks every model there is. @return the most bytes that were unpacked at any time, the limit, and whether the first was packed away meanwhile and came back the same */
+    fun unpackAll(): Triple<Int, Int, Boolean> {
+        Prefabs.forget()
+        val first = Prefabs[Prefabs.names().first { it.endsWith("/palace@=1") }]!!
+        val before = first.near
+        val most = Prefabs.names().maxOf { name ->
+            Prefabs[name]!!.let { check(it.near.x.isNotEmpty() && it.far.x.isNotEmpty()) { "$name is empty" } }
+            Prefabs.unpackedBytes
+        }
+        val after = first.near
+        return Triple(most, Prefabs.MOST_UNPACKED, after !== before && after.x.contentEquals(before.x) && after.uv.contentEquals(before.uv) && after.indices.contentEquals(before.indices))
+    }
+
     /** Every model with how many faces it has from afar and from high above, and whether these are in order */
     fun faces(): List<Triple<String, Pair<Int, Int>, Boolean>> = Prefabs.names().map { name ->
         val prefab = Prefabs[name]!!

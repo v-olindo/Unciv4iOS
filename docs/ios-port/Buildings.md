@@ -122,7 +122,7 @@ Paved squares, carpets in the nation's colours, a white podium, marble arches, d
 
 | | Before | After |
 |---|---|---|
-| Triangles of all models, near by / far away | 424,860 / 172,599 | 1,868,030 / 342,716 |
+| Triangles of all models, near by / far away | 424,860 / 172,599 | 1,868,030 / 339,359 |
 | `Buildings.bin` and `Works.bin`, in the app | 3.8 MB | **31.1 MB**: 24.6 and 6.4 |
 | Textures | 1.65 MB in the app | **the same file**: not one byte of texture more |
 | Draw calls | | none more: everything is in the same meshes as before |
@@ -130,7 +130,7 @@ Paved squares, carpets in the nation's colours, a white podium, marble arches, d
 
 Most of these models are drawn in the first era only. Two things reach further: the scaffold, and the houses of the Steppe, of Africa south of the Sahara, of Oceania and of the Haudenosaunee, who keep their tents and huts in later eras. Their later towns are heavier by that, and no scene of the benchmark was checked for having one. No pass over the screen was added. An improvement stays below the limit of 8,000 triangles that the tests demand (most: camp 7,530, pasture 7,045, farm 7,036); the first drafts of camp, fort, pasture and trading post did not and were made lighter.
 
-**The Classical era** (2 January). The two files: 9.9 MB with five first-era cultures in Blender, 14.2 MB with the merge of the materials, 31.0 MB now. Since the first of these there are 2.15 times as many corners (1.25 to 2.70 million), and each takes 12 instead of 8 bytes when packed: it carries a second place, colour and slot for the atlas of materials (18 to 25 bytes before packing). Why the rest packs worse than before was not looked into. The files are read model by model, so this is space in the app, not in memory. Looking at a town of size 9 from close by, with others seven tiles away, draws 155,000 to 287,000 triangles of buildings (seven towns, Balanced). The limits of the renderer hold: 39 to 47.7 MB of meshes of 48, and 250,000 triangles of detail, or one town if that alone has more.
+**The Classical era** (2 January). The two files: 9.9 MB with five first-era cultures in Blender, 14.2 MB with the merge of the materials, 31.0 MB now. Since the first of these there are 2.15 times as many corners (1.25 to 2.70 million), and each takes 12 instead of 8 bytes when packed: it carries a second place, colour and slot for the atlas of materials (18 to 25 bytes before packing). Why the rest packs worse than before was not looked into. The files are read model by model, so this is space in the app, not in memory. What has been unpacked used to stay so until the end, and all of it would be 71 MB; now it is at most 12 MB, and what has not been needed for longest is packed away (`Prefabs.hasUnpacked`, `PrefabsTest`). The buildings of one people in one age take about 2 MB. Looking at a town of size 9 from close by, with others seven tiles away, draws 155,000 to 287,000 triangles of buildings (seven towns, Balanced). The limits of the renderer hold: 39 to 47.7 MB of meshes of 48, and 250,000 triangles of detail, or one town if that alone has more.
 
 **Memory.** With the larger files the Java heap went over its warning line of 188 MB (189 in Balanced, 194 in Full, end of turn 282). All models used to be held in memory, packed. Now each stays in its file until it is needed (`Prefabs.kt`): 186 and 187 MB, and 63 instead of 68 in an early game. From a jar, where there is no file to go back to, they are held as before.
 
@@ -288,7 +288,7 @@ Form, size and colour only, as above. *In italics what no source was found for.*
 
 - `CityBuilder.kt`: what depends on `isFirst` (scale of houses, podium, precinct, paving), `touch()` for what stands in a town, walls in the tints of straw.
 - `CityDetails.buildingSite`, `CityCondition.of`: see above. `CityLifeTest` was changed with it: it had demanded that nothing is shown before work has begun.
-- `Prefabs.kt`: models are read from the file when they are first needed.
+- `Prefabs.kt`: models are read from the file when they are first needed, and no more than 12 MB of them are kept unpacked.
 - `Works.kt`: `firstMine`, camps, forts and hamlets of the first era; straw on whatever is named `@0`. `WorkModels.kt`: `what@0` for the first era alone. `Fields.kt`: yards of the first era larger by a quarter.
 
 - Town edges (`claude/continuity`), two small things: pieces of wall overlap at corners without a tower (`walls`), and the place before a gate without a road is of earth in the first era (`Roads.forecourt`).
