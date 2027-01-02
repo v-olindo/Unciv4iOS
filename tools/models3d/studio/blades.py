@@ -89,5 +89,10 @@ def sabre(p, long=0.92, wide=0.046, grip=0.34, curve=0.075, disc=0.040, steel=No
             w.thinned([strip], 16, 'silk', reach=0.008, team=ring[1])
     w.tall(*things)
     w.piece(lambda: low_blade(long, wide * (1.04 + widen * 0.5), curve, taper, rows=6, late=straight), [b], 'steel', away=lambda: low_blade(long, wide * 1.6, curve, 0.9, thick=0.012, rows=2, late=straight), reach=0.010)
-    w.thinned(things[1:], 210, 'leather', reach=0.008)
+    # The handle with its cords is a tube of eight sides: thinned together with them it fell into shreds
+    cords, rest = [t for t in things[2:] if t.name.startswith('cord')], [t for t in things[2:] if not t.name.startswith('cord')]
+    def tube():
+        return grid(lambda u, v: Vector((math.cos(2 * math.pi * u) * 0.0162, bow * v ** 2 * 0.6 + math.sin(2 * math.pi * u) * 0.0162, -0.006 - (grip - 0.006) * v)), 8, 4, 'low grip', None, True)
+    w.piece(tube, [handle, *cords], 'leather', reach=0.008, far=False)
+    w.thinned(rest, 190, 'brass' if not ring else 'steel', reach=0.008)
     w.done()
