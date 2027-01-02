@@ -55,6 +55,78 @@ surroundings as if it belongs there.
 11. **One shared exporter and checker** (`tools/blender3d`); rebuild packed `.bin` files from sources, never
     pick a side of a binary in a merge.
 
+## People: hair, skin and faces
+
+Added 2 Jan 2027 after the owner looked at a Blender foot unit up close: "this looks almost like glued on
+strings of hair", and "the faces all look pretty much the same". What was wrong in that render: a few hundred
+strands as thick as a finger, each a solid matte tube of one colour, planted on the skin with no hairline; skin
+of one tone with noise on it; one head shape under every face. The fixes below come from published practice
+(sources at the end of the section). They are binding for every session that models people or animals.
+
+### Hair, beards, manes, fur
+
+1. **Groom with real strands first.** Blender's hair Curves on the scalp mesh, driven by the built-in hair
+   node groups (generate/interpolate from guides, Clump, Frizz, Hair Curves Noise, Curl, Trim). Tens of
+   thousands of strands for a head, not hundreds; real thickness (under a tenth of a millimetre, tapering to the
+   tip); length, direction and density painted as maps (thin at temples and hairline, none on the parting).
+   Never model strands as tubes, cones or extruded curves with a bevel.
+2. **Shade with the Principled Hair BSDF in Cycles** (Chiang model): colour by melanin and melanin redness, not
+   by an RGB brown; Random Color and Random Roughness above zero so no two strands match; roughness in the
+   manual's ranges for the hair type. Hair must show a highlight along the strands and let light through at
+   the edges. Grey and sun-bleached strands mixed in for age.
+3. **Ship cards, baked from that groom.** Render clumps of the groom onto planes to get alpha, normal, depth,
+   root-to-tip gradient and strand id; build the hairstyle from cards in layers, in this order: hairline
+   (sparse, mostly transparent, blends into skin), base (dense, hides the scalp), volume, breakup (interrupts
+   the flow), flyaways (single strands that break the silhouette; dropped in lower LODs). Alpha-tested with
+   alpha-to-coverage in the game, highlight shifted along the strand. Farther LODs: a cap with the baked
+   texture. A skin-toned scalp texture with painted stubble under everything.
+4. **Acceptance:** beside a photograph of that kind of hair at the same size, the silhouette is soft and
+   irregular, the hairline is a gradient not an edge, no strand is wider than a pixel at the closest zoom, and
+   the beard grows out of the cheek (stubble, then length) instead of sitting on it.
+
+### Skin
+
+1. **Start from scanned or painted skin**, not noise: the MakeHuman community skins (CC0) as the base albedo,
+   adjusted per person.
+2. **Colour zones:** redder nose, cheeks and ears; yellower forehead; bluer or greyer jaw and under the eyes;
+   darker, drier knuckles, elbows, knees; weathering, sunburn, dirt and scars where that life puts them.
+3. **Two scales of relief kept apart:** wrinkles and folds in the face's own normal map; pores as a separate
+   fine tiling normal. Roughness starts near 0.4 and varies by area with a painted, non-tiled map (oilier
+   forehead and nose, drier cheeks).
+4. **Subsurface** on in Cycles for the bakes and proof renders (red bleeding at ears, nostrils, fingers); what
+   the game cannot compute is baked into the colour or approximated in the shader.
+5. Eyes are separate: wet cornea with a highlight, iris with depth, a darker rim, a tear line; lashes and
+   brows as cards from a groom like any other hair.
+
+### Faces
+
+1. **Vary the bone, not the paint.** Through the MakeHuman/MPFB targets and your own sculpt: skull width and
+   length, brow ridge, eye spacing and shape, nose bridge, width and tip, cheekbones, jaw and chin, lips, ears;
+   plus age, weight and a little asymmetry. Portrait references for each people and period.
+2. **The clay test:** a grid of every face in a unit, bald, in grey clay, same light. If two cannot be told
+   apart there, they are the same face.
+3. Different hair, beard, hairline and skin per figure on top of that, and an expression other than neutral.
+
+### How to work so that it gets there
+
+- Render, put the render beside the reference photograph at the same size and light, write down every
+  difference, change the script, render again. Edit the existing script; do not regenerate it. Published
+  agent systems for Blender (SceneCraft, LL3M) get their quality from exactly this loop.
+- Have a subagent that has not seen your code judge it: give it only the photograph and the render and ask
+  which is the render and why. Fix what it names. Stop when it has to look twice.
+- Show the owner the closest view at true pixels AND a large studio render; the studio render is where faults
+  like tube hair are seen first.
+- If a better base (MPFB and its asset packs, a CC0 scan) sits on a host the network refuses, name the host in
+  your report instead of building a substitute from primitives.
+
+Sources: Blender manual, hair nodes (docs.blender.org/manual/en/4.1/modeling/geometry_nodes/hair) and
+Principled Hair BSDF (docs.blender.org/manual/en/latest/render/shader_nodes/shader/hair_principled.html);
+Blender Studio, procedural hair nodes (studio.blender.org/blog/procedural-hair-nodes); 80.lv, "Designing a
+real-time traditional Chinese hairstyle in Blender" and "Tips & tricks on hair for games"; Epic, "Creating
+human skin in Unreal Engine" and the hair card generator documentation; Pixar RenderMan, photorealistic head;
+MPFB2 (github.com/makehumancommunity/mpfb2); SceneCraft (arxiv.org/abs/2403.01248); LL3M
+(arxiv.org/abs/2508.08228).
+
 ## Sources
 
 | Source | State |
