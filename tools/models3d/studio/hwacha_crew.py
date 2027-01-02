@@ -165,19 +165,20 @@ def clips(stage):
     STRIDE, LAPS = 1.45, 0.78
     way = STRIDE * K / k
     HAND = UNDER + 0.05
+    LOW = 8.0                 # the shafts are held at the hip, and the board looks up a little
     def rolls(st, t):
         u = 2 * math.pi * t / LAPS
-        cart(st, 0.6 * math.sin(2 * u) - 2.0, 180.0, side=0.5 * math.sin(u))
+        cart(st, 0.6 * math.sin(2 * u) + LOW, 180.0, side=0.5 * math.sin(u))
         st.turn('axle', x=-math.degrees(way * t / LAPS / WHEEL))
         st.lay('staff', Vector((0, 0, -4.0)))
         st.shift('prop', z=-3.0); st.shift('stores', z=-3.0)
     def draws(s, shift):
-        x = s * 0.62
-        inner = On('frame', (-s * 0.3225, GRIPS - 0.10, HAND), (0, 1, 0), (0, 0, 1), (-0.4 * s, -0.7, -0.4))     # the cart is turned about: what is at the left of it is on his right
-        outer = On('frame', (-s * 0.455, 1.44, UNDER + 0.112), (1, 0, 0), (0, 1, 0.4), (0.5 * s, -0.7, -0.3))
-        def make(u): return gait(P(x, -1.30, 4 * s), u + shift, STRIDE, lean=16, back=0.10, low=0.06, hips=0.4, sway=4, look=-2, **(dict(R=inner, L=outer) if s > 0 else dict(L=inner, R=outer)))
+        x = s * 0.68
+        inner = On('frame', (-s * 0.3225, GRIPS - 0.16, HAND), (0, 1, 0), (0.1 * s, 0, -1), (-0.5 * s, -0.8, 0.1))     # the cart is turned about: what is at the left of it is on his right
+        def swings(u): return Free((0.30 * s, 0.94, 0.03 + 0.15 * math.sin(2 * math.pi * (u + shift + (0 if s > 0 else 0.5)))), (0.4 * s, -0.5, -0.5), (4, 8, 6))
+        def make(u): return gait(P(x, -1.12, 4 * s), u + shift, STRIDE, lean=16, back=0.10, low=0.06, hips=0.4, sway=4, look=-2, **(dict(R=inner, L=swings(u)) if s > 0 else dict(L=inner, R=swings(u))))
         return make
-    def shoves(u): return gait(P(0.0, 1.42, 0), u + 0.3, STRIDE, lean=25, back=0.16, low=0.09, hips=0.45, sway=3, look=-4, R=On('frame', (0.20, -0.77, HAND + 0.03), (1, 0, 0), (0, -0.5, 1), (-0.6, -0.45, -0.3)), L=On('frame', (-0.20, -0.77, HAND + 0.03), (1, 0, 0), (0, -0.5, 1), (0.6, -0.45, -0.3)))
+    def shoves(u): return gait(P(0.0, 1.42, 0), u + 0.3, STRIDE, lean=25, back=0.16, low=0.09, hips=0.45, sway=3, look=-4, R=On('frame', (0.20, -0.77, HAND + 0.03), (1, 0, 0), (0, 0.7, 1), (-0.6, -0.45, -0.3)), L=On('frame', (-0.20, -0.77, HAND + 0.03), (1, 0, 0), (0, 0.7, 1), (0.6, -0.45, -0.3)))
     stage.clip('walk', LAPS, rolls, (cycle(LAPS, 30, draws(1, 0.0)), cycle(LAPS, 30, draws(-1, 0.5)), cycle(LAPS, 30, shoves)), fps=30)
 
     # Halted: they run it round on the spot, tip it back onto the prop, and the leader goes ahead
@@ -185,7 +186,7 @@ def clips(stage):
     def about(t): return 180.0 * (1 - soft(0.25, TURNED, t))
     def halts(st, t):
         tip = TIPPED * soft(TURNED + 0.15, TURNED + 0.75, t)
-        cart(st, tip - 2.0 * (1 - soft(0, 0.3, t)), about(t), nod=1.2 * math.exp(-max(0, t - TURNED - 0.75) * 8) * math.sin(max(0, t - TURNED - 0.75) * 30))
+        cart(st, tip + LOW * (1 - soft(0.1, 0.9, t) * 0.5 - soft(TURNED, TURNED + 0.4, t) * 0.5), about(t), nod=1.2 * math.exp(-max(0, t - TURNED - 0.75) * 8) * math.sin(max(0, t - TURNED - 0.75) * 30))
         st.turn('axle', x=0)
         st.shift('prop', z=-0.5 * (1 - soft(TURNED - 0.3, TURNED + 0.2, t)))
         st.shift('stores', z=-0.35 * (1 - soft(1.9, 2.7, t)))
@@ -201,9 +202,9 @@ def clips(stage):
         for i in range(n + 1):
             t = 0.25 + (TURNED - 0.25) * i / n
             a_ = math.radians(about(t) - 180)
-            x0, y0 = s * 0.66, -1.34
+            x0, y0 = s * 0.68, -1.14
             x, y = x0 * math.cos(a_) - y0 * math.sin(a_), x0 * math.sin(a_) + y0 * math.cos(a_)
-            face = about(t) - 180 + (-90 if s > 0 else 90) * 0 + (-70 * math.sin(math.pi * i / n))
+            face = about(t) - 180 + (-90 if s > 0 else 90) * 0 + (-70 if s > 0 else -28) * math.sin(math.pi * i / n)
             hold = dict(R=inner, L=LOOSE['L'](0.1)) if s > 0 else dict(L=inner, R=LOOSE['R'](0.1))
             script.append((t, Pose(at=P(x, y, face), hips=(4, 0, 0), trunk=(8, 0, 0), look=(-2, 0, 0), sink=0.06, feet=((0.10, 0.12, 8), (0.10, -0.16, 10)), even=True, **hold)))
         end = script[-1][1]

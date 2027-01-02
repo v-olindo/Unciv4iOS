@@ -69,17 +69,17 @@ The wires of the near and the far mesh: [Catapult](../screenshots/units/machines
 
 | Model | Triangles near / far | Bones | Moving parts | File, colour, relief (KB) | Grips held / worst miss | Cuts through, worst | Contacts meant | Shot leaves |
 |---|---|---|---|---|---|---|---|---|
-| Catapult | 36,448 / 3,125 | 57 | 12 | 337, 682, 170 | 875 / 6 cm (idle) | 5: frame, the legs of 2, 28 triangles (reload) | 3 | from the sling |
-| Trebuchet | 36,588 / 4,180 | 60 | 15 | 357, 682, 170 | 518 / 7 cm (settle) | 22: treadL, the legs of 0, 85 triangles (reload) | 0 | from the sling |
+| Catapult | 36,448 / 3,125 | 57 | 12 | 336, 682, 170 | 875 / 6 cm (idle) | 5: frame, the legs of 2, 28 triangles (reload) | 3 | from the sling |
+| Trebuchet | 36,588 / 4,180 | 60 | 15 | 357, 682, 170 | 518 / 8 cm (settle) | 22: treadL, the legs of 0, 85 triangles (reload) | 0 | from the sling |
 | Cannon | 26,264 / 2,736 | 55 | 10 | 306, 682, 170 | 858 / 6 cm (reload) | 3: rammer, the legs of 0, 13 triangles (reload) | 7 | 0.0 cm from the mouth |
 | Cannon, France | 26,314 / 2,765 | 55 | 10 | 307, 682, 170 | 858 / 6 cm (reload) | 3: rammer, the legs of 0, 13 triangles (reload) | 5 | 0.0 cm from the mouth |
 | Cannon, England | 25,405 / 2,678 | 55 | 10 | 300, 682, 170 | 858 / 6 cm (reload) | 3: rammer, the legs of 0, 27 triangles (reload) | 5 | 0.0 cm from the mouth |
-| Artillery | 24,842 / 2,445 | 57 | 12 | 255, 682, 170 | 903 / 8 cm (reload) | 26: frame, the legs of 1, 54 triangles (settle) | 7 | 0.0 cm from the mouth |
-| Artillery, France | 26,314 / 2,501 | 57 | 12 | 266, 682, 170 | 903 / 8 cm (reload) | 17: frame, the legs of 1, 54 triangles (settle) | 7 | 0.0 cm from the mouth |
-| Artillery, America | 25,546 / 2,451 | 57 | 12 | 256, 682, 170 | 903 / 8 cm (reload) | 23: frame, the legs of 0, 55 triangles (settle) | 7 | 0.0 cm from the mouth |
-| Artillery, Germany | 24,358 / 2,472 | 57 | 12 | 252, 682, 170 | 903 / 8 cm (reload) | 18: frame, the legs of 0, 46 triangles (settle) | 7 | 0.0 cm from the mouth |
-| Artillery, England | 27,158 / 2,592 | 57 | 12 | 263, 682, 170 | 903 / 8 cm (reload) | 21: frame, the legs of 0, 54 triangles (settle) | 7 | 0.0 cm from the mouth |
-| Artillery, Russia | 25,055 / 2,469 | 57 | 12 | 256, 682, 170 | 903 / 8 cm (reload) | 16: frame, the legs of 0, 45 triangles (settle) | 7 | 0.0 cm from the mouth |
+| Artillery | 24,842 / 2,445 | 57 | 12 | 255, 682, 170 | 903 / 9 cm (reload) | 27: frame, the legs of 1, 54 triangles (settle) | 7 | 0.0 cm from the mouth |
+| Artillery, France | 26,314 / 2,501 | 57 | 12 | 266, 682, 170 | 903 / 9 cm (reload) | 17: frame, the legs of 1, 54 triangles (settle) | 7 | 0.0 cm from the mouth |
+| Artillery, America | 25,546 / 2,451 | 57 | 12 | 255, 682, 170 | 903 / 9 cm (reload) | 24: frame, the legs of 0, 55 triangles (settle) | 7 | 0.0 cm from the mouth |
+| Artillery, Germany | 24,358 / 2,472 | 57 | 12 | 252, 682, 170 | 903 / 9 cm (reload) | 18: frame, the legs of 0, 46 triangles (settle) | 7 | 0.0 cm from the mouth |
+| Artillery, England | 27,158 / 2,592 | 57 | 12 | 263, 682, 170 | 903 / 9 cm (reload) | 22: frame, the legs of 0, 54 triangles (settle) | 7 | 0.0 cm from the mouth |
+| Artillery, Russia | 25,055 / 2,469 | 57 | 12 | 255, 682, 170 | 903 / 9 cm (reload) | 16: frame, the legs of 0, 45 triangles (settle) | 7 | 0.0 cm from the mouth |
 | Tank | 33,285 / 2,798 | 48 | 33 | 165, 457, 115 | 268 / 3 cm (walk) | 0 | 2 | 2.4 cm from the mouth |
 | Tank, Russia | 32,980 / 3,298 | 46 | 31 | 163, 457, 115 | 268 / 5 cm (idle) | 1: turret, the arms of 0, 7 triangles (idle) | 1 | 2.7 cm from the mouth |
 | Tank, America | 33,287 / 2,796 | 48 | 33 | 165, 457, 115 | 268 / 3 cm (walk) | 0 | 2 | 2.4 cm from the mouth |
@@ -88,6 +88,7 @@ The wires of the near and the far mesh: [Catapult](../screenshots/units/machines
 
 How to read it. *Grips*: moments at which a hand is on something, and the farthest it ever is from it, most often for a tenth of a second while it takes hold or lets go. *Cuts through*: pairs of a part of the machine and a part of somebody, or of
 two people, that cross in any clip. *Contacts meant* are those of `TOUCH` in the unit's file. *Shot leaves*: how far the mouth of the barrel is, at the moment of the shot, from where the game lets the shell go; stones are handed over where the sling has them.
+Two tests more hold for all of them: on the march feet slide by at most 6 cm in a round of two steps, and the links of the tracks go back on the ground exactly as far as the tank goes on; and no arm is ever stretched straight, 9 degrees of bend or more stay in every elbow.
 
 ### What it costs
 
@@ -111,6 +112,7 @@ tanks (before: none). All sixteen models at once, near, with their pictures: 29 
 - Cannons up to the Renaissance fire a ball of iron (`Weapon.Ball`): round, nearly flat, no fire behind it, and it throws up earth instead of bursting. They had the shell with a tracer of later guns. Ships and cities are as they were.
 - Stones are round and the size of a stone. They were drawn with the picture of a shell, nose and copper band, and from close by half a man wide.
 - Clips `reload`, `settle` and `rest` (played before too, if a model had them) are there for all five.
+- Crews walk as far as their machine rolls: `GaitsTest.crewsWalkAsFarAsTheirMachinesRoll` measures it for every machine that ships.
 - A crash is fixed that turned the 3D map off for the rest of the game: a unit that set out in the very frame it came into sight, with no formation yet, divided by zero in `addPuff`. It was there before this work.
 
 ### Strong and weak

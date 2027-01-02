@@ -74,6 +74,8 @@ def main(name, wanted, step):
         grips(name, clips)
         release(d, name, module, names, first)
         carried(d, names, first, unit)
+        march(d, names, unit)
+        limbs(d, names)
 
 
 def grips(name, clips):
@@ -116,6 +118,39 @@ def carried(d, names, first, unit):
                 if len(mine) and mine.max() > 0.02: low[bone] = min(low.get(bone, 9), float(mine.min()))
         deep = {b: round(-v, 2) for b, v in low.items() if v < -0.03}
         print(f'carry {clip}:', 'nothing below the ground' if not deep else 'below the ground, metres: ' + ', '.join(f'{b} {v}' for b, v in deep.items()))
+
+
+def march(d, names, unit):
+    """The game plays the walk by the way covered, and takes that from how far a wheel has turned, or a link has come, at its end. Feet that are down have to go back just as far."""
+    turns, at, long_ = d['turns_walk'], d['at_walk'], float(d['times_walk'][-1])
+    if 'runL0' in names:
+        below, above = (abs(at[-1, names.index(b), 2] - at[0, names.index(b), 2]) / unit for b in ('runL0', 'runL3'))
+        print(f'march: one link is {below:.3f} m on the ground and {above:.3f} m above' + ('' if abs(below - above) < 0.01 and below > 0.05 else ' WRONG'))
+        return
+    wheel = next(i for i, n in enumerate(names) if n.startswith('axle'))
+    degrees = sum(np.degrees(np.arctan2(m[2, 1] - m[1, 2], m[1, 1] + m[2, 2])) for m in (b @ a.T for a, b in zip(turns[:, wheel], turns[1:, wheel])))
+    way, slide = np.radians(degrees) * at[:, wheel, 1].min() / unit, {}
+    for i, n in enumerate(names):
+        if 'foot' not in n: continue
+        z, y = at[:, i, 2] / unit, at[:, i, 1] / unit
+        down = y < y.min() + 0.03
+        back = np.diff(z)[down[:-1] & down[1:]] / np.diff(d['times_walk'])[down[:-1] & down[1:]]
+        slide[n] = abs(-np.median(back) * long_ - way) if len(back) else 9
+    print(f'march: {way:.2f} m in {long_:.2f} s, feet slide by at most {max(slide.values()) * 100:.0f} cm in a round' + (' WRONG' if max(slide.values()) > 0.10 * max(way, 0.5) else ''))
+
+
+def limbs(d, names):
+    """No arm is ever quite stretched: it looks like a stick, and the smallest step tears the hand off"""
+    stiff = {}
+    for clip in [str(k)[6:] for k in d if str(k).startswith('times_') and str(k)[6:] != 'die']:
+        for who in PREFIX.values() if isinstance(PREFIX, dict) else PREFIX:
+            for s in 'RL':
+                if who + 'arm' + s not in names: continue
+                a, b, c = (d['at_' + clip][:, names.index(who + n + s)] for n in ('arm', 'fore', 'hand'))
+                u, v = b - a, c - b
+                bend = np.degrees(np.arccos(np.clip((u * v).sum(1) / np.maximum(1e-9, np.linalg.norm(u, axis=1) * np.linalg.norm(v, axis=1)), -1, 1)))
+                if bend.min() < 9: stiff[f'{clip} {who}arm{s}'] = f'{bend.min():.0f} at {d["times_" + clip][bend.argmin()]:.2f}'
+    print('limbs:', 'no arm is stretched' if not stiff else 'STRETCHED, degrees: ' + ', '.join(f'{k} {v}' for k, v in stiff.items()))
 
 
 if __name__ == '__main__':

@@ -172,9 +172,30 @@ class GaitsTest {
         }
     }
 
+    /** What a machine made in Blender covers in one round of its walk is taken from its wheels or tracks. If those do not say so, legs go many times too fast. */
+    @Test
+    fun crewsWalkAsFarAsTheirMachinesRoll() {
+        var looked = 0
+        for (file in Gdx.files.internal("Models3D/Units").list(PackedModel.EXTENSION).sortedBy { it.name() }) {
+            val name = file.nameWithoutExtension()
+            val skeleton = Walker(name).gaits.skeleton
+            if (!skeleton.isRehearsed) continue
+            looked++
+            if (skeleton.find("runL0") >= 0) {
+                val below = -skeleton.slidInWalk(skeleton.find("runL0"))
+                val above = skeleton.slidInWalk(skeleton.find("runL3"))
+                assertTrue("$name: its tracks go $below back on the ground and $above ahead above it", below > 0.02f && abs(below - above) < 0.1f * below)
+                continue
+            }
+            val (slide, _) = check(name, Bearing.Crew, 2.6f, 0f)
+            assertTrue("$name: a foot that is down drifts by $slide legs", slide < 0.16f)
+        }
+        assertTrue("No machine was made in Blender", looked > 0)
+    }
+
     @Test
     fun wheelsTurnByTheWayTheyRoll() {
-        for ((name, bearing, axle) in listOf(Triple("Cannon", Bearing.Crew, "axleF"), Triple("Catapult", Bearing.Crew, "axleB"), Triple("War Chariot", Bearing.Chariot, "axle"), Triple("Tank", Bearing.Tracked, "axle2"))) {
+        for ((name, bearing, axle) in listOf(Triple("Cannon", Bearing.Crew, "axleL"), Triple("Catapult", Bearing.Crew, "axleB"), Triple("War Chariot", Bearing.Chariot, "axle"), Triple("Tank", Bearing.Tracked, "axleL2"))) {
             val walker = Walker(name)
             val bone = walker.gaits.skeleton.find(axle)
             val radius = walker.gaits.skeleton.y(bone)

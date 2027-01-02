@@ -135,7 +135,7 @@ class Gear:
                     stage.turn(f'run{s}{k}', x=math.degrees(way / (w[2] + half)))
                 else:
                     mine = [(p, q) for (_, p, _), (_, q, run) in zip(self.path, self.path[1:]) if run == k]
-                    a, b = mine[0][0], mine[-1][1]
+                    a, b = mine[0][0], mine[0 if k == 0 else -1][1]  # the belt closes where the lower run begins
                     d = Vector((0, b[0] - a[0], b[1] - a[1])).normalized()
                     stage.shift(f'run{s}{k}', y=d.y * way, z=d.z * way)
             for i, (_, _, r) in enumerate([self.front, *self.road, self.rear]): stage.turn(f'axle{s}{i}', x=math.degrees(way / (r + (half if i in (0, len(self.road) + 1) else self.thick))))

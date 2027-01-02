@@ -162,6 +162,17 @@ class Man(rigging.Poser):
             middle, _, _ = held(full, s)
             self.fist[s] = middle - human.at(full, 'wrist.' + s)
 
+    def hand(self, side, at, *rest, **more):
+        """As everybody's, but what is farther than an arm is long is not reached for with a stiff arm: a bend of 15 degrees stays in the elbow, for which the hand gives way by half a centimetre"""
+        bones = self.rig.data.bones
+        long_ = sum((bones[b + side].head_local - bones[a + side].head_local).length for a, b in (('arm', 'fore'), ('fore', 'hand')))
+        shoulder = self.p['arm' + side].matrix.translation
+        way = rigging.spot(*at) - shoulder
+        if way.length > 0.991 * long_:
+            v = shoulder + way * (0.991 * long_ / way.length)
+            at = (v.x, v.z, -v.y)
+        super().hand(side, at, *rest, **more)
+
     def wrist_from_fist(self, shaft, knuckles):
         """In At's axes"""
         s0, k0 = self.grips[self.side]
@@ -375,7 +386,8 @@ class Stage:
         for i in range(count + 1):
             t = seconds * i / count
             self.reset()
-            if machine: machine(self, 0.0 if cyclic and i == count else t)
+            # What goes around ends where it began, but for the march: how far its wheels and tracks have come at the end is the way the game covers with one round of it
+            if machine: machine(self, 0.0 if cyclic and i == count and name != 'walk' else t)
             bpy.context.view_layer.update()
             row = {b: (self.whole(b).to_3x3().normalized(), self.place(b, self.unit.BONES[b][1])) for b in self.unit.BONES}
             frame = t * 30

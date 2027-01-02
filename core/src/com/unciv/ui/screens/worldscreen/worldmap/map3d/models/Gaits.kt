@@ -864,7 +864,7 @@ class Gaits(part: NodePart, clips: Array<Animation>,
     /** Way covered in the clip: by its wheels, or a link of its tracks */
     private val rehearsedWay = if (!skeleton.isRehearsed) 1f else if (runs.isNotEmpty()) abs(skeleton.slidInWalk(bone("runL0"))).coerceAtLeast(0.01f)
         else if (rolling.isEmpty()) 1f
-        else (skeleton.turnedInWalk(rolling[0]) * MathUtils.degreesToRadians * skeleton.heightInWalk(rolling[0])).coerceAtLeast(0.1f)
+        else abs(skeleton.turnedInWalk(rolling[0]) * MathUtils.degreesToRadians * skeleton.heightInWalk(rolling[0])).coerceAtLeast(0.1f) // below 0 if it is turned about and goes backwards
     private val rates = FloatArray(rolling.size) { skeleton.turnedInWalk(rolling[it]) / rehearsedWay }
     /** From the middle of the machine to the middle of a track */
     private val gauge = if (runs.isEmpty()) 0f else abs(skeleton.x(bone("runL0")))

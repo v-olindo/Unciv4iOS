@@ -45,7 +45,7 @@ class PosesTest {
             looked++
             for (clip in listOf("idle", "idle2", "idle3", "walk", "walk2", "walk3", "attack", "guard", "rest")) {
                 for (side in "RL") if (bends(data, clip, "arm$side", "fore$side", "hand$side").any { it < STIFF }) faults += "${file.nameWithoutExtension()} $clip: elbow $side"
-                if (clip.startsWith("idle") && "hips" in names && "frame" !in names && "shed" !in names)
+                if (clip.startsWith("idle") && "hips" in names && "frame" !in names && "shed" !in names && "hull" !in names) // whose legs are out of sight
                     for (side in "RL") if (bends(data, clip, "leg$side", "shin$side", "foot$side").any { it < 4f }) faults += "${file.nameWithoutExtension()} $clip: knee $side"
             }
         }
