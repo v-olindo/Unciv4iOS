@@ -1008,9 +1008,12 @@ leaf by leaf and rendered with Blender (used as a tool only). Nothing is taken f
 
 ## Natural wonders of the 3D map
 
-The people of units made in `tools/models3d/studio` (so far `Warrior`) start from the base body, body shapes, skin weights and skin photographs of [MakeHuman](http://www.makehumancommunity.org),
+The people of units made in `tools/models3d/studio` start from the base body, body shapes, skin weights and skin photographs of [MakeHuman](http://www.makehumancommunity.org),
 by Data Collection AB, Joel Palmius and Jonas Hauquier, released under CC0 1.0, as packed by Joshua Olatunde in [ara3d-data](https://www.npmjs.com/package/ara3d-data) 1.4.0 (CC0 1.0).
 Faces, builds, hair, dress, weapons, poses and movement are original to this project.
+
+Nothing of the photographs, paintings and prints that were looked at is in the game. Some stand beside renders in `docs/ios-port/screenshots/units/foot-later`, each with its author and licence
+below it; the sheets that contain pictures under CC BY-SA are under the same licence as those. Sources: Wikimedia Commons; file names, authors and licences are in `docs/ios-port/units/refs`.
 
 `android/assets/Models3D/Landmarks/*.bin` are original to this project and computed by `tools/landmarks3d/`. Photographs and texts were only looked at
 for form and colour, see the links in `docs/ios-port/Natural-wonders.md`; none is included.
