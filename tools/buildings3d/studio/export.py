@@ -9,6 +9,7 @@ import numpy as np
 from mathutils import Matrix, Vector
 import craft
 import slots
+from craft import move
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "blender3d"))
 import importlib.util      # noqa: E402
@@ -23,7 +24,8 @@ REACH = 9.0                 # how far away something still takes light away
 
 
 # How many times the height of its strip a part may be and still get the picture only once. Courses of stone and rows of tiles would be seen to be too tall.
-STRETCH = {"tiles": 1.5, "shingles": 1.5, "ashlar": 1.35, "rubble": 1.5, "thatch": 1.3, "paving": 1.5, "brick_upper": 1.0, "flutes": 99}
+PLAIN_COATS = {"plaster", "marble", "metal", "cloth", "flat", "pool", "sheet", "foliage"}
+STRETCH = {"tiles": 1.5, "shingles": 1.5, "ashlar": 1.35, "rubble": 1.5, "thatch": 2.6, "paving": 1.5, "brick_upper": 1.0, "flutes": 99}
 
 
 def unwrap(thing):
@@ -70,14 +72,16 @@ def unwrap(thing):
     if not fit and high - low <= 0.96:                  # fits, but may lie across an edge
         for d in layer.data: d.uv[1] += 0.02 - low
         return
-    if not fit and "fit" not in thing: fit = high - low < min(STRETCH.get(m["strip"], 2.6) for m in mesh.materials if m)
+    if not fit and "fit" not in thing: fit = high - low < min(STRETCH.get(m["strip"], 2.6 if m["strip"] in PLAIN_COATS else 1.7) for m in mesh.materials if m)
     if fit:
         for d in layer.data: d.uv[1] = 0.03 + (d.uv[1] - low) / max(1e-6, high - low) * 0.94
 
 
 def joined(things, name):
     """One object of all, with unwrapped corners"""
-    for t in things:
+    for i, t in enumerate(things):
+        # Two faces at one place, where caps of walls meet or mats lie on each other, take all light from each other: a few millimetres apart they do not
+        move(t, (0, 0, i % 5 * 0.004))
         unwrap(t)
         if not t.data.color_attributes.get("paint"): craft.paint(t, lambda p, n: 1.0)
     with bpy.context.temp_override(active_object=things[0], selected_editable_objects=things, selected_objects=things, object=things[0]): bpy.ops.object.join()
@@ -157,7 +161,7 @@ LAST = {}                   # of the model baked last, for pictures
 
 def arrays(thing, source=None):
     """As mesh.Model.arrays gives them: y up, the front towards +z, in radii of a tile"""
-    split_where_light_changes(thing, source)
+    split_where_light_changes(thing, source, share=0.06 if thing.name.startswith("works/") else 0.20)
     rows, names = corners_of(thing)
     corners, material = cut(rows)
     shade, wear = highpoly.light(*highpoly.spots(corners, 5 if source else 3), thing, source, REACH)
@@ -203,9 +207,12 @@ def build(name, make, pictures=None):
     return out
 
 
-def save(family, models):
-    """{name: {level: arrays}} as one file, which build.py reads without Blender"""
+def save(family, models, others=False):
+    """{name: {level: arrays}} as one file, which build.py reads without Blender. [others]: what the file has beside these stays"""
     data = {}
+    path = os.path.join(HERE, "meshes", family + ".npz")
+    if others and os.path.exists(path):
+        with np.load(path) as d: data = {k: d[k] for k in d.files if k.split("|")[0] not in models}
     for name, levels in models.items():
         for level, a in levels.items():
             key = f"{name}|{'near' if level == craft.NEAR else 'far'}|"

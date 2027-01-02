@@ -116,8 +116,8 @@ def light_of(a):
     return np.repeat(np.clip(bright / np.maximum(usual, 1e-3), 0.7, 1.3)[:, None], 3, 1)
 
 
-def assign(name, a):
-    """Adds place (top and rows in the atlas), col2, slot2 and matter for each vertex"""
+def assign(name, a, laid=False):
+    """Adds place (top and rows in the atlas), col2, slot2 and matter for each vertex. [laid]: courses of thatch are modelled, so its picture has to be of stalks only"""
     strips, found, _ = table()
     culture, _, what = name.partition("/")
     # Farms, mines and forts: "works/Egypt/barn". The other cultures' keep the old look until somebody has looked at what becomes of them
@@ -171,7 +171,7 @@ def assign(name, a):
         if strip == "planks": light *= np.clip(c @ np.array((0.3, 0.6, 0.1)) / 0.55, 0.6, 1.6) ** 0.6        # fresh boards and old beams
         if strip == "flutes":       # keeps its relief, takes the stone's colour
             tint, kind = tint * np.sqrt(0.60) / 0.90, max(1, min(127, round(64 * m["roughness"] / 0.90)))
-        else: place[i] = where
+        else: place[i] = found["straw-laid"][0] if laid and strip == "thatch" and "straw-laid" in found else where
         matter[i] = kind
         slot[i] = {mesh.WALL: WALL_VARIED, mesh.ROOF: ROOF_VARIED, mesh.ROYAL: mesh.ROYAL}.get(s, mesh.PLAIN)
         color[i] = (1.0 if s == mesh.ROYAL else tint) * light

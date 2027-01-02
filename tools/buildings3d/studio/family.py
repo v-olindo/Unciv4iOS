@@ -36,7 +36,9 @@ def main(family, models):
         start = time.time()
         done[name] = export.build(name, make, pictures)
         print(f"{name:30} {len(done[name][1]['tri']):5} near {len(done[name][0]['tri']):4} far  {time.time() - start:.1f} s", flush=True)
-    if only: return done
+    if only:
+        if "-u" in sys.argv: export.save(family, done, others=True)          # these anew, the rest of the file as it is; the .blend file is not written
+        return done
     export.save(family, done)
     # The scene as a file to open in Blender: all models at the near level side by side, parts not joined
     craft.reset(); craft.L.at = craft.NEAR

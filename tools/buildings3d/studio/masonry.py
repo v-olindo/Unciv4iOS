@@ -6,6 +6,7 @@ import bmesh
 from mathutils import Matrix, Vector, noise
 from craft import L, add, box, carve, face, from_bmesh, grid, lathe, lumps, modify, move, paint, place, pole, settle, slight, speckle
 from slots import PLAIN, WALL, slot
+import timber
 from timber import GROUND, M, dirty
 
 EXTRA = {
@@ -81,9 +82,10 @@ def beam_ends(w, y, z, count, r=0.085, out=0.34, material=None):
 
 def awning(x, y, z, w, d, h=2.0, cloth=None, sag=0.18, turn=0.0):
     """Cloth or matting on four poles, hanging through"""
-    n = L(10, 3, 1)
+    light = timber.PLAINER.on and not L.high
+    n = L(10, 2 if light else 3, 1)
     sheet = grid([[Vector(((u / n - 0.5) * w, (v / n - 0.5) * d, h + 0.25 * (v / n) - sag * math.sin(math.pi * u / n) * math.sin(math.pi * v / n) * (1 if L.fine else 0))) for u in range(n + 1)] for v in range(n + 1)], cloth or M.cloth, "awning")
-    if L.fine: modify(sheet, "SOLIDIFY", thickness=0.05, offset=0); settle(sheet)
+    if L.fine and not light: modify(sheet, "SOLIDIFY", thickness=0.05, offset=0); settle(sheet)
     out = [sheet]
     for a in (1, -1):
         for b in (1, -1): out.append(pole((a * w * 0.47, b * d * 0.46, 0), (a * w * 0.47, b * d * 0.46, h + 0.12 + (0.22 if b > 0 else 0)), 0.065, M.oak, sides=L(8, 4, 3)))

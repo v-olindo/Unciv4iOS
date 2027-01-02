@@ -3,7 +3,8 @@
  "common": {
   "0": {
    "road": "dirt-road",
-   "road_plain": "common-earth-yard"
+   "road_plain": "common-earth-yard",
+   "thatch_laid": "straw-laid"
   },
   "4": {
    "rail_ballast": "common-ballast",

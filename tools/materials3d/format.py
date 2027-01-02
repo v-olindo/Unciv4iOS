@@ -20,7 +20,7 @@ USES = {"wall", "wall_ground", "plinth", "roof", "ridge", "trim", "column", "bea
 ROLES = {"wall", "wall_ground", "wall_rich", "plinth", "roof", "roof_rich", "ridge", "trim", "column", "beam", "door", "shutter", "street", "plaza", "fortification",
          "fortification_trim", "palace_wall", "palace_roof", "temple_wall", "temple_roof", "market_wall", "market_roof", "harbour", "farm_wall", "farm_roof",
          "field_wall", "hall_front", "wall_mat", "fortification_brick", "road", "road_paved", "road_asphalt", "road_edge", "bridge", "road_plain", "rail", "rail_ballast", "rail_sleeper", "rail_steel", "sleeper", "ballast", "chimney", "ornament",
-         "dome", "terrace", "earth_wall", "tile_blue", "tile_turquoise", "gate_tile", "obelisk", "mosque_front"}      # only where a culture has them: what they fall back to is in buildings3d/materials.py
+         "dome", "terrace", "earth_wall", "tile_blue", "tile_turquoise", "gate_tile", "obelisk", "mosque_front", "thatch_laid"}      # only where a culture has them: what they fall back to is in buildings3d/materials.py
 
 # name: (params with their defaults, lengths in metres; what it is). "modelled" are patches of real geometry in Blender, "code" are noise only.
 PATTERNS = {
@@ -38,6 +38,7 @@ PATTERNS = {
     "wattle": ("modelled", {"stake": 0.35, "stakeDiameter": 0.04, "withy": 0.018, "daub": 0.0}),
     "thatch": ("modelled", {"course": 0.35, "bundle": 0.14, "stalk": 0.006, "thickness": 0.05, "raggedness": 0.5}),
     "thatch_coat": ("modelled", {"course": 0.45, "step": 0.03, "stem": 0.008, "raggedness": 0.5}),
+    "thatch_straw": ("modelled", {"bundle": 0.22, "thickness": 0.045, "raggedness": 0.5}),      # patterns/straw.py: for roofs whose courses are modelled
     "shingles": ("modelled", {"width": 0.12, "exposure": 0.20, "thickness": 0.012, "widthJitter": 0.35, "butt": "square", "curl": 0.4}),
     "slates": ("modelled", {"width": 0.30, "exposure": 0.22, "thickness": 0.007, "widthJitter": 0.1, "butt": "square"}),
     "stone_slabs": ("modelled", {"width": 0.5, "exposure": 0.35, "thickness": 0.04, "widthJitter": 0.4}),

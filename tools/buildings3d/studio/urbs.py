@@ -11,7 +11,7 @@ MODELS = {}
 def model(*names):
     def register(make):
         make.sculpted = True
-        for name in names: MODELS[name] = make
+        for name in names: MODELS[name] = out_on_the_land(name, make)
         return make
     return register
 
@@ -35,17 +35,17 @@ def block(w, d, floors=1, storey=2.0, front=None, seed=1, roof="gable", rise=Non
     return out
 
 
-@model("Mediterranean/cottage@=1")
+@model("Mediterranean/cottage@=1", "works/Mediterranean/cottage@=1")
 def cottage(): return block(4.2, 3.0, 1, 2.15, seed=3, bays=2) + jar(2.6, -1.7, 0.8) + jar(3.0, -1.2, 0.6) + basket(-1.9, -2.0, 0.3) + small_tree(-2.9, -1.5, 2.1, seed=2)
 
 
-@model("Mediterranean/house@=1")
+@model("Mediterranean/house@=1", "works/Mediterranean/house@=1")
 def house():
     out = place(block(4.0, 3.5, 2, 1.95, seed=5, bays=2, doors=(1,)), (-1.0, 0, 0)) + place(block(2.5, 2.9, 1, 2.0, seed=6, bays=1, doors=(), sides=0), (2.2, 0.15, 0))
     return out + place(balcony(0.0, -1.75, 2.05, 2.0, 0.85, cloth=M.cloth), (-1.6, 0, 0)) + jar(3.0, -1.8, 0.8) + woodpile(2.0, -1.85, 0, 1.0, 2, 0.5)
 
 
-@model("Mediterranean/villa@=1")
+@model("Mediterranean/villa@=1", "works/Mediterranean/villa@=1")
 def villa():
     """Long house with a portico before it, a tower room at its end"""
     out = place(block(6.6, 2.7, 1, 2.2, seed=8, bays=4, doors=(1, 2)), (0.3, 1.2, 0)) + place(block(2.3, 2.3, 2, 2.15, seed=9, bays=1, doors=(), roof="hip"), (-2.6, 1.6, 0))
@@ -193,7 +193,7 @@ def palatine():
     return o + place(t, (0, 0, lift))
 
 
-@model("Mediterranean/market@=1", "works/Mediterranean/post@=1")
+@model("Mediterranean/market@=1")
 def macellum():
     """Court of shops with a round hall for the fishmongers in its middle"""
     w, d = 9.6, 7.6
@@ -208,6 +208,12 @@ def macellum():
         o += awning(x, y, 0.1, 1.9, 1.35, 1.65, (M.cloth, M.linen, M.cloth2, S.red)[i])
         if L.fine: o += [box((1.4, 0.55, 0.6), (x, y, 0.1), M.oak)] + [q for j in range(3) for q in basket(x - 0.45 + 0.45 * j, y, 0.20, 0.7, (M.grain, S.red, S.green)[(i + j) % 3])]
     return o + person(-1.9, -3.3, 30, M.linen, z=0.1) + person(2.0, -3.4, 200, M.wool, z=0.1) + person(1.9, 0.3, 120, M.linen, z=0.1)
+
+
+@model("works/Mediterranean/post@=1")
+def post():
+    """The same out in the country, where houses and gardens of its own stand around it: with less carving"""
+    with Plain(): return macellum()
 
 
 @model("Mediterranean/library@=1")
@@ -265,17 +271,21 @@ def stable():
 @model("works/Mediterranean/fort@=1")
 def castra():
     """Camp of a cohort: ditch and wall of turf with a palisade, four gates' worth of discipline in one, tents in lines, headquarters"""
+    with Plain(): return castra_()
+
+
+def castra_():
     o, q, h = [], 7.6, 2.0
     o.append(paint(box((2 * q, 2 * q, 1.0), (0, 0, -0.94), M.earth), lambda p, n: 1 + 0.16 * speckle(p, 1.6, 17)))
     for t in range(4):
         side = []
         if t == 0:
-            for s in (1, -1): side += place(bank(q - 1.5, 2.2, h * 0.75, 0, 141 + s) + place(stake_row(q - 1.5, 1.3, 0.25, 143 + s), (0, 0, h * 0.68)), (s * (q + 1.5) / 2, -q, 0))
-        else: side += place(bank(2 * q, 2.2, h * 0.75, 0, 145 + t) + place(stake_row(2 * q, 1.3, 0.25, 147 + t), (0, 0, h * 0.68)), (0, -q, 0))
+            for s in (1, -1): side += place(bank(q - 1.5, 2.2, h * 0.75, 0, 141 + s) + place(stake_row(q - 1.5, 1.3, 0.44, 143 + s), (0, 0, h * 0.68)), (s * (q + 1.5) / 2, -q, 0))
+        else: side += place(bank(2 * q, 2.2, h * 0.75, 0, 145 + t) + place(stake_row(2 * q, 1.3, 0.44, 147 + t), (0, 0, h * 0.68)), (0, -q, 0))
         o += place(side, (0, 0, 0), 90 * t)
     def post_tower(x, y, hh=4.6, w=1.9):
         b = [pole((a * w * 0.5, c * w * 0.5, -0.5), (a * w * 0.44, c * w * 0.44, hh + 1.5), 0.13, M.oak, sides=L(10, 5, 3)) for a in (1, -1) for c in (1, -1)] + [box((w * 1.1, w * 1.1, 0.14), (0, 0, hh - 0.1), M.oak)]
-        for t in range(4): b += place([box((w * 1.08, 0.10, 0.85), (0, -w * 0.52, hh), M.oak)] + ([pole((-w * 0.5, -w * 0.5, 0.9), (w * 0.46, -w * 0.47, hh - 0.3), 0.07, M.silver, sides=4)] if L.fine else []), (0, 0, 0), 90 * t)
+        for t in range(4): b += place([box((w * 1.08, 0.10, 0.85), (0, -w * 0.52, hh), M.oak)] + ([pole((-w * 0.5, -w * 0.5, 0.9), (w * 0.46, -w * 0.47, hh - 0.3), 0.07, M.silver, sides=4)] if L.high else []), (0, 0, 0), 90 * t)
         return place(b + hipped(w, w, hh + 1.45, 0.75, 0.35, seed=150), (x, y, 0))
     for x in (1, -1):
         for y in (1, -1): o += post_tower(x * q * 0.985, y * q * 0.985)

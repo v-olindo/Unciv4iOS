@@ -4,7 +4,7 @@ import random
 import bpy
 import bmesh
 from mathutils import Vector, noise
-from craft import L, add, array, box, carve, face, from_bmesh, grid, lathe, lumps, modify, move, paint, place, pole, settle, slight, speckle, strands
+from craft import L, PLAINER, add, array, box, carve, face, from_bmesh, grid, lathe, lumps, modify, move, paint, place, pole, settle, slight, speckle, strands
 from slots import NATION1, NATION2, PLAIN, ROOF, WALL, slot
 
 GROUND = -3.0
@@ -13,7 +13,7 @@ GROUND = -3.0
 def materials():
     """By name, as long as this Blender session lasts"""
     return {
-        "thatch": slot("thatch", "thatch", (1.0, 0.97, 0.92), ROOF, 1.0), "straw": slot("straw", "thatch", (1.05, 0.88, 0.58), rough=1.0),
+        "thatch": slot("thatch", "thatch", (1.0, 0.97, 0.92), ROOF, 1.0, scale=1 / DENSER), "straw": slot("straw", "thatch", (1.05, 0.88, 0.58), rough=1.0, scale=1 / DENSER),
         "daub": slot("daub", "plaster", (1.02, 0.95, 0.84), WALL), "wattle": slot("wattle", "wattle", (0.86, 0.70, 0.52)), "earth": slot("earth", "plaster", (0.84, 0.70, 0.52)),
         "oak": slot("oak", "planks", (0.70, 0.52, 0.37)), "bark": slot("bark", "planks", (0.56, 0.41, 0.29)), "silver": slot("silver", "planks", (0.82, 0.74, 0.64)), "pale": slot("pale", "planks", (1.0, 0.82, 0.60)),
         "dark": slot("dark", "planks", (0.10, 0.075, 0.055)), "stone": slot("stone", "rubble", (0.92, 0.88, 0.80)), "rock": slot("rock", "rock", (0.90, 0.86, 0.78)), "turf": slot("turf", "garden", (0.66, 0.80, 0.46)),
@@ -32,20 +32,46 @@ class _Lazy:
 M = _Lazy()
 
 
-# Of the picture of thatch: the clean stretches between the courses that are drawn in it. Where courses are modelled, each gets one of them.
 # A loop close above each cut edge keeps the shade there from running over the whole course.
 def loops(): return L([0, 0.1, 0.2, 0.4, 0.6, 0.8, 1], [0, 0.18, 1], [0, 1])
 
 
-COURSES = ((0.07, 0.24), (0.31, 0.47), (0.56, 0.74))
+# Straw has a picture of its own for roofs modelled here (tools/materials3d/patterns/straw.py): stalks without any edges of courses, 96 pixels high, 26.7 of them to the metre where others
+# have 10.7. Every course gets half of its height, so that it is as sharp along the stalks as across them. Before, a course had 8 pixels for a metre and a half.
+DENSER = 2.5
+
+
+def fringe(edge, seed=1, every=0.34, long=(0.10, 0.34), material=None):
+    """Ends of straw that stick out over a cut edge: thin blades, each of its own length and colour. [edge]: points along it, each with the way down the roof and the way out of it"""
+    if not L.fine: return []
+    rnd = random.Random(seed * 31 + 7)
+    b = bmesh.new()
+    tones = b.verts.layers.float_color.new("paint")
+    for (p, down, out), (q, down1, out1) in zip(edge, edge[1:]):
+        side = q - p
+        for _ in range(max(1, round(side.length / (every * L(0.25, 1.6 if PLAINER.on else 1, 1)) + rnd.uniform(-0.4, 0.4)))):
+            t = rnd.random()
+            at, way, up = p.lerp(q, t), down.lerp(down1, t).normalized(), out.lerp(out1, t).normalized()
+            across = side.normalized() * rnd.uniform(0.045, 0.10)
+            far = rnd.uniform(*long)
+            tip = at + way * far + up * rnd.uniform(-0.03, 0.05) + across * rnd.uniform(-1.2, 1.2)
+            root = at - way * rnd.uniform(0.18, 0.32) - up * 0.03
+            f = b.faces.new([b.verts.new(v) for v in (root - across, root + across, tip)])
+            tone = rnd.uniform(0.74, 1.16)
+            for v in f.verts: v[tones] = (tone, tone, tone * 0.96, 1)
+            f.normal_update()
+            if f.normal.dot(up) < 0: f.normal_flip()
+    thing = from_bmesh(b, "fringe", material or M.thatch)
+    return slight([thing])
 
 
 def bands(rows_of):
     """[rows_of]: for each strip between two rows its course and whether it is the cut edge"""
     out = []
     for course, edge, t0, t1 in rows_of:
-        low, high = COURSES[course % 3]
-        out.append((low, low + 0.03) if edge else (low + (high - low) * t0, low + (high - low) * t1))
+        along = (0.37 * course + 0.11, DENSER)           # no two courses with the same stalks above each other
+        low = 0.04 + 0.46 * (course % 2)
+        out.append((low, low + 0.08, *along) if edge else (low + 0.46 * t0, low + 0.46 * t1, *along))
     return out
 
 
@@ -53,10 +79,11 @@ def thatching(z0, z1, seed, moss=0.3, sooty=True):
     """Streaks down the slope, darker under each course, green where it stays wet, black around the smoke hole"""
     def shade(p, n):
         t = (p.z - z0) / max(0.1, z1 - z0)
-        streak = 1 + 0.16 * noise.noise((math.atan2(p.y, p.x) * 7 + seed, p.x * 1.1, seed * 1.7)) + 0.10 * speckle(p, 0.9, seed)
+        # Between corners paint is spread wide: what is as narrow as a stalk has to come from the picture
+        streak = 1 + L(0.16, 0.06, 0.06) * noise.noise((math.atan2(p.y, p.x) * 7 + seed, p.x * 1.1, seed * 1.7)) + 0.10 * speckle(p, 0.9, seed)
         wet = max(0.0, speckle(p, 2.6, seed + 9) + 0.05) * moss * (1.2 - t)
         soot = max(0.0, (t - 0.84) / 0.16) * (0.22 if sooty else 0.0)
-        lip = 0.78 if n.z < 0.12 else 1.0
+        lip = 0.60 if n.z < 0.12 else 1.0
         k = 1.10 * streak * (0.94 + 0.10 * t) * (1 - soot) * lip
         return k * (1 - wet * 0.55), k * (1 - wet * 0.18), k * (1 - wet * 0.70)
     return shade
@@ -108,9 +135,9 @@ def thatch(w, d, eave, top, ridge=0.0, power=2.0, courses=3, thick=0.42, seed=1,
         strips.append((0, True, 0, 0))
     for c in range(across):
         t0, t1 = c / across * 0.93, (c + 1) / across * 0.93
-        drop = thick * (1.0 if c == 0 else 0.34)
+        drop = thick * (1.0 if c == 0 else 0.55)
         low = [at(a, t0, 0.02, drop + ragged(a, c)) for a in angles]
-        rim = [at(a, t0 + 0.012, 0.10 if c == 0 else 0.06, drop * 0.28 + ragged(a, c) * 0.8) for a in angles]
+        rim = [at(a, t0 + 0.012, 0.12 if c == 0 else 0.13, drop * 0.28 + ragged(a, c) * 0.8) for a in angles]
         if L.fine: rows += [low, rim]; strips.append((c, True, 0, 0))
         else: rows.append([at(a, 0, 0.05, thick * 0.6) for a in angles])
         for s in loops()[1:-1]: rows.append([at(a, t0 + (t1 - t0) * s, 0.07) for a in angles])
@@ -120,6 +147,15 @@ def thatch(w, d, eave, top, ridge=0.0, power=2.0, courses=3, thick=0.42, seed=1,
         rows.append([at(a, 0.975, 0.10) for a in angles])
         rows.append([Vector((0, 0, top + 0.05))] * around)
     else: rows.append([Vector((max(-ridge / 2, min(ridge / 2, edge(a)[0] * ridge / w)), 0, top + 0.06)) for a in angles])
+    ends = []
+    if L.fine:
+        for c in range(across):
+            t0 = c / across * 0.93
+            points = []
+            for a in angles + angles[:1]:
+                p, q = at(a, t0, 0.04, thick * (0.55 if c == 0 else 0.30) + ragged(a, c)), at(a, t0 + 0.05, 0.04)
+                way = (p - q).normalized(); out_ = Vector((math.cos(a), math.sin(a), 0.9)); points.append((p, (way + Vector((0, 0, -0.25))).normalized(), (out_ - way * out_.dot(way)).normalized()))
+            ends += fringe(points, seed + c, 0.30 if c == 0 else 0.42, material=material)
     while len(strips) < len(rows) - 1: strips.append((courses - 1, False, 0.8, 1.0))
     girth = math.pi * (w + d) / 2 * 0.8
     roof = grid(rows, material, "thatch", closed=True, bands=bands(strips) if L.fine else None, across=[girth * a / (2 * math.pi) for a in angles + [2 * math.pi]])
@@ -130,7 +166,7 @@ def thatch(w, d, eave, top, ridge=0.0, power=2.0, courses=3, thick=0.42, seed=1,
     if L.fine: roof.data.set_sharp_from_angle(angle=math.radians(48))
     roof["unwrap"], roof["fit"] = "round", 1
     paint(roof, thatching(eave, top, seed, moss, sooty))
-    out = [roof]
+    out = [roof] + ends
     if L.high:
         mesh = roof.data
         up = [f for f in mesh.polygons if f.normal.z > 0.2]
@@ -155,21 +191,27 @@ def gable_thatch(length, width, eave, top, seed=1, thick=0.42, courses=2, moss=0
 
     stations = [(-1 + 2 * k / along) for k in range(along + 1)]
     ragged = lambda s, c, side: 0.10 * (noise.noise((s * reach * 1.6, c * 3.3 + side, seed)) + 0.5 * noise.noise((s * reach * 5, c, seed + side)))
-    section = []
+    section, ends = [], []
     for side in (-1, 1):
+        for c in range(n if L.fine else 0):
+            t0, points = c / n * 0.95, []
+            for s in stations:
+                p, q = at(s, t0, side, 0.05, thick * (0.55 if c == 0 else 0.30) + ragged(s, c, side)), at(s, t0 + 0.05, side, 0.05)
+                way = (p - q).normalized(); out_ = Vector((0, side, 1.0)); points.append((p, (way + Vector((0, 0, -0.25))).normalized(), (out_ - way * out_.dot(way)).normalized()))
+            ends += fringe(points, seed * 3 + c * 2 + side, 0.26 if c == 0 else 0.38, material=material)
         half_rows, strips = [], []
         for c in range(n):
             t0 = c / n * 0.95
-            drop = thick * (1.0 if c == 0 else 0.34)
+            drop = thick * (1.0 if c == 0 else 0.55)
             half_rows.append([at(s, t0, side, 0.03, drop * (1 if L.fine else 0.6) + ragged(s, c, side)) for s in stations])
-            if L.fine: half_rows.append([at(s, t0 + 0.014, side, 0.10 if c == 0 else 0.06, drop * 0.28 + ragged(s, c, side) * 0.8) for s in stations]); strips.append((c, True, 0, 0))
+            if L.fine: half_rows.append([at(s, t0 + 0.014, side, 0.12 if c == 0 else 0.13, drop * 0.28 + ragged(s, c, side) * 0.8) for s in stations]); strips.append((c, True, 0, 0))
             strips += [(c, False, s, e) for s, e in zip(loops(), loops()[1:])]
             for q in loops()[1:-1]: half_rows.append([at(s, t0 + 0.95 / n * q, side, 0.07) for s in stations])
         section.append(half_rows)
     crown = [[at(s, 1.0, 1, 0.0) + Vector((0, 0, 0.10)) for s in stations]]
     rows = section[0] + crown + section[1][::-1]
     slope = bands(strips)
-    roof = grid(rows, material, "thatch", bands=slope + [(hi, lo) for lo, hi in slope[::-1]] if L.fine else None, across=[(s + 1) * reach for s in stations])
+    roof = grid(rows, material, "thatch", bands=slope + [(q[1], q[0], *q[2:]) for q in slope[::-1]] if L.fine else None, across=[(s + 1) * reach for s in stations])
     b = bmesh.new(); b.from_mesh(roof.data)
     bmesh.ops.recalc_face_normals(b, faces=b.faces)
     if sum(f.normal.z * f.calc_area() for f in b.faces) < 0: bmesh.ops.reverse_faces(b, faces=b.faces)
@@ -181,7 +223,7 @@ def gable_thatch(length, width, eave, top, seed=1, thick=0.42, courses=2, moss=0
     shade = thatching(eave, top, seed, moss, False)
     paint(roof, lambda p, m: shade(Vector((p.x, p.y, p.z)), m))
     roof["fit"] = 1
-    out = [roof]
+    out = [roof] + ends
     if L.fine:                            # spars over the ridge
         count = L(14, max(4, int(length / 1.1)), 0)
         for i in range(count):
@@ -237,6 +279,7 @@ def jar(x, y, h=0.8, z=0.0, material=None):
 
 def basket(x, y, r=0.35, z=0.0, full=None):
     if not L.fine: return []
+    if PLAINER.on and not L.high: return [lathe([(r * 0.8, 0), (r, r * 0.9), (0, r * 1.05)], full or M.grain, 6, "basket", (x, y, z))]
     return [lathe([(r * 0.78, 0), (r, r * 0.9), (r * 0.9, r * 0.92), (r * 0.82, r * 0.70)], M.wattle, L(20, 8, 4), "basket", (x, y, z), smooth=False), lathe([(r * 0.86, r * 0.70), (r * 0.5, r * 1.0), (0, r * 1.08)], full or M.grain, L(20, 8, 4), "grain", (x, y, z))]
 
 

@@ -22,6 +22,11 @@ class Level:
 L = Level()
 
 
+class PLAINER:
+    """While on, the game's model is made with fewer corners: no bevels, baskets and cloths in one piece. See storeys.Plain"""
+    on = False
+
+
 def reset():
     for group in (bpy.data.objects, bpy.data.meshes, bpy.data.curves, bpy.data.textures):
         for thing in list(group): group.remove(thing)
@@ -85,7 +90,7 @@ def box(size, at, material, bevel=0.0, turn=0.0, tilt=(0, 0), taper=1.0, name="b
         k = taper if v.co.z > 0.5 else 1
         v.co = (v.co.x * size[0] * k, v.co.y * size[1] * k, v.co.z * size[2])
     thing = from_bmesh(b, name, material)
-    if bevel and L.fine:
+    if bevel and L.fine and not (PLAINER.on and not L.high):
         modify(thing, "BEVEL", width=bevel, segments=L(3, 1, 1), limit_method='ANGLE')
         settle(thing)
         if L.high: thing.data.shade_smooth()
@@ -134,7 +139,7 @@ def lathe(profile, material, steps=None, name="lathe", at=(0, 0, 0), smooth=True
 
 
 def grid(rows, material, name="sheet", closed=False, smooth=True, bands=None, across=None):
-    """Surface through rows of points, every row as long as the others. [bands]: for each strip between two rows the heights in the material's picture, [across]: metres along it for each column"""
+    """Surface through rows of points, every row as long as the others. [bands]: for each strip between two rows the heights in the material's picture, and if wanted how far that is moved along and how much denser it is laid, [across]: metres along it for each column"""
     b = bmesh.new()
     ids = [[b.verts.new(p) for p in row] for row in rows]
     n = len(ids[0])
@@ -145,6 +150,7 @@ def grid(rows, material, name="sheet", closed=False, smooth=True, bands=None, ac
             if layer:
                 from slots import PIXELS, WIDTH
                 left, right = across[k] * PIXELS / WIDTH, across[k + 1] * PIXELS / WIDTH
+                if len(bands[i]) > 2: left, right = left * bands[i][3] + bands[i][2], right * bands[i][3] + bands[i][2]
                 for loop, uv in zip(f.loops, ((left, bands[i][0]), (right, bands[i][0]), (right, bands[i][1]), (left, bands[i][1]))): loop[layer].uv = uv
     bmesh.ops.remove_doubles(b, verts=b.verts, dist=1e-5)
     thing = from_bmesh(b, name, material, smooth)

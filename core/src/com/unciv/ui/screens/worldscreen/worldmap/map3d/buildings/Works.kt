@@ -396,9 +396,9 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
     /** The first era, and the second of cultures that have Classical models */
     val isEarly get() = era == 0 || era == 1 && CulturalModels.hasClassical(culture)
 
-    /** A house like those in the city */
+    /** A house like those in the city, or a plainer one made for the country, as it stands here with much else */
     fun house(plan: String, localX: Float, localZ: Float, turn: Float, scale: Float = 1.55f) =
-        CulturalModels(culture, era)[plan]!!.let { place(it, localX, localZ, scale, turn, if (era == 0 || era == 1 && !isEarly && culture == "NorthEurope" || CulturalModels.isOfOneEra(it)) thatched else tints) }
+        (Prefabs["works/$culture/$plan@=$era"] ?: CulturalModels(culture, era)[plan]!!).let { place(it, localX, localZ, scale, turn, if (era == 0 || era == 1 && !isEarly && culture == "NorthEurope" || CulturalModels.isOfOneEra(it)) thatched else tints) }
     /** The oldest houses have straw on them, whatever the colour of the roofs that came later */
     private val thatched get() = Tints(tints.paints[1], STRAW, tints.paints[3], tints.paints[4])
 

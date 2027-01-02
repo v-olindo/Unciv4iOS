@@ -88,7 +88,7 @@ def make(name, far=False, rays=96):
     if name in modelled():
         a = {k: v.copy() for k, v in modelled()[name][1 if far else 0].items()}
         if "light" not in a: a["light"] = materials.light_of(a)
-        materials.assign(name, a)
+        materials.assign(name, a, laid=True)
         return a
     m = mesh.Model(strip_heights(), far, seed=zlib.crc32(name.encode()) & 0xFFFF)
     MODELS[name](m)
