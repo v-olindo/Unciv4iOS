@@ -4,7 +4,7 @@ The owner, about the remodelled [Mount Fuji](screenshots/wonders/MountFuji-momen
 This is the plan and the record for units. How models are built: `tools/models3d/README.md`. How they move: [Unit-locomotion.md](Unit-locomotion.md).
 
 **State: the method has changed.** Units are now modelled in Blender, one by one: [tools/models3d/studio](../../tools/models3d/studio/README.md). Made that way: **1** of the 729 model files, the Warrior
-(three men; also worn by the nations of Northern Europe). Still from the older generator: all others. [High mesh, phone mesh, wires and maps](screenshots/unit-models/studio/Warrior-modelled.jpg),
+(three men; also worn by the nations of Northern Europe). Machines made that way, 16 model files: Catapult, Trebuchet, Cannon, Artillery, Tank and Panzer with their nations, see [units/Machines.md](units/Machines.md). Still from the older generator: all others. [High mesh, phone mesh, wires and maps](screenshots/unit-models/studio/Warrior-modelled.jpg),
 [closest zoom that can be reached, in real pixels of an iPhone 16 Pro](screenshots/unit-models/studio/Warrior-closest-zoom.jpg) (a man is some 100 pixels tall), [through a test lens, five times as close](screenshots/unit-models/studio/Warrior-magnified.jpg), [hands](screenshots/unit-models/studio/Warrior-hands.jpg); before and after side by side, through the same lens: [waiting](screenshots/unit-models/studio/Warrior-idle.gif),
 [running](screenshots/unit-models/studio/Warrior-walk.gif), [fighting](screenshots/unit-models/studio/Warrior-fight.gif). What is below tells how it was before.
 
@@ -161,8 +161,8 @@ Worst first, weighted by how often a player sees them. From the sheets below:
 
 1. **Barbarians** (Brute, Skirmisher, Marauder, Galley): in every game, and dark brown lumps. **Embarked units, Work Boats. Battering Ram** (a box). **Great people and Missionary:** single men in the same tunic.
 2. Rest of the Ancient and Classical eras: Chariot Archer, Composite Bowman, War Elephant, Ballista, and the nations' own units.
-3. Medieval: Pikeman, Crossbowman, Longswordsman, Knight (all nearly black in dark nation colours), **Trebuchet** (cannot be told from a catapult; it should be three times as tall), Galleass.
-4. Renaissance and Industrial: Musketman, Cannon, Rifleman, Gatling Gun, Artillery, Lancer, Cavalry; Turtle Ship (only 5,000 triangles).
+3. Medieval: Pikeman, Crossbowman, Longswordsman, Knight (all nearly black in dark nation colours), Galleass. (Trebuchet: done, see [units/Machines.md](units/Machines.md).)
+4. Renaissance and Industrial: Musketman, Rifleman, Gatling Gun, Lancer, Cavalry; Turtle Ship (only 5,000 triangles).
 5. Modern on: Landship and Triplane (1,700 and 3,000 triangles), Machine Gun, Anti-Aircraft Gun, Anti-Tank Gun (dark and low), then infantry; tanks, ships and aircraft are the best of the old ones and come last.
 
 ## Inventory

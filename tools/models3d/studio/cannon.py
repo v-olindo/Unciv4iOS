@@ -236,7 +236,7 @@ def trail_of_one(w, wood, iron):
         w.add('frame', ring_, T((0.0, y, 0.60 - (y - 1.66) * 0.30)) @ R(-106, 'X'))
 
 
-from cannon_crew import CREW, PICTURE, SKIN, FAR_MAN, clips, crew_of
+from cannon_crew import CREW, TOUCH, PICTURE, SKIN, FAR_MAN, clips, crew_of
 
 
 def crew(k): return crew_of('any', k)

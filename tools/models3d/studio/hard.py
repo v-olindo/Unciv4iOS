@@ -66,8 +66,46 @@ def add_tall(bit, *things):
 
 # --- Meshes
 
+def _outwards(b, name=''):
+    """Blender cannot tell the inside from the outside of what is open, such as a tube without ends, and guesses. With its openings closed by a fan, what it holds has to be more than nothing."""
+    def piece(*corners): return corners[0].dot(corners[1].cross(corners[2])) / 6
+    left = set(b.faces)
+    while left:
+        island, todo = [], [left.pop()]
+        while todo:
+            f = todo.pop()
+            island.append(f)
+            for e in f.edges:
+                for g in e.link_faces:
+                    if g in left:
+                        left.remove(g)
+                        todo.append(g)
+        rims = [l for f in island for l in f.loops if l.edge.is_boundary]
+        if not rims: continue
+        holds = 0.0
+        for f in island:
+            v = [l.vert.co for l in f.loops]
+            holds += sum(piece(v[0], p, q) for p, q in zip(v[1:], v[2:]))
+        while rims:  # one opening after the other
+            loop, ends = [rims.pop()], None
+            touched = set(loop[0].edge.verts)
+            more = True
+            while more:
+                more = [l for l in rims if l.edge.verts[0] in touched or l.edge.verts[1] in touched]
+                for l in more:
+                    rims.remove(l)
+                    loop.append(l)
+                    touched.update(l.edge.verts)
+            middle = sum((v.co for v in touched), Vector()) / len(touched)
+            holds += sum(piece(l.link_loop_next.vert.co, l.vert.co, middle) for l in loop)
+        if holds < -1e-7:
+            bmesh.ops.reverse_faces(b, faces=island)
+            print('was inside out:', name)
+
+
 def mesh(b, name, look=None, sharp=35, smooth=True):
     bmesh.ops.recalc_face_normals(b, faces=b.faces)
+    _outwards(b, name)
     thing = craft.from_bmesh(b, name, look)
     if smooth and sharp < 180: thing.data.set_sharp_from_angle(angle=math.radians(sharp))
     if not smooth: thing.data.polygons.foreach_set('use_smooth', [False] * len(thing.data.polygons))

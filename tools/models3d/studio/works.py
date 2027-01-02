@@ -58,10 +58,14 @@ class Works:
         for bit in bits:
             for key, value in change.items(): setattr(bit, key, value)
             for o in bit.things():
-                # Whatever was mirrored to get here would be baked inside out
-                if o.matrix_world.determinant() < 0 and o.data.name not in flipped:
-                    flipped.add(o.data.name)
-                    o.data.flip_normals()
+                # Whatever was mirrored to get here would be baked inside out: the mirror goes into the mesh, where it can be seen to
+                if o.matrix_world.determinant() < 0:
+                    mirror = Matrix.Diagonal((-1, 1, 1, 1))
+                    if o.data.name not in flipped:
+                        flipped.add(o.data.name)
+                        o.data.transform(mirror)
+                        o.data.flip_normals()
+                    o.matrix_world = o.matrix_world @ mirror
             self.parts.append(Part(bit, bone, [(m, b or bone) for m, b in copies], weights))
         return bits
 
@@ -220,6 +224,9 @@ def bake(works, reach=0.020, samples=10, longest=0.085):
     for i in np.unique(near['bits'][inwards]):
         bad, all_ = int((near['bits'][inwards] == i).sum()), int((near['bits'] == i).sum())
         if bad > 0.25 * all_: print('RELIEF INWARDS:', works.parts[i].bit.low.name, bad, 'of', all_)
+    shade = hollow[np.clip((middle[:, 1] * SIDE).astype(int), 0, SIDE - 1), np.clip((middle[:, 0] * SIDE).astype(int), 0, SIDE - 1), 0]
+    for i in np.unique(near['bits']):
+        if shade[near['bits'] == i].mean() < 0.16: print('IN THE DARK:', works.parts[i].bit.low.name, round(float(shade[near['bits'] == i].mean()), 2))
     return near, far(works, low, of, slots, count, colour, hollow), dict(colour=colour, normal=normal, hollow=hollow, rough=rough[:, :, :1])
 
 
@@ -234,7 +241,7 @@ def outwards(parts):
         for t in p.bit.tall:
             if t.data.name in done: continue
             done.add(t.data.name)
-            n, agree = t.matrix_world.to_3x3().inverted().transposed(), []
+            n, agree = t.matrix_world.to_3x3().inverted().transposed() * (1 if t.matrix_world.determinant() > 0 else -1), []
             faces = t.data.polygons
             for f in list(faces)[::max(1, len(faces) // 160)]:
                 hit = tree.find_nearest(t.matrix_world @ f.center)

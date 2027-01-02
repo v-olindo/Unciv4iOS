@@ -234,13 +234,13 @@ def musket_age(nation, k):
     return p
 
 
-def _bag(look, size):
+def _bag(look, size, plain=False):
     b = bmesh.new()
     bmesh.ops.create_cube(b, size=1)
     for v in b.verts: v.co = Vector((v.co.x * size[0] * (1 if v.co.z < 0 else 0.8), v.co.y * size[1], v.co.z * size[2]))
     bag = craft.from_bmesh(b, 'pouch', look)
-    craft.modify(bag, 'BEVEL', width=0.022, segments=4)
-    craft.modify(bag, 'SUBSURF', subdivision_type='SIMPLE', levels=3)
+    craft.modify(bag, 'BEVEL', width=0.012 if plain else 0.022, segments=1 if plain else 4)
+    if not plain: craft.modify(bag, 'SUBSURF', subdivision_type='SIMPLE', levels=3)
     return craft.settle(bag)
 
 
@@ -316,12 +316,13 @@ def peaked_cap(p, look, band, black, team=1.0, band_team=1.0, badge=None, high=0
 
 
 def pouches(p, look, sides=(-1, 1), size=(0.062, 0.040, 0.075), x=0.095):
-    things = []
+    things, low = [], []
     for s in sides:
         hit, n, _, _ = p.over().ray_cast(Vector((s * x, -1, p.waist.z - 0.010)), Vector((0, 1, 0)))
         if hit is None: continue
-        things.append(craft.move(_bag(look, size), at=hit + Vector((0, -size[1] * 0.45, -0.012))))
-    if things: p.extra(things, 56, 'leather', 'hips', reach=0.012)
+        for into, plain in ((things, False), (low, True)): into.append(craft.move(_bag(look, size, plain), at=hit + Vector((0, -size[1] * 0.45, -0.012))))
+    for o in low: o.hide_render = True
+    if things: p.extra(things, 88, 'leather', 'hips', reach=0.016, shape=low)
 
 
 def field_gunner(nation, k):

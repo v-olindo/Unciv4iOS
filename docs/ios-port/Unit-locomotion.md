@@ -47,7 +47,8 @@ All 730 models, by skeleton; `GaitsTest.everyModelKnowsHowToMove` fails if one h
 | Camel | Camel Archer | Both legs of a side together, rolling |
 | Elephant | War, African Forest and Naresuan's Elephant | Four-beat walk, swaying, trunk and ears |
 | Chariot | War Chariot, Chariot Archer | Team as above, wheels by distance, the car rattles, not the horses |
-| Crew | Catapult, Ballista, Trebuchet, Hwach'a, Battering Ram, Cannon, Gatling Gun, Artillery, Anti-Tank Gun, Anti-Aircraft Gun, Machine Gun | See below |
+| Crew | Ballista, Hwach'a, Battering Ram, Gatling Gun, Anti-Tank Gun, Anti-Aircraft Gun, Machine Gun | See below |
+| Rehearsed (`GaitSkeleton.isRehearsed`) | Catapult, Trebuchet, Cannon, Artillery, Tank, Panzer from Blender | Machine and crew are animated together: `walk` is played at the pace at which its wheels roll, without sliding, `settle` once when it halts, `reload` after a shot, `rest` when they have waited long ([units/Machines.md](units/Machines.md)) |
 | Tracked | Landship, Tank, Panzer, Modern Armor, Mechanized Infantry, Mobile SAM, Rocket Artillery, spaceship parts on their transporter | Tracks and wheels by distance, hull sits back at the start and dips at the halt, turret kept steady, exhaust, more of it uphill |
 | Ship | All ships, Great Admiral, Work Boats, everybody embarked | Swell, bow up under way, heels in turns, oars stroke by distance, helm, sail; wash stays on the water |
 | Aircraft | Fighters, bombers, helicopter, missiles | Curved way out of one circle and into the next, banking by the rate of turn, propellers and rotors |

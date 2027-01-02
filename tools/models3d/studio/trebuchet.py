@@ -16,7 +16,7 @@ AXLE = Vector((0, 0, 3.60))
 LONG, SHORT = 5.00, 1.05                      # of the arm: axle to tip, axle to the hinge of the box
 COCKED = -34.7                                # degrees of the long arm above the level, towards the rear
 SIDE = 0.62                                   # the A-frames, from the middle
-DRUM, R_DRUM, X_DRUM = Vector((0, 1.35, 1.62)), 1.30, 1.28
+DRUM, R_DRUM, X_DRUM = Vector((0, 1.50, 1.80)), 1.50, 1.34
 SLING = 4.00
 TROUGH = 0.42                                 # how high the stone lies
 HAUL_AT = 3.20                                # where the rope holds the arm
@@ -226,8 +226,8 @@ def build(w):
     w.add('cart', bed, T(D + Vector((0, 0, 0.90))))
     timber('cart', D + Vector((0, -1.40, 0.62)), D + Vector((0, -4.10, 1.36)), 0.11, 0.12, ash, name='draw pole')
     timber('cart', D + Vector((-1.10, -4.02, 1.36)), D + Vector((1.10, -4.02, 1.36)), 0.075, 0.075, ash, name='draw bar')
-    timber('cart', D + Vector((-0.72, 3.02, 1.24)), D + Vector((0.72, 3.02, 1.24)), 0.09, 0.09, ash, far=None, name='tail bar')
-    for s in (-1, 1): timber('cart', D + Vector((s * 0.50, 2.10, 0.94)), D + Vector((s * 0.50, 3.06, 1.24)), 0.07, 0.08, ash, far=None, name='tail pole')
+    timber('cart', D + Vector((-0.72, 3.25, 1.24)), D + Vector((0.72, 3.25, 1.24)), 0.09, 0.09, ash, far=None, name='tail bar')
+    for s in (-1, 1): timber('cart', D + Vector((s * 0.50, 2.10, 0.94)), D + Vector((s * 0.50, 3.29, 1.24)), 0.07, 0.08, ash, far=None, name='tail pole')
     for y, bone in ((-1.45, 'axleF'), (1.45, 'axleB')):
         timber('cart', D + Vector((-0.56, y, CARTWHEEL + 0.10)), D + Vector((0.56, y, CARTWHEEL + 0.10)), 0.14, 0.24, dark, far=None, name='axle tree')
     wheel = spoked(CARTWHEEL, oak, iron, 8, 0.10, 0.24, (0.065, 0.070), 0.010, 0.02, (0.046, 0.034), 'timber', far_spokes=4, name='cart wheel', steps=18)

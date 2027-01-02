@@ -45,6 +45,7 @@ def man(name, k):
     someone = []
     def build(k):
         p = unit.crew(k)
+        p.finish()  # hair grows over and under what is worn
         someone.append(p)
         return p.body, p.rig, p.parts
     who.build = build

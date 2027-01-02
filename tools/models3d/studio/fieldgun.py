@@ -84,7 +84,7 @@ def build(w, nation='any'):
         wedge = beam(0.285, 0.135, 0.115, steel, 'gunmetal', name='breech block', bevel=0.010, rough=0, far=None)
         wedge[0].tall += put_all(turned([(0.030, 0.0), (0.030, 0.012), (0.0, 0.014)], iron, far=False)[0].tall, T((0, 0, 0.0)) @ R(180, 'X'))
         w.add('breech', wedge, bore @ T((0, 0, B - 0.155)))
-        w.add('breech', rod([tuple((bore @ T((-0.15, 0.02, B - 0.11))).translation), tuple((bore @ T((-0.24, 0.05, B - 0.13))).translation), tuple((bore @ T((-0.26, 0.16, B - 0.14))).translation)], 0.014, steel, 'gunmetal', 5, far=False, name='breech lever'))
+        w.add('breech', rod([tuple((bore @ T((-0.15, 0.02, B - 0.11))).translation), tuple((bore @ T((-0.225, 0.05, B - 0.13))).translation), tuple((bore @ T((-0.24, 0.16, B - 0.14))).translation)], 0.014, steel, 'gunmetal', 5, far=False, name='breech lever'))
     else:
         r0 = 0.118 if spec['breech'] == 'screw' else 0.112
         ring_ = turned([(0.052, B - 0.02), (r0 - 0.004, B - 0.02), (r0, B - 0.012), (r0, B + 0.06), (r0 - 0.006, B + 0.07)], steel, 'gunmetal', 14, 8, 0.006, 0.02, name='breech ring', bevel=0.003)
@@ -122,8 +122,8 @@ def build(w, nation='any'):
         t = min(1, max(0, (p - TRIGGER).dot(LINE - TRIGGER) / (LINE - TRIGGER).length_squared))
         return {'line': t, 'gun': 1 - t}
     w.add('line', cord([tuple(TRIGGER), tuple(TRIGGER.lerp(LINE, 0.5) + Vector((-0.01, -0.01, 0))), tuple(LINE)], 0.0075, hemp, name='lanyard', sides=4, low_step=0.2, far=False), weights=hung)
-    w.add('line', beam(0.026, 0.026, 0.11, wood, name='toggle', bevel=0.008, rough=0, far=False), along(tuple(LINE + Vector((0, -0.055, 0))), tuple(LINE + Vector((0, 1, 0)))))
-    w.add('gun', beam(0.05, 0.06, 0.06, iron, 'forged', name='firing gear', bevel=0.008, rough=0, far=False), T(TRIGGER + Vector((0.02, -0.01, -0.02))))
+    w.add('line', beam(0.026, 0.026, 0.11, wood, name='toggle', bevel=0.008, rough=0, far=None), along(tuple(LINE + Vector((0, -0.055, 0))), tuple(LINE + Vector((0, 1, 0)))))
+    w.add('gun', beam(0.05, 0.06, 0.06, iron, 'forged', name='firing gear', bevel=0.008, rough=0, far=None), T(TRIGGER + Vector((0.02, -0.01, -0.02))))
     w.add('gun', trunnion, up @ along((0, PIVOT.y, PIVOT.z - 0.02), (1, PIVOT.y, PIVOT.z - 0.02)))
 
     # --- Top carriage and trail
@@ -176,7 +176,7 @@ def build(w, nation='any'):
         shoe = beam(0.075, 0.055, 0.24, paint, 'armour', name='brake block', bevel=0.010, rough=0, far=None)
         a = math.radians(64)
         w.add('frame', shoe, T((s * GAUGE, math.sin(a) * (WHEEL + 0.034), WHEEL + math.cos(a) * (WHEEL + 0.034))) @ R(-math.degrees(a) + 0, 'X') @ R(90, 'X') @ T((0, 0, -0.12)))
-        w.add('frame', rod([(s * 0.16, 0.50, 0.66), (s * 0.50, 0.62, 0.80), (s * (GAUGE - 0.045), 0.66, 0.985)], 0.016, paint, 'armour', 5, far=False, name='brake arm', low_step=0.5))
+        w.add('frame', rod([(s * 0.60, 0.05, 0.70), (s * 0.66, 0.38, 1.00), (s * (GAUGE - 0.045), 0.66, 0.985)], 0.016, paint, 'armour', 5, far=False, name='brake arm', low_step=0.5))
     # Seats on brackets, with a rest for the feet
     for s in (-1, 1):
         at = SEATS[0 if s > 0 else 1]
@@ -222,7 +222,7 @@ def build(w, nation='any'):
         return wheel
     w.add('frame', handwheel(0.105, 'elevating wheel'), along((0.255, 0.44, 0.84), (1, 0.44, 0.84)))
     w.add('frame', rod([(0.16, 0.44, 0.84), (0.25, 0.44, 0.84)], 0.014, steel, 'gunmetal', 5, far=False, name='wheel shaft'))
-    w.add('frame', handwheel(0.085, 'traversing wheel'), along((0.235, 0.62, 0.70), (0.45, 1.4, 0.80)))
+    w.add('frame', handwheel(0.085, 'traversing wheel'), along((0.205, 0.25, 0.72), (0.38, 1.0, 0.85)))
     sight = beam(0.045, 0.06, 0.20, brass, 'bronze', name='sight post', bevel=0.008, rough=0, far=None)
     w.add('gun', sight, up @ T((0.185, 0.17, PIVOT.z + 0.07)))
     w.add('gun', turned([(0.0, -0.07), (0.022, -0.07), (0.026, 0.06), (0.020, 0.07), (0.0, 0.07)], iron, 'gunmetal', 7, far=False, name='sight'), up @ along((0.185, 0.17, PIVOT.z + 0.295), (0.185, -1, PIVOT.z + 0.295)))
@@ -263,7 +263,7 @@ def build(w, nation='any'):
 
 
 MODEL = 'Artillery'
-from fieldgun_crew import CREW, PICTURE, SKIN, FAR_MAN, clips, crew_of
+from fieldgun_crew import CREW, TOUCH, PICTURE, SKIN, FAR_MAN, clips, crew_of
 
 
 def crew(k): return crew_of('any', k)

@@ -73,7 +73,7 @@ def actions(name, out, part, folder):
     idle = posed(d, 'idle', 0)
     away = idle[idle[:, 1] > -0.1]
     lo, hi = away.min(0), away.max(0)
-    size = (300, 232)
+    size = (232, 180)
     middle = ((lo[0] + hi[0]) / 2, -(lo[2] + hi[2]) / 2, (hi[1] + 0.1) * 0.5)
     wide = max(np.linalg.norm((hi - lo)[[0, 2]]) * 1.10, (hi[1] + 0.2) * 1.25 * size[0] / size[1])
     jobs = [(c, i, t, v) for c in clips for i, t in enumerate(moments(d, c)) for v in VIEWS]
@@ -124,7 +124,7 @@ if __name__ == '__main__':
                 for view, *_ in VIEWS:
                     mine = sorted((f for f in files if f.startswith(f'{clip}-{view}-')), key=lambda f: int(f[:-4].split('-')[-1]))
                     if mine: rows.append((clip, view, mine))
-            widest = 6
+            widest = 9
             strips = []
             for clip, view, mine in rows:
                 for part in range(0, len(mine), widest):

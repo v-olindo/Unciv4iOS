@@ -196,7 +196,7 @@ def build(w):
     for s, bone in ((-1, 'hatch'), (1, 'turret')):
         lid = sheet([(x, y) for x, y in half], 0.030, olive, name='cupola door', bevel=0.007)
         lid[0].tall += put_all(hinge(0.20, olive), T((0.262, 0, 0.0)) @ R(90, 'Z'))
-        m = T(CUPOLA + Vector((s * 0.31, 0, 0.13))) @ (Matrix.Identity(4) if s > 0 else R(180, 'Z')) @ R(97, 'Y') @ T((-0.285, 0, 0))
+        m = T(CUPOLA + Vector((s * 0.31, 0, 0.13))) @ (Matrix.Identity(4) if s > 0 else R(180, 'Z')) @ R(122, 'Y') @ T((-0.285, 0, 0))
         w.add(bone, lid, m)
     lid2 = sheet([(-0.27, -0.24), (0.27, -0.24), (0.27, 0.24), (-0.27, 0.24)], 0.034, olive, name='loader hatch', bevel=0.008, far=None)
     lid2[0].tall += put_all(hinge(0.3, olive), T((-0.27, 0, 0.02)) @ R(90, 'Z')) + put_all(hinge(0.3, olive), T((0.27, 0, 0.02)) @ R(90, 'Z')) + put_all(beam(0.008, 0.48, 0.006, black, rough=0, bevel=0.001)[0].tall, T((0, 0, 0.032)))
@@ -250,7 +250,7 @@ def build(w):
 # --- Its commander, and what it does
 
 TOUCH = {('turret', 'trunk'): 'he stands in the hatch: below the rim he goes through the dark floor of its opening'}
-CREW, RIDE = 1, {0: ('turret', tuple(CUPOLA + Vector((0, 0.03, 0.14 - 1.17 * MAN / SCALE))))}
+CREW, RIDE = 1, {0: ('turret', tuple(CUPOLA + Vector((0, 0.03, 0.14 - 1.06 * MAN / SCALE))))}
 PICTURE = ((1024, 768), [(0, 0, 768), (768, 0, 256)])
 SKIN, FAR_MAN = 1500, 330
 
@@ -260,4 +260,4 @@ def crew(k):
     return commander('England')
 
 
-def clips(stage): tank_clips(stage, GEAR, recoil=0.34, rim=(CUPOLA, 0.308, 0.13, 24))
+def clips(stage): tank_clips(stage, GEAR, recoil=0.34, rim=(CUPOLA, 0.308, 0.13, 24, 'RL'))

@@ -89,7 +89,7 @@ def build(w):
     # Tow rope along the left side
     w.add('hull', cord([tuple(flank(-1.55, 0.34, 0.03)), tuple(flank(-0.4, 0.42, 0.03)), tuple(flank(0.6, 0.30, 0.03)), tuple(flank(1.0, 0.25, 0.03))], 0.018, iron, 'forged', 4, strands=6, far=False, name='tow rope', lay=9))
     saw = sheet([(-0.72, -0.05), (0.72, -0.05), (0.72, 0.03), (0.0, 0.095), (-0.72, 0.03)], 0.006, iron, 'forged', name='saw', far=None)
-    w.add('hull', saw, T(Vector((-1, 1, 1)) * flank(-0.2, 0.55, 0.012)) @ Matrix((Vector((0, 1, 0)), Vector((0.5, 0, 0.565)).normalized(), Vector((-0.565, 0, 0.5)).normalized())).transposed().to_4x4())
+    w.add('hull', saw, T(Vector((-1, 1, 1)) * flank(-0.2, 0.55, 0.012)) @ Matrix((Vector((0, -1, 0)), Vector((0.5, 0, 0.565)).normalized(), Vector((-0.565, 0, 0.5)).normalized())).transposed().to_4x4())
 
     # Engine deck: doors with a grille over the fan, raised plates over the radiators
     deck = sheet([(-0.60, -0.32), (0.60, -0.32), (0.60, 0.42), (-0.60, 0.42)], 0.035, green, name='engine hatch', bevel=0.008)
@@ -224,7 +224,7 @@ def crew(k):
     return commander('Russia')
 
 
-def clips(stage): tank_clips(stage, GEAR, rim=(CUPOLA, 0.345, 0.268, 36))
+def clips(stage): tank_clips(stage, GEAR, rim=(CUPOLA, 0.362, 0.268))
 
 
 def chest_twin(green, iron):

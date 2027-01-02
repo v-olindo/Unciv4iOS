@@ -138,7 +138,7 @@ class Crewman(Somebody):
         self.worn.append(thing)
         from wardrobe import hanging
         on = hanging(self.waist, w.z - 0.03)
-        self.simple([thing], triangles, made_of, on, team=team, shape=[sheet], lining=triangles // 2)
+        self.simple([thing], triangles, made_of, on, team=team, shape=[sheet])
 
     def facing(self, look, wide=0.085, top=None, bottom=0.02, team=1.0, triangles=110, made_of='wool', open_=0.030):
         """Lapels: two strips down the chest, from collar to belt"""

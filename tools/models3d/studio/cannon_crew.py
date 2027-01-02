@@ -6,6 +6,7 @@ import math
 from mathutils import Matrix, Vector
 
 CREW = 3
+TOUCH = {**{(rope, part): 'the loop of the drag rope is worn over the shoulder, its end hangs down' for rope in ('ropeL', 'ropeR') for part in ('trunk', 'legs', 'head', 'arms')}, ('charge', 'trunk'): 'the cartridge comes out of the pouch at his side', ('charge', 'legs'): 'the same'}  # contacts that are meant, for mtest.py
 PICTURE = ((1536, 768), [(0, 0, 768), (768, 0, 384), (1152, 0, 384), (768, 384, 384)])
 SKIN, FAR_MAN = 1900, 560
 RECOIL = 0.85
@@ -123,7 +124,7 @@ def clips(stage):
             return a[0].lerp(b[0], u) + UP * lift * math.sin(math.pi * u), way
         def carried(t):
             bent = soft(0.9, 1.2, t) * (1 - soft(HOME, HOME + 0.25, t))  # held away from himself while he leans into the wheel
-            return own(where(first, t), -0.285 - 0.125 * bent, 0.190 + 0.30 * bent, 0.09), (UP + Vector((0.03, 0.02 - 0.10 * bent, 0))).normalized()
+            return own(where(first, t), -0.315 - 0.095 * bent, 0.190 + 0.30 * bent, 0.09), (UP + Vector((0.03, 0.02 - 0.10 * bent, 0))).normalized()
         if t < 3.45: return carried(t)
         if t < 3.85:
             # Held before him first, and only then laid over, or it would go through his head
@@ -214,7 +215,7 @@ def clips(stage):
     # The corporal: the trail, then his thumb on the vent, the priming, and the match again
     spike = lambda u, x=0.0: (SPIKE[0].lerp(SPIKE[1], u) + Vector((x, 0, 0)))
     sway_ = (SPIKE[1] - SPIKE[0]).normalized()
-    grips = dict(R=On('frame', tuple(spike(0.78)), tuple(-sway_), (0, 0.3, 1), (-0.6, -0.4, -0.3)), L=On('frame', tuple(spike(0.93)), tuple(-sway_), (0, 0.3, 1), (0.6, -0.4, -0.3)))
+    grips = dict(R=On('frame', tuple(spike(0.80)), tuple(-sway_), (0, 0.3, 1), (-0.6, -0.4, -0.3)), L=On('frame', tuple(spike(0.97)), tuple(-sway_), (0, 0.3, 1), (0.6, -0.4, -0.3)))
     def shoving():
         out = []
         for i in range(13):

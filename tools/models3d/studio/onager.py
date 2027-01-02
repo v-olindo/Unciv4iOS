@@ -169,8 +169,8 @@ def build(w):
     for s in (-1, 1):
         w.add('winch', rod([(s * 0.96, 0, 0), (s * (CROSS + 0.05), 0, 0)], 0.062, ash, 'timber', sides=8, far=False, name='roller end'), T(WINCH))
     spoke = turned([(0.0, -GRIP - 0.07), (0.021, -GRIP - 0.065), (0.025, -GRIP + 0.10), (0.036, -0.10), (0.036, 0.10), (0.025, GRIP - 0.10), (0.021, GRIP + 0.065), (0.0, GRIP + 0.07)], ash, 'timber', 6, 4, 0.004, 0.02, name='bar')
-    turns = [(T(Vector((s * CROSS, 0, 0)) - Vector((CROSS, 0, 0))) @ T(WINCH) @ R(90 * k + (0 if s > 0 else 45), 'X') @ T(-WINCH), 'winch') for s in (1, -1) for k in (0, 1) if (s, k) != (1, 0)]
-    w.add('winch', spoke, T(WINCH + Vector((CROSS, 0, 0))), copies=turns)
+    turns = [(T(Vector((s * CROSS, 0, 0)) - Vector((CROSS, 0, 0))) @ T(WINCH) @ R(90 * k, 'X') @ T(-WINCH), 'winch') for s in (1, -1) for k in (0, 1) if (s, k) != (1, 0)]
+    w.add('winch', spoke, T(WINCH + Vector((CROSS, 0, 0))) @ R(45, 'X'), copies=turns)
 
     # A rope to haul it by, which is under the ground unless somebody has it over his shoulder
     a, b = Vector(BONES['rope0'][1]), Vector(BONES['rope1'][1])
@@ -197,7 +197,7 @@ def build(w):
     for i, (x, y, z) in enumerate(spots):
         b = ball_of(0.132, stone, i + 11, name=f'stone {i}')
         w.add('stores', b, T((x, y, 0.125 + z)) @ R(rnd.uniform(0, 360), 'X') @ R(rnd.uniform(0, 360), 'Z'))
-    w.add('stores', beam(0.055, 0.050, 1.55, ash, name='spare handspike', taper=0.72, bevel=0.012), along((1.38, 1.30, 0.035), (1.72, -0.20, 0.035)))
+    w.add('stores', beam(0.055, 0.050, 1.55, ash, name='spare handspike', taper=0.72, bevel=0.012), along((-1.52, 0.95, 0.035), (-1.66, -0.55, 0.035)))
 
 
 def put_tall(things, m):
@@ -340,8 +340,8 @@ def clips(stage):
     def soft(a, b, t): return smooth(min(1, max(0, (t - a) / (b - a))))
 
     # Where they stand: behind the bars of the winch on either side, and the third beside the arm's end
-    A = (CROSS * k, WINCH.y * k + 0.50, 4)
-    B = (-CROSS * k, WINCH.y * k + 0.50, -4)
+    A = (CROSS * k, WINCH.y * k + 0.575, 4)
+    B = (-CROSS * k, WINCH.y * k + 0.575, -4)
     C = (-0.62, 2.02, 28)
 
     def spoke_at(s, a):
@@ -350,14 +350,14 @@ def clips(stage):
         return (s * CROSS, WINCH.y + math.sin(r) * GRIP, WINCH.z + math.cos(r) * GRIP)
     def on_bar(s, side, turned_, lean=0.0):
         """Hands that wind: each holds one bar through an eighth of a turn and more, and reaches back for the next but one, while the other pulls"""
-        first = (0 if s > 0 else 45) + (0 if side == 'R' else 90)
+        first = 45 + (0 if (side == 'R') == (s > 0) else 90)
         def hold(angle):  # of the bar now
             own = angle - turned_                     # where that place is when the winch is at rest
             x = s * CROSS + (0.02 if side == 'L' else -0.02)
             r = math.radians(own)
             return On('winch', (x, WINCH.y + math.sin(r) * GRIP, WINCH.z + math.cos(r) * GRIP), (0, math.sin(r), math.cos(r)) if True else None, (0, -math.cos(r), math.sin(r)), (0.5 if side == 'L' else -0.5, -0.55, -0.25))
-        u = ((turned_ + first + 38) % 180) / 180      # 0: takes hold
-        start, far = -38.0, 104.0
+        u = ((turned_ + first + 8) % 180) / 180      # 0: takes hold
+        start, far = -8.0, 100.0
         if u < far / 180: return hold(start + u * 180)
         v = (u - far / 180) / (1 - far / 180)
         r = math.radians(start + far - far * smooth(v))
@@ -386,7 +386,7 @@ def clips(stage):
         st.turn('sling', x=1.6 * math.sin(2 * math.pi * t / 3.0), y=2.2 * math.sin(2 * math.pi * t / 4.0 + 1))
         st.shift('line', z=0.015 * math.sin(2 * math.pi * t / 4.0))
     def nearer(script): return [(t, p.but(ahead=0.07, hips=(4, *p.hips[1:]))) for t, p in script]
-    a = nearer(breathing(A, 0, 12.0, [(0, (4, 8, 0), 0), (3.0, (2, -32, 0), 0.5), (5.2, (16, -20, 0), 0.4), (7.0, (2, 24, 0), 0.2), (9.6, (6, 4, 0), 0.1)], lambda b, t: dict(R=HIP['R'](b), L=on_fixed('L', 1, 0))))
+    a = nearer(breathing(A, 0, 12.0, [(0, (4, 8, 0), 0), (3.0, (2, -32, 0), 0.5), (5.2, (16, -20, 0), 0.4), (7.0, (2, 24, 0), 0.2), (9.6, (6, 4, 0), 0.1)], lambda b, t: dict(R=HIP['R'](b), L=on_fixed('L', 1, 45))))
     b = breathing(B, 1, 12.0, [(0, (3, -6, 0), 0), (2.2, (10, 30, 0), 0.6), (4.6, (0, -28, 0), 0.0), (8.4, (4, 12, 0), 0.3)], lambda b, t: dict(R=on_fixed('R', -1, 45) if t < 4.0 or t > 9 else LOOSE['R'](0.02, b), L=HIP['L'](b) if t < 5 or t > 10.5 else CHEST['L'](b)))
     def lanyard(b=0): return On('line', tuple(LINE + Vector((0, 0, -0.06))), (0.88, 0.47, 0), (0.42, -0.79, 0.3), (0.5, -0.4, -0.4))
     c = breathing(C, 0, 12.0, [(0, (2, -14, 0), 0), (1.6, (-3, -30, 0), 0.3), (5.4, (4, 10, 0), 0.5), (8.0, (12, -18, 0), 0.1)], lambda b, t: dict(R=SHADE['R']() if 1.4 < t < 5.0 else HIP['R'](b), L=lanyard(b)))
@@ -439,7 +439,7 @@ def clips(stage):
         fallen(st, t, OFF)
         st.carry('line', LINE, tugged(t), (0, 0, 1))
     def own(pose, x, ahead, up): return (pose.place(MAN / 0.65) @ Vector((x, -ahead, up))) / k  # a place as somebody has it, in metres of the machine
-    LOW = own(Pose(at=C), 0.270, 0.130, 0.860)  # the end of the lanyard in a hand that hangs down
+    LOW = own(Pose(at=C), 0.310, 0.210, 0.880)  # the end of the lanyard in a hand that hangs down
     TUG = LINE + (LINE - ROPE_AT).normalized() * 0.42 + Vector((0, 0, 0.16))
     def tugged(t):
         keys = [(0.0, LINE), (0.18, LINE + Vector((0.02, -0.08, 0.05))), (OFF + 0.02, TUG), (0.50, TUG), (0.9, LOW)]
@@ -459,8 +459,8 @@ def clips(stage):
     after[2] = after[2].but(L=lanyard())
     stage.clip('attack', 0.9, throw, ([(0, ready[0]), (0.24, ducks[0]), (0.52, ducks[0]), (0.9, after[0])], [(0, ready[1]), (0.28, ducks[1]), (0.56, ducks[1]), (0.9, after[1])], [(0, ready[2]), (0.20, set_), (0.30, pull), (0.50, pull), (0.9, after[2])]), fps=30, cyclic=False)
 
-    # --- Drawn and loaded again. The third man has the longest way: he hangs the lanyard up, climbs onto the boards, hooks the rope to the arm, fetches a stone.
-    SECONDS, WIND, DOWN, D = 10.4, 2.65, 8.1, 1.8
+    # --- Drawn and loaded again. The third man has the longest way: he hangs the lanyard up, climbs onto the boards from behind, hooks the rope to the arm, steps down beside the stones and carries one round to the sling.
+    SECONDS, WIND, DOWN = 9.8, 2.65, 7.6
     def wound(t):  # share of the way: in pulls, with a breath in between
         x = min(1, max(0, (t - WIND) / (DOWN - WIND)))
         return x - 0.011 * math.sin(2 * math.pi * x * TURNS / 90)
@@ -468,7 +468,7 @@ def clips(stage):
     def line_then(t):
         """The end of the lanyard: hung over the end of the frame as long as nobody has a hand for it"""
         if t < 0.42: return LOW.lerp(LOOP, soft(0.02, 0.36, t)) + Vector((0, 0, 0.14)) * math.sin(math.pi * soft(0.02, 0.36, t)), (0, 0, 1)
-        return LOOP.lerp(LINE, soft(9.45, 9.95, t)) + Vector((0, 0, 0.14)) * math.sin(math.pi * soft(9.45, 9.95, t)), (0, 0, 1)
+        return LOOP.lerp(LINE, soft(8.95, 9.45, t)) + Vector((0, 0, 0.14)) * math.sin(math.pi * soft(8.95, 9.45, t)), (0, 0, 1)
     def serve(st, t):
         x = wound(t)
         st.carry('line', LINE, *line_then(t))
@@ -479,7 +479,7 @@ def clips(stage):
         st.turn('winch', x=TURNS * x)
         if t < 2.50: hook(st, t)
         st.turn('frame', x=0.25 * math.sin(2 * math.pi * x * 11) * (0 < x < 1))
-        if t < 7.25 + D: carried(st, t)
+        if t < 8.3: carried(st, t)
     def hook(st, t):
         """From the boards up to the arm, in the hand of the third man"""
         bpy.context.view_layer.update()
@@ -493,18 +493,17 @@ def clips(stage):
         bpy.context.view_layer.update()
         m = st.rig.pose.bones['sling'].matrix @ st.rig.data.bones['sling'].matrix_local.inverted()
         want, turn = hand_place(t)
-        if t > 6.75 + D: want = want.lerp(m @ BALL, soft(6.75 + D, 7.15 + D, t))
+        if t > 7.8: want = want.lerp(m @ BALL, soft(7.8, 8.2, t))
         st.put('shot', want - Vector((0, 0, 0.005)), Matrix.Rotation(math.radians(turn), 3, 'Z'))
     # The way of the third man: round the back to the pile, and back to the sling
-    at_pile, at_sling = (pile.x - 0.10, pile.y + 0.57, 14), (0.02, TIP.y * k + 0.62, 0)
+    at_pile, at_sling = (1.42, 0.90, -24), (0.02, TIP.y * k + 0.62, 0)
     HELD = {side: On('shot', tuple(BALL + Vector((x, 0.01, -0.03))), (0, -0.3, 1), (0, -1, -0.3), (x * 5, -0.35, -0.35)) for side, x in (('R', -0.130), ('L', 0.130))}
-    carrying = going([at_pile[:2], (1.20, 1.95), (0.60, 2.42), at_sling[:2]], 4.55 + D, 5.9 + D, MAN / 0.65, pace=1.1, R=HELD['R'], L=HELD['L'], last=at_sling[2])
+    carrying = going([at_pile[:2], (1.56, 1.35), (1.46, 1.90), (0.95, 2.22), (0.35, 2.46), at_sling[:2]], 5.15, 6.95, MAN / 0.65, pace=1.1, R=HELD['R'], L=HELD['L'], last=at_sling[2])
     TOP_STONE = Vector((1.70, 0.53, 0.325))
     def hand_place(t):
         """Middle of his hands, in metres of the machine, and where he faces"""
-        if t < 3.35 + D: return TOP_STONE, at_pile[2]
-        ps = [(3.40, at_pile, None, False), (3.95, at_pile, (0.0, 0.95, 0.36), False), (4.35, at_pile, (0.0, 1.03, 0.33), False), *((t - D, p.at, (0.0, 1.03, 0.33), p.even) for t, p in carrying), (6.1, at_sling, (0.0, 1.04, 0.34), False), (6.6, at_sling, (0.0, 0.98, 0.50), False), (19, at_sling, (0.0, 0.98, 0.50), False)]
-        t -= D
+        if t < 3.96: return TOP_STONE, at_pile[2]
+        ps = [(4.0, at_pile, None, False), (4.55, at_pile, (0.0, 0.95, 0.36), False), (4.95, at_pile, (0.0, 1.03, 0.33), False), *((t, p.at, (0.0, 1.03, 0.33), p.even) for t, p in carrying), (7.15, at_sling, (0.0, 1.04, 0.34), False), (7.65, at_sling, (0.0, 0.98, 0.50), False), (19, at_sling, (0.0, 0.98, 0.50), False)]
         i = max(0, sum(1 for p in ps if p[0] <= t) - 1)
         (t0, w0, h0, e0), (t1, w1, h1, e1) = ps[i], ps[min(i + 1, len(ps) - 1)]
         u = min(1, max(0, (t - t0) / max(1e-6, t1 - t0)))
@@ -517,33 +516,36 @@ def clips(stage):
     gone = lambda p, **how: Pose(at=p, trunk=(10, 0, 0), look=(-2, 0, 0), sink=0.045, **how)
     # The frame, as high as it is for him: the top of a sole and the boards
     sole, board = 0.830 * k / (MAN / 0.65), 0.785 * k / (MAN / 0.65)
-    HOOK = On('pin', tuple(ROPE_AT + Vector((-0.01, 0.02, -0.085))), (0, 0, 1), (1, 0, 0), (-0.6, -0.4, -0.2))
+    HOOK = On('pin', tuple(ROPE_AT + Vector((-0.01, 0.02, -0.085))), (0, 0, 1), (-1, 0, 0), (0.6, -0.4, -0.2))
     step = lambda x, y, turn, up, feet, lift, **how: Pose(at=(x, y, turn), sink=-up, feet=feet, lift=lift, **how)
-    hangs = Pose(at=(-0.42, 1.80, 18), hips=(22, 0, 0), trunk=(32, -14, 0), look=(4, 0, 0), sink=0.14, ahead=-0.04, feet=((0.12, 0.16, 8), (0.13, -0.14, 20)), L=lanyard(), R=LOOSE['R'](0.05))
-    stoops = step(-0.27, 0.57, 66, board - 0.38, ((0.11, 0.16, 10), (0.13, -0.14, 16)), (board, board), hips=(44, 0, 0), trunk=(46, 12, 0), look=(-14, 0, 0), ahead=-0.06, L=Free((0.16, 0.86, 0.40), (0.6, -0.3, -0.4), (0, 6, 20)))
-    reaches = step(-0.34, 0.47, 42, board - 0.01, ((0.10, 0.10, 8), (0.12, -0.10, 16)), (board, board), hips=(8, 0, 0), trunk=(16, 14, 0), look=(-16, 4, 0), ahead=0.05, R=HOOK, L=Free((0.20, 1.20, 0.30), (0.6, -0.4, -0.3), (0, 6, 20)))
-    third = [(0.0, after[2]), (0.34, hangs), (0.44, hangs), *going([(-0.42, 1.84), (-0.95, 1.98), (-1.30, 1.55), (-1.28, 0.95), (-1.00, 0.50)], 0.50, 1.22, MAN / 0.65, last=90),
-             (1.42, step(-0.88, 0.51, 86, -0.05, ((0.09, 0.38, 4), (0.10, -0.06, 12)), (sole + 0.02, 0.0), hips=(12, 0, 0), trunk=(24, 0, 0), look=(-6, 0, 0), R=LOOSE['R'](0.16), L=LOOSE['L'](-0.05))),
-             (1.62, step(-0.62, 0.53, 82, sole - 0.16, ((0.09, 0.06, 4), (0.10, -0.24, 14)), (sole, 0.36), hips=(10, 0, 0), trunk=(24, 0, 0), look=(0, 0, 0), R=LOOSE['R'](0.05), L=LOOSE['L'](0.10))),
-             (1.80, step(-0.44, 0.55, 76, board - 0.06, ((0.10, 0.20, 8), (0.10, -0.12, 14)), (board, sole), hips=(20, 0, 0), trunk=(30, 0, 0), look=(4, 0, 0), R=LOOSE['R'](0.25), L=LOOSE['L'](0.05))),
-             (1.98, stoops.but(R=HOOK)), (2.06, stoops.but(R=HOOK)), (2.42, reaches), (2.50, reaches), (2.64, reaches.but(at=(-0.38, 0.49, 10), trunk=(6, 0, 0), R=Free((-0.22, 1.20, 0.30), (-0.6, -0.4, -0.3), (0, 6, 20)))),
-             (2.82, step(-0.52, 0.52, -62, sole - 0.06, ((0.10, 0.12, 8), (0.10, -0.10, 14)), (sole, board), hips=(14, 0, 0), trunk=(18, 0, 0), look=(10, 0, 0), R=LOOSE['R'](0.1), L=LOOSE['L'](0.0))),
-             (3.00, step(-0.80, 0.54, -84, 0.20, ((0.11, 0.20, 8), (0.12, -0.18, 14)), (0.10, 0.34), hips=(6, 0, 0), trunk=(12, 0, 0), look=(8, 0, 0), R=Free((-0.36, 1.10, 0.10), (-0.5, -0.1, -0.5), (0, 8, 10)), L=Free((0.36, 1.10, 0.10), (0.5, -0.1, -0.5), (0, 8, 10)))),
-             (3.16, step(-1.02, 0.56, -100, -0.22, ((0.12, 0.10, 8), (0.13, -0.10, 14)), (0.0, 0.0), hips=(22, 0, 0), trunk=(28, 0, 0), look=(-6, 0, 0), R=LOOSE['R'](0.05), L=LOOSE['L'](0.05))),
-             *going([(-1.06, 0.60), (-1.30, 1.00), (-1.28, 1.72), (-0.80, 2.25), (0.10, 2.45), (1.10, 1.95), at_pile[:2]], 3.22, 3.05 + D, MAN / 0.65, pace=1.5, lean=14, last=at_pile[2]),
-             (3.30 + D, Pose(at=at_pile, hips=(38, 0, 0), trunk=(44, 0, 0), look=(-10, 0, 0), sink=0.34, ahead=-0.16, feet=((0.17, 0.06, 22), (0.17, -0.10, 22)), **HELD)), (3.42 + D, Pose(at=at_pile, hips=(38, 0, 0), trunk=(44, 0, 0), look=(-10, 0, 0), sink=0.34, ahead=-0.16, feet=((0.17, 0.06, 22), (0.17, -0.10, 22)), **HELD)),
-             (3.95 + D, Pose(at=at_pile, hips=(4, 0, 0), trunk=(0, 0, 0), look=(6, 0, 0), sink=0.05, **HELD)), (4.35 + D, Pose(at=at_pile, hips=(-4, 0, 0), trunk=(-6, 0, 0), look=(8, 0, 0), sink=0.05, **HELD)),
-             *((t, p.but(hips=(-3, 0, 0), trunk=(-5, 0, 0), look=(8, 0, 0), sink=0.07)) for t, p in carrying), (6.1 + D, Pose(at=at_sling, hips=(-3, 0, 0), trunk=(-4, 0, 0), look=(14, 0, 0), sink=0.05, **HELD)),
-             (6.6 + D, Pose(at=at_sling, hips=(10, 0, 0), trunk=(16, 0, 0), look=(8, 0, 0), sink=0.08, **HELD)), (7.12 + D, Pose(at=at_sling, hips=(10, 0, 0), trunk=(18, 0, 0), look=(8, 0, 0), sink=0.07, **HELD)),
-             (7.35 + D, gone((-0.28, 2.06, 20))), (9.38, hangs), (9.47, hangs), (9.95, ready[2]), (SECONDS, ready[2])]
+    hangs = Pose(at=(-0.35, 1.80, 14), hips=(22, 0, 0), trunk=(32, -14, 0), look=(4, 0, 0), sink=0.14, ahead=-0.04, feet=((0.12, 0.16, 8), (0.13, -0.14, 20)), L=lanyard(), R=LOOSE['R'](0.05))
+    beam_ = 0.765 * k / (MAN / 0.65)
+    swings = lambda a: dict(R=LOOSE['R'](a), L=LOOSE['L'](-a))
+    stoops = step(0.27, 0.57, -66, board - 0.38, ((0.13, -0.14, 16), (0.11, 0.16, 10)), (board + 0.05, board + 0.03), hips=(44, 0, 0), trunk=(46, -12, 0), look=(-14, 0, 0), ahead=-0.06, L=HOOK, R=Free((-0.16, 0.86, 0.40), (-0.6, -0.3, -0.4), (0, 6, 20)))
+    reaches = step(0.34, 0.47, -42, board - 0.01, ((0.12, -0.10, 16), (0.10, 0.10, 8)), (board, board), hips=(8, 0, 0), trunk=(16, -14, 0), look=(-16, -4, 0), ahead=0.05, L=HOOK, R=Free((-0.20, 1.20, 0.30), (-0.6, -0.4, -0.3), (0, 6, 20)))
+    bent = Pose(at=at_pile, hips=(38, 0, 0), trunk=(44, 0, 0), look=(-10, 0, 0), sink=0.34, ahead=-0.16, feet=((0.17, 0.06, 22), (0.17, -0.10, 22)), **HELD)
+    third = [(0.0, after[2]), (0.34, hangs), (0.44, hangs), *going([(-0.35, 1.80), (0.0, 2.00), (0.37, 1.74)], 0.50, 0.95, MAN / 0.65, last=0),
+             (1.14, step(0.37, 1.60, 0, -0.06, ((0.09, 0.37, 4), (0.10, -0.06, 10)), (beam_ + 0.14, 0.0), hips=(12, 0, 0), trunk=(26, 0, 0), look=(-6, 0, 0), **swings(0.12))),
+             (1.36, step(0.36, 1.24, 0, beam_ - 0.14, ((0.09, 0.05, 4), (0.10, -0.28, 10)), (beam_, 0.66), hips=(10, 0, 0), trunk=(24, 0, 0), look=(0, 0, 0), **swings(-0.06))),
+             (1.56, step(0.36, 1.00, -4, board - 0.05, ((0.09, -0.14, 6), (0.09, 0.24, 6)), (board + 0.02, board + 0.10), hips=(8, 0, 0), trunk=(16, 0, 0), look=(8, 0, 0), **swings(-0.14))),
+             (1.76, step(0.34, 0.74, -20, board - 0.08, ((0.10, 0.20, 8), (0.10, 0.02, 8)), (board + 0.10, board + 0.02), hips=(20, 0, 0), trunk=(26, 0, 0), look=(6, 0, 0), **swings(0.12))),
+             (1.98, stoops), (2.06, stoops), (2.42, reaches), (2.50, reaches), (2.64, reaches.but(at=(0.37, 0.50, -6), trunk=(6, 0, 0), L=Free((0.22, 1.20, 0.30), (0.6, -0.4, -0.3), (0, 6, 20)))),
+             (2.84, step(0.52, 0.66, 66, sole - 0.06, ((0.10, -0.10, 14), (0.10, 0.12, 8)), (board, sole), hips=(14, 0, 0), trunk=(18, 0, 0), look=(10, 0, 0), **swings(0.0))),
+             (3.04, step(0.84, 0.74, 80, 0.20, ((0.12, -0.18, 14), (0.11, 0.20, 8)), (0.34, 0.10), hips=(6, 0, 0), trunk=(12, 0, 0), look=(8, 0, 0), R=Free((-0.36, 1.10, 0.10), (-0.5, -0.1, -0.5), (0, 8, 10)), L=Free((0.36, 1.10, 0.10), (0.5, -0.1, -0.5), (0, 8, 10)))),
+             (3.22, step(1.06, 0.80, 92, -0.22, ((0.13, -0.10, 14), (0.12, 0.10, 8)), (0.0, 0.0), hips=(22, 0, 0), trunk=(28, 0, 0), look=(-6, 0, 0), **swings(0.0))),
+             (3.56, Pose(at=(1.32, 0.96, 20), trunk=(10, 0, 0), look=(14, 0, 0), sink=0.05, **swings(0.06))), (3.92, bent), (4.02, bent),
+             (4.55, Pose(at=at_pile, hips=(4, 0, 0), trunk=(0, 0, 0), look=(6, 0, 0), sink=0.05, **HELD)), (4.95, Pose(at=at_pile, hips=(-4, 0, 0), trunk=(-6, 0, 0), look=(8, 0, 0), sink=0.05, **HELD)),
+             *((t, p.but(hips=(-3, 0, 0), trunk=(-5, 0, 0), look=(8, 0, 0), sink=0.07)) for t, p in carrying), (7.15, Pose(at=at_sling, hips=(-3, 0, 0), trunk=(-4, 0, 0), look=(14, 0, 0), sink=0.05, **HELD)),
+             (7.65, Pose(at=at_sling, hips=(10, 0, 0), trunk=(16, 0, 0), look=(8, 0, 0), sink=0.08, **HELD)), (8.18, Pose(at=at_sling, hips=(10, 0, 0), trunk=(18, 0, 0), look=(8, 0, 0), sink=0.07, **HELD)),
+             (8.45, gone((-0.30, 2.14, 10))), (8.88, hangs), (8.97, hangs), (9.45, ready[2]), (SECONDS, ready[2])]
     def winder(s, place, before, end):
         side_in = lambda side: lambda t: on_bar(s, side, -TURNS * wound(t))
         def pulling(t):
-            p = (-TURNS * wound(t) / 90 + (0 if s > 0 else 0.5)) % 1
+            p = (-TURNS * wound(t) / 90) % 1
             dip = math.sin(math.pi * p) ** 2
             return Pose(at=place, hips=(8 + 10 * dip, 0, 0), trunk=(14 + 16 * dip, 7 * math.sin(2 * math.pi * p) * s, 0), look=(-6 - 8 * dip, 0, 0), sink=0.07 + 0.10 * dip, ahead=-0.02 - 0.05 * dip, feet=((0.13, 0.16, 12), (0.14, -0.20, 22)), R=side_in('R'), L=side_in('L'))
         n = 72
-        return [(0.0, before), (1.2, waiting(place, 0 if s > 0 else 1, 0, 0.4, (2, -16 * s, 0))), (WIND - 0.35, Pose(at=place, hips=(4, 0, 0), trunk=(8, 0, 0), look=(0, 0, 0), sink=0.05)), *((WIND + (DOWN - WIND) * i / n, pulling(WIND + (DOWN - WIND) * i / n)) for i in range(n + 1)), (DOWN + 1.0, waiting(place, 0 if s > 0 else 1, 1, 0.3, (10, 12 * s, 0), R=on_fixed('R', s, 45) if s < 0 else LOOSE['R'](), L=on_fixed('L', s, 0) if s > 0 else LOOSE['L']()).but(ahead=0.05)), (SECONDS, end)]
+        return [(0.0, before), (1.2, waiting(place, 0 if s > 0 else 1, 0, 0.4, (2, -16 * s, 0))), (WIND - 0.35, Pose(at=place, hips=(4, 0, 0), trunk=(8, 0, 0), look=(0, 0, 0), sink=0.05)), *((WIND + (DOWN - WIND) * i / n, pulling(WIND + (DOWN - WIND) * i / n)) for i in range(n + 1)), (DOWN + 1.0, waiting(place, 0 if s > 0 else 1, 1, 0.3, (10, 12 * s, 0), R=on_fixed('R', s, 45) if s < 0 else LOOSE['R'](), L=on_fixed('L', s, 45) if s > 0 else LOOSE['L']()).but(ahead=0.05)), (SECONDS, end)]
     stage.clip('reload', SECONDS, serve, (winder(1, A, after[0], ready[0]), winder(-1, B, after[1], ready[1]), third), fps=15, cyclic=False)
 
     # --- On the march: two push at the ends of the soles, one pulls with a rope over his shoulder
@@ -584,7 +586,7 @@ def clips(stage):
     def steps_up(s, place, end):
         first = pushes(s, 0.25)[0][1]
         return [(0.0, first), (0.45, first.but(hips=(4, 0, 0), trunk=(6, 0, 0), look=(0, 0, 0), sink=0.05, feet=((0.10, 0.06, 8), (0.10, -0.16, 12)), R=None, L=None)), (1.1, waiting((place[0], place[1], place[2]), 0 if s > 0 else 1, 1, 0.5, (4, 20 * s, 0))), (LASTS, end)]
-    walked = going([(0.02, ahead - 0.20), (-0.55, -2.05), (-1.12, -1.35), (-1.45, 0.9), (-1.30, 1.60), (-0.85, 2.02), (-0.42, 1.84)], 0.25, 2.55, K, last=18)
+    walked = going([(0.02, ahead - 0.20), (-0.55, -2.05), (-1.12, -1.35), (-1.55, 0.9), (-1.52, 1.75), (-1.10, 2.26), (-0.62, 2.24), (-0.35, 1.80)], 0.25, 2.55, K, last=18)
     stage.clip('settle', LASTS, rolled, (steps_up(1, A, ready[0]), steps_up(-1, B, ready[1]), [(0.0, pulls(0.0)), *walked, (2.66, hangs), (2.74, hangs), (3.20, ready[2]), (LASTS, ready[2])]), fps=15, cyclic=False)
 
     # --- Struck, and broken

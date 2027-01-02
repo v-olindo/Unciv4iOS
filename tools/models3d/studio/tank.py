@@ -208,7 +208,7 @@ FIRES = 0.13  # second of the attack clip in which the shell leaves, as Fight3D 
 def tank_clips(stage, gear, recoil=0.34, hatch=None, pop=1.0, elevation=0.0, rim=None):
     """
     The same for all tanks with a commander in the cupola: bones hull, turret, gun, recoil. [recoil]: metres, [pop]: how high the turret goes when it burns out.
-    [rim]: (middle, radius, height) of the cupola's edge, on which the commander's hands lie; a fourth figure brings them together in front, that many degrees from the middle, where doors stand at his sides.
+    [rim]: (middle, radius, height) of the cupola's edge, on which the commander's hands lie; two more, such as 24 and 'RL', bring the hands of these sides together in front, that many degrees from the middle, where something stands beside him.
     The suspension is that of the game: there the hull nods on its wheels when it starts and halts. Here it does so for the shot.
     """
     from moves import HIP
@@ -217,7 +217,7 @@ def tank_clips(stage, gear, recoil=0.34, hatch=None, pop=1.0, elevation=0.0, rim
     def on_rim(side, degrees=62.0, elbow=-0.25, out_=0.75):
         """A fist around the edge, that many degrees from straight ahead"""
         middle, radius, height, *narrow = rim
-        if narrow: degrees, elbow, out_ = narrow[0], -0.9, 0.22
+        if narrow and side in narrow[1]: degrees, elbow, out_ = narrow[0], *(narrow[2:] or (-0.9, 0.22))
         s, a = -1 if side == 'R' else 1, math.radians(degrees)
         out = Vector((s * math.sin(a), -math.cos(a), 0))
         return On('turret', tuple(middle + out * (radius + 0.008) + Vector((0, 0, height + 0.022))), (math.cos(a), s * math.sin(a), 0), tuple(out * 0.55 + Vector((0, 0, 1))), (out_ * s, elbow, -0.35))
@@ -260,7 +260,7 @@ def tank_clips(stage, gear, recoil=0.34, hatch=None, pop=1.0, elevation=0.0, rim
             if b.name.startswith(('run', 'axle')):
                 rest_ = st.rig.data.bones[b.name].matrix_local
                 b.matrix_basis = rest_.inverted() @ back @ rest_
-    duck = rest((20, 0, 0), 0, (4, 0, 0), -0.13, R=on_rim('R', 66, 0.55), L=on_rim('L', 66, 0.55))
+    duck = rest((24, 0, 0), 0, (5, 0, 0), -0.07, R=on_rim('R', 66, 0.55), L=on_rim('L', 66, 0.55))
     stage.clip('attack', 0.9, shot, [[(0, still), (0.11, duck), (0.34, duck), (0.9, rest((-2, 0, 0), 0, (4, 0, 0)))]] * len(stage.men), fps=30, cyclic=False)
 
     def links(st, t):
