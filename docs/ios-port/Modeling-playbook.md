@@ -127,6 +127,43 @@ human skin in Unreal Engine" and the hair card generator documentation; Pixar Re
 MPFB2 (github.com/makehumancommunity/mpfb2); SceneCraft (arxiv.org/abs/2403.01248); LL3M
 (arxiv.org/abs/2508.08228).
 
+## Weapons and animation: held, loaded, struck and fired correctly
+
+Added 2 Jan 2027. The owner has seen "lots of examples of weapons clipping through heads or units not even
+holding their weapons correctly (for example grabbing the swords blade instead of the handle)", and named
+those only as examples: every unit and every action is to be checked. The orchestrator reviews every
+animation frame by frame at each check-in and does not merge a unit that fails any point below.
+
+1. **Grip points are modelled, not guessed.** Every weapon, tool and shield carries named empties for where
+   each hand goes (`grip.R`, `grip.L`, and for two-handed or loaded weapons one per phase: `grip.draw`,
+   `grip.load`, `grip.brace`), placed on the handle, haft, grip, stock, string or strap, with the axis along
+   it. Hands are bound to these with IK and the fingers are closed around the real cross-section. A hand is
+   never on a blade, edge, point, barrel mouth or bowstring it should not hold.
+2. **Used the way that weapon was used**, from drill manuals, treatises, reenactment film and museum notes, in
+   the reference sheet: which hand, which stance, the order of motions. Sword cuts and guards; spear and pike
+   over- or underarm with the rear hand steering; shield on the forearm by its straps or centre grip; bow
+   drawn to a real anchor with the arrow on the correct side and the string leaving the fingers; crossbow
+   spanned then loaded; sling whirled and released; matchlock and flintlock through their loading motions
+   (powder, ball, ram, prime) before a shot; bolt worked, magazine changed; crew drill for engines and guns
+   (load, lay, fire, recoil, run out); lance couched; riders with reins in a hand.
+3. **Nothing passes through anything** in any frame of any action, transitions and blends included: weapon
+   through own head, body, shield, cloak, mount or neighbour in the formation; hand through haft; scabbard or
+   quiver through leg; arrow through bow hand.
+4. **Cause and effect line up:** the arrow, bolt, stone or shot leaves at the frame of release and from the
+   weapon; smoke and flash at the muzzle at that frame; recoil after; the strike lands on the target at the
+   frame of the hit reaction; the weapon is back in a carrying position when moving; sheathed or slung
+   weapons are actually drawn and put away.
+5. **Checked by tests in the studio, on every unit, every action, every frame, every LOD and every
+   culture version**, run before each report and failing the build:
+   - grip test: each hand bone within a small tolerance of its grip empty, palm facing it, while holding;
+   - clip test: weapon, shield and projectile meshes against head, torso, limbs, mount and neighbours
+     (BVH overlap), with a short list of declared contacts (hand-grip, shoulder-stock, cheek-stock);
+   - release test: projectile spawn frame and position equal the hand's or muzzle's at release;
+   - carry test: no weapon tip below the ground or above a neighbour's head when idle or marching.
+6. **Evidence per unit:** a contact sheet of every action at key frames from front, side and top, a close-up
+   of each hand on its grip, the test table, and GIFs at true pixels beside the reference film. The owner
+   spots what the tests miss; list anything doubtful yourself.
+
 ## Sources
 
 | Source | State |
