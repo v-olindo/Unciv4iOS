@@ -973,7 +973,9 @@ class Somebody:
             """What hangs free below the ears swings; what reaches the shoulders lies on them, and stays there when the head turns"""
             if long > 0.10:
                 k = 0.9 * smoothly(head.z + 0.03, self.neck.z - 0.02, p.z)
-                return {'head': 1 - k, 'torso': k + 1e-6}
+                below = {b: x for b, x in w.items() if b != 'head'} or {'torso': 1.0}  # a shoulder that rises takes what lies on it along
+                whole = sum(below.values())
+                return {'head': 1 - k, **{b: (k + 1e-6) * x / whole for b, x in below.items()}}
             free = min(1.0, max(0.0, (head.z + 0.045 - p.z) / 0.09)) * min(1.0, max(0.0, (p.y - head.y + 0.03) / 0.05))
             if swings: return {'head': 1 - free, 'hair': free}
             k = 0.6 * smoothly(-0.02, 0.05, head.z - p.z)
@@ -1040,6 +1042,14 @@ class Somebody:
                 if v.co.z < self.waist.z and min((v.co - h).length for h in hands) > 0.13: v.co -= n * 0.022 * smoothly(self.hem - 0.07, self.hem + 0.03, v.co.z)
         regions = [(lambda p: p.z > head.z + 0.0 and p.y < head.y - 0.01, 2000), (lambda p: p.z > head.z + 0.02, 350), (lambda p: min((p - h).length for h in hands) < 0.11, 1100), (lambda p: True, max(1500, triangles - 3100))]  # shares of it
         eyes = maps.duplicate(self.balls, 'low eyes')
+        b = bmesh.new()  # what can be seen of them, each in one piece on the picture: an iris is a few pixels wide
+        b.from_mesh(eyes.data)
+        bmesh.ops.delete(b, geom=[f for f in b.faces if f.normal.y > -0.05], context='FACES')
+        b.to_mesh(eyes.data)
+        b.free()
+        eyes = maps.thin(eyes, 130)
+        flat = eyes.data.uv_layers.get('atlas') or eyes.data.uv_layers.new(name='atlas')
+        for l in eyes.data.loops: flat.data[l.index].uv = eyes.data.vertices[l.vertex_index].co.xz
         brows = [t for t in self.parts.get('hair', []) if t.name.split('.')[0] == 'brow']
-        out = [Piece(maps.thin(low, triangles, regions), [self.body, *brows], 'skin', reach=0.012), Piece(maps.thin(eyes, 160), list(self.balls), 'skin', 'head', far=False, reach=0.004)]
+        out = [Piece(maps.thin(low, triangles, regions), [self.body, *brows], 'skin', reach=0.012), Piece(eyes, list(self.balls), 'skin', 'head', far=False, reach=0.004, small=3.0)]
         return out + [make() for make in self.low]

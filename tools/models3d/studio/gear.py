@@ -326,7 +326,9 @@ def _braid(p, side, long):
             strand.append(c + Vector((0.011 * math.sin(w), 0.006 * math.sin(2 * w), 0)))
         things.append(craft.rope(strand, [0.0115 * (1 - 0.45 * i / 59) for i in range(60)], 'braid', p.hair_look, sides=2))
     things.append(craft.rope([path[-1], path[-1] + Vector((0, 0, -0.045))], [0.011, 0.004], 'braid', p.hair_look))
-    low = maps.thin(craft.rope(path[::2] + [path[-1] + Vector((0, 0, -0.04))], 0.0195, 'low braid', None, sides=1), 130)
+    # Its outline shows the plait: knob after knob, to one side and the other
+    knobs = [path[min(11, int(t))].lerp(path[min(11, int(t)) + 1], t - min(11, int(t))) + Vector((0.0045 * (-1) ** i, 0, 0)) for i, t in enumerate(12 * i / 26 for i in range(27))]
+    low = craft.rope(knobs + [path[-1] + Vector((0, 0, -0.045))], [0.0195 * (1 - 0.35 * i / 26) for i in range(27)] + [0.005], 'low braid', None, sides=1)
     low.hide_render = True
     p.put('hair', *things)
     top = path[0].z
