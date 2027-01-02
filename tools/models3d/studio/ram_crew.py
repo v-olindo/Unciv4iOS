@@ -40,14 +40,14 @@ def clips(stage):
     def grips(s, low=0.0):
         """Both hands on the rope: the one in front near the beam, the other at the hip"""
         bone, end, along_ = ('haulL' if s > 0 else 'haulR'), ROPE[s][1], tuple(-way[s])
-        front, rear = tuple(end - way[s] * 0.18), tuple(end + way[s] * 0.10)
+        front, rear = tuple(end - way[s] * 0.07), tuple(end + way[s] * 0.15)
         near = On(bone, front, along_, (0, 0, 1), (0.5 * s, -0.6, -0.1))
         far = On(bone, rear, along_, (0, 0, 1), (-0.5 * s, -0.6, -0.3))
         return dict(L=near, R=far) if s < 0 else dict(R=near, L=far)
 
     # --- Places: two behind the beam, the third at the left rear corner
     BACK = 0.62
-    A, B, C = (lambda d=0.0, turn=0: P(0.66, 3.90 + d, -8 + turn)), (lambda d=0.0, turn=0: P(-0.66, 3.90 + d, 8 + turn)), P(1.74, 2.92, -14)
+    A, B, C = (lambda d=0.0, turn=0: P(0.74, 3.90 + d, -12 + turn)), (lambda d=0.0, turn=0: P(-0.74, 3.90 + d, 12 + turn)), P(1.74, 2.92, -14)
 
     # --- Waiting: the beam sways a little, as such things do
     def still(st, t):
@@ -83,7 +83,7 @@ def clips(stage):
         ready_ = ready[0 if s > 0 else 1]
         pull = lambda d, lean, sink, feet=((0.13, 0.20, 10), (0.14, -0.22, 24)): Pose(at=at(d), hips=(-lean * 0.5, 4 * s, 0), trunk=(-lean * 0.5, -8 * s, 0), look=(lean * 0.5, 0, 0), sink=sink, ahead=-0.05, feet=feet, **g)
         run = lambda d, lean, sink, feet: Pose(at=at(d), hips=(lean * 0.4, 4 * s, 0), trunk=(lean * 0.6, -6 * s, 0), look=(-lean * 0.5, 0, 0), sink=sink, ahead=0.02, feet=feet, **g)
-        return [(0.0, ready_), (0.16, pull(0.06, 14, 0.10)), (0.42, pull(0.48, 26, 0.16, ((0.13, 0.24, 10), (0.14, -0.10, 24)))), (0.68, pull(0.84, 30, 0.19, ((0.13, 0.10, 10), (0.14, -0.26, 24)))), (0.76, pull(0.84, 20, 0.14, ((0.13, 0.10, 10), (0.14, -0.26, 24)))),
+        return [(0.0, ready_), (0.16, pull(0.06, 14, 0.10)), (0.42, pull(0.42, 22, 0.16, ((0.13, 0.24, 10), (0.14, -0.10, 24)))), (0.68, pull(0.74, 25, 0.19, ((0.13, 0.10, 10), (0.14, -0.26, 24)))), (0.76, pull(0.76, 18, 0.14, ((0.13, 0.10, 10), (0.14, -0.26, 24)))),
                 (0.98, run(0.62, 14, 0.07, ((0.11, -0.14, 10), (0.12, 0.20, 12)))), (1.20, run(0.24, 20, 0.07, ((0.11, 0.24, 8), (0.12, -0.18, 14)))), (1.42, run(-0.06, 18, 0.10, ((0.12, 0.08, 10), (0.13, 0.26, 14)))), (1.62, run(-0.04, 10, 0.12, ((0.12, 0.14, 10), (0.14, -0.16, 20)))), (2.2, run(0.10, 4, 0.06, ((0.12, 0.12, 10), (0.13, -0.10, 18)))), (SECONDS, ready_)]
     beat = ready[2].but(hips=(-3, 4, 0), trunk=(-2, 8, 0), look=(-6, -10, 0), sink=0.03, L=Free((0.300, 1.930, 0.160), (0.7, -0.4, -0.1), (0, 6, 20)))
     falls = ready[2].but(hips=(6, -4, 0), trunk=(12, -8, 0), look=(-4, -12, 0), sink=0.07, L=Free((0.260, 1.060, 0.380), (0.6, -0.5, -0.2), (0, 6, 20)))
@@ -105,7 +105,7 @@ def clips(stage):
     def pushes(x, shift):
         def make(u): return gait(P(x, RAIL.y + 0.86, 0), u + shift, STRIDE, lean=31, back=0.20, low=0.12, hips=0.45, sway=3, look=-4, R=On('frame', (x - 0.21, RAIL.y, RAIL.z), (1, 0, 0), (0, -0.4, 1), (-0.6, -0.45, -0.3)), L=On('frame', (x + 0.21, RAIL.y, RAIL.z), (1, 0, 0), (0, -0.4, 1), (0.6, -0.45, -0.3)))
         return make
-    stage.clip('walk', LAPS, rolls, (cycle(LAPS, 30, pushes(0.60, 0.0)), cycle(LAPS, 30, pushes(-0.66, 0.5)), cycle(LAPS, 30, pushes(1.38, 0.3))), fps=30)
+    stage.clip('walk', LAPS, rolls, (cycle(LAPS, 30, pushes(0.60, 0.0)), cycle(LAPS, 30, pushes(-0.60, 0.5)), cycle(LAPS, 30, pushes(1.46, 0.3))), fps=30)
 
     # Halted: two take the ropes and step back with them, the third goes to his corner
     LASTS = 3.0
@@ -119,13 +119,13 @@ def clips(stage):
         st.shift('stores', z=-0.62 * (1 - soft(0.2, 1.2, t)))
     def takes(s, start):
         first, i = start(0), 0 if s > 0 else 1
-        x = 0.60 if s > 0 else -0.66
+        x = 0.70 if s > 0 else -0.70
         at = (A if s > 0 else B)
         bends = Pose(at=P(x, 3.46, -8 * s), hips=(12, 0, 0), trunk=(20, -6 * s, 0), look=(-4, 0, 0), sink=0.10, ahead=-0.02, feet=((0.13, 0.12, 10), (0.14, -0.12, 20)))
         return [(0.0, first), (0.45, first.but(hips=(6, 0, 0), trunk=(8, 0, 0), look=(0, 0, 0), sink=0.05, feet=((0.11, 0.06, 8), (0.11, -0.14, 12)), lift=(0, 0), pitch=(0, 0), R=LOOSE['R'](0.1), L=LOOSE['L'](0.1))), (1.05, bends.but(**grips(s))), (1.18, bends.but(**grips(s))), (1.9, ready[i].but(at=at(-0.05), **grips(s))), (LASTS, ready[i])]
-    first = pushes(1.38, 0.3)(0)
-    aside = [(0.0, first), (0.45, first.but(hips=(6, 0, 0), trunk=(8, 0, 0), look=(0, 0, 0), sink=0.05, feet=((0.11, 0.06, 8), (0.11, -0.14, 12)), lift=(0, 0), pitch=(0, 0), R=LOOSE['R'](0.1), L=LOOSE['L'](0.1))), *going([P(x, y)[:2] for x, y in ((1.38, 3.3), (1.74, 2.92))], 0.6, 1.3, K, pace=0.9, last=C[2]), (2.1, ready[2].but(look=(-12, -10, 0))), (LASTS, ready[2])]
-    stage.clip('settle', LASTS, halts, (takes(1, pushes(0.60, 0.0)), takes(-1, pushes(-0.66, 0.5)), aside), fps=15, cyclic=False)
+    first = pushes(1.46, 0.3)(0)
+    aside = [(0.0, first), (0.45, first.but(hips=(6, 0, 0), trunk=(8, 0, 0), look=(0, 0, 0), sink=0.05, feet=((0.11, 0.06, 8), (0.11, -0.14, 12)), lift=(0, 0), pitch=(0, 0), R=LOOSE['R'](0.1), L=LOOSE['L'](0.1))), *going([P(x, y)[:2] for x, y in ((1.46, 3.3), (1.74, 2.92))], 0.6, 1.3, K, pace=0.9, last=C[2]), (2.1, ready[2].but(look=(-12, -10, 0))), (LASTS, ready[2])]
+    stage.clip('settle', LASTS, halts, (takes(1, pushes(0.60, 0.0)), takes(-1, pushes(-0.60, 0.5)), aside), fps=15, cyclic=False)
 
     # --- Struck, and broken
     def shaken(st, t):

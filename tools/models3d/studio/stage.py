@@ -402,6 +402,7 @@ class Stage:
                 for side, (far, what) in m.misses.items():
                     holds.setdefault((m.k, side), []).append(round(t, 3))
                     if far > missed.get((m.k, side), (0,))[0]: missed[m.k, side] = (far, round(t, 2), what)
+                    if far > 0.04 and os.environ.get('STUDIO_MISSES'): print(f'   {name} {t:.2f}: {m.k} {side} {far * 100:.0f} cm')
                 for b, v in m.whole().items(): row[PREFIX[m.k] + b] = v
                 m.key(frame)
             samples.append((t, row))

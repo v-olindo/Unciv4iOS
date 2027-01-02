@@ -449,6 +449,34 @@ def F_fur():
 
 # --- Gunners of Joseon, fifteenth century
 
+def landsman():
+    """Of the Tank Corps, 1917: brown overalls over the service dress, the leather skull cap with a ridge from front to back, red in the face from fifty degrees of heat"""
+    leather, brass = M.hide('cap leather', (0.155, 0.078, 0.036), rough=0.55), M.metal('brass', (0.55, 0.40, 0.16))
+    p = gunner('soldier', 391, 0.45, 0, skin='young_caucasian_male', tint=(0.96, 0.70, 0.58), hair=(0.19, 0.11, 0.06), iris=(0.10, 0.14, 0.17), grime=1.4)
+    suit, khaki = cloth('brown overall', (0.150, 0.120, 0.072)), cloth('khaki serge', (0.110, 0.092, 0.050))
+    p.upper = True
+    p.shirt(suit, sleeve=1.90, triangles=760, folds=0.014, bottom=-0.16, slack=0.06)
+    p.collar(khaki, high=0.040, triangles=70)
+    p.belt(M.hide('belt leather', (0.120, 0.062, 0.030), rough=0.5), wide=0.045, knot=False, buckle=brass, triangles=110)
+    low = lambda a: -0.046 * abs(math.sin(a)) ** 3 - 0.018 * max(0, -math.cos(a))
+    p.hat([(-0.006, 0.012, 0.12, 0, low), (0.020, 0.020, 0.12, 0, lambda a: 0.6 * low(a)), (0.050, 0.021, 0.25, 0), (0.088, 0.012, 0.55, 0), (0.112, -0.014, 0.85, 0), (0.124, -0.060, 1.0, 0), (0.126, -0.096, 1.0, 0)], leather, triangles=300, thick=0.006, name='leather cap')
+    c = p.crown()
+    ridge = craft.rope([c + Vector((0, -math.cos(a) * 0.118, 0.026 + math.sin(a) * 0.118)) for a in (math.pi * (0.06 + 0.88 * k / 10) for k in range(11))], 0.011, 'ridge', leather)
+    p.extra([ridge], 60, 'leather', 'head', reach=0.012)
+    p.brows()
+    moustache(p, (0.17, 0.10, 0.05), wide=0.034, thick=0.005, droop=0.006)
+    return p
+
+
+def hides_all(piece):
+    """A coat without sleeves: of the shirt below it nothing stays but what one sees, or its sides look through under the arms (unit.covered)"""
+    def made():
+        out = piece()
+        out.margin = 0.0
+        return out
+    return made
+
+
 def joseon(k):
     """White hemp jackets and wide trousers tied under the knee, over them a sleeveless coat in the colour of the division, which is the nation's here; a black felt hat with a flat brim. The leader in a pleated coat of dark blue."""
     build, seed, scowl, photo, tint, hair, iris = (
@@ -465,7 +493,9 @@ def joseon(k):
     if k == 2: p.shirt(coat, sleeve=1.90, team=team, triangles=820, folds=0.014)
     else: p.shirt((white, hemp)[k], sleeve=(1.84, 1.12)[k], team=1.0, triangles=760, folds=0.012)
     p.skirt(coat, long=(0.36, 0.34, 0.58)[k], flare=0.30, folds=(6, 6, 16)[k], team=team, triangles=440)
-    if k != 2: p.shirt(coat, sleeve=0.10, team=team, triangles=420, gap=0.024, folds=0.006, name='sleeveless coat')
+    if k != 2:
+        p.shirt(coat, sleeve=0.10, team=team, triangles=420, gap=0.024, folds=0.006, name='sleeveless coat')
+        p.low[-1] = hides_all(p.low[-1])
     p.belt(belt_, wide=0.040, knot=True, triangles=200)
     wide = 0.088 if k == 2 else 0.064
     p.hat([(0.004, wide, 1.0, 0), (0.010, wide, 1.0, 0), (0.014, wide * 0.5, 0.9, 0), (0.016, 0.010, 0.5, 0), (0.040, 0.008, 0.45, 0), (0.078, 0.002, 0.60, 0), (0.108, -0.016, 0.85, 0), (0.122, -0.050, 1.0, 0), (0.126, -0.094, 1.0, 0)], felt, triangles=320, thick=0.005, name='felt hat')

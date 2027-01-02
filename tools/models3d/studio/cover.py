@@ -14,7 +14,7 @@ from hard import _tube
 def cow(name, kind):
     """Raw hide, hair side out: red-brown, black-brown, dun, or pied; or the bare side of one"""
     if kind == 'flesh': return F.canvas(name, (0.250, 0.170, 0.095), rough=0.82, dust=0.2, stains=0.85)
-    color, patch = {'red': ((0.110, 0.045, 0.021), None), 'black': ((0.026, 0.019, 0.015), None), 'dun': ((0.205, 0.130, 0.068), None), 'pied': ((0.085, 0.037, 0.020), (0.500, 0.450, 0.370))}[kind]
+    color, patch = {'red': ((0.110, 0.045, 0.021), None), 'black': ((0.062, 0.045, 0.034), None), 'dun': ((0.205, 0.130, 0.068), None), 'pied': ((0.085, 0.037, 0.020), (0.500, 0.450, 0.370))}[kind]
     return F.pelt(name, color, patch)
 
 

@@ -97,7 +97,8 @@ def release(d, name, module, names, first):
         v = (at - before) / 0.033
         print(f'release: at {t:.2f} s the stone is {at[1]:.2f} m up and {at[2]:.2f} m ahead and flies with {v[2]:.1f} m/s ahead, {v[1]:.1f} m/s up; the game takes it over there (UnitModel.loosed); a moment later the one of the model is {"gone" if after[1] < -1 else "STILL THERE"}')
         return
-    bone = next(names.index(b) for b in ('recoil', 'tube') if b in names)
+    bone = next((names.index(b) for b in ('recoil', 'tube') if b in names), None)
+    if bone is None: return print('release: nothing leaves this one')
     t = getattr(module, 'FIRES', None) or (0.13 if 'runL0' in names else long_ * 5 / 9)
     barrel = np.unique(triangles[first == bone])
     ahead = places[barrel][:, 2].max()

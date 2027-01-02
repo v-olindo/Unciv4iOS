@@ -51,6 +51,7 @@ def clips(stage):
     HAS = On('staff', tuple(STAFF + Vector((0, 0, GRIP_AT))), (0, 0, 1), (0.3, -1, 0), (-0.6, -0.5, -0.3))
     def staff(st, at, way): st.carry('staff', STAFF + Vector((0, 0, GRIP_AT)), at, way)
     PLANTED = (Vector((1.42, 0.98, GRIP_AT - 0.05)), Vector((0.10, 0.06, 1)).normalized())
+    AROUND = Vector((-0.18, -0.52, 0.0))  # on its way there it passes before him
 
     # --- Waiting, loaded
     def still(st, t):
@@ -112,47 +113,46 @@ def clips(stage):
         at, way = stack_at(t)
         for r in rows:
             goal = tipped(ROW[r])
-            v = soft(1.20, 1.50, t)
             off = (ROW[r] - mid).length * (1 if r < (rows[0] + rows[-1]) / 2 else -1)
             over = Vector((0, -way.z, way.y)) * -1
             place = at + over * off
             turn = Vector((0, -1, 0)).rotation_difference(way).to_matrix() @ Matrix.Rotation(math.radians(LEAN), 3, 'X')
-            if v > 0:
-                slid = goal - AIMED * 0.55 * (1 - soft(1.28, 1.50, t))
-                place, turn = place.lerp(slid, soft(1.20, 1.30, t)), Matrix.Rotation(math.radians(-TIPPED), 3, 'X') if v > 0.3 else turn
+            w = soft(1.10, 1.36, t)
+            if w > 0:
+                slid = goal - AIMED * 0.55 * (1 - soft(1.30, 1.50, t))
+                place, turn = place.lerp(slid, w), turn.to_quaternion().slerp(Matrix.Rotation(math.radians(-TIPPED), 3, 'X').to_quaternion(), w).to_matrix()
             st.put(f'row{r}', place, turn)
     def serve(st, t):
         cart(st, TIPPED, nod=0.4 * sum(math.exp(-((t - BEGIN - TRIP * i - 1.5) / 0.07) ** 2) for i in range(3)))
         u = soft(0.25, 0.75, t) * (1 - soft(SECONDS - 0.75, SECONDS - 0.3, t))
         m0, w0 = staff_in(Pose(at=A))
-        staff(st, m0.lerp(PLANTED[0], u), (w0 * (1 - u) + PLANTED[1] * u).normalized())
+        staff(st, m0.lerp(PLANTED[0], u) + AROUND * math.sin(math.pi * u), (w0 * (1 - u) + PLANTED[1] * u).normalized())
         for i, rows in enumerate(LOADS):
             s = t - BEGIN - TRIP * i
             if s < 0.02: rows_gone(st, *rows)
             elif s < 1.5: load(st, i, s)
-    def bears(s, i):
-        """Hands at the edge of the lowest row they carry"""
+    def bears(s, i, back=0.0):
+        """Half turned towards each other, the hand in front under the heads, the other one at the middle of the shafts. [back]: how far they have slid towards the feathers"""
         r = LOADS[i][0]
-        at = ROW[r]
-        edge = lambda back: tuple(at + Vector((s * HALF, 0, 0)) - OUT * back)
+        edge = lambda at: tuple(ROW[r] + Vector((s * HALF, 0, 0)) - OUT * (at + back))
         way = tuple(OUT)
-        near, far = On(f'row{r}', edge(0.10), way, (-s * 0.2, 0, -1), (0.6 * s, -0.5, -0.1)), On(f'row{r}', edge(0.52), way, (-s * 0.2, 0, -1), (-0.5 * s, -0.5, -0.3))
-        return dict(R=near, L=far) if s > 0 else dict(L=near, R=far)
+        ahead, behind = On(f'row{r}', edge(0.06), way, (-s, 0, -0.5), (0.7 * s, -0.5, -0.2)), On(f'row{r}', edge(0.50), way, (-s * 0.5, 0, -1), (-0.5 * s, -0.4, -0.6))
+        return dict(L=ahead, R=behind) if s > 0 else dict(R=ahead, L=behind)
     def porter(s):
         i0 = 0 if s > 0 else 1
-        x = s * 0.80
+        x = s * 0.83
         script = [(0.0, after[i0]), (0.35, after[i0].but(look=(14, 0, 0))), (0.75, after[i0].but(R=LOOSE['R'](0.05)))]
         last = (A if s > 0 else B)
-        at_tray, at_cart = P(x, 2.72, 16 * s), P(x, 1.52, 10 * s)
+        at_tray, at_cart = P(x, 2.95, -36 * s), P(x, 1.46, -30 * s)
         for i in range(3):
             b_ = BEGIN + TRIP * i
             h = bears(s, i)
             start = (script[-1][1].at[0], script[-1][1].at[1])
             script += going([start, P(x + s * 0.08, 2.1)[:2], at_tray[:2]], script[-1][0] + 0.02, b_ - 0.06, K, pace=0.9, last=at_tray[2])[1:] if i == 0 else going([start, P(x + s * 0.05, 2.2)[:2], at_tray[:2]], script[-1][0] + 0.02, b_ - 0.06, K, pace=0.9, last=at_tray[2])[1:]
-            stoop = Pose(at=at_tray, hips=(40, 0, 0), trunk=(42, 10 * s, 0), look=(-8, 0, 0), sink=0.36, ahead=-0.17, feet=((0.17, 0.08, 20), (0.17, -0.08, 20)))
-            script += [(b_ + 0.06, stoop.but(**h)), (b_ + 0.24, stoop.but(**h)), (b_ + 0.60, Pose(at=at_tray, trunk=(2, 6 * s, 0), look=(4, 0, 0), sink=0.04, **h))]
-            script += [(t, p.but(trunk=(3, 8 * s, 0))) for t, p in going([at_tray[:2], at_cart[:2]], b_ + 0.66, b_ + 1.16, K, pace=0.8, R=h['R'], L=h['L'], last=at_cart[2])]
-            script += [(b_ + 1.30, Pose(at=at_cart, hips=(8, 0, 0), trunk=(12, 8 * s, 0), look=(0, 0, 0), sink=0.05, ahead=0.03, feet=((0.12, 0.14, 10), (0.13, -0.16, 20)), **h)), (b_ + 1.48, Pose(at=at_cart, hips=(16, 0, 0), trunk=(22, 10 * s, 0), look=(-6, 0, 0), sink=0.07, ahead=0.10, feet=((0.12, 0.18, 10), (0.13, -0.20, 22)), **h)),
+            stoop = Pose(at=at_tray, hips=(40, 0, 0), trunk=(42, -14 * s, 0), look=(-8, 0, 0), sink=0.36, ahead=-0.17, feet=((0.17, 0.08, 20), (0.17, -0.08, 20)))
+            script += [(b_ + 0.06, stoop.but(**h)), (b_ + 0.24, stoop.but(**h)), (b_ + 0.60, Pose(at=at_tray, trunk=(4, -16 * s, 0), look=(4, 10 * s, 0), sink=0.04, **h))]
+            script += [(t, p.but(at=(*p.at[:2], -33 * s), trunk=(5, -18 * s, 0))) for t, p in going([at_tray[:2], at_cart[:2]], b_ + 0.66, b_ + 1.16, K, pace=0.8, R=h['R'], L=h['L'], last=at_cart[2])]
+            script += [(b_ + 1.30, Pose(at=at_cart, hips=(8, 0, 0), trunk=(12, -14 * s, 0), look=(0, 0, 0), sink=0.05, ahead=0.03, feet=((0.12, 0.14, 10), (0.13, -0.16, 20)), **bears(s, i, 0.12 if i else -0.05))), (b_ + 1.48, Pose(at=at_cart, hips=(16, 0, 0), trunk=(22, -12 * s, 0), look=(-6, 0, 0), sink=0.07, ahead=0.10, feet=((0.12, 0.18, 10), (0.13, -0.20, 22)), **bears(s, i, 0.46 if i else 0.25))),
                        (b_ + 1.66, Pose(at=at_cart, hips=(6, 0, 0), trunk=(10, 4 * s, 0), look=(0, 0, 0), sink=0.05, R=LOOSE['R'](0.08), L=LOOSE['L'](0.08)))]
         end = BEGIN + TRIP * 2 + 1.66
         script += [(SECONDS - 0.62, last_pose(s).but(R=LOOSE['R'](0.05))), (SECONDS - 0.25, last_pose(s)), (SECONDS, ready[i0])]
@@ -173,7 +173,7 @@ def clips(stage):
         st.lay('staff', Vector((0, 0, -4.0)))
         st.shift('prop', z=-3.0); st.shift('stores', z=-3.0)
     def draws(s, shift):
-        x = s * 0.68
+        x = s * 0.73
         inner = On('frame', (-s * 0.3225, GRIPS - 0.16, HAND), (0, 1, 0), (0.1 * s, 0, -1), (-0.5 * s, -0.8, 0.1))     # the cart is turned about: what is at the left of it is on his right
         def swings(u): return Free((0.30 * s, 0.94, 0.03 + 0.15 * math.sin(2 * math.pi * (u + shift + (0 if s > 0 else 0.5)))), (0.4 * s, -0.5, -0.5), (4, 8, 6))
         def make(u): return gait(P(x, -1.12, 4 * s), u + shift, STRIDE, lean=16, back=0.10, low=0.06, hips=0.4, sway=4, look=-2, **(dict(R=inner, L=swings(u)) if s > 0 else dict(L=inner, R=swings(u))))
@@ -191,7 +191,7 @@ def clips(stage):
         st.shift('prop', z=-0.5 * (1 - soft(TURNED - 0.3, TURNED + 0.2, t)))
         st.shift('stores', z=-0.35 * (1 - soft(1.9, 2.7, t)))
         v = soft(3.1, 3.5, t)
-        st.carry('staff', STAFF + Vector((0, 0, GRIP_AT)), (Vector((1.42, 0.98, -1.2)).lerp(PLANTED[0], soft(1.8, 2.6, t)) if v <= 0 else PLANTED[0].lerp(staff_in(Pose(at=A))[0], v)), (PLANTED[1] * (1 - v) + staff_in(Pose(at=A))[1] * v).normalized())
+        st.carry('staff', STAFF + Vector((0, 0, GRIP_AT)), (Vector((1.42, 0.98, -1.2)).lerp(PLANTED[0], soft(1.8, 2.6, t)) if v <= 0 else PLANTED[0].lerp(staff_in(Pose(at=A))[0], v) + AROUND * math.sin(math.pi * v)), (PLANTED[1] * (1 - v) + staff_in(Pose(at=A))[1] * v).normalized())
     def runs(s):
         """Round with the end of his shaft"""
         i0 = 0 if s > 0 else 1
@@ -202,10 +202,10 @@ def clips(stage):
         for i in range(n + 1):
             t = 0.25 + (TURNED - 0.25) * i / n
             a_ = math.radians(about(t) - 180)
-            x0, y0 = s * 0.68, -1.14
+            x0, y0 = s * (0.73 + 0.10 * i / n), -1.14
             x, y = x0 * math.cos(a_) - y0 * math.sin(a_), x0 * math.sin(a_) + y0 * math.cos(a_)
             face = about(t) - 180 + (-90 if s > 0 else 90) * 0 + (-70 if s > 0 else -28) * math.sin(math.pi * i / n)
-            hold = dict(R=inner, L=LOOSE['L'](0.1)) if s > 0 else dict(L=inner, R=LOOSE['R'](0.1))
+            hold = dict(R=inner, L=LOOSE['L'](0.1)) if s > 0 else dict(L=inner if i in (0, n) else LOOSE['L'](0.1), R=LOOSE['R'](0.1))
             script.append((t, Pose(at=P(x, y, face), hips=(4, 0, 0), trunk=(8, 0, 0), look=(-2, 0, 0), sink=0.06, feet=((0.10, 0.12, 8), (0.10, -0.16, 10)), even=True, **hold)))
         end = script[-1][1]
         hold = dict(R=inner) if s > 0 else dict(L=inner)
@@ -224,7 +224,7 @@ def clips(stage):
         cart(st, TIPPED, nod=2.2 * math.sin(t * 24) * u, side=2.4 * math.sin(t * 19) * u)
         staff(st, *staff_in(Pose(at=A)))
     hurt = [flinching(r, s) for r, s in zip(ready, (1, -1, 1))]
-    hurt[0] = [(t, p.but(R=HAS)) for t, p in hurt[0]]
+    hurt[0] = [(t, p.but(R=HAS, look=(-4, 10, 0))) for t, p in hurt[0]]
     stage.clip('hit', 0.5, shaken, tuple(hurt), fps=30)
     def breaks(st, t):
         """The right wheel goes, the cart falls on that side, and what was loaded flies and falls in all directions"""
