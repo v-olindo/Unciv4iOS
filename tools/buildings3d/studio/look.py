@@ -34,7 +34,7 @@ def shoot(path, things, yaw=18, pitch=46, size=(900, 720), samples=48, wires=Fal
     if wires:
         for t in things:
             w = t.copy(); w.data = t.data.copy(); scene.collection.objects.link(w)
-            m = w.modifiers.new("wire", 'WIREFRAME'); m.thickness, m.use_replace = wide * 0.0016, True
+            m = w.modifiers.new("wire", 'WIREFRAME'); m.thickness, m.use_replace, m.use_even_offset = wide * 0.0016, True, False
             black = bpy.data.materials.get("black wire") or bpy.data.materials.new("black wire")
             black.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0, 0, 0, 1)
             w.data.materials.clear(); w.data.materials.append(black); extra.append(w)
@@ -61,3 +61,29 @@ def shoot(path, things, yaw=18, pitch=46, size=(900, 720), samples=48, wires=Fal
     bpy.ops.render.render(write_still=True)
     for o in hidden: o.hide_render = False
     for o in extra + props + [camera]: bpy.data.objects.remove(o)
+
+
+def bakes(path, last):
+    """What Cycles has put into the corners, side by side: shade, edges, and both on the colour. As light that is given off, so nothing else is mixed in"""
+    import numpy as np
+    n = len(last["place"]) * 3
+    m = bpy.data.materials.get("bakes") or bpy.data.materials.new("bakes")
+    nodes, links = m.node_tree.nodes, m.node_tree.links
+    if "glow" not in nodes:
+        glow, attribute = nodes.new("ShaderNodeEmission"), nodes.new("ShaderNodeVertexColor")
+        glow.name, attribute.layer_name = "glow", "bake"
+        links.new(attribute.outputs[0], glow.inputs[0]); links.new(glow.outputs[0], next(x for x in nodes if x.type == "OUTPUT_MATERIAL").inputs["Surface"])
+    grey = lambda a: np.repeat(a.reshape(n, 1), 3, 1)
+    sets = [grey(last["shade"]) ** 2.2, np.clip(grey(last["wear"]) * 1.0, 0, 1) ** 2.2, (np.clip(last["colour"].reshape(n, 3), 0, 1) * grey(last["shade"])) ** 2.2]
+    wide = np.ptp(last["place"][:, :, 0]) * 1.25
+    things = []
+    for k, values in enumerate(sets):
+        mesh = bpy.data.meshes.new("bakes")
+        mesh.from_pydata((last["place"].reshape(n, 3) + (k * wide, 0, 0)).tolist(), [], np.arange(n).reshape(-1, 3).tolist())
+        layer = mesh.color_attributes.new("bake", 'FLOAT_COLOR', 'CORNER')
+        layer.data.foreach_set("color", np.column_stack([values, np.ones(n)]).astype(np.float32).ravel())
+        mesh.materials.append(m)
+        thing = bpy.data.objects.new("bakes", mesh); bpy.context.scene.collection.objects.link(thing); things.append(thing)
+    bpy.context.view_layer.update()
+    shoot(path, things, size=(1500, 620), samples=8, yaw=8, zoom=0.86)
+    for t in things: bpy.data.objects.remove(t)

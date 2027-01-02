@@ -64,6 +64,14 @@ def move(thing, at=(0, 0, 0), turn=0.0, size=1.0, tilt=(0, 0)):
     return thing
 
 
+def within(parts, half):
+    """For pieces that stand side by side: nothing sticks out past the joint, which would push all pieces apart"""
+    for t in parts:
+        settle(t)
+        for v in t.data.vertices: v.co.x = max(-half, min(half, v.co.x))
+    return parts
+
+
 def place(things, at=(0, 0, 0), turn=0.0, size=1.0):
     for t in things: move(t, at, turn, size)
     return things
