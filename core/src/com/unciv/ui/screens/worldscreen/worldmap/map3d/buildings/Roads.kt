@@ -649,7 +649,8 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
         val dz = NEIGHBOR_Z[side] / HexGrid3D.SQRT3
         val turn = atan2(-dz, dx)
         for (it in Bridges.pieces(bridge, Bridges.typeOf(isRail, era, culture), era)) {
-            val prefab = Prefabs["works/${it.name}"] ?: Prefabs[Works.MODELS.find(it.name, culture, era) ?: continue] ?: continue
+            var prefab = Prefabs["works/${it.name}"] ?: Prefabs[Works.MODELS.find(it.name, culture, era) ?: continue] ?: continue
+            if (Materials.isOn) for (way in SURFACES) if (it.name.startsWith("deck-$way")) prefab = prefab.resurfaced(Prefabs.strip(way), stripOf(way, era))
             buildings.add(prefab, grid.x[tile] + NEIGHBOR_X[side] / 2 + dx * it.at, it.y, grid.z[tile] + NEIGHBOR_Z[side] / 2 + dz * it.at,
                 if (it.turned) turn + PI.toFloat() else turn, Tints.PLAIN, it.stretch, it.stretchY, it.stretchZ, isCasting = false, slope = it.slope)
         }
@@ -677,6 +678,8 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
 
     companion object {
         private const val OVERLAP = 0.003f
+        /** Of ways, as strips of the atlas */
+        private val SURFACES = arrayOf("rails", "stoneroad", "road", "asphalt")
         /** With so much land above it a way is inside of the mountain, and must not lie on the slope over it */
         private const val BURIED = 0.10f
         private const val FORECOURT_STEPS = 10

@@ -175,10 +175,8 @@ Tests: `BridgesTest` (bridges of all types from bank to bank, without gaps or st
 
 - **33 pieces modelled with bpy**, `tools/ways3d`: 31 for bridges and the ford, 2 portals. 206 KB, `Ways.bin`. They replace 5 generated bridges and 2 generated portals of `Works.bin`, which stay in that file unused.
 - **Generated models: none.** Kotlin measures, chooses, places, stretches and leans the pieces.
-- Physical materials, tried in a merge with `claude/unit-models`, which was not kept. What has to be done then:
-  1. Run `tools/ways3d/build.py` again. It writes the new format by itself.
-  2. See that `Tracks.bin` begins with `BLD3`: `tools/tracks3d/build.py` of this branch writes `BLD2`, and then no bridge is read either.
-  3. Roads get a paving of their own by culture there, and the decks do not, as the zoom 7 pictures show. `Roads.bridge` should ask for the same roles for `deck-*` as `Roads.stripOf` does for the road.
+- With PBR materials on, a deck has the surface of the way that crosses it, in the stone of its culture ([dirt, cobbles, asphalt, concrete sleepers](screenshots/pbr/bridges.jpg)): `Roads.bridge` swaps the strip of a `deck-*` when it is unpacked, `Prefab.resurfaced`.
+- `Buildings.bin`, `Works.bin`, `Tracks.bin` and `Ways.bin` have to begin with `BLD3`, all four, or the game refuses the pack. Run their `build.py` again after a merge.
 
 ## Sources for the second part
 

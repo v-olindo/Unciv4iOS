@@ -68,8 +68,36 @@ surroundings as if it belongs there.
 ## Open questions
 
 - Units at the closer zoom: same size as at other zooms, or enlarged?
-- A shared reference library branch so no picture is fetched twice (not built yet).
+- A shared reference library so that no picture is fetched twice: the tool reads and writes the branch `claude/reference-library` (`pictures.py share`), but the branch is not there yet. Somebody who may push to it has to.
 
 ## From the sessions
 
 (Add what you learn here: tool, setting or trick, what it fixed, and a picture.)
+
+### PBR materials
+
+More in [PBR-materials.md](PBR-materials.md).
+
+**Bakes**
+
+- **Count texels before modelling.** The atlas has 10.7 to the metre. A joint or rail head under one texel is lost, so it is modelled larger than life: joints 0.55 texels, rail heads 1.5, slopes of the relief 1.5 times as steep. Bake at 4 times the size, then shrink in linear colour.
+- **Twice the texels could not be told from once** at the closest zoom of then ([picture](screenshots/pbr/density-1-and-2.jpg)). Look before paying for resolution.
+- **Chipped outlines burst** under `inset_region`. Extrude single faces and scale them. `bmesh.utils.edge_split` instead of `subdivide_edges`, which splits faces as well. Keep edges longer than 2.2 times the bevel, or Blender clamps all of it.
+- **Key a cache of bakes by the sources of that one pattern**, not of all, or each small change bakes everything again.
+
+**Brightness**
+
+- **Measured colours can be right and the town still mud.** Real tarred sleepers on brown ballast differ too little: nobody saw sleepers from the height of the game. Measure the contrast of roof, wall and street in L* (`tools/materials3d/legibility.py`), change the least important one, and write down where it departs from the photograph.
+- **A photograph gives the hue and the spread, not the brightness.** That comes from published values or from something known in the same light.
+- **One thing, one patch.** Junctions with sleepers and rails of materials of their own were paler than the track that led to them. Cut out of the track's patch they match ([before and after](screenshots/pbr/rail-junction.jpg)).
+- **Fine patterns fall apart when far away.** Glazed bricks scattered in plain ones, true to medieval Persia, looked like damage on a gate. Keep them for large walls seen from near.
+
+**Glints**
+
+- **Roughness decides, and it has to differ between neighbours.** Glazed tile and gilding at 0.2 to 0.4 beside stone at 0.9 glint; everything at 0.6 looks like plastic.
+- **Metal has no colour of its own in the shade.** Without something to mirror it turns black, so give it a cheap sky of two colours.
+- **Judge a glint in motion**, in a film of the camera going around, and at true pixels.
+
+**References**
+
+- `tools/research/pictures.py find "words"` first: it asks nobody. It knows 634 pictures that our sources cite, with author and licence. Then `category`, then `search`. `get` keeps copies, and nothing is fetched twice on a machine.
