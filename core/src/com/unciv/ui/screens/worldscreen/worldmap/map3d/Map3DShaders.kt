@@ -694,7 +694,7 @@ void main() {
         sea = mix(sea, mix(vec3(0.62, 0.74, 0.86), vec3(0.22, 0.42, 0.76), surface.y * surface.y), clamp(mirror * 1.6, 0.0, 0.7));
         vec3 half_ = normalize(SUN + u_toEye);
         vec3 crest = normalize(vec3(slope.x * 1.5, 1.0, slope.y * 1.5));
-        sea += vec3(1.0, 0.94, 0.82) * pow(max(dot(crest, half_), 0.0), 60.0) * 1.5 * sunlit * wind * smoothstep(0.40, 1.05, v_color.a * 0.62 + broad.r * 0.55);
+        sea += vec3(1.0, 0.94, 0.82) * pow(max(dot(crest, half_), 0.0), 60.0) * 0.7 * sunlit * wind * smoothstep(0.40, 1.05, v_color.a * 0.62 + broad.r * 0.55);
         // Lines of foam roll in and break up into lace; a little on the open sea where the wind is strong
         float roll = sin(depth * 60.0 + u_time * 0.9 + broad.a * 9.0);
         float shore = smoothstep(0.11, 0.0, depth) * smoothstep(-0.1, 1.0, roll) * (0.55 + 0.45 * smoothstep(0.06, 0.02, depth)) + smoothstep(0.030, 0.0, depth);
@@ -704,7 +704,7 @@ void main() {
 // Whitecaps: only out where it is deep, in the patches that a gust ruffles, torn off the backs of the waves. broad lets some grow large and others not appear at all.
         float gust = smoothstep(0.48, 0.95, v_color.a * 0.72 + broad.r * 0.42);
         float cap = waveA.b * waveB.b * (0.60 + 0.45 * broad.b) + (waveA.g - 0.5) * 0.85;
-        foam += smoothstep(0.52, 0.98, cap) * gust * smoothstep(0.16, 0.42, depth) * 0.42 * mix(0.25, 1.0, u_near);
+        foam += smoothstep(0.52, 0.98, cap) * smoothstep(0.50, 0.64, (waveA.g + waveB.g) * 0.5) * gust * smoothstep(0.16, 0.42, depth) * 0.42 * mix(0.25, 1.0, u_near);
         color = mix(landLight, mix(sea, vec3(0.86, 0.90, 0.92) * (0.7 + 1.3 * sunlit), clamp(foam * max(flows, step(0.99, v_shape.z)), 0.0, 0.9)), wet);
 #endif
         // Nothing moves in the dusk: still water, dark over the depths

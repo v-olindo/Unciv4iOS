@@ -193,7 +193,7 @@ Four maps made for it (rivers, coasts, hills, improvements; eight nations and ag
 | 12 | A road lies up the face of a cliff, far above the tunnel it belongs to | **done**: where two ages of road meet at a border, one was spread over the other on top of the mountain |
 | 13 | Ways in the hills have kinks where tiles meet | open; curves are the first session's |
 | 14 | Portals stand free on low ridges like gallows | **done**: modelled anew with wing walls and the rock they are in |
-| 15 | Cuts and banks are bare earth: no retaining walls, no switchbacks, no snow sheds | open; deep cuts are steep rock faces now |
+| 15 | Cuts and banks are bare earth: no retaining walls, no switchbacks, no snow sheds | **done** for walls: they carry a way on a slope, and hold the slope beside a cut. No switchbacks, no snow sheds |
 | 16 | Units on roads in the hills stand right; on bridges their feet were a little below the boards | **done**: feet stand on the surface of roads, rails, bridges and quays; garrisons keep out of the surf and the town wall |
 | 17 | No track leads from works to a railway, no siding | **done** for tracks: they end beside the ballast. No sidings |
 | 18 | Works in the second row from a road often have no track | **done**: a lane leads over the land of a neighbour who has a way |
@@ -239,19 +239,39 @@ Before on the left: [harbours, nearest zoom](screenshots/continuity-2/harbours-c
 5. The mole begins at the end of the harbour that is further from the viewer, curves around the ships, and carries the lighthouse. It needs five pieces of open water, or there is none.
 6. Towns without walls get a promenade of even width at the sea, and leave their rivers as they are.
 
-| Age | Quay | Mole | On it |
-|---|---|---|---|
-| Ancient | piles and boards | loose rock | |
-| Classical to Industrial | cut stone with steps, rings and bollards | stone with a parapet on the sea side | barrels, sacks, amphorae; a treadwheel crane from the Medieval era on |
-| Modern and later | concrete with fenders | concrete and tetrapods | portal cranes, crates |
+| Age | Quay | On it |
+|---|---|---|
+| Ancient | piles and boards | |
+| Classical to Industrial | cut stone with steps, rings and bollards | barrels, sacks, amphorae; a treadwheel crane from the Medieval era on |
+| Modern and later | concrete with fenders | portal cranes, crates |
+
+Moles and sea walls ([before and after](screenshots/continuity-2/breakwaters.jpg)), `tools/ways3d/breakwaters.py`:
+
+| Who and when | |
+|---|---|
+| Ancient | loose rock |
+| Mediterranean, Classical to Industrial | Roman: concrete faced with cut blocks, on arches that let the sea through; cubes of concrete before the sea wall |
+| East Asia, Classical to Industrial | split boulders fitted without mortar, in a wall that curves back |
+| Others, Classical | rubble with a paved way and a parapet |
+| Others, Medieval to Renaissance | two rows of timber piles with beams, rubble between them, a gangway |
+| Others, Industrial | squared granite in courses, iron ladders, bollards and chains |
+| Modern and later | concrete caissons with chambers, rusty sheet piles and tyres towards the ships, tetrapods towards the sea; stepped sea walls |
+
+All are wet and dark at the water line, with weed below it. Waves break on them and around the head of the mole: `DecalBuilder.surf`, a ribbon in the mesh of the borders that the shader fills with moving lather.
+
+## Water
+
+[Before and after](screenshots/continuity-2/water-zoom7.jpg), at zoom 7. Foam and the light on the bottom were cells with straight edges, which looked like cracked glass. Now `tools/terrain3d/make_textures.py` follows rays of light through a rippled surface and counts where they arrive, and makes lather as a film with round holes of all sizes. In the shader, two nets of light move over each other and fade with depth; foam belongs to the shore; whitecaps are torn off the crests of waves, only in gusts and over deep water; glints of the sun come in the same patches.
 
 ## Units on ways
 
-`Map3DScene.wayAt` is asked by everything that moves: the surface of a road is 0.012 and that of rails 0.018 above the line that `Ways` keeps, and quays have a height of their own. A garrison takes the first of ten places round the town, each also a little nearer and further out, where all its men have dry ground or a quay below them and nobody is nearer than 0.065 to the wall. Pictures: [units](screenshots/continuity-2/units.jpg), before on the left where there are two.
+`Map3DScene.wayAt` is asked by everything that moves: the surface of a road is 0.012 and that of rails 0.018 above the line that `Ways` keeps, and quays have a height of their own. Before walls a garrison takes the first of ten places round the town, each also a little nearer and further out, where all its men have dry ground or a quay below them and nobody is nearer than 0.065 to the wall. Before an open town it stands as near to the front as there is room outside of the last houses, suburbs included, and is placed again once the town has been laid out. Where a large town fills a headland there is no such place, and it stands on the strip before the houses. Pictures: [units](screenshots/continuity-2/units.jpg), before on the left where there are two.
 
 ## Works beside ways
 
 Pairs: [works](screenshots/continuity-2/works.jpg). Tracks end at the road, or beside the ballast of a railway. Who has neither on his own land nor beside it gets a lane to the first neighbour who has, whatever chance says about the others. Who has a way himself gets no lane, as it would stop at his edge. A quarry turns by up to 50 degrees until no way runs through its rock. If that is not enough it keeps the rock behind it and on one side, and where lanes come from both sides it has none.
+
+**Rock and walls** ([before and after](screenshots/continuity-2/hills-and-garrisons.jpg)). Bare rock on hills has a second, finer pattern of cracks; its edge follows that less, and there is soil between it and the turf. Beside roads and railways from the Classical era on the land is measured on both sides: where it falls away by more than 0.046 within a step beyond the verge, a wall of dry stone (later concrete with a guard rail) carries the way; where it rises by more than 0.045 one stands at the foot of the slope. Never for less than three pieces of 0.1, nor where another way joins. `Roads.retain`.
 
 ## Films
 
@@ -267,7 +287,7 @@ Tests: `CoastsTest` (quays between wall and water, without gaps, sharp corners o
 
 ## Blender, and laid by rule
 
-- **58 pieces modelled with bpy**, `tools/ways3d`: 31 for bridges and the ford, 2 portals, 23 for the water's edge, 2 of rock round a quarry. 491 KB, `Ways.bin`. They replace 5 generated bridges and 2 generated portals of `Works.bin`, which stay in that file unused.
+- **73 pieces modelled with bpy**, `tools/ways3d`: 31 for bridges and the ford, 2 portals, 4 walls for slopes, 34 for the water's edge, 2 of rock round a quarry. 683 KB, `Ways.bin`. They replace 5 generated bridges and 2 generated portals of `Works.bin`, which stay in that file unused.
 - `Buildings.bin`, `Works.bin`, `Tracks.bin` and `Ways.bin` have to begin with `BLD3`, all four, or the game refuses the pack. Run their `build.py` again after a merge.
 - **Generated models: none.** Kotlin measures, chooses, places, stretches and leans the pieces. Jetties, ships at the quay and lighthouses are older models that were not made here.
 - Decks take the paving of the road that leads over them, whatever people and age it is of (`Prefab.resurfaced`).
@@ -278,8 +298,8 @@ Full quality, the whole phone. The two maps are the worst case: nothing but harb
 
 | | draw calls | triangles | meshes in memory |
 |---|---|---|---|
-| Harbours, usual zoom (a map of 8 harbours, 8 towns at rivers, 8 at lakes) | 97 → 97 | 224,201 → 244,202 (+9 %) | 30.6 → 37.2 MB (+22 %) |
-| Harbours, nearest zoom | 34 → 35 | 140,041 → 168,974 (+21 %) | 34.8 → 43.0 MB (+24 %) |
+| Harbours, usual zoom (a map of 8 harbours, 8 towns at rivers, 8 at lakes) | 97 → 101 | 224,201 → 248,173 (+11 %) | 30.6 → 38.7 MB (+27 %) |
+| Harbours, nearest zoom, with the modelled roads of the first part | 34 → 46 | 140,041 → 210,322 (+50 %) | 34.8 → 46.7 MB (+34 %) |
 | Works, usual zoom | 90 → 90 | 298,140 → 301,839 (+1 %) | 41.4 → 42.6 MB (+3 %) |
 | Works, nearest zoom | 53 → 53 | 321,212 → 328,817 (+2 %) | the same |
 
@@ -293,6 +313,5 @@ Stone arches, trusses, girders, trestles and portals were modelled from general 
 
 ## What is left of the second part
 
-- Curves in the hills still bend where tiles meet (13). Retaining walls beside cuts, switchbacks and snow sheds (15) were not made, nor sidings at works.
+- Switchbacks and snow sheds (15) were not made, nor sidings at works.
 - Trestles and trusses keep rails of their own, not those of `tools/tracks3d`.
-- A garrison's place takes the walls into account only once the town has been built, so it may change once after a game is loaded.
