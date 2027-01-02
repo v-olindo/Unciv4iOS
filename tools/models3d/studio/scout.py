@@ -104,8 +104,13 @@ def hood(p, look, team=0.5):
     p.hats += [thing]
     def on(q, w):
         k = smoothly(p.neck.z + 0.03, p.head.z + 0.03, q.z)
-        return {'head': k, 'torso': 1 - k} if 0 < k < 1 else {'head': 1.0} if k >= 1 else {'torso': 1.0}
-    p.simple([thing], 620, 'wool', on, team=team, shape=[sheet])
+        if k >= 1: return {'head': 1.0}
+        under = p.calm(q, w)  # its cape lies on the shoulders
+        whole = sum(under.values()) or 1
+        out = {b: x / whole * (1 - k) for b, x in under.items()}
+        out['head'] = out.get('head', 0) + k
+        return out
+    p.simple([thing], 620, 'wool', on, team=team, shape=[sheet], margin=0.085)
     p.simple([hem], 130, 'wool', on, team=team, reach=0.008, far=False)
 
 
@@ -185,23 +190,24 @@ def satchel(p, look, strap, side=1):
     p.simple([bag, flap, toggle], 330, 'leather', 'hips', reach=0.012)
 
 
-def hare(p, side=-1):
-    """Hung from the belt by its hind legs"""
-    look, hide = M.strands('hare', (0.30, 0.22, 0.145), 1.5), M.hide('hare hide', (0.26, 0.19, 0.12))
-    hit = p.over().ray_cast(Vector((side * 1, p.waist.y + 0.05, p.waist.z - 0.10)), Vector((-side, 0, 0)))[0]
-    o = Vector((hit.x + side * 0.040, p.waist.y + 0.05, p.waist.z - 0.02))
-    s = 1.15
-    at = lambda *places: [o + Vector(q) * s for q in places]
-    parts = [craft.rope(at((0, 0, -0.085), (0, 0.004, -0.125), (0, 0.008, -0.200), (0, 0.004, -0.265), (0, -0.004, -0.300), (0, -0.016, -0.345), (0, -0.034, -0.378)), [0.022, 0.047, 0.045, 0.042, 0.026, 0.031, 0.010], 'hare', hide, sides=4)]
-    for dx in (-0.016, 0.016):
-        parts.append(craft.rope(at((dx, 0, 0.0), (dx * 1.2, 0.006, -0.05), (dx * 1.6, 0.004, -0.10), (dx, 0, -0.14)), [0.009, 0.010, 0.020, 0.022], 'hare', hide))  # hind legs, tied
-        parts.append(craft.rope(at((dx, -0.010, -0.26), (dx * 1.5, -0.040, -0.315), (dx * 1.4, -0.048, -0.390)), [0.016, 0.010, 0.006], 'hare', hide))
-        parts.append(craft.rope(at((dx * 0.8, 0.004, -0.345), (dx * 1.4, 0.020, -0.395), (dx * 1.8, 0.026, -0.455)), [0.008, 0.015, 0.004], 'hare', hide, flat=1))  # ears
+def hare(p, x=-0.085):
+    """Hung from the back of the belt by its hind legs, out of the way of arm and spear; it swings with the skirt it lies on"""
+    look, hide = M.strands('hare', (0.30, 0.22, 0.145), 1.5), M.hide('hare hide', (0.30, 0.215, 0.135))
+    hit = p.over().ray_cast(Vector((x, 1, p.waist.z - 0.10)), Vector((0, -1, 0)))[0]
+    o = Vector((x, hit.y + 0.045, p.waist.z - 0.02))
+    at = lambda *places: [o + Vector(q) * 0.98 for q in places]
+    parts = [craft.rope(at((0, 0, -0.085), (0, 0.004, -0.125), (0, 0.008, -0.200), (0, 0.004, -0.265), (0, -0.004, -0.300)), [0.022, 0.050, 0.046, 0.044, 0.024], 'hare', hide, sides=4),
+             craft.rope(at((0, -0.004, -0.300), (0.004, 0.004, -0.325), (0.012, 0.016, -0.350), (0.018, 0.026, -0.385)), [0.022, 0.034, 0.030, 0.011], 'hare', hide, sides=4)]  # the head hangs aside
+    for dx in (-0.020, 0.020):
+        parts.append(craft.rope(at((dx * 0.7, 0, 0.0), (dx * 1.2, 0.006, -0.05), (dx * 1.7, 0.004, -0.10), (dx, 0, -0.14)), [0.009, 0.010, 0.021, 0.024], 'hare', hide))  # hind legs, tied
+        parts.append(craft.rope(at((dx, 0.010, -0.255), (dx * 2.0, 0.030, -0.315), (dx * 2.1, 0.022, -0.385)), [0.018, 0.011, 0.007], 'hare', hide))
+        parts.append(craft.rope(at((0.012 + dx * 0.5, 0.004, -0.350), (0.014 + dx * 1.2, -0.004, -0.400), (0.016 + dx * 1.6, 0.002, -0.455)), [0.009, 0.015, 0.004], 'hare', hide, flat=1))  # ears
     body = craft.join(parts, 'hare')
-    p.against([body], (-side, 0, 0))
-    strands, low = p.grow('hare', body, 3600, 34, 0.018, 'hare fur', look, flow=(0, 0, -1), lift=0.35, seed=p.seed + 6, steps=3, clump=0.4, thick=0.0028)
+    p.against([body], (0, -1, 0))
+    strands, low = p.grow('hare', body, 3600, 4, 0.016, 'hare fur', look, flow=(0, 0, -1), lift=0.35, seed=p.seed + 6, steps=3, clump=0.4, thick=0.0024)
+    bpy.data.objects.remove(low)
     p.put('hare', body)
-    p.fur([body], strands, low, look, 420, o, 'hips', voxel=0.008, smooth=6)
+    p.simple([body, strands], 420, 'fur', lambda q, w: {'hips': 0.35, 'skirtB': 0.65}, shape=[body], reach=0.020)
 
 
 def fur(self, things, strands, low, look, triangles, center, on=None, voxel=0.009, smooth=14, **how):
@@ -242,7 +248,7 @@ def build(k=0):
         p.mantle(dye, reach=0.20, team=0.5, trim=(0.10, dye), trim_team=0.0, fold=0.030)
         hood(p, dye)
         p.hair(long=0.05, lift=0.15, count=900, few=26, triangles=300)
-        hare(p, -1)
+        hare(p)
     elif k == 1:
         deer_skin(p, k)
         p.scarf(dye, team=0.5)
@@ -254,7 +260,7 @@ def build(k=0):
         fur_cap(p, (0.34, 0.16, 0.055))
         p.hair(long=0.05, lift=0.15, count=900, few=26, triangles=360)
         p.beard(0.055)
-        hare(p, -1)
+        hare(p)
     p.brows()
     satchel(p, hide, leather, 1)
     p.cuff(leather, 'R', far=0.075)

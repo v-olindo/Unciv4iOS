@@ -340,15 +340,18 @@ def person(name, k):
             co = away.data.vertices[away.data.loops[i].vertex_index].co
             mine = [(j, d) for _, j, d in kd.find_n(co, 24) if piece_of[j] == owner2[f.index] and j in shades][:8] or [(kd.find(co)[1], 0)]
             corner[i] = np.average([shades.get(j, (0.2, 0.15, 0.1)) for j, _ in mine], 0, [1 / (d + 0.01) for _, d in mine])
-    low_weights = []
+    low_weights, belongs = [], {v: owner2[f.index] for f in away.data.polygons for v in f.vertices}
     for v in away.data.vertices:
         w = {}
-        for _, j, d in kd.find_n(v.co, 3):
+        # Of the same thing, or a stone would hang on the sling that it flies out of
+        for _, j, d in [e for e in kd.find_n(v.co, 24) if piece_of[e[1]] == belongs.get(v.index, -1)][:3] or kd.find_n(v.co, 1):
             for bone, x in near[j].items(): w[bone] = w.get(bone, 0) + x / (d + 0.002)
         low_weights.append(w)
     out.update({'far_' + key: value for key, value in data(away, [pieces[i].made_of for i in owner2], [d.value for d in away.data.attributes['team'].data], low_weights, np.clip(corner, 0, 1)).items()})
     out.update(colour=colour, normal=normal, hollow=hollow, rough=rough[:, :, :1], joints=np.array([joints[b] for b in rigging.BONES]), grips=np.array([[grips[s][0], grips[s][1]] for s in 'RL']))
     np.savez_compressed(f'{WORK}/{name}{k}.npz', **out)
+    for p in drawn:  # for proof.py
+        for t in p.tall if p.copies else (): t['copies'] = [x for m, _ in p.copies for row in m for x in row]
     bpy.ops.wm.save_as_mainfile(filepath=f'{WORK}/{name}{k}-low.blend', compress=True)
     print(name, k, 'near', maps.count(whole), 'far', maps.count(away), {p.made_of + str(i): int(sum(1 for o in owner if o == i)) for i, p in enumerate(pieces)})
 

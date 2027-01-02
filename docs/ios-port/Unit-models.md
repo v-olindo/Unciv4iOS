@@ -3,27 +3,72 @@
 The owner, about the remodelled [Mount Fuji](screenshots/wonders/MountFuji-moment-after.jpg): "That's the kind of quality I'm looking for across the board with our 3D models." Earlier: units are "blocky and without detail".
 This is the plan and the record for units. How models are built: `tools/models3d/README.md`. How they move: [Unit-locomotion.md](Unit-locomotion.md).
 
-**State: the method has changed.** Units are now modelled in Blender, one by one: [tools/models3d/studio](../../tools/models3d/studio/README.md). Made that way: **1** of the 729 model files, the Warrior
-(three men; also worn by the nations of Northern Europe). Still from the older generator: all others. [High mesh, phone mesh, wires and maps](screenshots/unit-models/studio/Warrior-modelled.jpg),
-[closest zoom that can be reached, in real pixels of an iPhone 16 Pro](screenshots/unit-models/studio/Warrior-closest-zoom.jpg) (a man is some 100 pixels tall), [through a test lens, five times as close](screenshots/unit-models/studio/Warrior-magnified.jpg), [hands](screenshots/unit-models/studio/Warrior-hands.jpg); before and after side by side, through the same lens: [waiting](screenshots/unit-models/studio/Warrior-idle.gif),
-[running](screenshots/unit-models/studio/Warrior-walk.gif), [fighting](screenshots/unit-models/studio/Warrior-fight.gif). What is below tells how it was before.
+**State: the ten units of the first hour are modelled in Blender**, one by one, each in a file of its own: [tools/models3d/studio](../../tools/models3d/studio/README.md). Made that way: **28** of the 730 model files, as the peoples of Northern, Eastern and Mediterranean
+Europe wear the same as the general version (Spearman, Swordsman and Horseman: Mediterranean only). Still from the older generator: **702**, among them these ten units for other peoples.
 
-| 60 Warriors, 180 men ([picture](screenshots/unit-models/studio/Warrior-battle.jpg)), Full quality | Before | Now |
+[All ten in the game, before and after](screenshots/unit-models/studio/Ten-before-after.jpg) at zoom 3.5, [closest, at zoom 7](screenshots/unit-models/studio/Ten-at-7.jpg), both in real pixels of an iPhone 16 Pro (2622 x 1206), Full quality, no lens;
+[beside Mount Fuji](screenshots/unit-models/studio/Ten-beside-Fuji.jpg). High mesh, phone mesh, wires and baked maps: [on foot, civilian](screenshots/unit-models/studio/Modelled-1.jpg), [on foot, armed](screenshots/unit-models/studio/Modelled-2.jpg), [horse, engine, ship](screenshots/unit-models/studio/Modelled-3.jpg).
+
+| | Who they are | Films in the game, zoom 3.3 to 3.5, left before, right now |
 |---|---|---|
-| Default zoom: draw calls / triangles of units | 56 / 110,587 | 55 / 152,867 |
-| Close: draw calls / triangles of units | 100 / 381,441 | 100 / 367,473 |
-| One model: file, pictures | 86 KB, none | 365 KB, 574 KB |
-| Its pictures on the GPU while it is seen close, with mipmaps | none | 0.57 MB |
+| **Settler** | A family of three: man with pack frame, rolled hide, sack and jar; woman with kerchief, braid and basket; lad with a carrying pole | [waiting](screenshots/unit-models/studio/Settler-idle.gif), [walking](screenshots/unit-models/studio/Settler-walk.gif) |
+| **Worker** | Two of three: mattock, spade or pick; straw hats, leather apron, neck cloth | [waiting](screenshots/unit-models/studio/Worker-idle.gif), [walking](screenshots/unit-models/studio/Worker-walk.gif) |
+| **Scout** | Two of three: spotted deer skin, wool cap, satchel, spear, hare | [waiting](screenshots/unit-models/studio/Scout-idle.gif), [walking](screenshots/unit-models/studio/Scout-walk.gif) |
+| **Warrior** | Hide kilt with fringe, pelt, stone axe or studded club, hide shield | [waiting](screenshots/unit-models/studio/Warrior-idle.gif), [running](screenshots/unit-models/studio/Warrior-walk.gif), [fighting](screenshots/unit-models/studio/Warrior-fight.gif) |
+| **Archer** | Bow that bends, string that follows the hand, feathered arrows, quiver, bracer | [waiting](screenshots/unit-models/studio/Archer-idle.gif), [running](screenshots/unit-models/studio/Archer-walk.gif), [shooting](screenshots/unit-models/studio/Archer-fight.gif) |
+| **Spearman** | Bronze: crested helmet, disc or plate on riveted straps, wide belt, greaves, round shield | [waiting](screenshots/unit-models/studio/Spearman-idle.gif), [running](screenshots/unit-models/studio/Spearman-walk.gif), [fighting](screenshots/unit-models/studio/Spearman-fight.gif) |
+| **Swordsman** | Montefortino helmet with feathers, mail or breast plate, baldric, oblong shield | [waiting](screenshots/unit-models/studio/Swordsman-idle.gif), [running](screenshots/unit-models/studio/Swordsman-walk.gif), [fighting](screenshots/unit-models/studio/Swordsman-fight.gif) |
+| **Horseman** | Two of three riders, on one skeleton with their horse: saddle cloth, girth, breast strap, bridle with a bit, reins; no stirrups and no saddle | [waiting](screenshots/unit-models/studio/Horseman-idle.gif), [riding](screenshots/unit-models/studio/Horseman-walk.gif), [fighting](screenshots/unit-models/studio/Horseman-fight.gif) |
+| **Catapult** | Onager with skein, washers, winch, cushion and sling; a crew of two who push at a bar | [waiting](screenshots/unit-models/studio/Catapult-idle.gif), [rolling](screenshots/unit-models/studio/Catapult-walk.gif) |
+| **Trireme** | Planked hull, ram with three fins, 68 oars, 24 rowers, four marines, helmsman, two sails | [waiting](screenshots/unit-models/studio/Trireme-idle.gif), [rowing](screenshots/unit-models/studio/Trireme-walk.gif), [ramming](screenshots/unit-models/studio/Trireme-fight.gif) |
+
+What they are modelled after is listed below under "References".
+
+### Nothing through anything
+
+The owner: "Clipping appears to be one of the biggest issues here. Doesn't Blender have physics sim to help here?" It has, and it is used now: every garment, belt end, kerchief, cape, apron, sail, and the guide strands of hair and beard are simulated, in the order in
+which somebody would dress, each on top of all before it. How: [README](../../tools/models3d/studio/README.md), "Nothing through anything". Then three checks look at the finished phone meshes in every clip, which is where most of it came from:
+
+| Check | What it found | Now |
+|---|---|---|
+| `layers.py`: does what is covered show through, in cm2 of the worst moment | Girth and saddle cloth 138, hair and linen up to 99, cloak 27 | 38 for a single moment (a rider's cloak as he thrusts), 35 (a shoulder through long hair when struck), all else 22 or less. While sitting up to 47: a wedge of thigh shows at the hip, like a slit |
+| `clash.py`: hands, weapons and tools against the body | Draw of the archer through his head, staff through a leg | No weapon goes through anybody. Hands that rest on a belt sink in by up to 1.9 cm; the lad's pole touches his neck when he is struck (4 cm); a staff or spear brushes a skirt in one moment (settler walking, spearmen struck) |
+| `together.py`: do two people of a unit stand in each other, 60 units facing eight ways | 25 to 49 of 100 pairs of settlers, up to 78 of spearmen fighting | Less than 0.4 of 100 pairs, and 5.5 of spearmen: a levelled spear reaches past the next man |
+
+The places of the people in their group are further apart for that, and `Figure.looseFormation` shifts them less.
+
+Three faults that looked like the models and were not:
+
+- **Wood grain on linen, wax on skin, plastic on bronze.** The pattern of cloth, leather and metal that older units repeat all over themselves was still laid over the new ones, stretched, and changed their gloss: `grain` and `relief` were worked out before the patterns
+  were switched off. Two lines in `Map3DShaders.kt`.
+- **Hair like parquet:** the locks were laid on at a slant of up to 70 degrees at the back of the head, and folded within triangles (`maps.tufts`, `maps.onto_swatch`).
+- **Eyes without an iris:** 80 triangles shared 90 pixels. They have one piece each now.
+
+### What it costs
+
+| | Close, all three outfits: triangles | From afar, stored | File | Its pictures, on the GPU only past zoom 3.5 |
+|---|---|---|---|---|
+| Settler | 32,104 | 4,110 | 290 KB | 0.72 MB |
+| Worker | 27,781 | 4,114 | 256 KB | 0.72 MB |
+| Scout | 35,080 | 4,093 | 320 KB | 0.72 MB |
+| Warrior | 42,753 | 4,307 | 407 KB | 0.72 MB |
+| Archer | 38,703 | 4,280 | 365 KB | 0.72 MB |
+| Spearman | 37,004 | 4,100 | 337 KB | 0.72 MB |
+| Swordsman | 35,606 | 4,096 | 322 KB | 0.72 MB |
+| Horseman | 44,711 | 6,583, of which 4,400 are seen | 386 KB | 0.89 MB |
+| Catapult | 24,394 | 4,444 | 247 KB | 0.95 MB |
+| Trireme | 32,280 | 4,373 | 162 KB | 0.95 MB |
+
+Limits, checked by `Map3DTests`: 45,000 close, 7,200 stored and 4,500 seen from afar, 24 bones. The folder of units grew from 35 to 45 MB. At most 2 MB of pictures in Balanced (two kinds of unit), 4 MB in Full (five), none in Economy.
+
 
 **Are pictures worth it?** The same Warrior [with pictures and with the same colours in the corners of its triangles](screenshots/unit-models/studio/Warrior-pictures-or-not.jpg), at the closest zoom in real pixels of an
-iPhone 16 Pro, and [four times enlarged](screenshots/unit-models/studio/Warrior-pictures-or-not-enlarged.jpg). Fur, hair and hide are livelier with them; faces, skin and outline are the same. First they took 5 MB. In ASTC, as the
-materials of buildings are stored, it is **0.57 MB** for a unit in sight, with no loss to be seen. Devices that do not take them, and Economy quality, show the colours in the corners.
+iPhone 16 Pro, and [four times enlarged](screenshots/unit-models/studio/Warrior-pictures-or-not-enlarged.jpg). In ASTC, as the materials of buildings are stored. Devices that do not take them, and Economy quality, show the colours in the corners.
 
-Light is that of `claude/pbr-foundation` ([PBR-materials.md](PBR-materials.md), "Units"). The pattern sheet, table of materials and shader that this branch had for itself are gone, and the older generator is back at the sources its
-models were made from.
+Light is that of `claude/pbr-foundation` ([PBR-materials.md](PBR-materials.md), "Units"), with a gloss map, and with metal that mirrors a meadow, hills and the sky instead of a smooth gradient.
 
-Measured on a desktop driver; nothing of this has been seen on a phone. Strong: faces, hands, muscles, stance, weight in the run and the blow, three different men. Since then: the kilt rides on the thighs and
-hair swings (three more bones), a sash and headbands show the nation's colour. Weak: hair up close is a few dozen stiff locks. Against Mount Fuji: as well modelled and lit as it, but smaller on the screen.
+Measured on a desktop driver; nothing of this has been seen on a phone. Weak: a wedge of thigh at the hip of those who sit; fur and long hair of the same man run into each other, which only shows in numbers;
+rowers have no faces to speak of (620 triangles each) and are left out from afar; the trireme shows less of its nation's colour than the old one, which had a striped sail and a flag.
 
 ## Closer, for whoever wants to look
 
@@ -33,7 +78,7 @@ man is some 200 pixels tall on an iPhone 16 Pro instead of 100. No setting: unus
 [with and without pictures at 7](screenshots/unit-models/studio/Zoom7-pictures-or-not.jpg), [a city at 7](screenshots/unit-models/studio/Zoom7-city.jpg), [a late game at 7](screenshots/unit-models/studio/Zoom7-late.jpg).
 
 Pictures of units are read only beyond 3.5, for units in view, the nearest first, one a frame; they fade in over a third of a second and go again on the way out or 90 frames after their unit left the view. At most 2 MB in Balanced and 4 MB in Full, which
-is three and seven kinds of unit; others keep the colours of their mesh. None in Economy. Full quality, Warriors:
+is two and five kinds of unit; others keep the colours of their mesh. None in Economy. Full quality, measured with the first Warrior, whose pictures took 0.57 MB (0.72 MB now):
 
 | | Draw calls of units / all | Triangles of units / all | Pictures |
 |---|---|---|---|
@@ -46,12 +91,14 @@ Ten units were not measured apart: fewer than ten tiles fit into the view at 7.
 Seen at 7, for those whom it belongs to: flowers are blocks of pixels; grass and ground are soft; edges of fields are cut off straight and ragged on bare ground; people at work in fields are pegs with a cone; the gilded roof of the American palace is flat yellow;
 city banners cover much of the town; a worker is as tall as a three-storey house, as units are out of proportion on purpose. Units of the older generator show their plain hands and faces.
 
-**Ready for the next units, not in the game yet:** [a horse](screenshots/unit-models/studio/Horse.jpg) sculpted from its muscles, with IK for four feet and [canter and trot](screenshots/unit-models/studio/Horse-gaits.jpg) (and a walk);
+**Shared by all:** [a horse](screenshots/unit-models/studio/Horse.jpg) sculpted from its muscles, with IK for four feet and [canter and trot](screenshots/unit-models/studio/Horse-gaits.jpg) (and a walk);
 [seven builds and a face for everybody](screenshots/unit-models/studio/Faces.jpg), by descent. The gaits follow general knowledge of how horses move, not measured footage.
 
 Wrists, elbows and knees are measured in every frame (`studio/wrists.py`, `PosesTest`), after the owner saw a wrist that no one could bend that way.
 
-**Stage 1 of several.** The ten units seen most in the first hour are done, for all 14 groups of cultures. All other units are as they were. Nothing of this has been seen on a phone.
+# Before Blender: the older generator
+
+What follows is the record of the two stages made with `tools/models3d/*.py`, which still makes all units that are not in the table above, and these ten for peoples outside Europe.
 
 ## Stage 1 at a glance
 

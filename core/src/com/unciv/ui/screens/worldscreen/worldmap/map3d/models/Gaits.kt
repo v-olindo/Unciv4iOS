@@ -15,6 +15,7 @@ import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sqrt
+import kotlin.math.tanh
 
 /** How people of a kind get along. Everything else about their gait follows from their speed and the land. See `docs/ios-port/Unit-locomotion.md`. */
 enum class Bearing(
@@ -358,7 +359,10 @@ class Gaits(part: NodePart, clips: Array<Animation>,
             val lift = max(toe * tilt, -heel * tilt) * rolls
             val dy = hipY - (footY + lift + leg.ankleY)
             val dz = footZ - hipZ
-            val far = min(sqrt(dy * dy + dz * dz), leg.full * 0.9995f)
+            val away = sqrt(dy * dy + dz * dz)
+            var far = min(away, leg.full * 0.9995f)
+            // A knee would snap straight and back while a hoof flies past: in the air it is never quite stretched
+            if (folds > 0f) far = mix(far, min(away, leg.full * (0.88f + 0.115f * tanh((away / leg.full - 0.88f) / 0.115f))), 1 - rolls)
             val towards = atan2(-dz, dy) * MathUtils.radiansToDegrees
             thighTurn = towards - leg.way * angle(leg.thigh, far, leg.calf)
             shinTurn = towards + leg.way * angle(leg.calf, far, leg.thigh)
@@ -655,7 +659,8 @@ class Gaits(part: NodePart, clips: Array<Animation>,
         for (i in 0..3) {
             val leg = animal[i]
             val lift = leg.reach * (if (isElephant) 0.12f else 0.16f + 0.10f * trotting + (if (i < 2) 0.10f else 0.02f) * cantering + 0.10f * step.strain) * going
-            foot(step.phase - beats[i], duty, onGround, lift)
+            // A leg with a fetlock folds there, too, and would fold up altogether if it went as high
+            foot(step.phase - beats[i], duty, onGround, if (leg.foot < 0) lift else lift * 0.62f)
             val y = bodyY + (leg.y - bodyY) * cos - (leg.z - bodyZ) * sin + drop
             val z = bodyZ + (leg.y - bodyY) * sin + (leg.z - bodyZ) * cos + along
             reachFor(leg, y, z, footLift, leg.standZ + footZ, rock, 0.035f, 0.02f, footRoll, folds = 42f * going)

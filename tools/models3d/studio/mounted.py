@@ -330,6 +330,7 @@ def sampled(rig, act, fps=30, step=2):
         scene.frame_set(int(frame), subframe=frame % 1)
         bpy.context.view_layer.update()
         turns = {b: poser.whole(b) for b in rigging.BONES}
+        rigging.unlock(rig, turns)
         for s, w in poser.wrists.items():
             turns['hand' + s] = turns['fore' + s] @ w.possible(turns['fore' + s].inverted() @ turns['hand' + s])[0]
             parts = w.apart(turns['fore' + s].inverted() @ turns['hand' + s])
