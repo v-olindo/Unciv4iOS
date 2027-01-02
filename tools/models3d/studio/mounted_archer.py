@@ -210,7 +210,7 @@ def _full(p, how, more=0.0):
     x, y, z = how.aim
     p.arm('L', (x, y, z), shaft=(-how.cant, 1, 0.02), knuckles=(0.05, 0.02, 1), pole=(0.60, -0.45, -0.10))
     x, y, z = how.jaw
-    p.arm('R', (x, y, z - 0.014 * more), shaft=(0.10, 1, 0.10), pole=(-0.45, 0.16, -0.60))
+    p.arm('R', (x, y, z - 0.014 * more), shaft=(-0.28, 1, 0.0), pole=(-0.38, -0.36, -0.34))  # the elbow a little below the shoulder: higher, and no forearm turns far enough to keep the thumb up
     p.pull('string', 1.0), p.pull('shot', 0.0)
 
 
@@ -218,7 +218,7 @@ def _loosed(p, how, late=0.0):
     x, y, z = how.aim
     p.arm('L', (x + 0.01 * late, y - 0.05 * late, z), shaft=(-how.cant, 1, 0.04 + 0.1 * late), knuckles=(0.05, 0.02 - 0.05 * late, 1), pole=(0.60, -0.45, -0.10))
     x, y, z = how.jaw
-    p.arm('R', (x - 0.060 - 0.05 * late, y - 0.02 * late, z - 0.110 - 0.05 * late), shaft=(0.20, 1, 0.20), pole=(-0.45, 0.10, -0.55))
+    p.arm('R', (x - 0.060 - 0.05 * late, y - 0.02 * late, z - 0.110 - 0.05 * late), shaft=(-0.70, 0.70, 0.0), pole=(-0.30, -0.55, -0.20))
     p.pull('string', 0.0), p.pull('shot', 1.0)
 
 

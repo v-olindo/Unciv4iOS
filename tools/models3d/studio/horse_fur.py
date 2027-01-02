@@ -160,7 +160,7 @@ def paint(body, coat_name, white=(0, 0, 0, 0), blaze=0.0, seed=1, rough=0.35, wi
     # Black of legs climbs up along the tendons and into the hair above in tongues
     climb = points + 0.16 * medium * (points > 0.02) * (points < 0.98)
     hue = mix(hue, dark * (1 + 0.25 * medium)[:, None], k(climb) * (1.0 if coat['points'] else 0.45))
-    if coat['points']: hue = mix(hue, np.array(coat['hair'], np.float32)[None, :], k(_ramp(0.455, 0.500, y + 0.012 * medium) * (np.abs(x) < 0.07) * (z > 1.05) * _ramp(0.060, 0.045, np.abs(x))))  # the dock is as the tail
+    hue = mix(hue, np.array(coat['hair'], np.float32)[None, :], k(_ramp(0.455, 0.500, y + 0.012 * medium) * (np.abs(x) < 0.07) * (z > 1.05) * _ramp(0.060, 0.045, np.abs(x))))  # the dock is as the tail
     hue = mix(hue, np.array((0.030, 0.020, 0.015), np.float32)[None, :], k(marks))
     hue = mix(hue, np.array((0.68, 0.645, 0.585), np.float32)[None, :] * (1 - 0.10 * k(medium)), k(socks))
     if coat_name in ('white', 'grey', 'old grey'):
@@ -200,9 +200,15 @@ def paint(body, coat_name, white=(0, 0, 0, 0), blaze=0.0, seed=1, rough=0.35, wi
     under = mix(under, np.array((0.105, 0.085, 0.065), np.float32)[None, :] * (1 + 0.4 * fine)[:, None], k(chestnut))
     under = mix(under, np.array((0.014, 0.010, 0.009), np.float32)[None, :], k(_ramp(0.056, 0.040, eye)))  # lids
     # Horn: rings of growth, paler downwards, cracked and dusty at the edge
-    rings = np.sin(z * 620 + 2.5 * medium + y * 60)
-    horns = np.array((0.060, 0.048, 0.038), np.float32)[None, :] * (1 + 0.20 * rings + 0.30 * medium + 2.0 * _ramp(0.05, 0.0, z))[:, None]
-    pale = np.array((0.235, 0.190, 0.140), np.float32)[None, :] * (1 + 0.10 * rings + 0.15 * medium)[:, None]
+    rings = np.sin(z * 620 + 2.5 * medium + y * 60) * _ramp(-0.3, 0.6, large + medium)
+    # and streaks that run down the wall: smoke and amber under white feet, hardly to be seen in dark ones
+    hx, hy = x - np.sign(x) * 0.102, y - np.where(y < -0.1, -0.710, 0.372)
+    way = np.arctan2(hx, -hy)
+    line = np.stack((np.cos(way) * 0.055 + 0.2 * (y > -0.1), np.sin(way) * 0.055 + 0.2 * (x > 0), 0.03 * z), 1).astype(np.float32)
+    streaks, threads = _clouds(line, 0.016, seed + 61, 3), _clouds(line, 0.0035, seed + 63, 2)
+    horns = np.array((0.060, 0.048, 0.038), np.float32)[None, :] * (1 + 0.10 * rings + 0.30 * medium + 0.45 * streaks + 0.30 * threads + 1.6 * _ramp(0.035, 0.0, z))[:, None]
+    pale = mix(np.array((0.330, 0.225, 0.120), np.float32)[None, :], np.array((0.075, 0.048, 0.036), np.float32)[None, :], k(0.92 * _ramp(-0.06, 0.14, streaks + 0.35 * threads))) * (1 + 0.06 * rings + 0.14 * medium + 0.22 * threads)[:, None]
+    pale = mix(pale, np.array((0.420, 0.330, 0.215), np.float32)[None, :], k(0.6 * _ramp(0.020, 0.002, np.abs(z - 0.066 + 0.40 * hy))))  # the periople, a pale rim under the hair
     under = mix(under, mix(horns, pale, k(_even(socks[:, None], _edges(mesh), 40)[:, 0] * 3)), k(horn))
 
     # Dust of the road on legs and belly, dried mud above the hooves, grass on the knees
@@ -218,7 +224,7 @@ def paint(body, coat_name, white=(0, 0, 0, 0), blaze=0.0, seed=1, rough=0.35, wi
     far = far * (1 - 0.35 * _ramp(0.85, 0.45, z)) * (1 - 0.50 * _ramp(-1.28, -1.42, y))
     far += 0.005 * belly
     back = np.where(y < -0.1, _ramp(-0.640, -0.620, y), _ramp(0.455, 0.475, y)) * _ramp(0.085, 0.115, z) * _ramp(0.215, 0.175, z)
-    far += 0.030 * back + 0.010 * _ramp(0.03, 0.0, np.abs(z - 0.082 + 0.40 * (y - np.where(y < -0.1, -0.710, 0.372)))) * (z < 0.2)   # feather, and the fringe over the coronet
+    far += 0.030 * back + 0.015 * _ramp(0.03, 0.0, np.abs(z - 0.080 + 0.40 * (y - np.where(y < -0.1, -0.710, 0.372)))) * (z < 0.2)   # feather, and the fringe over the coronet
     far += 0.020 * in_ear + 0.014 * _ramp(0.10, 0.05, np.linalg.norm(p - (0, -1.49, 1.385), axis=1))
     far *= (1 + 0.20 * medium) * (1 + 1.6 * winter * _ramp(0.3, 0.7, z) * _ramp(-1.55, -1.35, y))
     far = np.where(horn > 0.5, 0, np.clip(far, 0.0015, 0.07))
@@ -367,7 +373,7 @@ def _grown(body, count, seed=1, avoid=None, near=None):
     return points.astype(np.float32), up, _unit(np.cross(up, way)), tint
 
 
-DEEPER = (1.0, 1.40, 1.20)
+DEEPER = (1.0, 1.22, 1.10)
 
 
 def coat(body, count=900000, seed=1, avoid=None, near=None, name='fur'):
@@ -382,7 +388,7 @@ def coat(body, count=900000, seed=1, avoid=None, near=None, name='fur'):
     tint = red * (tint / np.maximum(red, 1e-4)) ** np.array(DEEPER, np.float32)
     grey = rnd.random(count) < 0.0015
     tint[grey] = tint[grey] * 0.4 + 0.25
-    return strands(name, points, radius, np.clip(tint, 0.002, 0.9), hair_look('short hair', 0.50, 0.55, 0.0, 0.03, 1.38))
+    return strands(name, points, radius, np.clip(tint, 0.002, 0.9), hair_look('short hair', 0.34, 0.48, 0.25, 0.03, 1.46))
 
 
 def bands(points, side, wide, tint, look, name, turn=0.35, seed=1):

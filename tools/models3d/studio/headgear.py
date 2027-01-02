@@ -45,6 +45,14 @@ def turban(r, look, wraps=8, pleats=4, thick=0.0085, rise=1.0, team=1.0, end=0.0
                 if hit is None: hit = at + flat.normalized() * wide * 0.35
                 line.append(hit + flat.normalized() * (out + 0.0022 * math.sin(3 * a + i * 1.9 + k)))
             things.append(craft.rope(line, [thick * (1 + 0.20 * math.sin(j * 0.9 + i + 2 * k)) for j in range(len(line))], 'turban', look, closed=True, sides=2))
+    for i, q in enumerate((0.66, 0.50, 0.34, 0.18, 0.04)):  # the last turns close the crown
+        line = []
+        for j in range(36):
+            a = 2 * math.pi * j / 36
+            at = c + Vector((math.cos(a) * wide * q + 0.006 * math.sin(i * 2.2), math.sin(a) * deep * q + 0.006 * math.cos(i * 1.7), 0.5))
+            hit = tree.ray_cast(at, Vector((0, 0, -1)))[0]
+            line.append((hit if hit is not None else at - Vector((0, 0, 0.5 - high))) + Vector((0, 0, thick * 0.7 + 0.002 * math.sin(2 * a + i))))
+        things.append(craft.rope(line, [thick * (1.25 + 0.20 * math.sin(j * 0.9 + 2 * i)) for j in range(len(line))], 'turban', look, closed=True, sides=2))
     shell = maps.duplicate(things, 'low turban')
     craft.modify(shell, 'REMESH', mode='VOXEL', voxel_size=0.009)
     craft.modify(shell, 'SMOOTH', factor=0.5, iterations=6)

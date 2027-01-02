@@ -121,7 +121,7 @@ def install():
     """Gaits of this animal instead of those of the horse; before actions are made"""
     horse_gaits.GAITS.update(GAITS)
     horse_gaits.PACES = True
-    horse_gaits.CENTRE.update(fore=0.0, hind=0.0)
+    horse_gaits.CENTRE.update(fore=0.0, hind=0.10)  # it stands with its hind feet a little behind the hips, and walks beneath them
     horse_gaits.NECK = {'walk': (0, 0), 'trot': (-2, 1), 'canter': (-4, 2), 'gallop': (-7, 3)}
     horse_gaits.SWAY = _sway
 
@@ -133,10 +133,27 @@ def _sway(gait, t):
                 roll=2.1 * k * math.sin(a - 0.7), yaw=1.1 * k * math.sin(a), lift={'walk': 0, 'trot': 3, 'canter': 14, 'gallop': 26}[gait], flow=6 * k * math.sin(a))
 
 
+def _quarters(cage):
+    """Rump and flank stay with the trunk: a pillar turns beneath them, the hip does not go back with it"""
+    groups = {g.name: g for g in cage.vertex_groups}
+    for v in cage.data.vertices:
+        x, y, z = v.co
+        if z < 1.15 or y < 0.4: continue
+        keep = float(ramp(2.20, 1.45, z) * (1 - 0.60 * ramp(1.20, 1.55, y) * ramp(1.15, 1.55, z)))
+        moved = 0.0
+        for side in 'LR':
+            for name in ('hindLeg' + side, 'hindGaskin' + side):
+                g = next((g for g in v.groups if g.group == groups[name].index), None)
+                if g and g.weight > 0:
+                    moved += g.weight * (1 - keep)
+                    groups[name].add((v.index,), g.weight * keep, 'REPLACE')
+        if moved: groups['croup'].add((v.index,), moved, 'ADD')
+
+
 class Elephant(beast.Beast):
     SPINE, LEGS = SPINE, LEGS
     SIZE = 1.30 / 0.903              # elbows are this much higher than those of the horse whose strides the gaits give
-    BOUND = dict(legs=(1.00, 1.35), throat=(-1.35, -1.00))
+    BOUND = dict(legs=(1.00, 1.35), throat=(-1.35, -1.00), mend=_quarters)
     BARE, SHAPED, CAGE = True, ('kind',), dict(faces=30000, voxel=0.0100)
 
     def sculpt(self):

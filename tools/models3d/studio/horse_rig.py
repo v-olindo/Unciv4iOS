@@ -182,9 +182,10 @@ def _slid(cage, legs, throat):
         for j in np.nonzero(row > 0.004)[0]: groups[int(j)].add((i,), float(row[j]), 'REPLACE')
 
 
-def bind(high, cage, rig, **how):
-    """The cage gets its weights from the bones, the high body its weights from the cage"""
+def bind(high, cage, rig, mend=None, **how):
+    """The cage gets its weights from the bones, the high body its weights from the cage; [mend]: what another animal changes in between"""
     _weight(cage, rig, **how)
+    if mend: mend(cage)
     names = [g.name for g in cage.vertex_groups]
     m = high.modifiers.new('weights', 'DATA_TRANSFER')
     for n in names: high.vertex_groups.new(name=n)

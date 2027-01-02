@@ -262,13 +262,14 @@ def grown(body, hair, size=1.0, mane='long', tail='long', forelock='loose', side
         guides, outs = [], []
         for i in _spread(p, 150, rnd):
             high = min(1, max(0, (at[i, 2] - 1.00) / 0.33))
-            long = (0.52 if tail == 'short' else 0.86) * size * (0.66 + 0.34 * high) * rnd.uniform(0.72, 1.08)
-            way = Vector(n[i]) * 0.55 + Vector((at[i, 0] * 3, 0.10, -1.0))
-            g, o = _fallen(tree, p[i], way, long, 22, 0.20, rnd.uniform(0.003, 0.016) * size, (rnd.normal(0, 0.030) - at[i, 0] * 0.9, 0.006, 0))
+            long = (0.52 if tail == 'short' else 0.86) * size * (0.66 + 0.34 * high) * rnd.uniform(0.60, 1.10)
+            way = Vector(n[i]) * 0.25 + Vector((0, 0.22, -1.0))
+            g, o = _fallen(tree, p[i], way, long, 22, 0.20, rnd.uniform(0.003, 0.016) * size, (rnd.normal(0, 0.012) - at[i, 0] * 2.6, 0.022, 0))
+            # It hangs free of the quarters, in the cleft between them, and no wider than a hand
+            g = [Vector((q.x * (1 - 0.52 * min(1, j / 6)), q.y + 0.030 * size * min(1, j / 5), q.z)) for j, q in enumerate(g)]
             guides.append(g)
-            centre = np.array((0, 0.56 * size, 0))
             outs.append([Vector((q[0], q[1] - 0.545 * size, 0.0)).normalized() for q in g])
-        pts, outward, s, lock, lone = _locks(p, guides, outs, count[2], rnd, n, 0.0090 * size, 0.0032 * size, 0.03, 0.0100 * size, 0.07 + 0.05 * rough, short=0.22, fray=0.52, bound=0.60)
+        pts, outward, s, lock, lone = _locks(p, guides, outs, count[2], rnd, n, 0.0062 * size, 0.0026 * size, 0.03, 0.0065 * size, 0.10 + 0.05 * rough, short=0.26, fray=0.66, bound=0.62)
         out['tail'] = Lot('tail', pts, np.linspace(1, 0.55, pts.shape[1])[None] * 1.6e-4 * rnd.uniform(0.7, 1.25, (count[2], 1)), _tinted(hair, s, lock, rnd), (np.array(guides), np.array(outs)), outward)
     return out
 

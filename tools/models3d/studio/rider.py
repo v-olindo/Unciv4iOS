@@ -65,9 +65,10 @@ def _rims(b):
 
 
 class Rider(Somebody):
-    def __init__(self, who, seed, mount, back, seat='bareback', at=-0.395, above=0.012, sheets=()):
-        """[mount]: BVH of the animal and what lies on its back, [back]: what cloth falls onto, [at]: where along the animal he sits, [above]: softness of the seat; [sheets]: upper sides of what lies on the animal"""
-        self.who, self.seed, self.mount, self.back = who, seed, mount, list(back)
+    def __init__(self, who, seed, mount, back, seat='bareback', at=-0.395, above=0.012, sheets=(), elbows=0):
+        """[mount]: BVH of the animal and what lies on its back, [back]: what cloth falls onto, [at]: where along the animal he sits, [above]: softness of the seat; [sheets]: upper sides of what lies on the animal;
+        [elbows]: degrees they stand off the sides while clothes are made: with long wide sleeves 12 or more, or sleeve and trunk become one piece of cloth"""
+        self.who, self.seed, self.mount, self.back, self.elbows = who, seed, mount, list(back), elbows
         self.parts, self.low, self.locks, self.covers, self.sheets = {}, [], {}, [], list(sheets)
         self.worn, self.carried, self._solid, self.hats, self.later = [], self.back, {}, [], []  # see Somebody
         self.body, self.rig = human.build('man', who['body'], who['details'])
@@ -159,6 +160,7 @@ class Rider(Somebody):
         # Arms as they are most of the time: the left hand before the belly with the reins, the right one out at the side around a shaft
         for side, s, ahead, bend, across in (('L', 1, 24, 62, 30), ('R', -1, 8, 74, -8)):
             human.turn(self.rig, f'upperarm01.{side}', (1, 0, 0), -ahead)
+            human.turn(self.rig, f'upperarm01.{side}', (0, 1, 0), -s * self.elbows)
             human.turn(self.rig, f'lowerarm01.{side}', (1, 0, 0), -bend)
             human.turn(self.rig, f'lowerarm01.{side}', (0, 0, 1), -s * across)
 

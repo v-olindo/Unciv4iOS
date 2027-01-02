@@ -227,6 +227,13 @@ def person(name, k):
     scene.world = scene.world or bpy.data.worlds.new('sky')
     scene.world.light_settings.distance = 0.30
     whole.hide_render = True
+    def box(t):
+        q = np.array([t.matrix_world @ Vector(c) for c in t.bound_box])
+        return q.min(0), q.max(0)
+    boxes = {} if DRAFT else {t: box(t) for t in tall_all if t.type == 'MESH'}
+    def apart(t, low, high):
+        """Too far away to throw shade onto what is being drawn: with the other people and the animal out of the way a picture takes a fraction of the time"""
+        return t in boxes and max((boxes[t][0] - high).max(), (low - boxes[t][1]).max()) > scene.world.light_settings.distance + 0.10
     for i, p in enumerate(pieces):
         if p.hair or DRAFT: continue
         b = bmesh.new()
@@ -235,7 +242,8 @@ def person(name, k):
         bmesh.ops.delete(b, geom=[f for f in b.faces if f[layer] != i], context='FACES')
         part = craft.from_bmesh(b, 'part')
         # What is carried throws no shade onto who carries it: it is elsewhere a moment later
-        for t in tall_all: t.hide_render = t not in p.tall if p.alone else any(t in q.tall for q in pieces if q.alone)
+        low, high = box(part)
+        for t in tall_all: t.hide_render = t not in p.tall if p.alone else any(t in q.tall for q in pieces if q.alone) or t not in p.tall and apart(t, low, high)
         maps.bake(part, p.tall, pictures, p.reach)
         bpy.data.objects.remove(part)
 

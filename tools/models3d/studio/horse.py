@@ -42,7 +42,7 @@ class Horse:
     [mane], [tail], [forelock], [side]: see horse_hair.grown; [rough]: 0 a groomed parade horse, 1 one that lives outside; [winter]: 1 in its long winter coat
     """
     def __init__(self, coat='bay', build='mediterranean', white=(0, 0, 0, 0), blaze=0.0, mane='long', tail='long', forelock='loose', seed=1, side=-1, rough=0.35, winter=0.0):
-        sources = ''.join(open(os.path.join(HERE, f + '.py')).read() for f in ('horse_coat', 'horse_rig', 'horse_sculpt')) + inspect.getsource(horse_fur.paint) + inspect.getsource(horse_fur.under_look) + inspect.getsource(Horse._built) + inspect.getsource(Horse._freed) + inspect.getsource(Horse._opened)
+        sources = ''.join(open(os.path.join(HERE, f + '.py')).read() for f in ('horse_coat', 'horse_rig', 'horse_sculpt')) + inspect.getsource(horse_fur.paint) + inspect.getsource(horse_fur.under_look) + inspect.getsource(Horse._built) + inspect.getsource(Horse._freed) + inspect.getsource(Horse._opened) + inspect.getsource(Horse._shaped)
         name = hashlib.sha1(repr((coat, BUILDS[build], white, blaze, seed, rough, winter, sources)).encode()).hexdigest()[:12]
         path = os.path.join(os.environ.get('STUDIO_WORK') or os.path.join(HERE, 'work'), f'horse-{coat}-{build}-{name}.blend')
         self.hair, self._groom = dict(hair=horse_coat.COATS[coat]['hair'], mane=mane, tail=tail, forelock=forelock, side=side, seed=seed, rough=rough), None
@@ -52,6 +52,7 @@ class Horse:
         bpy.data.objects.remove(cage)
         self._freed()
         self._opened()
+        self._shaped()
         horse_coat.paint(self.body, horse_coat.COATS[coat], white, blaze, seed)
         horse_fur.paint(self.body, coat, white, blaze, seed, rough, winter)
         self.body.data.materials.clear()
@@ -90,6 +91,46 @@ class Horse:
         k = np.exp(-(np.linalg.norm(r, axis=1) / 0.044) ** 4)[:, None]
         r = r + flat * k * np.array((0.30, 0.34, -0.02))
         mesh.vertices.foreach_set('co', ((r + eye) * np.concatenate((side, np.ones((len(p), 2))), 1)).astype(np.float32).ravel())
+        mesh.update()
+
+    def _shaped(self):
+        """The sculptor's hooves are round like bells. A hoof has a straight wall from the coronet to a sharp edge that bears the weight, longer at the toe than at the heels, and a flat sole"""
+        import numpy as np
+        mesh = self.body.data
+        p, n = horse_fur._points(mesh).copy(), horse_fur._points(mesh, 'normal')
+        for middle, half in ((-0.710, 0.100), (0.372, 0.105)):
+            for s in (1, -1):
+                x, y = p[:, 0] - s * half, p[:, 1] - middle
+                line = 0.070 - 0.40 * y                       # the coronet, lower at the heels
+                chosen = np.flatnonzero((np.abs(x) < 0.085) & (np.abs(y) < 0.120) & (p[:, 2] < line + 0.004))
+                centre = np.median(np.stack((x, y), 1)[chosen], 0)
+                x, y, z, line = x[chosen] - centre[0], y[chosen] - centre[1], p[chosen, 2], line[chosen]
+                t, r, a = np.clip((line - z) / np.maximum(line, 0.02), 0, 1), np.hypot(x, y), np.arctan2(x, -y)
+                wall = n[chosen, 2] > -0.45
+                box = np.round((a + math.pi) / (2 * math.pi) * 48).astype(int) % 48
+                def ring(where, share):
+                    out = np.full(48, np.nan)
+                    for i in range(48):
+                        mine = r[where & (box == i)]
+                        if len(mine) > 3: out[i] = np.percentile(mine, share)
+                    good = np.flatnonzero(~np.isnan(out))
+                    out = np.interp(np.arange(48), good, out[good], period=48)
+                    for _ in range(4): out = 0.5 * out + 0.25 * (np.roll(out, 1) + np.roll(out, -1))
+                    return out
+                top, low = ring(wall & (t < 0.16), 60), ring(wall & (t > 0.55), 96)
+                ways = (np.arange(48) / 48) * 2 * math.pi - math.pi
+                low = np.maximum(low * 0.985, top * 1.04) + 0.005 * np.maximum(0, np.cos(ways)) ** 2      # the toe reaches ahead
+                at = (a + math.pi) / (2 * math.pi) * 48
+                def of(values): return np.interp(at, np.arange(48), values, period=48)
+                straight = of(top) + (of(low) - of(top)) * t
+                k = np.clip(t / 0.14, 0, 1) * np.clip((0.985 - t) / 0.02, 0, 1)
+                new = np.where(wall, r + (straight - r) * k, np.minimum(r * 1.04, of(low) * 0.97))
+                sole = ~wall & (z < 0.030) | (t > 0.93)
+                new = np.where(sole & wall, np.maximum(new, straight * 0.985), new)
+                z = np.where(sole, np.where(r > 0.80 * of(low), 0.0, 0.004), z)
+                grown = new / np.maximum(r, 1e-4)
+                p[chosen, 0], p[chosen, 1], p[chosen, 2] = s * half + centre[0] + x * grown, middle + centre[1] + y * grown, z
+        mesh.vertices.foreach_set('co', p.astype(np.float32).ravel())
         mesh.update()
 
     def groom(self):

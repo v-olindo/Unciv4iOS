@@ -282,7 +282,7 @@ def build(k=0):
     h = horse.Horse(**HORSES[PEOPLE][k])
     kinds, tied, on_back, sheets, hang, leather, iron = _trappings(k, h, hun)
     under = maps.duplicate([h.body, *on_back], 'mount')
-    r = Rider(MEN[PEOPLE][k], k, craft.tree_of(under), [h.body, *on_back], 'pad' if hun else 'short', at=h.at('foreBladeL').y + 0.255 * h.size, sheets=sheets)
+    r = Rider(MEN[PEOPLE][k], k, craft.tree_of(under), [h.body, *on_back], 'pad' if hun else 'short', at=h.at('foreBladeL').y + 0.255 * h.size, sheets=sheets, elbows=14)
     bpy.data.objects.remove(under)
     (_hun if hun else _mongol)(k, r)
     r.finish()

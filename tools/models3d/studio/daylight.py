@@ -76,11 +76,11 @@ def stage(samples=48, strength=1.25, behind=(0.36, 0.40, 0.44), ground=True):
     return camera
 
 
-def shoot(camera, path, x, y, z, around, above, wide, size=(1000, 800)):
-    """Of [wide] metres around a place, from [around] (0: from ahead, 90: from its left, -90: from its right) and [above], degrees"""
+def shoot(camera, path, x, y, z, around, above, wide, size=(1000, 800), light=None):
+    """Of [wide] metres around a place, from [around] (0: from ahead, 90: from its left, -90: from its right) and [above], degrees; [light]: as sun(), or over the shoulder of whoever looks"""
     a, e = math.radians(around), math.radians(above)
     d = Vector((math.sin(a) * math.cos(e), -math.cos(a) * math.cos(e), math.sin(e)))
-    sun(-50 if around >= 0 else -130)
+    sun(light if light is not None else around - 90 - math.copysign(38, around) if abs(around) > 110 else -50 if around >= 0 else -130)
     camera.location = Vector((x, y, z)) + d * (wide * camera.data.lens / 36)
     camera.rotation_euler = (-d).to_track_quat('-Z', 'Y').to_euler()
     render = bpy.context.scene.render

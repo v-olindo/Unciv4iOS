@@ -328,6 +328,13 @@ More in [PBR-materials.md](PBR-materials.md).
 - **Short hair on a head is one closed form with a few locks standing out of it,** as a mane is (`Rider.mass`). Broad locks alone, once thinned, leave bald patches and thorns.
 - **What is thin and bent needs a low mesh of its own.** A bow that was thinned kept all corners in its grip and bindings, and its limbs became planks. A rod of 19 rings has fewer triangles and its curve.
 - **Share the picture by what one looks at:** face, hands and armour 1.3 to 2 times as large, floor and pole half (`Piece.small`). A chariot's faces had 23 dots across.
+- **Beside a photograph from every side, not only from the best one.** The horse held its own from the side and failed at once from behind: a tail twice too wide, a pale coat, hooves like bells. None of it had been visible in the view we kept
+  looking at. Take the crops the photographs offer (quarters, hoof, eye, crest from above) and put a grey pair beneath each.
+- **Light from behind turns fur pale and blond,** as it shines through every hair. Compare with the sun where the photographer had it, mostly over the shoulder, before a colour is changed.
+- **Another animal's part is better made anew than bent.** African ears pushed into the shape of Indian ones tore at their roots; cut off, the skin closed, and modelled as a sheet with a fold and ribs they took a quarter of an hour.
+- **People are made at their own size, looking ahead, on a copy of what they sit on,** turned and scaled to them, and then put in their place by one matrix. So the same rider, clothes and hands serve a small elephant, and somebody who looks back.
+- **Too broad to straddle:** thighs open 48 degrees at most. On an elephant's neck that is enough, on its back people kneel.
+- **Memory:** half a million points with their weights, copied four times to cast ropes on, took 6 GB and the whole bake with them. A copy thinned to a fifth without weights serves as well: 3.3 GB.
 - **A bow arm is straight, or the bow leans.** Most of an archer's pose is how far the hand is from the shoulder: at 90 % of the arm's length the elbow was at 114 degrees and the bow 35 degrees aslant, at 98 % it stood.
 - **The game draws three differently dressed people unless told otherwise.** Pairs are supported since this branch (`PackedModel.stretches`, `UnitModel.outfits`).
 

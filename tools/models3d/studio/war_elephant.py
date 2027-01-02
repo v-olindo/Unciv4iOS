@@ -5,7 +5,7 @@ Elephants of war with those who ride them:
   Carthage  African Forest Elephant: a small animal with round ears, one driver in a cloak with a javelin, as on the coins; no tower
 References: docs/ios-port/units/Mounted.md. Choose with `choose(people)`; unit.py takes `war_elephant:India 0`.
 
-30 bones of every animal, 4 more for trunk and ears, 6 for each of the crew, string and arrow. The crew's hands go with the bone they sit on: the mahout's with the neck, the others' with the trunk of the body.
+30 bones of every animal, 4 more for trunk and ears, 6 for each of the crew, string and arrow: 54 at most, of the 64 the shader takes. The crew's hands go with the bone they sit on: the mahout's with the neck, the others' with the trunk of the body.
 """
 import json
 import math
@@ -43,9 +43,9 @@ FAR, SIDE, PICTURE, RELIEF, SCALE = 2900, 1280, 1024, 768, 1.0
 SLOTS, BROADSIDE = [(0, 0, 0)], True
 MODELS = {'India': 'War Elephant', 'Siam': "Naresuan's Elephant", 'Carthage': 'African Forest Elephant'}
 ARMS = chariot.ARMS
-CREW = {'India': {'b_': ('mahout', -1.215, 'neck'), '': ('archer', 0.000, 'body')},
-        'Siam': {'b_': ('king', -1.215, 'neck'), 'c_': ('signaller', -0.300, 'body')},
-        'Carthage': {'b_': ('driver', -1.190, 'neck')}}       # prefix of the bones: (who, where on the back, the bone they sit on)
+CREW = {'India': {'b_': ('mahout', -1.215, 'neck', 0), '': ('archer', -0.060, 'body', 0), 'd_': ('guard', 0.600, 'body', 168)},
+        'Siam': {'b_': ('king', -1.215, 'neck', 0), 'c_': ('signaller', -0.300, 'body', 0), 'd_': ('steersman', 0.620, 'body', 0)},
+        'Carthage': {'b_': ('driver', -1.190, 'neck', 0)}}       # prefix of the bones: (who, where on the back, the bone they sit on, turned to the left)
 rider.SEATS.update(neck=dict(thigh=56, knee=78, toes=16, lean=3, out=4, deep=0.45))  # legs hang between neck and ears
 
 elephant.install()
@@ -62,7 +62,7 @@ def install():
     legs = {b + s: (p if p in spine else p + s) for s in 'LR' for b, (p, _, _) in elephant.LEGS.items()}
     rigging.BONES.update({b: (p, None) for b, (p, _, _) in elephant.SPINE.items()})
     rigging.BONES.update({b: (p, None) for b, p in legs.items()})
-    for p, (_, _, on) in CREW[PEOPLE].items(): rigging.BONES.update({p + b: (p + parent if parent else on, None) for b, parent in zip(ARMS, (None, 'torso', 'torso', 'armR', 'torso', 'armL'))})
+    for p, (_, _, on, _) in CREW[PEOPLE].items(): rigging.BONES.update({p + b: (p + parent if parent else on, None) for b, parent in zip(ARMS, (None, 'torso', 'torso', 'armR', 'torso', 'armL'))})
     if '' in CREW[PEOPLE]: rigging.BONES.update({'string': ('foreL', None), 'arrow': ('string', None)})
 
 
@@ -74,9 +74,11 @@ def choose(people):
 
 _man = chariot._man
 MEN = {'India': {'mahout': _man('lean', 81, 0.15, {'caucasian': 0.65, 'african': 0.35}, skin='middleage_caucasian_male', tint=(0.42, 0.275, 0.190), hair=(0.014, 0.011, 0.010), iris=(0.050, 0.028, 0.016)),
-                 'archer': _man('lean', 92, 0.35, {'caucasian': 0.70, 'african': 0.30}, skin='young_caucasian_male', tint=(0.50, 0.335, 0.235), hair=(0.014, 0.011, 0.010), iris=(0.055, 0.030, 0.018))},
+                 'archer': _man('lean', 92, 0.35, {'caucasian': 0.70, 'african': 0.30}, skin='young_caucasian_male', tint=(0.50, 0.335, 0.235), hair=(0.014, 0.011, 0.010), iris=(0.055, 0.030, 0.018)),
+                 'guard': _man('soldier', 97, 0.40, {'caucasian': 0.60, 'african': 0.40}, skin='young_caucasian_male2', tint=(0.40, 0.265, 0.185), hair=(0.014, 0.011, 0.010), iris=(0.050, 0.028, 0.016))},
        'Siam': {'king': _man('soldier', 101, 0.45, {'asian': 1.0}, skin='young_asian_male', tint=(0.70, 0.50, 0.37), hair=(0.012, 0.010, 0.010), iris=(0.045, 0.026, 0.016)),
-                'signaller': _man('lean', 112, 0.20, {'asian': 1.0}, skin='young_asian_male', tint=(0.60, 0.42, 0.30), hair=(0.012, 0.010, 0.010), iris=(0.045, 0.026, 0.016))},
+                'signaller': _man('lean', 112, 0.20, {'asian': 1.0}, skin='young_asian_male', tint=(0.60, 0.42, 0.30), hair=(0.012, 0.010, 0.010), iris=(0.045, 0.026, 0.016)),
+                'steersman': _man('lean', 117, 0.25, {'asian': 1.0}, skin='middleage_asian_male', tint=(0.55, 0.385, 0.275), hair=(0.012, 0.010, 0.010), iris=(0.045, 0.026, 0.016))},
        'Carthage': {'driver': _man('lean', 121, 0.25, {'caucasian': 0.55, 'african': 0.45}, skin='middleage_caucasian_male', tint=(0.46, 0.31, 0.215), hair=(0.016, 0.012, 0.010), iris=(0.055, 0.030, 0.018))}}
 ANIMALS = {'India': dict(kind='asian', seed=3), 'Siam': dict(kind='asian', seed=8), 'Carthage': dict(kind='forest', seed=5)}
 
@@ -123,31 +125,31 @@ def cloths(h, k):
     """The great cloth and the quilted pad on it: (things by kind, upper sides)"""
     pale, dark, gold = (0.62, 0.52, 0.34), (0.065, 0.022, 0.018), (0.56, 0.36, 0.10)
     if PEOPLE == 'Siam':  # over neck, shoulders and back, red and gold with a deep tasselled hem
-        great = tack.spread(h, -1.06, 0.72, lambda t: 0.62 + 0.20 * smoothly(0.0, 0.35, t), saddlery.blanket('elephant cloth', (0.80, 0.80, 0.80), 0.25, threads=330, stripes=[(0.020, 0.034, gold), (0.044, 0.052, gold), (0.062, 0.120, dark), (0.082, 0.100, gold), (0.130, 0.144, gold), (0.24, 0.252, gold)]),
+        great = tack.spread(h, -1.06, 1.02, lambda t: 0.62 + 0.20 * smoothly(0.0, 0.35, t), saddlery.blanket('elephant cloth', (0.80, 0.80, 0.80), 0.25, threads=330, stripes=[(0.020, 0.034, gold), (0.044, 0.052, gold), (0.062, 0.120, dark), (0.082, 0.100, gold), (0.130, 0.144, gold), (0.24, 0.252, gold)]),
                             'elephant cloth', off=0.010, columns=97, rows=65, folds=0.014)
         hem, sheet = saddlery.finished(great, None, 0.008, 0.008, 0.16, (0.52, 0.30, 0.07), seed=4)
-        return dict(great=([great, hem[0]], 'wool', 900, None, 0.0), fringe=(hem[1:], 'wool', 0, None, 0.5)), [great], [sheet]
+        return dict(great=([great, hem[0]], 'wool', 1000, None, 0.0, [sheet]), fringe=(hem[1:], 'wool', 0, None, 0.5)), [great], [sheet]
     if PEOPLE == 'Carthage':
         great = tack.spread(h, -0.98, 0.60, 0.80, saddlery.blanket('elephant cloth', (0.80, 0.80, 0.80), 0.45, threads=330, stripes=[(0.05, 0.10, pale)]), 'elephant cloth', off=0.010, columns=97, rows=65, folds=0.022)
         hem, sheet = saddlery.finished(great, None, 0.008, 0.008, 0.05, pale, seed=4)
-        return dict(great=([great, hem[0]], 'wool', 900, None, 0.0), fringe=(hem[1:], 'wool', 0, None, 0.5)), [great], [sheet]
-    great = tack.spread(h, -0.74, 1.02, lambda t: 1.06 + 0.10 * math.sin(math.pi * t), saddlery.blanket('elephant cloth', (0.80, 0.80, 0.80), 0.35, threads=330, stripes=[(0.030, 0.042, gold), (0.055, 0.120, dark), (0.072, 0.082, pale), (0.095, 0.104, pale), (0.135, 0.147, gold), (0.205, 0.215, pale)]),
+        return dict(great=([great, hem[0]], 'wool', 1000, None, 0.0, [sheet]), fringe=(hem[1:], 'wool', 0, None, 0.5)), [great], [sheet]
+    great = tack.spread(h, -0.74, 1.12, lambda t: 1.06 + 0.10 * math.sin(math.pi * t), saddlery.blanket('elephant cloth', (0.80, 0.80, 0.80), 0.35, threads=330, stripes=[(0.030, 0.042, gold), (0.055, 0.120, dark), (0.072, 0.082, pale), (0.095, 0.104, pale), (0.135, 0.147, gold), (0.205, 0.215, pale)]),
                         'elephant cloth', off=0.010, columns=97, rows=65, folds=0.020)
     hem, sheet = saddlery.finished(great, None, 0.008, 0.008, 0.075, pale, seed=4)
     def quilt(t, d):
         edge = smoothly(0.0, 0.07, t) * smoothly(1.0, 0.93, t) * smoothly(0.50, 0.42, d)
-        lines = (abs(math.sin(t * math.pi * 11)) * abs(math.sin(d * math.pi / 0.098))) ** 0.45
+        lines = (abs(math.sin(t * math.pi * 14)) * abs(math.sin(d * math.pi / 0.098))) ** 0.45
         return 0.004 + edge * (0.034 + 0.030 * lines)
-    pad = tack.spread(h, -0.60, 0.66, 0.50, saddlery.blanket('quilted pad', (0.56, 0.46, 0.31), 0.45, threads=420), 'quilted pad', off=0.020, columns=133, rows=81, folds=0.0, pad=quilt)
+    pad = tack.spread(h, -0.60, 1.06, 0.50, saddlery.blanket('quilted pad', (0.56, 0.46, 0.31), 0.45, threads=420), 'quilted pad', off=0.020, columns=167, rows=81, folds=0.0, pad=quilt)
     rim, pad_sheet = saddlery.finished(pad, None, 0.010, 0.011, seed=7)
-    return dict(great=([great, hem[0]], 'wool', 900, None, 0.0), fringe=(hem[1:], 'wool', 0, None, 0.5), pad=([pad, rim[0]], 'linen', 520, 'body', 1.0)), [great, pad], [sheet, pad_sheet]
+    return dict(great=([great, hem[0]], 'wool', 1000, None, 0.0, [sheet]), fringe=(hem[1:], 'wool', 0, None, 0.5), pad=([pad, rim[0]], 'linen', 800, None, 1.0, [pad_sheet])), [great, pad], [sheet, pad_sheet]
 
 
 def ropes(h, k, over):
     """Girths around belly and pad, a breast band, a crupper under the tail, the mahout's neck rope, bells on both flanks"""
     low = h.at('body').z - 0.26
     lines, bells = [], []
-    for y in {'India': (-0.47, 0.47), 'Siam': (-0.47, 0.42), 'Carthage': (-0.40,)}[PEOPLE]:
+    for y in {'India': (-0.50, 0.98), 'Siam': (-0.62, 0.94), 'Carthage': (-0.40,)}[PEOPLE]:
         for d in (-0.020, 0.018):
             points, _ = craft.around(over, (0, y + d, low), (0, 1, 0), count=110, off=0.015, reach=1.6, start=0.01)
             lines.append(craft.rope(points, 0.0165, 'girth rope', k['rope'], closed=True))
@@ -162,12 +164,12 @@ def ropes(h, k, over):
     breast, points, normals = tack.breast(h, -0.50 if PEOPLE != 'Carthage' else -0.42, k['dye'], wide=0.062, drop=0.10, over=over, off=0.012)
     hung = []
     for p, n in tack.along(points, normals, (0.26, 0.34, 0.42, 0.50, 0.58, 0.66, 0.74) if PEOPLE != 'Carthage' else ()): hung += _bell(p + n * 0.035 - Vector((0, 0, 0.045)), 0.085, k['brass'], k['iron'])
-    rear = tack.crupper(h, {'India': 0.60, 'Siam': 0.42}[PEOPLE], k['dye'], wide=0.046, low=0.20, over=over, off=0.010)[0] if PEOPLE != 'Carthage' else []
+    rear = tack.crupper(h, {'India': 0.96, 'Siam': 0.92}[PEOPLE], k['dye'], wide=0.046, low=0.20, over=over, off=0.010)[0] if PEOPLE != 'Carthage' else []
     for s in (1, -1) if PEOPLE == 'India' else ():
         p, n = _cast(h, -0.47, 1.52, s, 0.055)
         hung += _bell(p, 0.17, k['brass'], k['iron'])
     if PEOPLE == 'Carthage': hung = _bell(points[len(points) // 2] + normals[len(points) // 2] * 0.06 - Vector((0, 0, 0.05)), 0.20, k['brass'], k['iron'])
-    return dict(girths=(lines, 'linen', 620, None, 1.0), neck=(neck, 'linen', 260, 'neck', 1.0), breast=([*breast, *rear], 'wool', 320, None, 0.5), bells=(hung, 'bronze', 560, None, 1.0))
+    return dict(girths=(lines, 'linen', 760, None, 1.0), neck=(neck, 'linen', 260, 'neck', 1.0), breast=([*breast, *rear], 'wool', 760, None, 0.5), bells=(hung, 'bronze', 560, None, 1.0))
 
 
 def frontlet(h, k):
@@ -177,11 +179,11 @@ def frontlet(h, k):
         return hit, n
     line = [brow(0.40 * (i / 20 - 1), 2.66 - 0.16 * abs(i / 20 - 1) ** 2) for i in range(41)]
     line = [(p, n) for p, n in line if p is not None]
-    band = saddlery.strap([p + n * 0.008 for p, n in line], [n for _, n in line], 0.062, 0.007, 'brow band', k['dye'])
+    band = saddlery.strap([p + n * 0.013 for p, n in line], [n for _, n in line], 0.062, 0.007, 'brow band', k['dye'])
     gold = []
     for i in range(3, len(line) - 2, 5):
         p, n = line[i]
-        gold.append(tack.disc(p + n * 0.016, n, 0.027, k['gold'], 'gilt disc'))
+        gold.append(tack.disc(p + n * 0.021, n, 0.027, k['gold'], 'gilt disc'))
     beads = []
     for x, long in ((0.0, 0.40), (0.085, 0.31), (-0.085, 0.31), (0.170, 0.22), (-0.170, 0.22), (0.255, 0.14), (-0.255, 0.14)):
         z0 = 2.635 - 0.16 * (x / 0.40) ** 2
@@ -203,7 +205,7 @@ def frontlet(h, k):
             c, way = a.lerp(b, t - i), (b - a).normalized()
             points, normals = craft.around(h.tree, (s * c.x, c.y, c.z), (s * way.x, way.y, way.z), count=40, off=0.003, reach=0.16)
             if len(points) > 30: rings += saddlery.strap(points, normals, 0.034, 0.005, 'tusk ring', k['brass'], closed=True)
-    return dict(brow=(band, 'wool', 110, 'poll', 0.5), gold=(gold, 'bronze', 260, 'poll', 1.0), beads=(beads, 'bone', 320, 'poll', 1.0), rings=(rings, 'bronze', 190, 'poll', 1.0))
+    return dict(brow=(band, 'wool', 200, 'poll', 0.5), gold=(gold, 'bronze', 260, 'poll', 1.0), beads=(beads, 'horn', 320, 'poll', 1.0), rings=(rings, 'bronze', 190, 'poll', 1.0))
 
 
 def ear_tassels(h, k):
@@ -337,7 +339,7 @@ def _earrings(r, k):
 
 
 def dressed(name, k, r):
-    if name in ('king', 'signaller'): return _siamese(name, k, r)
+    if name in ('king', 'signaller', 'steersman'): return _siamese(name, k, r)
     if name == 'driver': return _african(k, r)
     r.waist = r.waist + Vector((0, 0, 0.050))  # above the crease of the belly
     if name == 'mahout':
@@ -346,6 +348,13 @@ def dressed(name, k, r):
         r.cuff(k['gold'], 'R', far=0.045, made_of='bronze', triangles=60)
         r.cuff(k['gold'], 'L', far=0.045, made_of='bronze', triangles=60)
         turban(r, k['cream'], wraps=7, end=0.26)
+    elif name == 'guard':
+        r.lap(k['indigo'], long=0.46, trim=(0.06, k['cream']), name='lap', triangles=520, steep=0.30, folds=11)
+        r.belt(k['cream'], wide=0.070, knot=True, made_of='wool', triangles=200)
+        r.strap(k['leather'], 'L', wide=0.050, on='torso', low=0.055)
+        r.cuff(k['gold'], 'R', far=0.045, made_of='bronze', triangles=60)
+        r.cuff(k['leather'], 'L', far=0.095)
+        turban(r, k['cream'], wraps=6, pleats=3, end=0.22)
     else:
         r.shirt(k['cream'], sleeve=0.50, slack=0.03, triangles=800, loose=0.0, belted=0.0)
         r.lap(k['linen'], long=0.50, trim=(0.07, k['dye']), trim_team=0.5, name='lap', triangles=560, steep=0.30, folds=12)
@@ -357,10 +366,12 @@ def dressed(name, k, r):
         bows.case(r, r.waist + Vector((-0.215, 0.050, -0.070)), (26, 8, 0), 0.60, 0.115, 0.085, saddlery.leather('quiver', (0.24, 0.085, 0.036), 0.5), k['leather'], arrows=10, name='quiver', decorated=(0.35, 0.65))
     _earrings(r, k)
     r.brows()
-    r.beard(0.030 if name == 'mahout' else 0.038)
-    r.mass(150, locks=8, size=0.36, lift=0.002)
+    if name == 'archer':
+        r.beard(0.050)
+        r.mass(190, locks=9, size=0.40, lift=0.002)
     if name == 'mahout': goad(r, k)
-    else: bows.bow(r, k['bamboo'], None, M.hide('grip', (0.17, 0.060, 0.030)), half=0.66, brace=0.165, shape=bows.SELF if False else bows.SHAPE, wide=0.026, head=k['iron'], long=0.78, seed=5, bands=(-0.5, 0.5))
+    elif name == 'guard': javelin(r, k, 1.70)
+    else: bows.bow(r, k['bamboo'], None, M.hide('grip', (0.17, 0.060, 0.030)), half=0.66, brace=0.165, wide=0.026, head=k['iron'], long=0.78, seed=5, bands=(-0.5, 0.5))
     r.finish()
     return r
 
@@ -383,6 +394,7 @@ def _siamese(name, k, r):
     r.mass(190, locks=16)
     mark = None
     if king: mark = glaive(r, k)
+    elif name == 'steersman': goad(r, k)
     else: fans(r, k)
     r.finish()
     r.mark = mark
@@ -443,21 +455,22 @@ def build(k=0):
     solid = [h.light, *on_back]
     under = maps.duplicate([h.earless, *on_back, *kinds['girths'][0], *kinds['neck'][0]], 'mount')
     made = [under]
-    if SCALE != 1:  # a smaller animal: people are made at their own size on a copy as small as it is, and then put on this one
-        def less(t):
-            made.append(maps.duplicate([t], 'small ' + t.name.split('.')[0]))
-            made[-1].data.transform(Matrix.Scale(SCALE, 4))
-            made[-1].hide_render = True
-            return made[-1]
-        under.data.transform(Matrix.Scale(SCALE, 4))
-        solid, sheets = [less(t) for t in solid], [less(t) for t in sheets]
-    tree = craft.tree_of(under)
     people = {}
-    for i, (prefix, (name, at, on)) in enumerate(CREW[PEOPLE].items()):
-        r = Rider(MEN[PEOPLE][name], i, tree, solid, 'neck' if on == 'neck' else 'kneel', at=at * SCALE, above=0.006, sheets=sheets)
+    for i, (prefix, (name, at, on, turned)) in enumerate(CREW[PEOPLE].items()):
+        place = Matrix.Translation((0, at, 0)) @ Matrix.Rotation(math.radians(turned), 4, 'Z') @ Matrix.Translation((0, -at, 0)) @ Matrix.Scale(1 / SCALE, 4)
+        tree, lies, over_ = craft.tree_of(under), solid, sheets
+        if turned or SCALE != 1:  # everybody is made looking ahead and at their own size, on a copy of the animal that is turned and as small as it is to them, and then put in their place
+            back = place.inverted()
+            def other(t):
+                made.append(maps.duplicate([t], 'other ' + t.name.split('.')[0]))
+                made[-1].data.transform(back)
+                made[-1].hide_render = True
+                return made[-1]
+            tree, lies, over_ = craft.tree_of(other(under)), [other(t) for t in solid], [other(t) for t in sheets]
+        r = Rider(MEN[PEOPLE][name], i, tree, lies, 'neck' if on == 'neck' else 'kneel', at=at * SCALE, above=0.006, sheets=over_, elbows=12)
         print(name, 'thighs and calves', r.opened, 'sits at', [round(c, 3) for c in r.waist])
         people[prefix] = dressed(name, looks, r)
-        r.place = Matrix.Scale(1 / SCALE, 4)
+        r.place = place
     for t in (*made, h.earless, h.light): bpy.data.meshes.remove(t.data)  # and with it the object
     thing = machine.Thing()
     for kind, (things, *_) in kinds.items(): thing.put('tack ' + kind, *things)
@@ -478,10 +491,10 @@ def build(k=0):
     if PEOPLE == 'Siam':  # his left hand is led by the middle of the fist, which slides to its place on the shaft
         king = people['b_']
         at.update({'b_handL': held(king.rig, 'L')[0], 'mark': king.mark})
-    h.rig['points'] = json.dumps({p: list(held(r.rig, 'R')[1]) for p, r in people.items()})
+    h.rig['points'] = json.dumps({p: list(r.place.to_3x3() @ held(r.rig, 'R')[1]) for p, r in people.items()})
     h.rig['joints'] = json.dumps({b: list(p) for b, p in at.items()})
     h.rig['stands'] = json.dumps({p: list(r.place @ r.at('spine05')) for p, r in people.items()})
-    h.rig['thumbs'] = json.dumps({p: list(held(r.rig, 'L')[1]) for p, r in people.items()})
+    h.rig['thumbs'] = json.dumps({p: list(r.place.to_3x3() @ held(r.rig, 'L')[1]) for p, r in people.items()})
     _made = dict(h=h, kinds=kinds, people=people, looks=looks, thing=thing)
     return h.body, None, thing.parts
 
@@ -507,7 +520,7 @@ def pieces(body, rig, parts, k):
     craft.settle(low)
     for a in [a.name for a in low.data.color_attributes]: low.data.color_attributes.remove(low.data.color_attributes[a])
     regions = [(lambda p: abs(p.x) > 0.47 and -1.95 < p.y < -0.95 and p.z > 1.70, 1000), (lambda p: p.y < -2.22 and p.z < 1.95, 1900), (lambda p: p.y < -1.55, 1500), (lambda p: p.z < 0.20, 900), (lambda p: p.z < 1.25, 1500), (lambda p: True, 2400)]
-    out.append(Piece(maps.thin(low, 9200, regions), [h.body], 'skin', on, reach=0.020))
+    out.append(Piece(maps.thin(low, 9200, regions), [h.body], 'leather', on, reach=0.020))
     out.append(Piece(maps.thin(maps.duplicate(h.parts['eyes'], 'low horse eyes'), 150), list(h.parts['eyes']), 'wet', 'poll', far=False, reach=0.005))
     lot, bend = h.groom()['tail'], h.at('tail2')
     for o in bpy.data.objects:
@@ -517,15 +530,15 @@ def pieces(body, rig, parts, k):
         return {'tail': 1 - x, 'tail2': x}
     brush = mounted._closed(lot, 150, 'tail', h.size)
     out.append(Piece(brush, [lot.bands(1600, 0.016, turn=0.16), mounted.backed(brush, M.plain('between the hair of the tail', (0.03, 0.024, 0.020), 0.9), 0.008)], 'fur', hangs, reach=0.030))
-    out.append(Piece(maps.thin(maps.duplicate(h.parts['cord'], 'low cord'), 150), list(h.parts['cord']), 'skin', hangs, reach=0.010))
-    for kind, (things, made_of, triangles, bone, team) in kinds.items():
+    out.append(Piece(maps.thin(maps.duplicate(h.parts['cord'], 'low cord'), 150), list(h.parts['cord']), 'leather', hangs, reach=0.010))
+    for kind, (things, made_of, triangles, bone, team, *shape) in kinds.items():
         if not triangles: continue
-        solid = [t for t in things if t.type == 'MESH' and 'stitches' not in t.name and t.name.split('.')[0] not in ('bell tongue',)]
+        solid = [t for t in (shape[0] if shape else things) if t.type == 'MESH' and 'stitches' not in t.name and t.name.split('.')[0] not in ('bell tongue',)]
         out.append(Piece(maps.thin(maps.duplicate(solid, 'low ' + kind), triangles), [t for t in (*things, *(kinds['fringe'][0] if kind == 'great' else ())) if t.type == 'MESH'], made_of, bone or on, team=team, reach=0.022 if kind in ('great', 'pad') else 0.012, far=kind not in ('beads', 'gold', 'rings'), alone=kind in ('bells', 'rings', 'beads', 'gold')))
     for p in out:
         if maps.count(p.low) > 40: maps.charts(p.low)
     for prefix, r in _made['people'].items():
-        group = machine.crewman(thing, r, r.place, Names(prefix, CREW[PEOPLE][prefix][2]), 4700, kept=('low stave', 'low string', 'low beard'))
+        group = machine.crewman(thing, r, r.place, Names(prefix, CREW[PEOPLE][prefix][2]), 4400, kept=('low stave', 'low string', 'low beard'))
         for p in group:
             if not p.hair and maps.count(p.low) > 40: maps.charts(p.low)
         face, hands = r.head.z - 0.03, [Vector((5.0 * thing.crew, 0, 0)) + r.at('finger3-1.' + s) for s in 'RL']
@@ -560,7 +573,7 @@ def armature(full=None):
         e.head, e.tail, e.use_deform = head, tail, deform
         if parent: e.parent = bones[parent]
         return e
-    for p, (_, _, on) in CREW[PEOPLE].items():
+    for p, (_, _, on, _) in CREW[PEOPLE].items():
         for b, parent in zip(ARMS, (None, 'torso', 'torso', 'armR', 'torso', 'armL')):
             end = {'torso': 'head', 'armR': 'foreR', 'armL': 'foreL', 'foreR': 'handR', 'foreL': 'handL'}.get(b)
             new(p + b, at[p + b], at[p + end] if end else at[p + b] + Vector((0, 0, 0.2)), p + parent if parent else on)
@@ -603,10 +616,22 @@ class Poser(chariot.Poser):
         self.points = {p: Vector(v).normalized() for p, v in json.loads(rig['points']).items()}  # what the right hand holds, at rest
         self.STANDS = {p: Vector(v) for p, v in json.loads(rig['stands']).items()}
         self.CARRIES = {p: c[2] for p, c in CREW[PEOPLE].items()}
+        self.turned = {p: Matrix.Rotation(math.radians(c[3]), 3, 'Z') for p, c in CREW[PEOPLE].items()}
         self.CONTROLS = tuple(p + b for p in self.STANDS for b in ('torso', 'head', 'hand.ik.L', 'hand.ik.R', 'elbow.L', 'elbow.R'))
 
+    def _seen(self, who, v, size=1.0):
+        """(aside, up, ahead) as they see it → as the animal does"""
+        q = self.turned[who] @ Vector((v[0], -v[2], v[1])) * size
+        return q.x, q.z, -q.y
+
     def reach(self, who, side, at, pole, upright=None):
-        super().reach(who, side, [c / SCALE for c in at], [c / SCALE for c in pole], upright)
+        super().reach(who, side, self._seen(who, at, 1 / SCALE), self._seen(who, pole, 1 / SCALE), self._seen(who, upright) if upright else None)
+
+    def crew(self, who, lean=0.0, twist=0.0, tilt=0.0, look=(0, 0, 0)):
+        for bone, (x, y, z) in (('torso', (lean, twist, tilt)), ('head', look)):
+            m, way = Matrix.Rotation(math.radians(y), 3, 'Z') @ Matrix.Rotation(math.radians(x), 3, 'X') @ Matrix.Rotation(math.radians(z), 3, 'Y'), self.turned[who]
+            rest = self.rig.data.bones[who + bone].matrix_local.to_3x3()
+            self.p[who + bone].rotation_quaternion = (rest.inverted() @ way @ m @ way.transposed() @ rest).to_quaternion()
 
     def aim(self, who, side, at, pole, want, fine=4):
         """As reach(), the elbow where what the hand holds points the [want] way, (aside, up, ahead), as well as it can"""
@@ -646,6 +671,14 @@ def sampled(rig, act, fps=30, step=2):
     return out
 
 
+def _third(p, lean=0.0, look=(0, 0, 0), limp=0.0):
+    """The last man: in India back to back with the archer, a javelin upright beside him; in Siam over the hips with the goad, one hand on the girth"""
+    if 'd_' not in p.STANDS: return
+    p.crew('d_', lean=4 + lean + 20 * limp, twist=0.4 * look[1], tilt=8 * limp, look=(look[0] + 16 * limp, 0.6 * look[1], look[2]))
+    p.reach('d_', 'L', (0.180, 0.075, 0.300), (0.55, -0.35, -0.35))
+    p.aim('d_', 'R', (-0.255, 0.190 - 0.05 * limp, 0.250 + 0.05 * limp), (-0.60, -0.40, -0.30), (-0.10, 1.0, 0.10 + 0.8 * limp) if PEOPLE == 'India' else (-0.05, 0.85, 0.50))
+
+
 def _armed(p, lean=0.0, twist=0.0, look=(0, 0, 0), hand=(-0.235, 0.150, 0.235), want=(0.62, 0.52, 0.58), more=0.0):
     """The king: the glaive across his body, its blade ahead to the left. The driver of Carthage: a javelin upright on his thigh, the left hand on the rope"""
     p.crew('b_', lean=4 + lean, twist=twist, look=look)
@@ -655,6 +688,7 @@ def _armed(p, lean=0.0, twist=0.0, look=(0, 0, 0), hand=(-0.235, 0.150, 0.235), 
     else:
         p.reach('b_', 'L', (0.115, 0.130, 0.330), (0.55, -0.50, -0.30))
         p.aim('b_', 'R', hand, (-0.60, -0.40, -0.30), want)
+    _third(p, 0.6 * lean, (0, 0.5 * look[1], 0), max(0.0, (look[0] - 12) / 8))
 
 
 def _signs(p, lean=0.0, twist=0.0, look=(0, 0, 0), right=0.0, left=0.0):
@@ -664,11 +698,12 @@ def _signs(p, lean=0.0, twist=0.0, look=(0, 0, 0), right=0.0, left=0.0):
     for s, k, up in (('R', -1, right), ('L', 1, left)): p.reach('c_', s, (k * (0.235 + 0.10 * up), 0.280 + 0.36 * up, 0.330 - 0.05 * up), (k * 0.60, -0.40, -0.25))
 
 
-def _drive(p, lean=0.0, twist=0.0, look=(0, 0, 0), goad=0.0, prod=0.0):
+def _drive(p, lean=0.0, twist=0.0, look=(0, 0, 0), goad=0.0, prod=0.0, limp=0.0):
     """The mahout: left hand on the neck rope, the goad in the right one over his thigh; [goad]: lifted, [prod]: put to the animal's head"""
     p.crew('b_', lean=5 + lean + 14 * prod, twist=twist - 10 * prod, look=(look[0] - 4 - 8 * prod, look[1], look[2]))
     p.reach('b_', 'L', (0.115, 0.130, 0.330), (0.55, -0.50, -0.30))
     p.reach('b_', 'R', (-0.205 + 0.03 * prod, 0.205 + 0.26 * goad + 0.06 * prod, 0.285 + 0.04 * goad + 0.17 * prod), (-0.60, -0.40, -0.30))
+    _third(p, -0.6 * lean, (0, -25 + look[1], 0), limp)
 
 
 def _wait(p, lean=0.0, twist=0.0, look=(0, 20, 0), up=0.0, drawn=True):
@@ -734,7 +769,7 @@ def _going(rig, gait, name):
                 return
             _drive(p, 3 * hard + 1.5 * hard * sway, 2 * side, (-2 * hard, 0, -1.5 * side), 0.15 * hard)
             _wait(p, 4 * hard - 1.8 * hard * sway, 3 * side, (0, 20, -1.5 * side), 0.010 * hard * sway)
-            p._turned('torso', 3 + 4 * hard - 1.8 * hard * sway, 3 * side, -1.6 * side)
+            p.crew('', lean=3 + 4 * hard - 1.8 * hard * sway, twist=3 * side, tilt=-1.6 * side, look=(-2 * hard, 20, -1.5 * side))
         return pose
     return mounted.action(rig, name, g['seconds'], [(g['seconds'] * i / keys, key(i)) for i in range(keys + 1)], late={})
 
@@ -828,7 +863,7 @@ def _fall():
             h.turn('neck2', down=nod * 0.4, left=-8 * limp)
             h.turn('poll', down=nod * 0.2, lean=6 * limp)
             h.turn('tail', down=6 * limp, left=8 * limp)
-            p.trunk(-26 * limp - nod * 0.9, -14 * limp, 10 * limp, 16 * limp)
+            p.trunk(-58 * limp - nod * 0.9, -18 * limp, 10 * limp, 16 * limp)
             p.ears(26 * (1 - limp) * min(1, down * 8) + 4 * limp)
             for leg, k in (('fore', fold), ('hind', hind)):
                 for side, s in (('L', 1), ('R', -1)):
@@ -837,13 +872,13 @@ def _fall():
                 _armed(p, 22 * limp - 10 * (1 - limp) * min(1, down * 6), 8 * limp, (20 * limp, 10 * limp, 0), hand=(-0.235, 0.150 - 0.02 * limp, 0.235 + 0.06 * limp), want=REST_OF_ARMS[PEOPLE])
                 _signs(p, 18 * limp, 10 * limp, (20 * limp, 0, 0), -0.3 * limp, -0.3 * limp)
                 return
-            _drive(p, 18 * limp - 10 * (1 - limp) * min(1, down * 6), 0, (20 * limp, 10 * limp, 0))
+            _drive(p, 18 * limp - 10 * (1 - limp) * min(1, down * 6), 0, (20 * limp, 10 * limp, 0), limp=limp)
             p.crew('', lean=16 * limp, twist=12 * limp, tilt=-10 * limp, look=(20 * limp, 10, 0))
             p.reach('', 'L', (0.215 + 0.06 * limp, 0.235 - 0.14 * limp, 0.385 + 0.06 * limp), (0.55, -0.45, -0.25))
             p.reach('', 'R', (-0.020 - 0.16 * limp, 0.245 - 0.12 * limp, 0.225 + 0.10 * limp), (-0.60, -0.35, -0.15))
             p.pull('string', 1.0 if limp < 0.1 else 0.0), p.pull('shot', 0.0 if limp < 0.1 else 1.0)
         return set_
-    return 1.6, [(0.0, pose(0, 0, 0, 0, 0, 0)), (0.22, pose(0.02, -3, -14, 6, 4, 0.05)), (0.62, pose(0.26, 11, -4, 78, 20, 0.3, 0.05)), (1.0, pose(0.46, 7, 6, 90, 62, 0.65, 0.08, 3)), (1.3, pose(0.56, 1, 14, 92, 84, 0.95, 0.09, 8)), (1.6, pose(0.57, 1, 15, 92, 86, 1.0, 0.09, 8))]
+    return 1.6, [(0.0, pose(0, 0, 0, 0, 0, 0)), (0.22, pose(0.02, -3, -14, 6, 4, 0.05)), (0.62, pose(0.26, 11, -4, 78, 20, 0.3, 0.05)), (1.0, pose(0.48, 7, 4, 90, 62, 0.65, 0.08, 3)), (1.3, pose(0.69, 0, 7, 92, 84, 0.95, 0.09, 7)), (1.6, pose(0.70, 0, 8, 92, 86, 1.0, 0.09, 7))]
 
 
 def actions(rig):

@@ -171,7 +171,7 @@ def build(k=0):
     kinds.update(head)
     solid = [h.body, *on_back, more['bags'][0][0]]
     under = maps.duplicate([*solid, *kinds['frame'][0]], 'mount')
-    r = Rider(MEN[k], k, craft.tree_of(under), solid, 'camel', at=0.310, above=0.010, sheets=[*sheets, sheet])
+    r = Rider(MEN[k], k, craft.tree_of(under), solid, 'camel', at=0.310, above=0.010, sheets=[*sheets, sheet], elbows=15)
     bpy.data.objects.remove(under)
     dress(k, r)
     r.finish()
@@ -210,6 +210,27 @@ def pieces(body, rig, parts, k):
     return out
 
 
+def _couch(arms):
+    """A camel goes down as it lies down: onto its knees, then its haunches, then its belly; its neck sinks last, and the rider over the front knob"""
+    def pose(down, pitch, nod, fold, hind, lean, limp, lean_over=0.0):
+        def set_(p):
+            h = p.horse
+            h.shift(up=-down, ahead=0.10 * limp)
+            h.turn('body', down=pitch, lean=lean_over)
+            h.turn('croup', down=-pitch * 0.6)
+            h.turn('neck', down=nod * 0.55, left=8 * limp)
+            h.turn('neck2', down=nod * 0.45, left=10 * limp)
+            h.turn('poll', down=8 * limp)
+            h.turn('tail', down=6, left=14 * limp)
+            for leg, k in (('fore', fold), ('hind', hind)):
+                for side in 'LR':
+                    h.leg(leg, side, ahead=(0.16 if leg == 'fore' else 0.34) * k / 90 + 0.06 * limp, up=(0.09 if leg == 'fore' else 0.03) * k / 90, hoof=k * (1.0 if leg == 'fore' else 0.15), pastern=k * (0.9 if leg == 'fore' else 0.3), cannon=k * (0.95 if leg == 'fore' else -0.55))
+            p.rider(lean=lean, tilt=-9 * limp, twist=10 * limp, look=(20 * limp, 12 * limp, 0), trunk=(18 * limp, 0, -8 * limp), cloak=(-10, 0, 10 * limp))
+            arms(p, limp, nod)
+        return set_
+    return 1.5, [(0.0, pose(0, 0, 4, 0, 0, 0, 0)), (0.18, pose(0.02, -5, -16, 10, 4, -10, 0.1)), (0.55, pose(0.34, 15, 10, 86, 20, 16, 0.4)), (0.95, pose(0.60, 6, 16, 92, 66, 26, 0.75, 3)), (1.25, pose(0.72, 1, 34, 92, 90, 34, 1.0, 6)), (1.5, pose(0.73, 1, 38, 92, 92, 34, 1.0, 6))]
+
+
 def actions(rig):
     out, how = {}, How
     slow = {'head': -2, 'torso': 1}
@@ -221,7 +242,7 @@ def actions(rig):
     out['attack'] = mounted.action(rig, 'attack', seconds, keys)
     seconds, keys = bows.flinch(how)
     out['hit'] = mounted.action(rig, 'hit', seconds, keys)
-    seconds, keys = bows.fall(how, horseman._fall)
+    seconds, keys = bows.fall(how, _couch)
     out['die'] = mounted.action(rig, 'die', seconds, keys, cyclic=False)
     return out
 

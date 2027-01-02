@@ -1016,7 +1016,11 @@ The horse of these units (`Horseman-Mediterranean`, `Horseman-EastAsia`, `Horsem
 by artylobster, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), changed: clay hair and ears removed and closed, ears new, another stance, other proportions for each people, coats, hair, skeleton and low mesh new.
 How its limbs move within a step was measured from three animated horses by [creatureanimator](https://sketchfab.com/creatureanimator), CC BY 4.0 (walk, trot and run), and its joints were set after the
 ["Horse Skeleton"](https://sketchfab.com/3d-models/eaca504567604e879b8ab2cf2763025e) by diegoluga, CC BY 4.0. All were fetched from [Objaverse](https://objaverse.allenai.org/) (Allen Institute for AI, ODC-By 1.0),
-see `tools/models3d/studio/fetch_animals.py`. Proof renders are lit by the sky "Kloofendal 48d Partly Cloudy (Pure Sky)" of [Poly Haven](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky), CC0 1.0. It is not in the game.
+see `tools/models3d/studio/fetch_animals.py`. Proof renders are lit by the sky "Kloofendal 48d Partly Cloudy (Pure Sky)" of [Poly Haven](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky), CC0 1.0. Pictures beside photographs stand in its "Meadow 2" (https://polyhaven.com/a/meadow_2), CC0 1.0. Neither is in the game.
+
+The camel of the Camel Archer starts from ["Arabian Camel (Medium)"](https://sketchfab.com/3d-models/b34b67a69a094177b2d8ea0de5459670) by KhalifaHawill, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), changed: both sides made alike, skeleton, wool,
+coat, face and low mesh new. The elephants of the War Elephant, Naresuan's Elephant and the African Forest Elephant start from ["Elephant"](https://sketchfab.com/3d-models/6cad81c7b8354744b9c387e9b788c30d) by Felix.Barthel, CC BY 4.0, changed: both sides made alike, for the
+first two the ears taken off and made anew, head and back given the shape of the Asian kind; tusks, folds, skin, tail, skeleton and low mesh new. Both came by way of [Objaverse](https://huggingface.co/datasets/allenai/objaverse) (ODC-By 1.0).
 
 `android/assets/Models3D/Landmarks/*.bin` are original to this project and computed by `tools/landmarks3d/`. Photographs and texts were only looked at
 for form and colour, see the links in `docs/ios-port/Natural-wonders.md`; none is included.

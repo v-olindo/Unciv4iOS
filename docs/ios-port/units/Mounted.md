@@ -90,7 +90,7 @@ gallop read from Muybridge's plates (error: one frame of 15 to 23). Strides are 
 | Chariot Archer (Levant) | Bare wood and rawhide, an apron of painted hide; driver with a waisted square shield, archer in a corselet of bronze scales, both bearded, a band around the hair | The same vehicle as in Egypt, which took it from there [S]; dress [K] |
 | War Chariot (Egypt) | Gilt shell with painted panels, bow case and quiver crossed on the right side, plumes, blinkers, long striped horse cloth, a sun disc on the yoke; driver bare-chested with crossed bands and a round-topped shield | [P] Milwaukee, Yuya's chariot; shield and bands [K] |
 
-One horse is modelled and baked and stands there twice, mirrored, so the two go with opposite legs. They share the bones of trunk and legs; each has its own neck. With car, axle, driver, archer, string and arrow that makes 48 bones, all the shader takes.
+One horse is modelled and baked and stands there twice, mirrored, so the two go with opposite legs. They share the bones of trunk and legs; each has its own neck. With car, axle, driver, archer, string and arrow that makes 48 bones; the shader takes 64.
 The car turns on its axle as the yoke goes up and down with the withers, and the wheels roll by the way covered.
 
 ### When there were saddles and stirrups
