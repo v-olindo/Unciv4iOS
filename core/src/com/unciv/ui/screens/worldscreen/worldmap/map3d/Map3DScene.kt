@@ -525,6 +525,8 @@ internal class Map3DScene private constructor(
 
     /** Both for a place from the middle of a city's tile */
     fun isInTown(tile: Int, localX: Float, localZ: Float) = decorator.isInTown(tile, localX, localZ)
+    fun townLayout(tile: Int) = decorator.layoutOf(tile)
+    fun townReach(tile: Int, angle: Float) = decorator.reachOf(tile, angle)
     fun isQuay(tile: Int, localX: Float, localZ: Float) = !decorator.quayAt(tile, grid.x[tile] + localX, grid.z[tile] + localZ).isNaN()
 
     /** Height of the surface of a road, a railway or a quay at a place, or no number if there is none: where the bed has been heaped up, feet have to be on top of it */

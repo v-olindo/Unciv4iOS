@@ -430,6 +430,9 @@ void main() {
     // The same rock seen from the side it leans to the most, or stripes would run along slopes that lie askew
     float askew = smoothstep(-0.12, 0.12, abs(v_shape.x) - abs(v_shape.y));
     float cliff = mix(texture2D(u_ground, vec2(at.x * 2.0, v_world.w * 0.84)).a, texture2D(u_ground, vec2(at.y * 2.0 + 0.37, v_world.w * 0.84)).a, askew);
+    // Cracks and edges of single blocks, or the faces between the large folds would be smooth as cloth
+    float crag = texture2D(u_ground, vec2((askew > 0.5 ? at.y + 0.19 : at.x) * 6.3, v_world.w * 3.1)).a;
+    cliff = clamp(0.5 + (cliff * 0.58 + crag * 0.42 - 0.5) * 1.30, 0.0, 1.0);
 #else
     // Nothing is steep here
     float cliff = height.a;
@@ -565,7 +568,10 @@ void main() {
     float isWall = 0.0;
     if (steep > 0.0) {
         vec3 wall = mix(mix(vec3(0.58, 0.545, 0.49), vec3(0.545, 0.55, 0.56), smoothstep(0.35, 0.65, broad.a)), below * 1.12, 0.10 + 0.50 * material.z) * (0.20 + 1.22 * cliff);
-        isWall = smoothstep(0.42, 0.58, steep + (cliff - 0.5) * 0.9 * smoothstep(0.0, 0.25, steep)) * (1.0 - material.w * 0.6);
+        // Its edge follows the blocks, but is not torn by them: turf hangs over it, and below the turf there is soil
+        float edge = steep + ((cliff - 0.5) * 0.46 + (0.5 - height.r) * 0.16) * smoothstep(0.0, 0.25, steep);
+        isWall = smoothstep(0.43, 0.55, edge) * (1.0 - material.w * 0.6);
+        land = mix(land, earth * 0.86, smoothstep(0.27, 0.42, edge) * (1.0 - material.w) * material.x * 0.72);
         land = mix(land, wall, isWall);
     }
 #endif

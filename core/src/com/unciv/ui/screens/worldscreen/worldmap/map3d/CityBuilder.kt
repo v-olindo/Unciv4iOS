@@ -42,6 +42,8 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
     private val decals: DecalBuilder? = null
 ) {
     private val random get() = site.random
+    /** Houses of a suburb, x and z from the middle of the tile they are on */
+    val outskirts = ArrayList<FloatArray>()
 
     /**
      *  @param walls,roofs Each house takes one at random; the first roof is the usual one
@@ -904,6 +906,7 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
                     val walls = if (era in 4..8 && style.brick.isNotEmpty()) style.brick else style.walls
                     put(house, houseX, houseZ, (if (face > 0) turn + PI.toFloat() else turn) + site.between(-0.07f, 0.07f), Tints(walls.random(random).shade(site.between(0.9f, 1.08f)), (if (site.chance(0.72f)) mainRoof else style.roofs.random(random)).shade(site.between(0.88f, 1.06f)), tints.first, tints.second), scale * min(1f, width / (house.width * scale)), scale, scale, standIn(culture))
                     reserve(CityPlan.Box(houseX, houseZ, turn, house.width * scale / 2, house.depth * scale / 2))
+                    outskirts.add(floatArrayOf(houseX, houseZ))
                     if (firstHouse < 0) firstHouse = lane.size - 1
                     lastHouse = lane.size - 1
                     if (site.chance(0.30f)) site.at(houseX + 0.10f * s * face, houseZ + 0.10f * c * face) { atX, y, atZ -> tree(style, atX, y, atZ, site.between(0.09f, 0.14f)) }

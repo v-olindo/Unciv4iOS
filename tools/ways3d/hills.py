@@ -171,3 +171,63 @@ def column_of(outline, low, high):
     bpy.context.collection.objects.link(thing)
     mesh.materials.append(ROCK())
     return thing
+
+
+# --- what holds a way on a slope: 0.1 long, along x. The open side is towards -y; z = 0 is as high as the way ---
+
+def dry_stone(high, low, lean, seed):
+    """Flat stones laid without mortar, each course drawn back a little from the one below"""
+    from breakwaters import block
+    chance = random.Random(seed)
+    rows = 2 if state["far"] else 5
+    for row in range(rows):
+        t = (row + 0.5) / rows
+        count = 2 if state["far"] else 3 + row % 2
+        x = -0.05
+        for n in range(count):
+            long = 0.1 / count * (1 + (0.35 * (chance.random() - 0.5) if n < count - 1 else 0))
+            if n == count - 1: long = 0.05 - x
+            k = 0.82 + 0.34 * chance.random()
+            block((long - 0.0012, 0.016, (high - low) / rows - 0.0010), (x + long / 2, 0.004 + lean * (t - 1) + 0.0016 * (chance.random() - 0.5), low + (high - low) * t),
+                  paint("rock", (0.80 * k, 0.77 * k, 0.70 * k), 0.9), (0, 1), 0.0016, (0, 0.05 * (chance.random() - 0.5), 0))
+            x += long
+
+
+@piece("retaining@1")
+def dry_stone_retaining():
+    dry_stone(-0.002, -0.120, 0.022, 61)
+    box("fill", (0.1, 0.014, 0.110), (0, 0.016, -0.066), paint("dirt", (0.66, 0.58, 0.44)))
+    for n in range(2 if state["far"] else 4):
+        w = 0.1 / (2 if state["far"] else 4)
+        box("coping", (w - 0.0010, 0.0190, 0.0075), ((n + 0.5) * w - 0.05, 0.0060, 0.0012), COPING(), 0 if state["far"] else 0.0018)
+
+
+@piece("retaining@5")
+def concrete_retaining():
+    """Panels between posts of steel, with a guard rail"""
+    solid("wall", [(0.016, -0.120), (0.016, -0.002), (0.0, -0.002), (-0.012, -0.120)], 0.05, CONCRETE(0.90), axis="X")
+    box("fill", (0.1, 0.010, 0.110), (0, 0.020, -0.066), paint("dirt", (0.66, 0.58, 0.44)))
+    box("coping", (0.1, 0.0190, 0.0070), (0, 0.0060, 0.0014), CONCRETE(1.06), 0 if state["far"] else 0.0014)
+    for x in (-0.025, 0.025):
+        if not state["far"]: box("joint", (0.0014, 0.0030, 0.112), (x, -0.0070, -0.061), CONCRETE(0.45), 0, (0.10, 0, 0))
+        box("post", (0.0036, 0.0036, 0.0190), (x, 0.0090, 0.0130), paint("metal", (0.66, 0.68, 0.70), 0.5, 1))
+    box("guard rail", (0.1, 0.0022, 0.0070), (0, 0.0066, 0.0180), paint("metal", (0.80, 0.82, 0.84), 0.45, 1))
+
+
+@piece("revetment@1")
+def dry_stone_revetment():
+    """At the foot of a cut: the slope is behind it, and a drain before it"""
+    dry_stone(0.066, -0.020, -0.016, 62)
+    box("fill", (0.1, 0.020, 0.078), (0, 0.022, 0.017), paint("dirt", (0.62, 0.54, 0.40)))
+    for n in range(2 if state["far"] else 4):
+        w = 0.1 / (2 if state["far"] else 4)
+        box("coping", (w - 0.0010, 0.0190, 0.0070), ((n + 0.5) * w - 0.05, 0.0080, 0.0690), COPING(), 0 if state["far"] else 0.0018)
+
+
+@piece("revetment@5")
+def concrete_revetment():
+    solid("wall", [(0.030, -0.020), (0.030, 0.066), (0.012, 0.066), (-0.002, -0.020)], 0.05, CONCRETE(0.88), axis="X")
+    box("fill", (0.1, 0.010, 0.078), (0, 0.034, 0.017), paint("dirt", (0.62, 0.54, 0.40)))
+    box("coping", (0.1, 0.0240, 0.0060), (0, 0.0200, 0.0680), CONCRETE(1.05), 0 if state["far"] else 0.0014)
+    if not state["far"]:
+        for x in (-0.025, 0.025): box("rib", (0.0060, 0.0080, 0.084), (x, 0.0020, 0.022), CONCRETE(0.96), 0.0010, (-0.16, 0, 0))
