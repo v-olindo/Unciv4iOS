@@ -554,7 +554,7 @@ internal class Map3DView(
         if (!isShip) for (post in GARRISON_POSTS) for (share in GARRISON_REACHES)
             if (isRoomForFeet(tile, post.x * out * share, post.y * out * share)) return Vector2(post).scl(out * share)
         return GARRISON_POSTS.firstOrNull { post ->
-            floatArrayOf(0f, -0.22f, 0.22f).all { isFit(tile, isShip, post.x * out + it, post.y * out) }
+            floatArrayOf(0f, -0.22f, 0.22f).all { isFit(tile, isShip, post.x * out + it, post.y * out) && !scene.isOnRailway(tile, post.x * out + it * 0.8f, post.y * out) }
         }.let { Vector2(it ?: GARRISON_POSTS[0]).scl(if (it == null) 1f else out) }
     }
 

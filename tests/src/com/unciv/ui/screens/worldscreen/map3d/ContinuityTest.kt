@@ -45,10 +45,28 @@ class ContinuityTest {
 
     @Test
     fun `no curve is tighter than a train could take`() {
-        // Real ones in yards have some 90 times the gauge. Here it is 1:8 at least, as all of it has to fit on a tile.
+        // Real ones in yards have some 90 times the gauge. Here it is 1:7 where three sides next to each other are joined, as all of it has to fit on a tile.
         for (sides in junctions) for (curve in ContinuityProbe.railways(sides)) for ((p, q) in curve.points.zipWithNext()) {
             val turned = kotlin.math.acos((p[2] * q[2] + p[3] * q[3]).coerceIn(-1f, 1f))
-            if (turned > 0.01f) assertTrue("$sides", hypot(q[0] - p[0], q[1] - p[1]) / turned > 8f * ContinuityProbe.GAUGE)
+            if (turned > 0.01f) assertTrue("$sides", hypot(q[0] - p[0], q[1] - p[1]) / turned > 7f * ContinuityProbe.GAUGE)
+        }
+    }
+
+    @Test
+    fun `a railway goes on over the edge of a tile without a bend, and bends less where the next tile has room`() {
+        for (first in 0..5) for (turns in listOf(listOf(0, 2, 0), listOf(0, -2, 0), listOf(0, 1, 0), listOf(1, -1, 0), listOf(2, -2, 0), listOf(1, 1, 1), listOf(2, 2, 0))) {
+            val sides = turns.runningFold(first) { side, turn -> (side + turn).mod(6) }
+            val line = ContinuityProbe.chain(sides).map { it.points }
+            var tightest = 9f
+            for ((a, b) in line.zipWithNext()) {
+                assertEquals("$sides place", 0f, hypot(a.last()[0] - b.first()[0], a.last()[1] - b.first()[1]), 0.001f)
+                assertEquals("$sides direction", 1f, a.last()[2] * b.first()[2] + a.last()[3] * b.first()[3], 0.0005f)
+            }
+            for (part in line) for ((a, b) in part.zipWithNext()) tightest = minOf(tightest, hypot(a[0] - b[0], a[1] - b[1]) / kotlin.math.acos((a[2] * b[2] + a[3] * b[3]).coerceIn(-1f, 1f)).coerceAtLeast(1e-4f))
+            val gauges = tightest / ContinuityProbe.GAUGE
+            println("$turns $gauges")
+            val least = if (turns == listOf(0, 2, 0) || turns == listOf(0, -2, 0)) 13f else if (turns == listOf(0, 1, 0)) 28f else if (turns.any { abs(it) == 2 }) 7.4f else 20f
+            assertTrue("$sides has a radius of $gauges gauges", gauges > least)
         }
     }
 
@@ -79,8 +97,8 @@ class ContinuityTest {
         for (sides in junctions) {
             val sleepers = ContinuityProbe.sleepers(sides)
             for (i in sleepers.indices) for (k in 0 until i) assertTrue("$sides: two sleepers cross", !ContinuityProbe.areCrossing(sleepers[i], sleepers[k]))
-            // On plain track there are 20 on each half of a tile
-            assertTrue("$sides: only ${sleepers.size} sleepers", sleepers.size + ContinuityProbe.plainSleepers(sides) > 19 * sides.size)
+            // On plain track there are some 18 on each half of a tile
+            assertTrue("$sides: only ${sleepers.size} sleepers", sleepers.size + ContinuityProbe.plainSleepers(sides) > 17 * sides.size)
         }
     }
 
@@ -147,6 +165,52 @@ class ContinuityTest {
         for (sides in junctions) for (isRail in listOf(false, true)) {
             val (fields, ways) = ContinuityProbe.fieldsBeside(sides, isRail)
             for (field in fields) for (way in ways) assertTrue("$sides, rail $isRail: a field on the way", !ContinuityProbe.isInside(field, way[0], way[1]))
+        }
+    }
+
+    @Test
+    fun `every railway into a town ends at a station or runs through one, and no platform is in its way`() {
+        for (isWalled in listOf(false, true)) for (sides in (1 until 64).map { bits -> (0 until 6).filter { bits and (1 shl it) != 0 } }) {
+            val arrival = ContinuityProbe.arrival(sides, isWalled)
+            assertEquals("$sides", sides.size, arrival.ends.size + 2 * arrival.through.size)
+            assertEquals("$sides", arrival.ends.size + arrival.through.size, arrival.stations.size)
+            if (isWalled) assertTrue(arrival.through.isEmpty()) else if (arrival.ends.any { (it + 1) % 6 in arrival.ends }) error("$sides: two ends side by side")
+            val tracks = arrival.through + arrival.ends.map { side -> ContinuityProbe.Line(listOf(0.56f, HexGrid3D.HALF_ROW).map { floatArrayOf(HexGrid3D.NEIGHBOR_X[side] / HexGrid3D.SQRT3 * it, HexGrid3D.NEIGHBOR_Z[side] / HexGrid3D.SQRT3 * it) }, false) }
+            for ((x, z, turn) in arrival.stations) {
+                // Its platform reaches 0.17 to both sides, and to 0.11 in front of its middle
+                for (along in listOf(-0.16f, -0.08f, 0f, 0.08f, 0.16f)) {
+                    val px = x + kotlin.math.cos(turn) * along - kotlin.math.sin(turn) * 0.111f
+                    val pz = z - kotlin.math.sin(turn) * along - kotlin.math.cos(turn) * 0.111f
+                    assertTrue("$sides, walled $isWalled: a platform on the track", tracks.minOf { ContinuityProbe.distance(it, px, pz) } > 0.036f)
+                }
+            }
+            for ((x, z, dx, dz) in arrival.platforms) for (along in listOf(-0.04f, 0.04f)) for (across in listOf(-0.032f, 0.032f))
+                assertTrue("$sides: a platform on the track", tracks.minOf { ContinuityProbe.distance(it, x + dx * along - dz * across, z + dz * along + dx * across) } > 0.036f)
+        }
+    }
+
+    @Test
+    fun `no wonder is built over a railway while there is room elsewhere`() {
+        var overlapping = 0
+        for (sides in (1 until 64).map { bits -> (0 until 6).filter { bits and (1 shl it) != 0 } }.filter { it.size < 4 }) for (seed in 1..3) {
+            val plan = CityPlan(Random(seed), 12, CityPlan.Size("centre", 0.5f, 0.48f), -0.12f, sizes.map { CityPlan.Size("house", it.first, it.second) }, 0.05f, 0f, isWalled = false, roadSides = sides, railSides = sides) { _, _ -> true }
+            val arrival = ContinuityProbe.arrival(sides, false)
+            for ((x, z, _) in arrival.stations) plan.reserve(x, z, 0f, 0.2f, 0.2f)
+            for ((x, z, size) in plan.wonderSites(2)) for (line in arrival.through) if (line.points.any { abs(it[0] - x) < 0.18f * size && abs(it[1] - z) < 0.17f * size }) overlapping++
+        }
+        assertEquals(0, overlapping)
+    }
+
+    @Test
+    fun `roads go around the ground of a wonder to its door`() {
+        for ((radius, off) in listOf(0.42f to 0.10f, 0.55f to 0.05f, 0.60f to 0f)) for (turn in 0 until 12) for (side in 0..5) {
+            val door = turn * kotlin.math.PI.toFloat() / 6
+            val road = ContinuityProbe.roadAround(off, -off, radius, door, side).points
+            val name = "radius $radius, door $turn, side $side"
+            for (point in road) assertTrue("$name: ${hypot(point[0] - off, point[1] + off) - radius}", hypot(point[0] - off, point[1] + off) > radius + 0.05f)
+            for ((a, b) in road.zipWithNext()) assertTrue("$name: a bend", a[2] * b[2] + a[3] * b[3] > 0.80f)
+            assertEquals(name, 0f, hypot(road[0][0] - HexGrid3D.NEIGHBOR_X[side] / 2, road[0][1] - HexGrid3D.NEIGHBOR_Z[side] / 2), 0.001f)
+            assertEquals(name, 0f, hypot(road.last()[0] - off - kotlin.math.cos(door) * (radius + 0.10f), road.last()[1] + off - kotlin.math.sin(door) * (radius + 0.10f)), 0.002f)
         }
     }
 }

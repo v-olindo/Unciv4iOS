@@ -9,6 +9,9 @@ import com.unciv.models.metadata.GameSettings
 import com.unciv.ui.components.tilegroups.TileSetStrings
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D.Companion.CORNER_X
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D.Companion.CORNER_Z
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Ground
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.TrackModel
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.WayPieces
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Eras
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.BuildingBatch
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.CityCondition
@@ -209,6 +212,8 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
             val index = grid.indexOf(view)
             val links = ways.links(index)
             add(links)
+            // Curves of a railway begin on the next tile
+            add(ways.keyOf(index))
             add(field.held.isRoadPillaged(tileOf(view)))
             if (links == 0 && isRoad(view)) add(ways.beginning(index))
         }
@@ -573,15 +578,22 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         return town
     }
 
+    /** What stands alone on a tile with ground of its own, such as a wonder outside of its city: trees, fields and roads keep off it, see [Ground]. To be set before anything is built. */
+    var groundOf: (tile: Int) -> Ground?
+        get() = ways.groundOf
+        set(value) { ways.groundOf = value }
+
     /** What is to be kept free on a tile: the walls of a town next to it, and the ways through this tile and those around it */
     private suspend fun SequenceScope<ChunkScenery?>.clearingOn(view: TileView): Clearing {
         val index = grid.indexOf(view)
         val clearing = Clearing()
         for (strand in ways.strands(index)) clearing.add(strand, 0f, 0f)
+        groundOf(index)?.let { clearing.add(it.x, it.z, it.radius) }
         ways.station(index)?.let { s -> for (i in -1..1) clearing.add(s.x + cos(s.turn) * 0.11f * i, s.z - sin(s.turn) * 0.11f * i, 0.10f) }
         for (k in 0 until 6) {
             val beside = neighborView(view, k) ?: continue
             val there = grid.indexOf(beside)
+            groundOf(there)?.let { clearing.add(it.x + HexGrid3D.NEIGHBOR_X[k], it.z + HexGrid3D.NEIGHBOR_Z[k], it.radius) }
             if (beside.isCityCenter()) {
                 for (strand in ways.beds(there)) clearing.add(strand, HexGrid3D.NEIGHBOR_X[k], HexGrid3D.NEIGHBOR_Z[k])
                 if (CityBuilder.isWalled(beside.owningCity()!!)) townOn(beside).ring?.let { clearing.add(it, HexGrid3D.NEIGHBOR_X[k], HexGrid3D.NEIGHBOR_Z[k]) }
@@ -985,8 +997,32 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
     private fun roads(view: TileView): Roads {
         anyView = view
         // As good as those who own the land could build it, or on nobody's land those who built it
-        val owner = view.getOwner()?.civName ?: grid.tileMap.tileList[grid.indexOf(view)].getRoadOwner()?.civName
-        return Roads(ground, buildings, grid, ways, roadEra(view), CityBuilder.cultureOf(owner)).also { it.eraOf = { tile -> viewOf(tile)?.let(::roadEra) } }
+        return Roads(ground, buildings, grid, ways, roadEra(view), roadCulture(view)).also {
+            it.eraOf = { tile -> viewOf(tile)?.let(::roadEra) }
+            it.cultureOf = { tile -> viewOf(tile)?.let(::roadCulture) }
+        }
+    }
+
+    private fun roadCulture(view: TileView) = CityBuilder.cultureOf(view.getOwner()?.civName ?: grid.tileMap.tileList[grid.indexOf(view)].getRoadOwner()?.civName)
+
+    /** See [CloseWays]: 0 if there are no ways on a tile, or nobody knows of them */
+    fun waysKey(tile: Int): Int {
+        val view = viewOf(tile) ?: return 0
+        if (!view.isExplored() && !view.isForceVisible() || ways.links(tile) == 0 || ways.isBroken(tile)) return 0
+        anyView = view
+        val town = if (view.isCityCenter()) towns[tile]?.first ?: return 0 else 0
+        // Whoever is on the other side of a bridge has a say in what its deck is like
+        val bridges = (0 until 6).sumOf { k -> if (ways.bridge(tile, k) == null) 0 else (viewOf(grid.neighbors[tile * 6 + k])?.let { roadEra(it) * 31 + roadCulture(it).hashCode() } ?: 0) * (k + 7) }
+        return (((((bridges * 31 + ways.keyOf(tile).hashCode()) * 31 + field.versionAt(tile)) * 31 + roadEra(view)) * 31 + town) * 31 + (0 until 6).sumOf { if (ways.isBroken(grid.neighbors[tile * 6 + it])) 1 shl it else 0 }) or 1
+    }
+
+    /** The ways of a tile as they are modelled for close views */
+    fun modelWays(tile: Int, isSimple: Boolean): Pair<WayPieces, Sequence<Unit>>? {
+        val view = viewOf(tile) ?: return null
+        anyView = view
+        val town = if (view.isCityCenter()) (towns[tile]?.second ?: return null) else null
+        val pieces = WayPieces(grid.x[tile], grid.z[tile], isSimple)
+        return pieces to roads(view).model(tile, TrackModel(pieces, roadEra(view)), pieces, town?.plan, town?.ring)
     }
 
     private fun roadEra(view: TileView) = roadEra(view, grid)
