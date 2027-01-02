@@ -133,7 +133,7 @@ Four maps made for it (rivers, coasts, hills, improvements; eight nations and ag
 | 17 | No track leads from works to a railway, no siding | **done** for tracks: they end beside the ballast. No sidings |
 | 18 | Works in the second row from a road often have no track | **done**: a lane leads over the land of a neighbour who has a way |
 | 19 | Fishing boats belong to no landing place | **done**: a landing stage on the nearest shore, with boats and nets by age |
-| 20 | Quarries are pale steps on a meadow, without a rock face around them | **done**: a horseshoe of living rock in benches round the pit |
+| 20 | Quarries are pale steps on a meadow, without a rock face around them | **done**: a horseshoe of living rock in benches round the pit, or half of one. Where lanes come in on both sides there is no room for it |
 
 Found by a test, not seen: the game would stop with an error where two ways of unequal length leave a mountain by one tunnel. Fixed.
 
@@ -184,7 +184,7 @@ Before on the left: [harbours, nearest zoom](screenshots/continuity-2/harbours-c
 
 ## Works beside ways
 
-Pairs: [works](screenshots/continuity-2/works.jpg). Tracks end at the road, or beside the ballast of a railway. Who has neither on his own land nor beside it gets a lane to the first neighbour who has, whatever chance says about the others. Who has a way himself gets no lane, as it would stop at his edge. A quarry turns by up to 50 degrees until no way runs through its rock. If that is not enough it keeps the rock behind it and on one side.
+Pairs: [works](screenshots/continuity-2/works.jpg). Tracks end at the road, or beside the ballast of a railway. Who has neither on his own land nor beside it gets a lane to the first neighbour who has, whatever chance says about the others. Who has a way himself gets no lane, as it would stop at his edge. A quarry turns by up to 50 degrees until no way runs through its rock. If that is not enough it keeps the rock behind it and on one side, and where lanes come from both sides it has none.
 
 ## Films
 
@@ -206,7 +206,16 @@ Tests: `CoastsTest` (quays between wall and water, without gaps, sharp corners o
 
 ## Costs of the second part
 
-COSTS
+Full quality, the whole phone. The two maps are the worst case: nothing but harbour towns, or nothing but works.
+
+| | draw calls | triangles | meshes in memory |
+|---|---|---|---|
+| Harbours, usual zoom (a map of 8 harbours, 8 towns at rivers, 8 at lakes) | 97 → 97 | 224,201 → 244,202 (+9 %) | 30.6 → 37.2 MB (+22 %) |
+| Harbours, nearest zoom | 34 → 35 | 140,041 → 168,974 (+21 %) | 34.8 → 43.0 MB (+24 %) |
+| Works, usual zoom | 90 → 90 | 298,140 → 301,839 (+1 %) | 41.4 → 42.6 MB (+3 %) |
+| Works, nearest zoom | 53 → 53 | 321,212 → 328,817 (+2 %) | the same |
+
+Faces that look down or stand deep in the sea are left out when the pieces are packed, a third of them.
 
 ## Sources for the second part
 
