@@ -1,11 +1,21 @@
-"""The way from Blender to the game: one exporter for all buildings. Bakes with Cycles, unwraps, and hands arrays to build.py. Numbers only; nothing is modelled here."""
+"""What buildings need beside the exporter of all sessions, tools/blender3d/export.py, which does the rest: shade and wear from a high-poly, coordinates in strips of the atlas,
+metres to radii of a tile, and a file that build.py reads without Blender. Nothing is modelled here."""
 import math
 import os
+import sys
 import bpy
+import bmesh
 import numpy as np
 from mathutils import Matrix, Vector
 import craft
 import slots
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "blender3d"))
+import importlib.util      # noqa: E402
+_spec = importlib.util.spec_from_file_location("shared_export", os.path.join(sys.path[0], "export.py"))
+shared = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(shared)        # its name is that of this file
+import highpoly            # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FOOT = -3.6                 # metres that walls reach into the ground
@@ -66,26 +76,24 @@ def joined(things, name):
     return things[0]
 
 
-def triangles(thing):
-    """Corners of all triangles: place, normal, uv, colour, material"""
-    mesh = thing.data
-    mesh.calc_loop_triangles()
-    normals = np.array([n.vector for n in mesh.corner_normals])
-    co = np.array([v.co for v in mesh.vertices])
-    uv = np.array([d.uv for d in mesh.uv_layers["strip"].data])
-    tint = np.array([d.color[:3] for d in mesh.color_attributes["paint"].data])
-    loops = np.array([t.loops for t in mesh.loop_triangles])
-    verts = np.array([t.vertices for t in mesh.loop_triangles])
-    return co[verts], normals[loops], uv[loops], tint[verts], np.array([t.material_index for t in mesh.loop_triangles])
+def corners_of(thing):
+    """The shared exporter's work, tools/blender3d/export.py: modifiers, triangles, normals, and by Cycles colour, roughness and metal. Here as corners of triangles, in Blender's axes"""
+    slots.show("game")
+    baked = shared.bake([thing], samples=8)
+    slots.show("look")
+    t = baked["tri"]
+    back = lambda a: np.stack([a[..., 0], -a[..., 2], a[..., 1]], -1)
+    numbers = np.column_stack([baked["color"] * 2, baked["rough"], baked["metal"]])
+    return [back(baked["pos"])[t], back(baked["nor"])[t], baked["uv"][t], numbers[t], baked["material"][t[:, 0]]], [str(n) for n in baked["names"]]
 
 
 def cut(rows):
     """Strips repeat sideways only: what is higher than one is cut at its edge, and every other piece is mirrored"""
-    place, normal, uv, tint, material = rows
+    place, normal, uv, tint, material = rows      # tint: colour, roughness, metal
     out = []
     for i in range(len(place)):
-        corner = np.concatenate([place[i], normal[i], tint[i], uv[i]], 1)       # 3 corners of 11 numbers
-        v = corner[:, 10]
+        corner = np.concatenate([place[i], normal[i], tint[i], uv[i]], 1)       # 3 corners of 13 numbers
+        v = corner[:, 12]
         low = math.floor(v.min() + 1e-4)
         if v.max() - low <= 1 + 1e-3: pieces = [(low, corner)]
         else:
@@ -95,7 +103,7 @@ def cut(rows):
                 for edge, sign in ((k, 1), (k + 1, -1)):
                     new = []
                     for a, b in zip(poly, np.roll(poly, -1, 0)):
-                        da, db = (a[10] - edge) * sign, (b[10] - edge) * sign
+                        da, db = (a[12] - edge) * sign, (b[12] - edge) * sign
                         if da >= 0: new.append(a)
                         if da * db < 0: new.append(a + (b - a) * (da / (da - db)))
                     poly = np.array(new)
@@ -103,77 +111,67 @@ def cut(rows):
                 if len(poly) >= 3: pieces.append((k, poly))
         for k, poly in pieces:
             poly = poly.copy()
-            t = poly[:, 10] - k
-            poly[:, 10] = np.clip(t if k % 2 == 0 else 1 - t, 0.0, 1.0)
+            t = poly[:, 12] - k
+            poly[:, 12] = np.clip(t if k % 2 == 0 else 1 - t, 0.0, 1.0)
             for j in range(1, len(poly) - 1): out.append((poly[[0, j, j + 1]], material[i]))
     return np.array([p for p, _ in out]), np.array([m for _, m in out])
 
 
-def light(corners, source, rays=128):
-    """How much of the sky each corner sees: a small probe beside it, turned as its surface is, baked by Cycles from [source], the high-poly if there is one"""
-    scene = bpy.context.scene
-    place, normal = corners[:, :, :3], corners[:, :, 3:6]
-    middle = place.mean(1, keepdims=True)
-    at = place + (middle - place) * 0.16 + normal * 0.03
-    flat = np.cross(place[:, 1] - place[:, 0], place[:, 2] - place[:, 0]); flat /= np.maximum(np.linalg.norm(flat, axis=1), 1e-12)[:, None]
-    verts, faces = [], []
-    for i in range(len(at)):
-        for k in range(3):
-            n = normal[i, k] + flat[i]; n /= max(1e-6, np.linalg.norm(n))
-            a = np.cross(n, (0, 0, 1) if abs(n[2]) < 0.9 else (1, 0, 0)); a /= np.linalg.norm(a); b = np.cross(n, a)
-            base = len(verts)
-            verts += [tuple(at[i, k] + 0.02 * (math.cos(t) * a + math.sin(t) * b)) for t in (0, 2.0944, 4.1888)]
-            faces.append((base, base + 1, base + 2))
-    mesh = bpy.data.meshes.new("probe"); mesh.from_pydata(verts, [], faces)
-    probe = bpy.data.objects.new("probe", mesh); scene.collection.objects.link(probe)
-    layer = mesh.color_attributes.new("sky", 'FLOAT_COLOR', 'CORNER'); mesh.color_attributes.active_color = layer
-    ground = bpy.data.objects.get("ground")
-    if not ground:
-        data = bpy.data.meshes.new("ground"); data.from_pydata([(-60, -60, 0), (60, -60, 0), (60, 60, 0), (-60, 60, 0)], [], [(0, 1, 2, 3)])
-        ground = bpy.data.objects.new("ground", data); scene.collection.objects.link(ground)
-    if not scene.world: scene.world = bpy.data.worlds.new("sky")
-    scene.world.light_settings.distance = REACH
-    scene.render.engine, scene.cycles.device, scene.cycles.samples = 'CYCLES', 'CPU', rays
-    probe.data.materials.append(bpy.data.materials.get("probe") or bpy.data.materials.new("probe"))
-    for o in scene.objects: o.select_set(False)
-    probe.select_set(True); bpy.context.view_layer.objects.active = probe
-    bpy.ops.object.bake(type='AO', target='VERTEX_COLORS')
-    got = np.zeros(len(layer.data) * 4, np.float32); layer.data.foreach_get("color", got)
-    got = got.reshape(-1, 3, 4)[:, :, 0].mean(1).reshape(-1, 3)
-    for o in (probe, ground): bpy.data.objects.remove(o)
-    return got
+def split_where_light_changes(thing, source, passes=2, least=0.9, differs=0.13, share=0.20):
+    """Loops where a modeller would put them for baked light: an edge is cut in two where its middle is lit otherwise than its ends say. At most [share] more triangles"""
+    for _ in range(passes):
+        b = bmesh.new(); b.from_mesh(thing.data); b.normal_update()
+        bmesh.ops.triangulate(b, faces=b.faces[:])
+        b.faces.ensure_lookup_table(); b.edges.ensure_lookup_table()
+        loops = [l for f in b.faces if f.normal.z > -0.2 and f.calc_center_median().z > 0 for l in f.loops if l.edge.calc_length() > least]
+        if not loops: b.free(); return
+        start, middle, end = [], [], []
+        for l in loops:
+            p, q, c = l.vert.co, l.link_loop_next.vert.co, l.face.calc_center_median()
+            inward = (c - (p + q) / 2).normalized() * 0.12
+            for out, t in ((start, 0.08), (middle, 0.5), (end, 0.92)): out.append(p.lerp(q, t) + inward + l.face.normal * 0.03)
+        n = np.array([l.face.normal for l in loops])
+        seen = highpoly.light(np.array([start, middle, end]).transpose(1, 0, 2), np.repeat(n[:, None], 3, 1), thing, source, REACH)[0]
+        off = np.abs(seen[:, 1] - (seen[:, 0] + seen[:, 2]) / 2)
+        wanted = {}
+        for l, k in zip(loops, off):
+            if k > differs: wanted[l.edge.index] = max(k, wanted.get(l.edge.index, 0))
+        most = int(len(b.faces) * share / passes / 2)
+        chosen = [b.edges[i] for i in sorted(wanted, key=wanted.get, reverse=True)[:most]]
+        if chosen: bmesh.ops.subdivide_edges(b, edges=chosen, cuts=1)
+        b.to_mesh(thing.data); b.free()
+        if not chosen: return
+
+
+LAST = {}                   # of the model baked last, for pictures
 
 
 def arrays(thing, source=None):
     """As mesh.Model.arrays gives them: y up, the front towards +z, in radii of a tile"""
-    corners, material = cut(triangles(thing))
-    hidden = [o for o in bpy.context.scene.objects if o is not thing]
-    for o in hidden: o.hide_render = True
-    ao = light(corners, thing)
-    if source:
-        thing.hide_render, source.hide_render = True, False
-        fine = light(corners, source)
-        # Where the sculpted surface lies over that of the game's model the probe is inside of it and sees nothing
-        ao = np.where(fine < 0.7 * ao, ao, fine)
-        thing.hide_render = False
-    for o in hidden: o.hide_render = False
-    ao = 0.10 + 0.90 * np.clip(ao, 0, 1) ** 0.85
-    paints = [(m["strip"], tuple(m["color"]), m["kind"]) for m in thing.data.materials]
+    split_where_light_changes(thing, source)
+    rows, names = corners_of(thing)
+    corners, material = cut(rows)
+    shade, wear = highpoly.light(*highpoly.spots(corners, 5 if source else 3), thing, source, REACH)
+    shade, wear = highpoly.evened(corners, shade.mean(1), wear.mean(1))
+    ao = 0.10 + 0.90 * np.clip(shade, 0, 1) ** 0.85
+    corners[:, :, 6:9] *= (1 + np.clip((wear - 0.5) * 1.6, -0.14, 0.16))[:, :, None]     # worn and bleached where it sticks out, dirt where it is hollow
+    LAST.update(place=corners[:, :, :3].copy(), colour=corners[:, :, 6:9].copy(), shade=ao, wear=wear)
+    of = [bpy.data.materials[n] for n in names]
     n = len(corners) * 3
-    flat = corners.reshape(n, 11)
-    which = np.repeat(material, 3)
-    look = np.round(np.concatenate([flat[:, :3] * 400, flat[:, 3:6] * 24, flat[:, 6:9] * 40, flat[:, 9:11] * 400, which[:, None]], 1)).astype(np.int64)
+    flat, which = corners.reshape(n, 13), np.repeat(material, 3)
+    look = np.round(np.concatenate([flat[:, :3] * 400, flat[:, 3:6] * 24, flat[:, 6:9] * 40, flat[:, 11:13] * 400, which[:, None]], 1)).astype(np.int64)
     _, first, back = np.unique(look, axis=0, return_index=True, return_inverse=True)
     back = back.reshape(-1)
     shade = np.bincount(back, ao.reshape(-1)) / np.bincount(back)
     f = flat[first]; w = which[first]
     to = lambda p: np.stack([p[:, 0], p[:, 2], -p[:, 1]], 1)
+    own = np.array([tuple(of[i]["color"]) for i in w])           # of the material: what is left of a corner's colour is paint, dirt and wear, which materials of tools/materials3d need apart
     tri = back.reshape(-1, 3)
     tri = tri[(tri[:, 0] != tri[:, 1]) & (tri[:, 1] != tri[:, 2]) & (tri[:, 0] != tri[:, 2])]
-    # What a material says itself: one of tools/materials3d instead of what its strip stands for, and how smooth it is without one
-    own = [(m.get("role"), m.get("matter", 0), np.array(m.get("tint", (1, 1, 1)))) for m in thing.data.materials]
-    return {"role": [own[i][0] for i in w], "matter": np.array([own[i][1] for i in w], np.int32), "light": np.array([own[i][2] for i in w]) * f[:, 6:9], "pos": to(f[:, :3]) * slots.METRE, "nor": to(f[:, 3:6]), "uv": f[:, 9:11], "col": np.array([paints[i][1] for i in w]) * f[:, 6:9], "strip": np.array([paints[i][0] for i in w]),
-            "slot": np.array([paints[i][2] for i in w]), "tri": tri.astype(np.int64), "ao": shade}
+    # What a material says itself: one of tools/materials3d instead of what its strip stands for, or "painted" if it is to stay as it is, and a tint for the former
+    role, tint = [m.get("role") for m in of], np.array([tuple(m.get("tint", (1, 1, 1))) for m in of])
+    return {"role": [role[i] for i in w], "pos": to(f[:, :3]) * slots.METRE, "nor": to(f[:, 3:6]), "uv": f[:, 11:13], "col": f[:, 6:9], "light": f[:, 6:9] / np.maximum(own, 0.02) * tint[w], "strip": np.array([of[i]["strip"] for i in w]), "slot": np.array([of[i]["kind"] for i in w]), "tri": tri.astype(np.int64), "ao": shade,
+            "matter": shared.matter({"rough": f[:, 9], "metal": f[:, 10] > 0.5})}
 
 
 def build(name, make, pictures=None):
@@ -208,9 +206,10 @@ def save(family, models):
             data[key + "strips"] = np.array(strips)
             data[key + "strip"] = np.array([strips.index(s) for s in a["strip"]], np.uint8)
             data[key + "slot"] = a["slot"].astype(np.uint8)
+            data[key + "matter"] = a["matter"].astype(np.uint8)         # roughness and metal, for tools/buildings3d/materials.py
             data[key + "tri"] = a["tri"].astype(np.uint16)
             # As fine as the game's own file keeps them, which packs far better
-            for k, steps, t in (("pos", 20000, np.int16), ("nor", 127, np.int8), ("uv", 4096, np.int32), ("col", 127.5, np.uint8), ("ao", 255, np.uint8)):
-                data[key + k] = np.round(np.clip(a[k], 0, 2) * steps if k == "col" else a[k] * steps).astype(t)
+            for k, steps, t in (("pos", 20000, np.int16), ("nor", 127, np.int8), ("uv", 4096, np.int32), ("col", 127.5, np.uint8), ("light", 127.5, np.uint8), ("ao", 255, np.uint8)):
+                data[key + k] = np.round(np.clip(a[k], 0, 2) * steps if k in ("col", "light") else a[k] * steps).astype(t)
     os.makedirs(os.path.join(HERE, "meshes"), exist_ok=True)
     np.savez_compressed(os.path.join(HERE, "meshes", family + ".npz"), **data)

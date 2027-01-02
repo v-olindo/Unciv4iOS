@@ -53,12 +53,22 @@ KEEPS = ("stoneroad", "road", "asphalt", "rails", "metal", "plaster", "planks", 
 
 
 
+# Nobody looks at the map from below, and deeper than this the sea hides what stands in it
+UNDERSIDE, DEEPEST = -0.30, -0.115
+
+
+def is_unseen(face, mesh, name):
+    """Of heaps of stone almost half"""
+    if name not in coast.PIECES and not name.startswith("quarry"): return False
+    return face.normal.z < UNDERSIDE or max(mesh.vertices[v].co.z for v in face.vertices) < DEEPEST
+
 
 def arrays(whole, light, name):
     mesh = whole.data
     way = mesh.uv_layers.get("way")
     pos, nor, uv, col, strip, ao, tri, known = [], [], [], [], [], [], [], {}
     for face in mesh.polygons:
+        if is_unseen(face, mesh, name): continue
         kind, color = mesh.materials[face.material_index].name.split("|")
         color = tuple(float(c) for c in color.split(".001")[0].split(",")[:3])
         isAcross = kind.endswith("^")

@@ -130,17 +130,16 @@ def assign(name, a):
     for i in range(n):
         strip, s = a["strip"][i], int(a["slot"][i])
         place[i] = strips[strip]
-        # A model may say itself what it is made of: a["role"], for each vertex a role of everybody's, a material or None. Then its strip and colour are only for the look without materials
+        # A model may say itself what it is made of: a["role"], for each vertex a role of everybody's, a material, "painted" or None. Then its strip and colour are only for the look without materials
         named = a["role"][i] if "role" in a else None
+        if named == "painted":      # it stays in its colour, as smooth as it says
+            matter[i] = a["matter"][i]
+            continue
         if named:
             material = named if named in found else wanted("common", era, named)
             assert material, f"{name}: nobody has a material for {named} in era {era}"
             place[i], tint, matter[i] = found[material]
             color[i] = tint * a["light"][i]
-            continue
-        # Or how smooth its paint is, and then what it is painted as stays
-        if "matter" in a and a["matter"][i]:
-            matter[i] = a["matter"][i]
             continue
         # Metal is metal wherever it is, in the colour it was painted with: gilding, bronze, iron
         if strip == "metal" and s == mesh.PLAIN: matter[i] = 128 + 80

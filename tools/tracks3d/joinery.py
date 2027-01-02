@@ -41,7 +41,7 @@ LOOKS = {
     "flags": ("paving", (0.92, 0.89, 0.82), "sa-paving-stone-slab", 0.9, 0), "pale flags": ("paving", (0.98, 0.94, 0.86), "ro-travertine-paving", 0.85, 0), "sand flags": ("paving", (0.98, 0.88, 0.70), "ne-flagstone", 0.9, 0), "plates": ("paving", (0.94, 0.94, 0.93), "eg-granite-paving", 0.8, 0), "setts": ("cobbles", (0.80, 0.78, 0.76), "common-setts-granite", 0.85, 0), "slab": ("paving", (0.84, 0.84, 0.82), "ea-paving-slab", 0.85, 0), "asphalt": ("asphalt", (0.52, 0.52, 0.53), None, 0.95, 0),
     # timber and iron
     "oak": ("planks", (0.66, 0.44, 0.28), "it-door-oak", 0.7, 0), "bare timber": ("planks", (0.50, 0.33, 0.22), None, 0.8, 0), "bench": ("planks", (0.74, 0.50, 0.30), None, 0.7, 0),
-    "green paint": ("plaster", (0.16, 0.34, 0.26), None, 0.45, 0), "cream paint": ("plaster", (1.04, 0.98, 0.84), None, 0.5, 0), "white paint": ("plaster", (1.10, 1.08, 1.02), None, 0.5, 0), "maroon": ("plaster", (0.42, 0.11, 0.10), None, 0.45, 0),
+    "green paint": ("plaster", (0.16, 0.34, 0.26), None, 0.45, 0), "cream paint": ("plaster", (1.04, 0.98, 0.84), None, 0.5, 0), "rose paint": ("plaster", (0.78, 0.36, 0.34), None, 0.8, 0), "white paint": ("plaster", (1.10, 1.08, 1.02), None, 0.5, 0), "maroon": ("plaster", (0.42, 0.11, 0.10), None, 0.45, 0),
     "shutter": ("plaster", (0.24, 0.42, 0.32), None, 0.6, 0), "vermilion": ("plaster", (0.76, 0.24, 0.14), None, 0.6, 0), "iron": ("plaster", (0.20, 0.20, 0.21), None, 0.5, 0), "black": ("plaster", (0.07, 0.07, 0.08), None, 0.6, 0),
     "rust": ("plaster", (0.36, 0.22, 0.15), None, 0.9, 0), "steel": ("metal", (0.72, 0.75, 0.78), None, 0.35, 1), "white steel": ("plaster", (1.08, 1.09, 1.10), None, 0.35, 0), "yellow": ("plaster", (0.98, 0.76, 0.16), None, 0.6, 0), "red": ("plaster", (0.74, 0.14, 0.10), None, 0.5, 0), "blue": ("plaster", (0.10, 0.26, 0.58), None, 0.4, 0),
     # glass: dark, and smooth enough to show the sky. Warm where a lamp burns behind it
@@ -77,7 +77,7 @@ def look(name):
     import materials
     m = slots.slot(name, strip, color, rough=rough, metal=metal, scale=FINE.get(name, 1.0))
     if not real:
-        m["matter"] = 128 * metal + max(1, min(127, round(64 * rough / 0.9)))
+        m["role"] = "painted"
         return m
     (top, rows), tint, _ = materials.table()[1][real]
     m["role"], m["rows"] = real, rows
@@ -88,8 +88,7 @@ def look(name):
         shader = nodes["Principled BSDF"]
         picture = next(n for n in nodes if n.type == 'TEX_IMAGE')
         picture.image = _patch("A", top, rows, real + " A")
-        for n in nodes:
-            if n.type == 'MIX' and n.inputs[7].default_value[:3] != (1, 1, 1) and not n.inputs[7].is_linked: n.inputs[7].default_value = (*[c ** 2.0 * 1.3 for c in tint], 1)
+        nodes["picture"].inputs[7].default_value = (*[c ** 2.0 * 1.3 for c in tint], 1)
         relief, bump, split = nodes.new("ShaderNodeTexImage"), nodes.new("ShaderNodeNormalMap"), nodes.new("ShaderNodeSeparateColor")
         relief.image, relief.extension = _patch("B", top, rows, real + " B"), 'MIRROR'
         bump.uv_map = "strip"

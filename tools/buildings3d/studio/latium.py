@@ -109,23 +109,40 @@ def tower():
 
 @model("Mediterranean/gate@0")
 def gate():
-    """Towers with a passage under an arch of wedge stones"""
+    """Towers with a passage under an arch of wedge stones, 3.2 m wide for the street through it"""
     out = []
     for s in (1, -1):
-        t = block_tower(3.5, 5.3, 6, 1.4, S.tuff, 40 + s * 4, 0.03, M.earth, 0.05)
-        t += crown(3.5, 5.3, S.tuff, 3, (0.78, 0.42, 0.75))
-        out += place(t + banner(0, -1.98, 4.7, 1.2, 2.5), (s * 3.3, 0, 0))
-    block = box((3.3, 2.5, 4.4), (0, 0, 0), S.tuff)
-    cut = box((2.2, 4.0, 2.05), (0, 0, -0.1), M.dark)
-    b = lathe([(0, -2.0), (1.1, -2.0), (1.1, 2.0), (0, 2.0)], M.dark, L(32, 12, 6), "arch"); move(b, (0, 0, 1.95), tilt=(90, 0))
-    out.append(paint(carve(block, cut, b), lambda p, n: 1 + 0.10 * speckle(p, 1.0, 5)))
+        t = block_tower(3.2, 5.5, 6, 1.3, S.tuff, 40 + s * 4, 0.03, M.earth, 0.05) + crown(3.2, 5.5, S.tuff, 3, (0.74, 0.42, 0.75))
+        out += place(t + banner(0, -1.84, 4.8, 1.2, 2.5), (s * 3.45, 0, 0))
+    block = box((3.9, 2.5, 4.6), (0, 0, 0), S.tuff)
+    cut = box((3.2, 4.0, 1.85), (0, 0, -0.1), M.dark)
+    bow = move(lathe([(0, -2.0), (1.6, -2.0), (1.6, 2.0), (0, 2.0)], M.dark, L(32, 12, 6), "bow"), (0, 0, 1.75), tilt=(90, 0))
+    out.append(paint(carve(block, cut, bow), lambda p, n: 1 + 0.10 * speckle(p, 1.0, 5)))
     if L.fine:
-        n = 9
-        for i in range(n):
-            a = math.pi * (i + 0.5) / n
-            out.append(move(box((0.42, 0.25, 0.48), (0, 0, 1.08), S.tuff, 0.04), (0, -1.27, 1.95), tilt=(0, 90 - math.degrees(a))))
-        for s in (1, -1): out.append(box((1.05, 0.12, 2.7), (s * 1.05, 1.75, 0.02), M.oak, 0.02, turn=s * 80))
-    return out + battlements(3.2, 4.4, S.tuff, 3, (0.70, 0.42, 0.62), -1.0)
+        n = 11
+        for i in range(n): a = math.pi * (i + 0.5) / n; out.append(move(box((0.46, 0.25, 0.50), (0, 0, 1.58), S.tuff, 0.04), (0, -1.27, 1.75), tilt=(0, 90 - math.degrees(a))))
+        for s in (1, -1): out.append(box((1.5, 0.12, 2.9), (s * 1.62, 1.95, 0.02), M.oak, 0.02, turn=s * 84))
+    return out + battlements(3.6, 4.6, S.tuff, 3, (0.78, 0.42, 0.62), -1.0)
+
+
+@model("Mediterranean/temple@0")
+def temple():
+    """Etruscan temple on its stage: three cells behind a porch two columns deep, wide eaves, painted boards, gods of terracotta along the ridge"""
+    o, lift = [], 1.1
+    w, d = 7.2, 9.6
+    c = [(-w / 2, -d / 2), (w / 2, -d / 2), (w / 2, d / 2), (-w / 2, d / 2)]
+    for i in range(4): o += stones(c[i], c[(i + 1) % 4], 0, lift - 0.2, 2, 1.5, S.tuff, 91 + i, 0.02, skew=0.03, corner=True)
+    o += [box((w + 0.3, d + 0.3, 0.22), (0, 0, lift - 0.21), S.tuff, 0.06)] + flight(3.2, lift, 5, -d / 2 - 0.1, 0.36, S.chalk)
+    t, h, rise = [], 3.3, 1.7
+    body = box((w - 0.9, d * 0.52, h), (0, 2.1, 0), S.cream); t += openings(body, [(x, 2.1 - d * 0.26, 0.05, 1.05, 2.3) for x in (-2.05, 0.0, 2.05)], S.lacquer); paint(body, dirty(h, 93, 0.5, 0.18))
+    for x in (-2.95, -1.0, 1.0, 2.95):
+        for y in (-4.2, -2.3): t += column(x, y, 0, h, 0.27, S.lacquer, "fluted", S.ochre if L.fine else None)
+    t += [box((w - 0.7, 0.42, 0.40), (0, -4.2, h - 0.05), S.cream, 0.04), box((w - 0.7, 0.08, 0.26), (0, -4.45, h + 0.05), S.red)]
+    t += place(tiled(d + 0.3, w - 0.5, h + 0.28, rise, 0.85, 0.40, trim=S.red, seed=94), (0, 0.15, 0), 90)
+    t += [face([(-w / 2 + 0.2, -4.35, h + 0.3), (w / 2 - 0.2, -4.35, h + 0.3), (0, -4.35, h + rise + 0.2)], S.cream), face([(w / 2 - 0.2, 4.7, h), (-w / 2 + 0.2, 4.7, h), (0, 4.7, h + rise + 0.2)], S.cream)]
+    for i in range(4 if L.fine else 2): t.append(lathe([(0.24, 0), (0.32, 0.45), (0.17, 0.95), (0.24, 1.15), (0, 1.5)], (S.ridge, S.ochre)[i % 2], L(18, 7, 4), "god", (0, -4.5 + i * (2.9 if L.fine else 8.7), h + rise + 0.42)))
+    t += banner(-1.0, -4.55, h - 0.15, 0.8, 1.6) + banner(1.0, -4.55, h - 0.15, 0.8, 1.6, M.cloth2)
+    return o + place(t, (0, 0, lift)) + [box((1.2, 0.8, 0.85), (-2.7, -6.3, 0), S.tuff, 0.05), lathe([(0.22, 0.85), (0.16, 1.0), (0, 1.35)], M.fire, L(14, 6, 4), "fire", (-2.7, -6.3, 0))] + person(-1.8, -6.6, 80, M.linen)
 
 
 @model("Mediterranean/podium@0")

@@ -53,12 +53,26 @@ def slot(name, strip, color, kind=PLAIN, rough=0.9, metal=0.0, scale=1.0, relief
     picture.image, picture.extension, uv.uv_map, paint.layer_name = image, 'MIRROR', "strip", "paint"
     links.new(uv.outputs[0], place.inputs[0]); links.new(place.outputs[0], picture.inputs[0])
     # sockets of the mix by number: 6 and 7 are the two colours, 2 the result
-    tint.data_type, tint.blend_type = 'RGBA', 'MULTIPLY'
-    tint.inputs[0].default_value = 1
-    full = [(c * t) ** 2.2 for c, t in zip(color, TINTS[kind])]        # the game multiplies as it is stored
-    tint.inputs[7].default_value = (*full, 1)
-    again = nodes.new("ShaderNodeMix"); again.data_type, again.blend_type = 'RGBA', 'MULTIPLY'; again.inputs[0].default_value = 1
-    links.new(picture.outputs["Color"], tint.inputs[6]); links.new(tint.outputs[2], again.inputs[6]); links.new(paint.outputs["Color"], again.inputs[7])
+    own = [c / 2 for c in color]
+    # What the exporter bakes: the colour as the game stores it, halved, as it may be above 1, times what is painted on the corners
+    game = nodes.new("ShaderNodeMix"); game.name = "game"
+    game.data_type, game.blend_type = 'RGBA', 'MULTIPLY'; game.inputs[0].default_value = 1
+    game.inputs[6].default_value = (*own, 1); links.new(paint.outputs["Color"], game.inputs[7])
+    # What is seen in pictures: that on the strip, in the colour of the slot
+    full = [(c * t) ** 2.2 for c, t in zip(color, TINTS[kind])]
+    tint.name = "picture"; tint.data_type, tint.blend_type = 'RGBA', 'MULTIPLY'; tint.inputs[0].default_value = 1
+    tint.inputs[7].default_value = (*full, 1); links.new(picture.outputs["Color"], tint.inputs[6])
+    again = nodes.new("ShaderNodeMix"); again.name = "look"
+    again.data_type, again.blend_type = 'RGBA', 'MULTIPLY'; again.inputs[0].default_value = 1
+    links.new(tint.outputs[2], again.inputs[6]); links.new(paint.outputs["Color"], again.inputs[7])
     links.new(again.outputs[2], shader.inputs["Base Color"])
     m.diffuse_color = (*[min(1, c) for c in full], 1)
     return m
+
+
+def show(what):
+    """Base Color of all materials: "look" for pictures, "game" for the exporter"""
+    for m in bpy.data.materials:
+        if "strip" in m:
+            nodes = m.node_tree.nodes
+            m.node_tree.links.new(nodes[what].outputs[2], nodes["Principled BSDF"].inputs["Base Color"])

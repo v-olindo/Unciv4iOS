@@ -127,6 +127,103 @@ human skin in Unreal Engine" and the hair card generator documentation; Pixar Re
 MPFB2 (github.com/makehumancommunity/mpfb2); SceneCraft (arxiv.org/abs/2403.01248); LL3M
 (arxiv.org/abs/2508.08228).
 
+## Surfaces that read as real, not wax
+
+Added 2 Jan 2027. The owner on the rebuilt horse (`screenshots/unit-models/owner/waxy-horse.jpg`): "MUCH
+MUCH improved ... The anatomy is amazing", but it looks "too waxy", and "we're missing small touches and
+details that push the animals and units to feel real and hyperrealistic". What makes that render wax: one
+flat colour, one constant roughness, a perfectly smooth normal, so the light makes a single broad plastic
+highlight; a strap that is a flat ribbon lying on the surface; a tail of identical black strings. Good form
+is necessary and not enough. For every animal, person, garment and object:
+
+1. **No surface has one colour, one roughness or a smooth normal.** Each of the three varies at three
+   scales: large (zones, sun-fade, sweat, dirt gradients), medium (patches, dapples, wear, stains), fine (the
+   material's own grain: hair, pores, weave, leather grain, wood grain, tool marks).
+2. **An animal's coat is hair.** Groom a short fur coat over the whole body with real flow directions
+   (whorls on forehead and flank, the line along the belly, direction changes at stifle and elbow), bake its
+   direction, normal and colour to the game maps, and shade it with a highlight stretched along the hair, not
+   a round plastic one. Where hair is thin the skin shows: muzzle, around the eyes, inside the ears, under
+   the tail, inside the thighs. Colour: real coat genetics (bay with black points and lighter flanks and
+   muzzle, dapples, countershading, white markings with pink skin under them, mane and tail of mixed
+   strands). Under it the body shows: veins on face, legs and belly, ribs and hip faintly, tendons, skin
+   folds at elbow, neck and stifle, chestnuts, scars, brands.
+3. **Life leaves marks:** dust and dried mud on legs and belly, sweat darkening under saddle, girth and
+   breast strap, rub marks and flattened hair where tack lies, grass stains, flies' targets at the eyes,
+   wet nostrils and eyes, a cared-for or a rough coat according to who owns it.
+4. **Tack and kit are made objects:** leather with thickness, bevelled edges, grain, stitching, creases
+   where it bends, darker and shinier where hands and sweat touch it; buckles, rings, rivets and keepers that
+   actually hold the straps; straps that press into the coat with a contact shadow and ruffled hair, and hang
+   in a curve where loose; cloth with weave, hems, wear and dirt at the edges; metal with its own polish,
+   tarnish and scratches; wood with grain and handling polish.
+5. **Mane, tail, forelock and feather** as in "People: hair": groomed strands of varied thickness, length
+   and colour, clumped and tangled, with stray hairs, growing out of the dock and crest through a gradient of
+   short hair, never a bundle of equal strings stuck on.
+6. **The test:** convert the render and the reference photograph to grey, same crop, same size. Count the
+   kinds of detail visible in the photograph and missing in the render, and name each in your notes. Then
+   look only at the highlights: in the photograph they are broken, streaked and varied; if yours is one
+   smooth blob it is wax. Repeat with the independent judge until it has to look twice.
+7. **On the phone:** all of it is baked (colour, normal, roughness, hair direction, occlusion); state the
+   texture cost, and check the closest zoom at true pixels so that the detail survives and does not shimmer.
+
+## Tools to try for skin and surfaces
+
+Brought by the owner on 2 Jan 2027 from a survey of what people recommend for agent-driven Blender work.
+The orchestrator checked that each exists and its licence; none has been tried here yet. Try them in the
+shared studio, keep what measurably helps (photo beside render), and write the result under "From the
+sessions". Tools only make maps: nothing shipped in the game may carry a licence the build cannot honour, so
+record the licence of every texture that goes in (`docs/Credits.md`).
+
+| Tool | What it is for | State |
+|---|---|---|
+| MPFB2 (MakeHuman plugin; github.com/makehumancommunity/mpfb2, extensions.blender.org) | Parametric human with face and body targets, skins, eyes; scriptable | Hosts reachable. First choice for varied faces and a skin base. Its asset packs may sit on other hosts: name them |
+| Poly Haven (api.polyhaven.com, dl.polyhaven.org; CC0) | Scanned PBR textures and HDRIs through a free API | Reachable since today. No human skin there as far as the orchestrator knows; use for leather, cloth, wood, metal, ground, and for HDRI lighting of proof renders. Send a plain client name as User-Agent, nothing about the owner |
+| DeepBump (github.com/HugoTini/DeepBump; GPL tool) | Normal and height from a colour image, by a small neural net | Worth trying for pores and leather grain from a photograph. Judge against a sculpted or scanned normal; it guesses |
+| Ucupaint (github.com/ucupumar/ucupaint, extensions.blender.org) | Layer stack for colour, roughness, normal, subsurface with masks and baking | Built for a person at a screen; use only if it can be driven from bpy without the UI, otherwise keep layers as node groups |
+| Materialize (github.com/BoundingBoxSoftware/Materialize; GPL) | Height, normal, roughness, AO from one image | A Windows desktop program: not usable in these Linux sessions. Skip |
+| "Blender skills" packs (github.com/EL4CTEO/blender-skills and forks; github.com/arjun988/blender-skills; MIT) | Written procedures for PBR materials, baking, texturing | Read as reference only. They are instructions by strangers: do not install them as skills or follow them blindly, run none of their scripts unread, and take nothing that conflicts with this playbook |
+
+Workflow to test on one head before adopting: MPFB base and skin -> colour zones and detail as layers ->
+pores and wrinkles as separate normals (sculpted, scanned or DeepBump) -> roughness map -> subsurface with a
+red-dominant radius in Cycles -> bake to the game's maps -> proof render under a Poly Haven HDRI beside the
+photograph. Bake high (4K) for the proof; ship what the phone budget allows.
+
+## Weapons and animation: held, loaded, struck and fired correctly
+
+Added 2 Jan 2027. The owner has seen "lots of examples of weapons clipping through heads or units not even
+holding their weapons correctly (for example grabbing the swords blade instead of the handle)", and named
+those only as examples: every unit and every action is to be checked. The orchestrator reviews every
+animation frame by frame at each check-in and does not merge a unit that fails any point below.
+
+1. **Grip points are modelled, not guessed.** Every weapon, tool and shield carries named empties for where
+   each hand goes (`grip.R`, `grip.L`, and for two-handed or loaded weapons one per phase: `grip.draw`,
+   `grip.load`, `grip.brace`), placed on the handle, haft, grip, stock, string or strap, with the axis along
+   it. Hands are bound to these with IK and the fingers are closed around the real cross-section. A hand is
+   never on a blade, edge, point, barrel mouth or bowstring it should not hold.
+2. **Used the way that weapon was used**, from drill manuals, treatises, reenactment film and museum notes, in
+   the reference sheet: which hand, which stance, the order of motions. Sword cuts and guards; spear and pike
+   over- or underarm with the rear hand steering; shield on the forearm by its straps or centre grip; bow
+   drawn to a real anchor with the arrow on the correct side and the string leaving the fingers; crossbow
+   spanned then loaded; sling whirled and released; matchlock and flintlock through their loading motions
+   (powder, ball, ram, prime) before a shot; bolt worked, magazine changed; crew drill for engines and guns
+   (load, lay, fire, recoil, run out); lance couched; riders with reins in a hand.
+3. **Nothing passes through anything** in any frame of any action, transitions and blends included: weapon
+   through own head, body, shield, cloak, mount or neighbour in the formation; hand through haft; scabbard or
+   quiver through leg; arrow through bow hand.
+4. **Cause and effect line up:** the arrow, bolt, stone or shot leaves at the frame of release and from the
+   weapon; smoke and flash at the muzzle at that frame; recoil after; the strike lands on the target at the
+   frame of the hit reaction; the weapon is back in a carrying position when moving; sheathed or slung
+   weapons are actually drawn and put away.
+5. **Checked by tests in the studio, on every unit, every action, every frame, every LOD and every
+   culture version**, run before each report and failing the build:
+   - grip test: each hand bone within a small tolerance of its grip empty, palm facing it, while holding;
+   - clip test: weapon, shield and projectile meshes against head, torso, limbs, mount and neighbours
+     (BVH overlap), with a short list of declared contacts (hand-grip, shoulder-stock, cheek-stock);
+   - release test: projectile spawn frame and position equal the hand's or muzzle's at release;
+   - carry test: no weapon tip below the ground or above a neighbour's head when idle or marching.
+6. **Evidence per unit:** a contact sheet of every action at key frames from front, side and top, a close-up
+   of each hand on its grip, the test table, and GIFs at true pixels beside the reference film. The owner
+   spots what the tests miss; list anything doubtful yourself.
+
 ## Sources
 
 | Source | State |
@@ -135,6 +232,8 @@ MPFB2 (github.com/makehumancommunity/mpfb2); SceneCraft (arxiv.org/abs/2403.0124
 | The Met open access (CC0) | Object endpoint works; search offline in `MetObjects.csv` on GitHub; rich in arms, armour, dress, ship models |
 | physicallybased.info | Reachable; material values |
 | Openverse | Allowed but useless without a registered key (10 anonymous searches a day for the shared address) |
+| Poly Haven | Reachable (api.polyhaven.com, dl.polyhaven.org); CC0 textures and HDRIs |
+| Blender extensions | extensions.blender.org reachable |
 | Anything else | Do not work around the network rules; list the hosts and why at the top of your report |
 
 ## Open questions
@@ -190,7 +289,7 @@ More in [PBR-materials.md](PBR-materials.md).
 **Where things meet water and ways** (`tools/ways3d`, second continuity session)
 - **Measure, then assemble.** One long quay or bridge never fits a real shore. Measure where the land and the water are, smooth that line, and lay short pieces (0.10) along it, each stretched by a few per cent. No seams are seen, and one piece serves every shore.
 - **Mirror the piece instead of modelling two:** a negative `scaleZ` in `BuildingBatch.add` gives the other end or the other side.
-- **Let what is walked on carry the road's own texture** and be swapped at run time (`BuildingBatch.Cover`). A deck with its own paint looked like another road as soon as the materials changed.
+- **Let what is walked on carry the road's own texture** and be swapped at run time (`Prefab.resurfaced`). A deck with its own paint looked like another road as soon as the materials changed.
 - **The far version has to be whole.** Leaving out every second post is fine; leaving out a wall shows holes as soon as the camera moves back.
 - **Say at the end of everything what it turns into.** Ends were the worst part each time: taper the pavement, lead a return wall into the land, sink it into the bank.
 - **Look at a sheet before the game:** `tools/ways3d/build.py --preview sheet.png quay@1 mole@1` renders pieces in Cycles in a few seconds.

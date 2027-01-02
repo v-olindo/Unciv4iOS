@@ -997,9 +997,13 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
     private fun roads(view: TileView): Roads {
         anyView = view
         // As good as those who own the land could build it, or on nobody's land those who built it
-        val owner = view.getOwner()?.civName ?: grid.tileMap.tileList[grid.indexOf(view)].getRoadOwner()?.civName
-        return Roads(ground, buildings, grid, ways, roadEra(view), CityBuilder.cultureOf(owner)).also { it.eraOf = { tile -> viewOf(tile)?.let(::roadEra) } }
+        return Roads(ground, buildings, grid, ways, roadEra(view), roadCulture(view)).also {
+            it.eraOf = { tile -> viewOf(tile)?.let(::roadEra) }
+            it.cultureOf = { tile -> viewOf(tile)?.let(::roadCulture) }
+        }
     }
+
+    private fun roadCulture(view: TileView) = CityBuilder.cultureOf(view.getOwner()?.civName ?: grid.tileMap.tileList[grid.indexOf(view)].getRoadOwner()?.civName)
 
     /** See [CloseWays]: 0 if there are no ways on a tile, or nobody knows of them */
     fun waysKey(tile: Int): Int {
@@ -1007,7 +1011,9 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         if (!view.isExplored() && !view.isForceVisible() || ways.links(tile) == 0 || ways.isBroken(tile)) return 0
         anyView = view
         val town = if (view.isCityCenter()) towns[tile]?.first ?: return 0 else 0
-        return ((((ways.keyOf(tile).hashCode() * 31 + field.versionAt(tile)) * 31 + roadEra(view)) * 31 + town) * 31 + (0 until 6).sumOf { if (ways.isBroken(grid.neighbors[tile * 6 + it])) 1 shl it else 0 }) or 1
+        // Whoever is on the other side of a bridge has a say in what its deck is like
+        val bridges = (0 until 6).sumOf { k -> if (ways.bridge(tile, k) == null) 0 else (viewOf(grid.neighbors[tile * 6 + k])?.let { roadEra(it) * 31 + roadCulture(it).hashCode() } ?: 0) * (k + 7) }
+        return (((((bridges * 31 + ways.keyOf(tile).hashCode()) * 31 + field.versionAt(tile)) * 31 + roadEra(view)) * 31 + town) * 31 + (0 until 6).sumOf { if (ways.isBroken(grid.neighbors[tile * 6 + it])) 1 shl it else 0 }) or 1
     }
 
     /** The ways of a tile as they are modelled for close views */
